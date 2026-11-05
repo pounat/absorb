@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
 import '../screens/app_shell.dart';
 import '../services/audio_player_service.dart';
+import '../services/chapter_lookup.dart';
 import '../services/chromecast_service.dart';
 import 'absorbing_shared.dart';
 import 'adaptive_modal.dart';
@@ -27,16 +28,9 @@ void showChaptersSheet({
 }) {
   if (chapters.isEmpty) return;
 
-  int currentIdx = -1;
-  for (int i = 0; i < chapters.length; i++) {
-    final ch = chapters[i] as Map<String, dynamic>;
-    final start = (ch['start'] as num?)?.toDouble() ?? 0;
-    final end = (ch['end'] as num?)?.toDouble() ?? 0;
-    if (currentPosition >= start && currentPosition < end) {
-      currentIdx = i;
-      break;
-    }
-  }
+  final currentIdx =
+      ChapterLookup.indexAtWithGrace(chapters, currentPosition, totalDuration) ?? -1;
+  var didInitialScroll = false;
 
   showAdaptiveSheetDialog(
     context: context,
@@ -48,12 +42,14 @@ void showChaptersSheet({
     snap: true,
     maxChildSize: 0.9,
     builder: (ctx, sc) {
-      if (currentIdx > 0) {
+      final rowExtent = (MediaQuery.textScalerOf(ctx).scale(20.0) + 16.0).clamp(48.0, double.infinity) +
+          ExpressiveListItem.extraHeight;
+      if (currentIdx > 0 && !didInitialScroll) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          final row = 48.0 + ExpressiveListItem.extraHeight;
-          final target = currentIdx * row - row;
-          if (sc.hasClients)
-            sc.jumpTo(target.clamp(0, sc.position.maxScrollExtent));
+          if (!sc.hasClients || didInitialScroll) return;
+          didInitialScroll = true;
+          final target = (currentIdx - 1) * rowExtent;
+          sc.jumpTo(target.clamp(0.0, sc.position.maxScrollExtent));
         });
       }
       final l = AppLocalizations.of(ctx)!;
@@ -165,10 +161,14 @@ class CardChaptersList extends StatelessWidget {
       initialData: Duration(milliseconds: (currentPosition * 1000).round()),
       builder: (context, snapshot) {
         final position = isCastingThis
-            ? cast.castPosition.inMilliseconds / 1000.0
-            : isPlaybackActive
-            ? (snapshot.data ?? player.position).inMilliseconds / 1000.0
-            : currentPosition;
+            ? (cast.castPosition.inMilliseconds > 0
+                ? cast.castPosition.inMilliseconds / 1000.0
+                : currentPosition)
+            : (isPlaybackActive && player.currentItemId != null
+                ? (snapshot.data ?? player.position).inMilliseconds / 1000.0
+                : currentPosition);
+        final tileHeight = (MediaQuery.textScalerOf(context).scale(20.0) + 16.0).clamp(48.0, double.infinity);
+        final rowExtent = tileHeight + ExpressiveListItem.extraHeight;
         final tt = Theme.of(context).textTheme;
         final cs = Theme.of(context).colorScheme;
         final l = AppLocalizations.of(context)!;
@@ -179,7 +179,7 @@ class CardChaptersList extends StatelessWidget {
           // The pop-up list opens scrolled to the current chapter, so its
           // rows are held to the height that scroll is worked out with. A
           // desktop draws list rows shorter than a phone does.
-          itemExtent: plain ? rowHeight : null,
+          itemExtent: plain ? rowHeight : rowExtent,
           itemCount: chapters.length,
           itemBuilder: (_, i) {
             final chapter = chapters[i] as Map<String, dynamic>;
@@ -187,10 +187,14 @@ class CardChaptersList extends StatelessWidget {
                 chapter['title'] as String? ?? l.chapterNumber(i + 1);
             final start = (chapter['start'] as num?)?.toDouble() ?? 0;
             final end = (chapter['end'] as num?)?.toDouble() ?? 0;
-            final isCurrent = (isPlaybackActive || plain) &&
+            final hasProgress = isPlaybackActive || currentPosition > 0;
+            final isLastGrace = i == chapters.length - 1 &&
+                position >= end &&
+                position <= end + ChapterLookup.graceSeconds;
+            final isCurrent = (hasProgress || plain) &&
                 position >= start &&
-                position < end;
-            final isFinished = isPlaybackActive && position >= end;
+                (position < end || isLastGrace);
+            final isFinished = hasProgress && position >= end && !isLastGrace;
             final percent = totalDuration > 0
                 ? (end / totalDuration * 100).round()
                 : 0;
@@ -202,10 +206,11 @@ class CardChaptersList extends StatelessWidget {
               accent: accent,
               child: ListTile(
               dense: true,
+              minTileHeight: plain ? null : tileHeight,
               selected: isCurrent,
               selectedTileColor: ExpressiveListItem.on ? Colors.transparent : accent.withValues(alpha: Tints.faint),
-              leading: plain ? null : SizedBox(
-                width: 28,
+              leading: plain ? null : ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 28),
                 child: isFinished
                     ? Icon(
                         Icons.check_rounded,
@@ -214,6 +219,8 @@ class CardChaptersList extends StatelessWidget {
                       )
                     : Text(
                         '${i + 1}',
+                        maxLines: 1,
+                        softWrap: false,
                         textAlign: TextAlign.center,
                         style: tt.labelMedium?.copyWith(
                           fontWeight: isCurrent
@@ -225,8 +232,8 @@ class CardChaptersList extends StatelessWidget {
               ),
               title: Text(
                 chapterTitle,
-                maxLines: plain ? 1 : null,
-                overflow: plain ? TextOverflow.ellipsis : null,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: tt.bodyMedium?.copyWith(
                   fontWeight: isCurrent ? FontWeight.w600 : FontWeight.w400,
                   color: isCurrent
