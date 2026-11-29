@@ -37,6 +37,8 @@ dependencies:
     
   audio_service:
     path: packages/audio_service
+  # Linux desktop media controls use the MPRIS interface on the session bus.
+  dbus: ^0.7.12
 
   # Windows and Linux have no just_audio engine of its own; this plays through libmpv.
   # Vendored so a seek into another track lands at its spot, not the top.
