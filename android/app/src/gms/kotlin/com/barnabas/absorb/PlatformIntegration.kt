@@ -144,6 +144,10 @@ object PlatformIntegration {
                             coverVersion = (call.argument<Number>("coverVersion") ?: 0).toLong(),
                             appIcon = call.argument<String>("appIcon"),
                             deleteFinished = call.argument<Boolean>("deleteFinished") ?: false,
+                            sleepFadeOut = call.argument<Boolean>("sleepFadeOut") ?: true,
+                            sleepFadeSec = (call.argument<Number>("sleepFadeSec") ?: 30).toInt(),
+                            sleepChime = call.argument<Boolean>("sleepChime") ?: false,
+                            sleepChimeVolume = (call.argument<Number>("sleepChimeVolume") ?: 1.0).toDouble(),
                         )
                         result.success(true)
                     }

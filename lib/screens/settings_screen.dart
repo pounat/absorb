@@ -4109,7 +4109,7 @@ class SettingsScreenState extends State<SettingsScreen> {
             value: _sleepFadeOut,
             onChanged: _loaded ? (v) {
               setState(() => _sleepFadeOut = v);
-              PlayerSettings.setSleepFadeOut(v);
+              PlayerSettings.setSleepFadeOut(v).then((_) => HomeWidgetService().republishToWatch());
             } : null,
           ),
           Column(
@@ -4123,7 +4123,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                 value: _sleepChime,
                 onChanged: _loaded ? (v) {
                   setState(() => _sleepChime = v);
-                  PlayerSettings.setSleepChime(v);
+                  PlayerSettings.setSleepChime(v).then((_) => HomeWidgetService().republishToWatch());
                 } : null,
               ),
               if (_sleepChime) ...[
@@ -4139,6 +4139,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                         setState(() => _sleepChimeVolume = v);
                         PlayerSettings.setSleepChimeVolume(v);
                       } : null,
+                      onChangeEnd: (_) => HomeWidgetService().republishToWatch(),
                     )),
                     Icon(Icons.volume_up_rounded, size: 18, color: cs.onSurfaceVariant),
                   ]),
@@ -4163,6 +4164,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                     setState(() => _sleepFadeDuration = v.round());
                     PlayerSettings.setSleepFadeDuration(v.round());
                   } : null,
+                  onChangeEnd: (_) => HomeWidgetService().republishToWatch(),
                 )),
               ]),
             ),

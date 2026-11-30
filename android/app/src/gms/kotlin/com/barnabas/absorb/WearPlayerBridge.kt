@@ -111,6 +111,10 @@ object WearPlayerBridge {
         coverVersion: Long = 0L,
         appIcon: String? = null,
         deleteFinished: Boolean = false,
+        sleepFadeOut: Boolean = true,
+        sleepFadeSec: Int = 30,
+        sleepChime: Boolean = false,
+        sleepChimeVolume: Double = 1.0,
     ) {
         scope.launch {
             try {
@@ -151,6 +155,10 @@ object WearPlayerBridge {
                     put("coverVersion", coverVersion)
                     put("appIcon", appIcon ?: JSONObject.NULL)
                     put("deleteFinished", deleteFinished)
+                    put("sleepFadeOut", sleepFadeOut)
+                    put("sleepFadeSec", sleepFadeSec)
+                    put("sleepChime", sleepChime)
+                    put("sleepChimeVolume", sleepChimeVolume)
                     put("issuedAt", now)
                 }.toString()
 

@@ -906,7 +906,13 @@ class HomeWidgetService {
         ? await PlayerSettings.getManualSeedColor()
         : (await PlayerSettings.getCoverSeedColor() ?? 0xFF7C6FBF);
     final deleteFinished = await PlayerSettings.getRollingDownloadDeleteFinished();
-    _pushToWear(player, hasBook, skipBack, skipForward, rewind, skipBarrier, speedAdjusted, sleepAddMinutes, speedPresets, themeColor, deleteFinished);
+    final windDown = (
+      fadeOut: await PlayerSettings.getSleepFadeOut(),
+      fadeSec: await PlayerSettings.getSleepFadeDuration(),
+      chime: await PlayerSettings.getSleepChime(),
+      chimeVolume: await PlayerSettings.getSleepChimeVolume(),
+    );
+    _pushToWear(player, hasBook, skipBack, skipForward, rewind, skipBarrier, speedAdjusted, sleepAddMinutes, speedPresets, themeColor, deleteFinished, windDown);
   }
 
   /// Mirror the same snapshot we just wrote to the home widget to the
@@ -924,6 +930,7 @@ class HomeWidgetService {
     List<double> speedPresets,
     int themeColor,
     bool deleteFinished,
+    ({bool fadeOut, int fadeSec, bool chime, double chimeVolume}) windDown,
   ) {
     if (!Platform.isAndroid) return;
     final chapterTitle = player.currentChapter?['title'] as String?;
@@ -985,6 +992,10 @@ class HomeWidgetService {
       coverVersion: hasBook && player.currentItemId != null ? _coverVersion(player.currentItemId!) : 0,
       appIcon: AppIconService.supported ? AppIconService.current.value : null,
       deleteFinished: deleteFinished,
+      sleepFadeOut: windDown.fadeOut,
+      sleepFadeSec: windDown.fadeSec,
+      sleepChime: windDown.chime,
+      sleepChimeVolume: windDown.chimeVolume,
     );
   }
 

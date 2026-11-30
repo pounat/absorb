@@ -200,6 +200,10 @@ class WearPlayerService {
     int coverVersion = 0,
     String? appIcon,
     bool deleteFinished = false,
+    bool sleepFadeOut = true,
+    int sleepFadeSec = 30,
+    bool sleepChime = false,
+    double sleepChimeVolume = 1.0,
   }) async {
     if (!_supported) return;
     try {
@@ -240,6 +244,11 @@ class WearPlayerService {
         // The icon picked on this phone, so the watch app shows the same one.
         'appIcon': appIcon,
         'deleteFinished': deleteFinished,
+        // The sleep timer's wind down, for a book playing on the watch.
+        'sleepFadeOut': sleepFadeOut,
+        'sleepFadeSec': sleepFadeSec,
+        'sleepChime': sleepChime,
+        'sleepChimeVolume': sleepChimeVolume,
       });
     } catch (e) {
       debugPrint('[WearPlayer] publish failed: $e');
