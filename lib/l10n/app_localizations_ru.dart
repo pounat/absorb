@@ -3041,6 +3041,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get shakeReset => 'Сброс';
 
   @override
+  String get shakeVibrationEnabled => 'Vibrate on shake';
+
+  @override
   String get shakeAdds => 'Добавляет встряхивание';
 
   @override
