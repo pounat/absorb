@@ -85,7 +85,7 @@ const String _body = r'''
         var y = fr.top + (rect.top + rect.bottom) / 2;
         out.v = y >= 0 && y < window.innerHeight;
         out.dir = y < 0 ? -1 : (y >= window.innerHeight ? 1 : 0);
-        out.low = out.v && y > window.innerHeight * 0.7;
+        out.low = out.v && y > window.innerHeight * 0.88;
       }
     } catch (e) {}
     return out;
@@ -168,8 +168,8 @@ const String _body = r'''
     return vis.v ? 'on' : (vis.dir < 0 ? 'before' : 'after');
   };
 
-  // Scroll mode: glide the lit sentence up to a quarter of the way down
-  // the screen, rather than jumping a whole screen at a time.
+  // Scroll mode: glide the lit sentence up near the top of the screen,
+  // rather than jumping a whole screen at a time.
   MO.reveal = function(href, id) {
     var el = MO.find(href, id);
     var c = null;
@@ -180,7 +180,7 @@ const String _body = r'''
       var fr = fe ? fe.getBoundingClientRect() : { top: 0 };
       var r = el.getBoundingClientRect();
       var y = fr.top + r.top;
-      c.scrollTo({ top: c.scrollTop + y - window.innerHeight * 0.25, behavior: 'smooth' });
+      c.scrollTo({ top: c.scrollTop + y - window.innerHeight * 0.08, behavior: 'smooth' });
       return true;
     } catch (e) {
       return false;
