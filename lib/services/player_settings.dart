@@ -430,6 +430,30 @@ class PlayerSettings {
   static Future<void> setPodcastTabLibraryId(String value) =>
       _set('podcastTabLibraryId', value, notify: true);
 
+  // The Stats tab can leave the bottom bar to make room on a small phone;
+  // the page stays reachable from Settings and the hold menu.
+  static Future<bool> getStatsTabShown() => _get('statsTabShown', true);
+  static Future<void> setStatsTabShown(bool value) =>
+      _set('statsTabShown', value, notify: true);
+
+  // iOS 26: swap the bottom bar for a native Liquid Glass tab bar.
+  static Future<bool> getLiquidGlassNav() => _get('liquidGlassNav', false);
+  static Future<void> setLiquidGlassNav(bool value) =>
+      _set('liquidGlassNav', value, notify: true);
+
+  // Android: Material 3 Expressive shapes in the tab bar, play button and
+  // switches.
+  // Audiobookshelf casts fetch their audio through this phone instead of
+  // straight from the server.
+  static Future<bool> getCastThroughPhone() => _get('castThroughPhone', false);
+  static Future<void> setCastThroughPhone(bool value) =>
+      _set('castThroughPhone', value, notify: true);
+
+  static Future<bool> getMaterialExpressive() =>
+      _get('materialExpressive', false);
+  static Future<void> setMaterialExpressive(bool value) =>
+      _set('materialExpressive', value, notify: true);
+
   // Background new-episode notification checks, in minutes (0 = off).
   // WorkManager's floor for periodic jobs is 15 minutes.
   static Future<int> getEpisodeNotifIntervalMinutes() =>
@@ -676,9 +700,22 @@ class PlayerSettings {
 
   static Future<void> setBookQueueMode(String value) {
     debugPrint('[Queue] Book queue mode -> $value');
-    return _serializeQueueModeMutation(
-      () => _set('bookQueueMode', value, notify: true),
-    );
+    return _serializeQueueModeMutation(() async {
+      await _set('bookQueueMode', value, notify: true);
+      await _endQueueSourceSuspension(value);
+    });
+  }
+
+  /// Set while a playlist or collection queue was turned off by playing
+  /// something outside it. Only then does playing one of its items bring
+  /// the queue back; a mode picked by hand ends that, while the playlist or
+  /// collection stays remembered for the queue manager's chip.
+  static Future<bool> isQueueSourceSuspended() =>
+      _get('queueSourceSuspended', false);
+
+  static Future<void> _endQueueSourceSuspension(String value) async {
+    if (value == 'playlist' || value == 'collection') return;
+    await ScopedPrefs.remove('queueSourceSuspended');
   }
 
   static Future<bool> getShowUpNextLabel() => _get('showUpNextLabel', true);
@@ -692,9 +729,10 @@ class PlayerSettings {
 
   static Future<void> setPodcastQueueMode(String value) {
     debugPrint('[Queue] Podcast queue mode -> $value');
-    return _serializeQueueModeMutation(
-      () => _set('podcastQueueMode', value, notify: true),
-    );
+    return _serializeQueueModeMutation(() async {
+      await _set('podcastQueueMode', value, notify: true);
+      await _endQueueSourceSuspension(value);
+    });
   }
 
   /// Per-show podcast auto-advance direction: 'oldest_first' (default) or
@@ -752,7 +790,28 @@ class PlayerSettings {
         await ScopedPrefs.setString('bookQueueMode', 'playlist');
         await ScopedPrefs.setString('podcastQueueMode', 'playlist');
         await ScopedPrefs.setString('queuePlaylistId', playlistId);
+        // Playlist mode replaces any collection queue, remembered or active.
+        await ScopedPrefs.remove('queueCollectionId');
+        await ScopedPrefs.remove('queueCollectionName');
+        await ScopedPrefs.remove('queueSourceSuspended');
         _notify();
+      });
+
+  /// Playing something outside the active playlist turns the queue off for
+  /// it but keeps the playlist remembered, so playing one of its items
+  /// again picks the queue back up and the queue manager still offers it.
+  static Future<bool> suspendQueueModePlaylistIfActive(String playlistId) =>
+      _serializeQueueModeMutation(() async {
+        if (await getBookQueueMode() != 'playlist' ||
+            await getPodcastQueueMode() != 'playlist' ||
+            await getQueuePlaylistId() != playlistId) {
+          return false;
+        }
+        await ScopedPrefs.setString('bookQueueMode', 'off');
+        await ScopedPrefs.setString('podcastQueueMode', 'off');
+        await ScopedPrefs.setBool('queueSourceSuspended', true);
+        _notify();
+        return true;
       });
 
   /// Exit playlist queue mode: both modes back to 'off' and active playlist cleared.
@@ -803,6 +862,7 @@ class PlayerSettings {
     if ((await ScopedPrefs.getString('podcastQueueMode')) == 'playlist') {
       await ScopedPrefs.setString('podcastQueueMode', 'off');
     }
+    await ScopedPrefs.remove('queueSourceSuspended');
     _notify();
   });
 
@@ -812,6 +872,19 @@ class PlayerSettings {
         await ScopedPrefs.remove('queueCollectionId');
         await ScopedPrefs.remove('queueCollectionName');
         _notify();
+      });
+
+  /// Like [suspendQueueModePlaylistIfActive], for a collection queue.
+  static Future<bool> suspendQueueModeCollectionIfActive(String collectionId) =>
+      _serializeQueueModeMutation(() async {
+        if (await getBookQueueMode() != 'collection' ||
+            await getQueueCollectionId() != collectionId) {
+          return false;
+        }
+        await ScopedPrefs.setString('bookQueueMode', 'off');
+        await ScopedPrefs.setBool('queueSourceSuspended', true);
+        _notify();
+        return true;
       });
 
   static Future<bool> clearQueueModeCollectionIfActive(String collectionId) =>
@@ -1401,8 +1474,8 @@ class PlayerSettings {
   static Future<String> getEreaderTranslateWith() => _get('ereaderTranslateWith', '');
   static Future<void> setEreaderTranslateWith(String value) => _set('ereaderTranslateWith', value);
 
-  static Future<double> getEreaderAutoScrollSpeed() => _get('ereaderAutoScrollSpeed', 40.0);
-  static Future<void> setEreaderAutoScrollSpeed(double value) => _set('ereaderAutoScrollSpeed', value);
+  static Future<double> getEreaderAutoScrollWpm() => _get('ereaderAutoScrollWpm', 250.0);
+  static Future<void> setEreaderAutoScrollWpm(double value) => _set('ereaderAutoScrollWpm', value);
   static Future<int> getEreaderAutoScrollSleepMinutes() => _get('ereaderAutoScrollSleepMinutes', 30);
   static Future<void> setEreaderAutoScrollSleepMinutes(int value) => _set('ereaderAutoScrollSleepMinutes', value);
 
@@ -1521,6 +1594,12 @@ class PlayerSettings {
       _get('cardBackground', 'blurred');
   static Future<void> setCardBackground(String value) => _set('cardBackground', value, notify: true);
 
+  /// How the Absorbing cards move when swiped: 'classic' (side cards squeeze),
+  /// 'carousel' (they narrow into slivers) or 'stack' (new cards land on a
+  /// pile). Anything else is treated as classic.
+  static Future<String> getCardSwipeStyle() => _get('cardSwipeStyle', 'classic');
+  static Future<void> setCardSwipeStyle(String value) => _set('cardSwipeStyle', value, notify: true);
+
   // ── Self-signed certificates (global, not per-user) ──
 
   static Future<bool> getTrustAllCerts() async {
@@ -1558,7 +1637,7 @@ class PlayerSettings {
 
   // ── Card button order ──
 
-  static const defaultButtonOrder = ['chapters', 'speed', 'sleep', 'bookmarks', 'details', 'ebook', 'findinebook', 'lyrics', 'equalizer', 'cast', 'airplay', 'history', 'remove', 'car', 'notes', 'wake', 'download'];
+  static const defaultButtonOrder = ['chapters', 'speed', 'sleep', 'night', 'bookmarks', 'details', 'ebook', 'findinebook', 'lyrics', 'equalizer', 'cast', 'airplay', 'history', 'remove', 'car', 'notes', 'wake', 'download'];
 
   static Future<List<String>> getCardButtonOrder() async {
     final stored = await ScopedPrefs.getStringList('card_button_order');
@@ -1698,6 +1777,11 @@ class PlayerSettings {
       _get('useColorEverywhere', false);
   static Future<void> setUseColorEverywhere(bool v) =>
       _set('useColorEverywhere', v);
+
+  /// Cover colors kept as close to the cover as the theme allows, instead of
+  /// the softer default.
+  static Future<bool> getTrueCoverColors() => _get('trueCoverColors', false);
+  static Future<void> setTrueCoverColors(bool v) => _set('trueCoverColors', v);
 
   /// Default start screen tab index: 0=Home, 1=Library, 2=Absorbing, 3=Stats, 4=Settings
   static Future<int> getStartScreen() => _get('startScreen', 2);

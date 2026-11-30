@@ -7,8 +7,11 @@ import '../services/api_service.dart';
 import '../services/bookorbit_admin.dart';
 import '../widgets/absorb_page_header.dart';
 import '../widgets/overlay_toast.dart';
+import 'bookorbit_api_key_settings_screen.dart';
+import 'bookorbit_dock_settings_screen.dart';
 import 'bookorbit_email_screen.dart';
 import 'bookorbit_libraries_screen.dart';
+import 'bookorbit_request_settings_screen.dart';
 import 'bookorbit_users_screen.dart';
 
 /// BookOrbit server administration: users, libraries and mail servers.
@@ -99,6 +102,27 @@ class _BookOrbitAdminScreenState extends State<BookOrbitAdminScreen> {
                 subtitle: _servers == null ? null : l.boAdminServerCount(_servers!),
                 onTap: () => _open(const BookOrbitEmailScreen(initialTab: BoEmailTab.servers)),
               ),
+            if (access?.manageAppSettings == true)
+              _HubTile(
+                icon: Icons.vpn_key_rounded,
+                title: l.boApiKeysTitle,
+                subtitle: l.boAdminApiKeysSubtitle,
+                onTap: () => _open(const BookOrbitApiKeySettingsScreen()),
+              ),
+            if (access?.manageAppSettings == true)
+              _HubTile(
+                icon: Icons.download_for_offline_rounded,
+                title: l.boReqSettingsTitle,
+                subtitle: l.boReqSettingsSubtitle,
+                onTap: () => _open(const BookOrbitRequestSettingsScreen()),
+              ),
+            if (access?.manageBookDock == true)
+              _HubTile(
+                icon: Icons.inbox_rounded,
+                title: l.boDockSettingsTitle,
+                subtitle: l.boDockSettingsSubtitle,
+                onTap: () => _open(const BookOrbitDockSettingsScreen()),
+              ),
           ],
         ),
       ),
@@ -150,7 +174,11 @@ void showBoAdminError(BuildContext context, Object error) {
   if (!context.mounted) return;
   final l = AppLocalizations.of(context)!;
   final message = error is BookOrbitAdminError
-      ? (error.status == 0 ? l.boAdminOffline : (error.message ?? l.boAdminFailed))
+      ? (error.status == 0
+          ? l.boAdminOffline
+          : error.code == 'API_KEY_ROUTE_FORBIDDEN'
+              ? l.boPasswordSessionNeeded
+              : (error.message ?? l.boAdminFailed))
       : l.boAdminFailed;
   showOverlayToast(context, message, icon: Icons.error_outline_rounded);
 }
@@ -171,6 +199,9 @@ String boPermissionLabel(AppLocalizations l, String permission) => switch (permi
       'library_upload' => l.boPermLibraryUpload,
       'library_edit_metadata' => l.boPermLibraryEditMetadata,
       'library_delete_books' => l.boPermLibraryDeleteBooks,
+      'library_merge_books' => l.boPermLibraryMergeBooks,
+      'library_generate_read_aloud' => l.boPermLibraryGenerateReadAloud,
+      'api_keys' => l.boPermApiKeys,
       'book_request_access' => l.boPermBookRequestAccess,
       'book_request_auto_approve' => l.boPermBookRequestAutoApprove,
       'book_request_self_fulfill' => l.boPermBookRequestSelfFulfill,

@@ -1,4 +1,5 @@
 import 'package:flutter_svg/flutter_svg.dart';
+import 'expressive.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -20,8 +21,8 @@ import 'absorb_placement.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
     show ImageRenderMethodForWeb;
-import 'package:palette_generator/palette_generator.dart';
 import '../utils/cover_accent.dart';
+import '../tv/tv_book_screen.dart' show openTvBook;
 import '../utils/app_platform.dart';
 import '../utils/audible_url.dart';
 import '../utils/desktop_workspace.dart';
@@ -70,6 +71,7 @@ import 'collection_picker_sheet.dart';
 import 'delete_confirm_dialog.dart';
 import 'absorb_wave_icon.dart';
 import 'adaptive_modal.dart';
+import 'book_dock_join_sheet.dart';
 import 'stackable_sheet.dart';
 import 'ebook_router.dart';
 import '../utils/duration_format.dart';
@@ -85,6 +87,10 @@ void showBookDetailSheet(
   String? sourceCollectionId,
   String? sourceCollectionName,
 }) {
+  if (AppPlatform.isTv) {
+    openTvBook(context, {'id': itemId});
+    return;
+  }
   showStackableSheet(
     context: context,
     useSafeArea: true,
@@ -359,7 +365,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             child: SizedBox(
               width: 20,
               height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2, color: onAccent),
+              child: AdaptiveSpinner(strokeWidth: 2, color: onAccent),
             ),
           ),
         ),
@@ -658,17 +664,20 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       final lib = context.read<LibraryProvider>();
       provider = CachedNetworkImageProvider(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, url, headers: lib.mediaHeaders);
     }
-    final t0 = DateTime.now();
-    debugPrint('[BookDetail] _deriveCoverScheme start url=$url');
-    PaletteGenerator.fromImageProvider(provider, maximumColorCount: 16)
-        .then((palette) {
-      debugPrint('[BookDetail] PaletteGenerator ok in ${DateTime.now().difference(t0).inMilliseconds}ms');
-      final seedColor = accentFromCoverPalette(palette);
+    // A cover seen before colors the sheet in the same frame it opens.
+    final known = CoverAccents.known(url);
+    if (known != null) {
+      debugPrint('[BookDetail] cover accent known: ${known.toARGB32().toRadixString(16)}');
+      _rawCoverScheme = schemeFromCover(known, brightness);
+      if (mounted) setState(() {});
+      return;
+    }
+    CoverAccents.seed(url, provider).then((seedColor) {
+      debugPrint('[BookDetail] cover accent: ${seedColor?.toARGB32().toRadixString(16)}');
       if (seedColor == null || !mounted) return;
-      setState(() => _rawCoverScheme = ColorScheme.fromSeed(
-        seedColor: seedColor, brightness: brightness));
+      setState(() => _rawCoverScheme = schemeFromCover(seedColor, brightness));
     }).catchError((e) {
-      debugPrint('[BookDetail] PaletteGenerator error after ${DateTime.now().difference(t0).inMilliseconds}ms: $e');
+      debugPrint('[BookDetail] cover accent failed: $e');
       if (!mounted) return;
       setState(() {
         _coverSchemeUrl = null;
@@ -741,7 +750,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 child: SizedBox(
                   height: MediaQuery.of(context).size.height * 0.85,
-                  child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: cs.onSurface.withValues(alpha: 0.24))),
+                  child: Center(child: AdaptiveSpinner(strokeWidth: 2, color: cs.onSurface.withValues(alpha: 0.24))),
                 ),
               )
             : _item == null
@@ -829,9 +838,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           child: Container(
             height: 240,
             width: _squareCovers ? 240 : null,
-            decoration: BoxDecoration(
+            decoration: OutsideShadowDecoration(
               borderRadius: BorderRadius.circular(12),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 4))],
+              shadow: BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 4)),
             ),
             clipBehavior: Clip.antiAlias,
             child: _squareCovers
@@ -1193,7 +1202,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                       SizedBox(
                         width: 14,
                         height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: accent),
+                        child: AdaptiveSpinner(strokeWidth: 2, color: accent),
                       ),
                       const SizedBox(width: 10),
                       Flexible(
@@ -1302,7 +1311,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       // Primary action row: Download | Fully Absorb | ebook download (ebook-only)
       const SizedBox(height: 12),
       Row(children: [
-        if (AppPlatform.lacksPhonePlugins && auth.canDownload) ...[
+        if (AppPlatform.isWeb && auth.canDownload) ...[
           Expanded(child: _webDownloadButton(context, cs, l, auth)),
           const SizedBox(width: 8),
         ],
@@ -1366,7 +1375,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                         ),
                         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                           if (_ebookOfflineDownloading)
-                            SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: cs.onSurfaceVariant))
+                            SizedBox(width: 16, height: 16, child: AdaptiveSpinner(strokeWidth: 2, color: cs.onSurfaceVariant))
                           else
                             Icon(saved ? Icons.download_done_rounded : Icons.download_rounded,
                                 size: 16, color: saved ? dlGreen : cs.onSurfaceVariant),
@@ -1393,7 +1402,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             ),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               if (_preview?.isLoading ?? false)
-                SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: cs.onSurfaceVariant))
+                SizedBox(width: 16, height: 16, child: AdaptiveSpinner(strokeWidth: 2, color: cs.onSurfaceVariant))
               else
                 Icon((_preview?.isPlaying ?? false) ? Icons.stop_rounded : Icons.headphones_rounded,
                     size: 16, color: cs.onSurfaceVariant),
@@ -2477,9 +2486,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       if (_coverUrl != null) ...[
         Center(child: Container(
           height: 200,
-          decoration: BoxDecoration(
+          decoration: OutsideShadowDecoration(
             borderRadius: BorderRadius.circular(12),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 4))],
+            shadow: BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 4)),
           ),
           clipBehavior: Clip.antiAlias,
           child: CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
@@ -2536,7 +2545,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       SizedBox(height: 52, child: FilledButton.icon(
         onPressed: busy || dock.isWorking ? null : () => _fileDockItem(context, auth, lib, title, dock),
         icon: _dockBusy
-            ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: cs.onPrimary))
+            ? SizedBox(width: 20, height: 20, child: AdaptiveSpinner(strokeWidth: 2, color: cs.onPrimary))
             : const Icon(Icons.library_add_rounded, size: 22),
         label: Text(l.bookDockAddToLibrary,
             style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.onPrimary)),
@@ -2684,7 +2693,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         if (working)
           Padding(
             padding: const EdgeInsets.only(right: 5),
-            child: SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 1.5, color: color)),
+            child: SizedBox(width: 10, height: 10, child: AdaptiveSpinner(strokeWidth: 1.5, color: color)),
           )
         else if (icon != null)
           Padding(padding: const EdgeInsets.only(right: 4), child: Icon(icon, size: 12, color: color)),
@@ -2746,16 +2755,30 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     }
     final picked = await _pickDockDestination(context, destinations, dock);
     if (picked == null || !mounted) return;
+    setState(() => _dockBusy = true);
+    final join = await api.bookDockJoinOptions(widget.itemId, picked);
+    if (!mounted || !context.mounted) return;
+    setState(() => _dockBusy = false);
+    BookDockJoinBook? joinBook;
+    if (join.canJoin) {
+      final how = await showBookDockJoinSheet(context, api: api, destination: picked, suggested: join.suggested);
+      if (how == null || !mounted || !context.mounted) return;
+      joinBook = how.book;
+    }
     final navigator = Navigator.of(context);
     final rootNavigator = rootNavigatorKey.currentState;
     setState(() => _dockBusy = true);
-    final result = await api.fileBookDockItem(widget.itemId, picked);
+    final result = await api.fileBookDockItem(widget.itemId, picked, joinBookId: joinBook?.bookId);
     if (!mounted) return;
     setState(() => _dockBusy = false);
     if (result.success) {
       if (navigator.canPop()) navigator.pop();
       await lib.refresh();
-      showNavigatorOverlayToast(rootNavigator, l.bookDockFiled(title, picked.libraryName),
+      showNavigatorOverlayToast(
+          rootNavigator,
+          joinBook != null && joinBook.title.isNotEmpty
+              ? l.bookDockJoined(joinBook.title)
+              : l.bookDockFiled(title, picked.libraryName),
           icon: Icons.library_add_check_rounded);
     } else if (result.duplicate) {
       final remove = await showDialog<bool>(
@@ -3367,18 +3390,25 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
 
     // Clarify this exports a copy elsewhere on the device and is NOT the same as
     // the offline Download, which is a common point of confusion.
-    final confirmed = await showDialog<bool>(
+    final api0 = auth.apiService;
+    final narrated = api0 != null && NarrationService.instance.isNarratedEpub(api0, widget.itemId, ebookFile);
+    final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l.ebookSaveToDeviceTitle),
-        content: Text(l.ebookSaveToDeviceBody),
+        content: Text(narrated ? l.ebookSaveNarratedBody : l.ebookSaveToDeviceBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l.ebookSaveToDevice)),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.cancel)),
+          if (narrated) ...[
+            TextButton(onPressed: () => Navigator.pop(ctx, 'full'), child: Text(l.ebookSaveWithNarration)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, 'text'), child: Text(l.ebookSaveTextOnly)),
+          ] else
+            FilledButton(onPressed: () => Navigator.pop(ctx, 'full'), child: Text(l.ebookSaveToDevice)),
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (choice == null) return;
+    final textOnly = choice == 'text';
 
     setState(() => _ebookSaving = true);
 
@@ -3400,13 +3430,16 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
 
       final ebookName = ebookFile['metadata']?['filename'] as String? ?? ebookFile['name'] as String? ?? 'book.epub';
       final ext = ebookName.contains('.') ? ebookName.substring(ebookName.lastIndexOf('.')) : '.epub';
-      final safeTitle = bookTitle.replaceAll(RegExp(r'[^\w\s-]'), '').trim();
+      final cleanTitle = bookTitle.replaceAll(RegExp(r'[^\w\s-]'), '').trim();
+      final safeTitle = textOnly ? '$cleanTitle - Text Only' : cleanTitle;
 
       // Download to cache first (reuse if already cached)
       final cacheDir = await getTemporaryDirectory();
       final cachedFile = File('${cacheDir.path}/$safeTitle$ext');
 
-      if (!cachedFile.existsSync()) {
+      if (textOnly && !cachedFile.existsSync()) {
+        await NarrationService.instance.writeTextOnlyCopy(api, widget.itemId, ebookFile, cachedFile);
+      } else if (!cachedFile.existsSync()) {
         final cleanBase = api.baseUrl.endsWith('/') ? api.baseUrl.substring(0, api.baseUrl.length - 1) : api.baseUrl;
         final url = api.isBookOrbit
             ? api.buildEbookUrl(widget.itemId, ino)
@@ -3472,14 +3505,22 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         }
       }
 
-      final bytes = await cachedFile.readAsBytes();
-
-      // Open system save dialog so user can choose the location
-      final savedPath = await FilePicker.platform.saveFile(
-        dialogTitle: l.saveEbook,
-        fileName: '$safeTitle$ext',
-        bytes: Uint8List.fromList(bytes),
-      );
+      // On desktop the picker only returns a path and writes nothing, so the
+      // file is copied there. Phones need the bytes handed over.
+      final String? savedPath;
+      if (AppPlatform.isDesktop) {
+        savedPath = await FilePicker.platform.saveFile(
+          dialogTitle: l.saveEbook,
+          fileName: '$safeTitle$ext',
+        );
+        if (savedPath != null) await cachedFile.copy(savedPath);
+      } else {
+        savedPath = await FilePicker.platform.saveFile(
+          dialogTitle: l.saveEbook,
+          fileName: '$safeTitle$ext',
+          bytes: await cachedFile.readAsBytes(),
+        );
+      }
 
       if (savedPath == null) return; // user cancelled
 
@@ -4217,7 +4258,7 @@ class _FullCoverViewerState extends State<_FullCoverViewer> {
                     imageUrl: widget.url,
                     httpHeaders: widget.headers,
                     fit: BoxFit.contain,
-                    placeholder: (_, __) => const CircularProgressIndicator(strokeWidth: 2),
+                    placeholder: (_, __) => const AdaptiveSpinner(strokeWidth: 2),
                     errorWidget: (_, __, ___) => const Icon(Icons.broken_image_rounded, size: 48, color: Colors.white54),
                   ),
                 ),
@@ -4242,7 +4283,7 @@ class _FullCoverViewerState extends State<_FullCoverViewer> {
           child: IconButton(
             onPressed: _saving ? null : _saveAndShare,
             icon: _saving
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                ? const SizedBox(width: 20, height: 20, child: AdaptiveSpinner(strokeWidth: 2, color: Colors.white))
                 : const Icon(Icons.save_alt_rounded, color: Colors.white),
             style: IconButton.styleFrom(backgroundColor: Colors.black45),
           ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'expressive.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../services/player_settings.dart';
@@ -19,6 +20,7 @@ import '../services/download_service.dart';
 import 'add_books_search_sheet.dart';
 import 'book_detail_sheet.dart';
 import 'books_sheet_shared.dart' show coverGridCount;
+import '../utils/up_next.dart';
 import 'editable_sheet_item.dart';
 import 'stackable_sheet.dart';
 import 'swipe_action.dart';
@@ -67,6 +69,8 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
     }
   }
   bool _gridView = false;
+  bool _viewKnown = false;
+  bool _didAutoScroll = false;
   List<Map<String, dynamic>>? _editItems;
   final Set<String> _selectedItemIds = {};
   bool _isRemovingSelected = false;
@@ -95,7 +99,11 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
     // Same list or grid choice as the Home section sheets, so the view you
     // picked last time comes back instead of the list every time.
     PlayerSettings.getSectionGridView().then((v) {
-      if (mounted && v != _gridView) setState(() => _gridView = v);
+      if (!mounted) return;
+      setState(() {
+        _gridView = v;
+        _viewKnown = true;
+      });
     });
   }
 
@@ -288,6 +296,19 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
     final description = collection['description'] as String? ?? '';
     final books = (collection['books'] as List<dynamic>?) ?? [];
 
+    // Opens on the book after the last one finished, the way a series does.
+    if (_viewKnown && !_didAutoScroll && !_editing && books.isNotEmpty) {
+      _didAutoScroll = true;
+      final up = upNextIndex(lib, [
+        for (final b in books) (b as Map<String, dynamic>)['id'] as String? ?? '',
+      ]);
+      if (up != null) {
+        scrollSheetToIndex(widget.scrollController, up,
+            columns: _gridView ? coverGridCount(context) : 1,
+            width: MediaQuery.sizeOf(context).width);
+      }
+    }
+
     return Column(children: [
       const SizedBox(height: 4),
       Padding(
@@ -317,7 +338,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
                 isSmartScope
                     ? scopeIconData((collection['bookOrbit'] as Map?)?['icon'] as String?)
                     : Icons.collections_bookmark_rounded,
-                size: 20, color: cs.primary),
+                size: 20, color: cs.onSurfaceVariant),
             const SizedBox(width: 8),
             Expanded(
               child: Text(name, style: tt.titleMedium?.copyWith(
@@ -407,7 +428,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
                         child: SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: cs.primary),
+                          child: AdaptiveSpinner(strokeWidth: 2, color: cs.primary),
                         ),
                       ),
                     ),
@@ -426,7 +447,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
           ),
           child: _isRemovingSelected
               ? Center(child: SizedBox(width: 20, height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: cs.primary)))
+                  child: AdaptiveSpinner(strokeWidth: 2, color: cs.primary)))
               : _selectedItemIds.isNotEmpty
                   ? FilledButton.tonalIcon(
                       onPressed: () => _removeSelected(lib),

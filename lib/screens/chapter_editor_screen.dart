@@ -1,4 +1,5 @@
 import '../utils/app_platform.dart';
+import '../widgets/expressive.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +17,7 @@ import '../services/download_service.dart';
 import '../services/remote_audio_slice.dart';
 import '../services/transcription_service.dart';
 import '../widgets/overlay_toast.dart';
+import '../widgets/tints.dart';
 
 /// Mutable working copy of one chapter. [uid] is a stable identity that
 /// survives reindexing/add/remove (used for controllers + locks); [id] is the
@@ -107,6 +109,9 @@ class _ChapterEditBodyState extends State<ChapterEditBody>
   // BookOrbit 3.6 and newer keep the list with a revision and a history, and
   // can take chapters from the files, the ebook or the read along.
   BoChapterState? _bo;
+  // Set when a BookOrbit server that keeps chapters this way couldn't give
+  // them: saving the old way there reports success and keeps nothing.
+  BoChapterGap? _boGap;
   bool _protect = true;
   String? _busyText;
   double? _busyProgress;
@@ -200,7 +205,9 @@ class _ChapterEditBodyState extends State<ChapterEditBody>
     }
     try {
       final item = await api.getLibraryItem(widget.itemId);
-      final bo = api is BookOrbitApiService ? await api.chapterState(widget.itemId) : null;
+      final boRes = api is BookOrbitApiService ? await api.chapterStateOrWhy(widget.itemId) : null;
+      final bo = boRes?.state;
+      final boGap = boRes?.gap == BoChapterGap.oldServer ? null : boRes?.gap;
       final media = item?['media'] as Map<String, dynamic>? ?? {};
       final meta = media['metadata'] as Map<String, dynamic>? ?? {};
       final dur = (media['duration'] as num?)?.toDouble() ?? 0;
@@ -220,6 +227,7 @@ class _ChapterEditBodyState extends State<ChapterEditBody>
         _asin = (meta['asin'] as String?)?.trim();
         if ((_asin ?? '').isEmpty) _asin = bo?.audibleId;
         _bo = bo;
+        _boGap = boGap;
         _protect = true;
         _originalChapters = bo != null && bo.chapters.isNotEmpty
             ? _fromBo(bo.chapters)
@@ -1153,6 +1161,14 @@ class _ChapterEditBodyState extends State<ChapterEditBody>
     }
 
     final bo = _bo;
+    if (bo == null && _boGap != null) {
+      showOverlayToast(
+        context,
+        _boGap == BoChapterGap.readAlongOnly ? l.chapterReadAlongOnly : l.couldNotUpdate,
+        icon: Icons.error_outline_rounded,
+      );
+      return;
+    }
     if (bo != null && api is BookOrbitApiService) {
       setState(() => _saving = true);
       final res = await api.saveChapters(
@@ -1220,7 +1236,7 @@ class _ChapterEditBodyState extends State<ChapterEditBody>
     super.build(context);
     final cs = Theme.of(context).colorScheme;
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+      return const Center(child: AdaptiveSpinner(strokeWidth: 2));
     }
     if (_loadError != null) {
       return Center(child: Text(_loadError!, style: TextStyle(color: cs.error)));
@@ -1231,7 +1247,7 @@ class _ChapterEditBodyState extends State<ChapterEditBody>
         const Positioned.fill(
           child: ColoredBox(
             color: Color(0x55000000),
-            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            child: Center(child: AdaptiveSpinner(strokeWidth: 2)),
           ),
         ),
       if (_busyText != null)
@@ -1541,7 +1557,7 @@ class _ChapterEditBodyState extends State<ChapterEditBody>
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     decoration: BoxDecoration(
-                      color: cs.primary.withValues(alpha: 0.10),
+                      color: cs.primary.withValues(alpha: Tints.faint),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -1616,7 +1632,7 @@ class _ChapterEditBodyState extends State<ChapterEditBody>
       margin: const EdgeInsets.only(left: 4, right: 4, top: 10),
       padding: const EdgeInsets.fromLTRB(6, 6, 6, 12),
       decoration: BoxDecoration(
-        color: cs.primary.withValues(alpha: 0.08),
+        color: cs.primary.withValues(alpha: Tints.faint),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1624,7 +1640,7 @@ class _ChapterEditBodyState extends State<ChapterEditBody>
           IconButton(
             onPressed: _previewLoading ? null : _togglePreviewPlay,
             icon: _previewLoading
-                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(width: 22, height: 22, child: AdaptiveSpinner(strokeWidth: 2))
                 : Icon(_previewPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
             iconSize: 30,
             color: cs.primary,
@@ -2008,7 +2024,7 @@ class _ChapterLookupSheetState extends State<_ChapterLookupSheet> {
           child: FilledButton(
             onPressed: _finding ? null : _search,
             child: _finding
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(width: 18, height: 18, child: AdaptiveSpinner(strokeWidth: 2))
                 : Text(l.search),
           ),
         ),
@@ -2337,7 +2353,7 @@ class _FindStartSheetState extends State<_FindStartSheet> {
             if (_running)
               const Padding(
                 padding: EdgeInsets.all(8),
-                child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                child: SizedBox(width: 18, height: 18, child: AdaptiveSpinner(strokeWidth: 2)),
               ),
           ]),
         ),
@@ -2399,7 +2415,7 @@ class _FindStartSheetState extends State<_FindStartSheet> {
               borderRadius: BorderRadius.circular(12),
               side: BorderSide(color: cs.primary, width: 1.5))
           : null,
-      tileColor: best ? cs.primary.withValues(alpha: 0.06) : null,
+      tileColor: best ? cs.primary.withValues(alpha: Tints.faint) : null,
       leading: IconButton(
         icon: Icon(Icons.play_circle_outline_rounded, color: cs.primary),
         tooltip: l.preview,
@@ -2415,7 +2431,7 @@ class _FindStartSheetState extends State<_FindStartSheet> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: (strong ? cs.primary : cs.onSurface).withValues(alpha: strong ? 0.15 : 0.08),
+              color: (strong ? cs.primary : cs.onSurface).withValues(alpha: strong ? Tints.soft : Tints.faint),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(strong ? l.chapterFindStartStrong : l.chapterFindStartMaybe,

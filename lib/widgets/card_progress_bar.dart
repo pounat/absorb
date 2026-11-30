@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'expressive.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
@@ -30,7 +31,13 @@ class CardDualProgressBar extends StatefulWidget {
   /// separate percent line above - saves a row on the full screen player.
   final bool showCenterPercent;
   final String? libraryId;
-  const CardDualProgressBar({super.key, required this.player, required this.accent, required this.isActive, required this.staticProgress, required this.staticDuration, required this.chapters, this.showBookBar = true, this.showChapterBar = true, this.chapterName, this.chapterIndex = 0, this.totalChapters = 0, this.itemId, this.compact = false, this.showBookPercentage = false, this.showCenterPercent = false, this.libraryId});
+  /// 0 as the card, rising to 1 as it grows into the full player: the chapter
+  /// bar gets a little taller.
+  final double grow;
+  /// How far the bar's sides have moved out to [grownInset], [grow] if unset.
+  final double? edgeAlign;
+  final double grownInset;
+  const CardDualProgressBar({super.key, required this.player, required this.accent, required this.isActive, required this.staticProgress, required this.staticDuration, required this.chapters, this.showBookBar = true, this.showChapterBar = true, this.chapterName, this.chapterIndex = 0, this.totalChapters = 0, this.itemId, this.compact = false, this.showBookPercentage = false, this.showCenterPercent = false, this.libraryId, this.grow = 0, this.edgeAlign, this.grownInset = 24});
   @override State<CardDualProgressBar> createState() => _CardDualProgressBarState();
 }
 
@@ -355,7 +362,7 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
         );
 
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: EdgeInsets.symmetric(horizontal: 24 + (widget.grownInset - 24) * (widget.edgeAlign ?? widget.grow)),
           child: Column(children: [
             // Book bar
             if (widget.showBookBar) ...[
@@ -424,7 +431,7 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
             // Chapter bar
             if (widget.showChapterBar) ...[
             // ── Chapter pill-scrubber ──
-            SizedBox(height: widget.compact ? 22 : 30, child: LayoutBuilder(builder: (_, cons) {
+            SizedBox(height: (widget.compact ? 22 : 30) + 8 * widget.grow, child: LayoutBuilder(builder: (_, cons) {
               final w = cons.maxWidth;
               final p = _chapterDragValue ?? chapterProgress;
               final isDragging = _chapterDragValue != null;
@@ -465,7 +472,7 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
                               style: TextStyle(
                                 color: cs.onSurface.withValues(alpha: 0.9),
                                 fontWeight: FontWeight.w600,
-                                fontSize: 12,
+                                fontSize: 12 + 1.5 * widget.grow,
                                 letterSpacing: 0.2,
                               ),
                             )
@@ -548,6 +555,11 @@ class ChapterPillPainter extends CustomPainter {
     final w = size.width;
     final radius = h / 2;
     final p = progress.clamp(0.0, 1.0);
+
+    if (expressiveNotifier.value) {
+      _paintExpressive(canvas, w, h, p);
+      return;
+    }
 
     // Pill shape
     final pillRect = RRect.fromRectAndRadius(
@@ -650,6 +662,49 @@ class ChapterPillPainter extends CustomPainter {
         canvas.drawCircle(center, 5.5, Paint()..color = accent);
       }
     }
+  }
+
+  // The current Material slider: the played and unplayed parts are separate
+  // pieces with a gap either side of a tall bar handle, and the handle
+  // narrows while it is being dragged.
+  void _paintExpressive(Canvas canvas, double w, double h, double p) {
+    const gap = 5.0;
+    const tight = Radius.circular(3);
+    final big = Radius.circular(h / 2);
+    final handleW = isDragging ? 2.5 : 5.0;
+    final x = (p * w).clamp(handleW / 2, w - handleW / 2);
+
+    final playedRight = x - handleW / 2 - gap;
+    if (playedRight > 10) {
+      canvas.drawRRect(
+        RRect.fromLTRBAndCorners(0, 0, playedRight, h,
+            topLeft: big, bottomLeft: big, topRight: tight, bottomRight: tight),
+        Paint()..color = accent.withValues(alpha: isDragging ? 0.5 : 0.38),
+      );
+    }
+    final restLeft = x + handleW / 2 + gap;
+    if (w - restLeft > 2) {
+      canvas.drawRRect(
+        RRect.fromLTRBAndCorners(restLeft, 0, w, h,
+            topLeft: tight, bottomLeft: tight, topRight: big, bottomRight: big),
+        Paint()..color = backgroundColor,
+      );
+      // The stop mark at the far end of the track.
+      if (w - restLeft > h) {
+        canvas.drawCircle(
+          Offset(w - h / 2, h / 2),
+          2,
+          Paint()..color = accent.withValues(alpha: 0.7),
+        );
+      }
+    }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(x, h / 2), width: handleW, height: h),
+        Radius.circular(handleW / 2),
+      ),
+      Paint()..color = accent.withValues(alpha: isPlaying || isDragging ? 0.95 : 0.7),
+    );
   }
 
   @override

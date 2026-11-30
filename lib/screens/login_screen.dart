@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../widgets/expressive.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
@@ -10,6 +11,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../services/bookorbit_api_keys.dart';
 import '../services/backup_service.dart';
 import '../services/log_service.dart';
 import '../services/oidc_service.dart';
@@ -374,7 +376,7 @@ class _LoginScreenState extends State<LoginScreen>
 
     final headers = _collectHeaders();
 
-    final success = apiKey.isNotEmpty && _backend.isBookOrbit
+    final success = apiKey.isNotEmpty && _backend.isBookOrbit && !boLooksLikeApiKey(apiKey)
         ? await auth.login(
             serverUrl: fullUrl,
             username: '',
@@ -744,7 +746,7 @@ class _LoginScreenState extends State<LoginScreen>
                                             padding: EdgeInsets.all(14),
                                             child: SizedBox(
                                               width: 18, height: 18,
-                                              child: CircularProgressIndicator(strokeWidth: 2),
+                                              child: AdaptiveSpinner(strokeWidth: 2),
                                             ),
                                           )
                                         : _serverValid
@@ -899,9 +901,9 @@ class _LoginScreenState extends State<LoginScreen>
                                     const SizedBox(height: 8),
                                     const Divider(height: 1),
                                     const SizedBox(height: 8),
-                                    Text(_backend.isBookOrbit ? l.loginMagicLink : l.loginApiKey, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.onSurfaceVariant.withValues(alpha: 0.7))),
+                                    Text(_backend.isBookOrbit ? l.loginBoKeyOrLink : l.loginApiKey, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.onSurfaceVariant.withValues(alpha: 0.7))),
                                     const SizedBox(height: 4),
-                                    Text(_backend.isBookOrbit ? l.loginMagicLinkDescription : l.loginApiKeyDescription,
+                                    Text(_backend.isBookOrbit ? l.loginBoKeyOrLinkDescription : l.loginApiKeyDescription,
                                       style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant.withValues(alpha: 0.4))),
                                     const SizedBox(height: 8),
                                     TextField(
@@ -912,7 +914,7 @@ class _LoginScreenState extends State<LoginScreen>
                                       style: TextStyle(fontSize: 13, color: cs.onSurface),
                                       onChanged: (_) => setState(() {}),
                                       decoration: InputDecoration(
-                                        hintText: _backend.isBookOrbit ? l.loginMagicLink : l.loginApiKey,
+                                        hintText: _backend.isBookOrbit ? l.loginBoKeyOrLink : l.loginApiKey,
                                         hintStyle: TextStyle(color: cs.onSurfaceVariant.withValues(alpha: 0.3), fontSize: 13),
                                         filled: true,
                                         fillColor: cs.surfaceContainerHighest.withValues(alpha: 0.5),
@@ -1519,7 +1521,7 @@ class _LoginScreenState extends State<LoginScreen>
             icon: _isOidcLoading
                 ? SizedBox(
                     width: 18, height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: cs.primary),
+                    child: AdaptiveSpinner(strokeWidth: 2, color: cs.primary),
                   )
                 : Icon(Icons.login_rounded, size: 20, color: cs.primary),
             label: Text(
@@ -1661,7 +1663,7 @@ class _LoginScreenState extends State<LoginScreen>
                       key: const ValueKey('loading'),
                       width: 22,
                       height: 22,
-                      child: CircularProgressIndicator(
+                      child: AdaptiveSpinner(
                         strokeWidth: 2.5,
                         color: cs.onPrimary,
                       ),

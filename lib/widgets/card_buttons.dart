@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import '../tv/tv_focus_ring.dart';
+import 'remote_ok.dart';
+import 'remote_tap.dart';
+import 'glass_look.dart';
+import 'expressive.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
@@ -22,11 +27,14 @@ import '../services/narrated_books.dart';
 import '../services/scoped_prefs.dart';
 import '../services/screen_wake.dart';
 import '../services/sleep_timer_service.dart';
+import '../utils/app_platform.dart';
 import '../utils/episode_key.dart';
 import 'absorb_slider.dart';
 import 'absorbing_shared.dart';
 import 'adaptive_modal.dart';
 import 'book_detail_sheet.dart';
+import '../tv/tv_book_screen.dart' show openTvBook;
+import '../tv/tv_night_mode.dart';
 import 'bookmark_detail_dialog.dart';
 import 'card_button_config.dart';
 import 'card_chapters_sheet.dart';
@@ -41,6 +49,8 @@ import 'notes_sheet.dart';
 import 'overlay_toast.dart';
 import 'sleep_timer_sheet.dart';
 import 'transcription_download_prompt.dart';
+import 'remote_text_field.dart';
+import 'tints.dart';
 
 /// E-ink screens dither faint greys and cover-colored accents into noise, so
 /// the card controls bump to near-black when e-ink mode is on. Disabled stays
@@ -71,15 +81,124 @@ class Pressable extends StatefulWidget {
   final VoidCallback? onLongPress;
   final HitTestBehavior? behavior;
   final Widget child;
-  const Pressable({super.key, this.onTap, this.onLongPress, this.behavior, required this.child});
+
+  /// On a TV, the remote's focus lands here; the card hands the play button
+  /// one so the full player opens with it picked.
+  final FocusNode? focusNode;
+
+  /// A round button: the remote's outline is a circle.
+  final bool focusCircle;
+  const Pressable({super.key, this.onTap, this.onLongPress, this.behavior, this.focusNode, this.focusCircle = false, required this.child});
   @override State<Pressable> createState() => _PressableState();
 }
 
 class _PressableState extends State<Pressable> {
   bool _pressed = false;
+  bool _focused = false;
+  DateTime? _pressedAt;
 
   @override
   Widget build(BuildContext context) {
+    final body = _body(context);
+    if (!AppPlatform.isTv) return body;
+    final onTap = widget.onTap;
+    final edge = BorderSide(color: Theme.of(context).colorScheme.onSurface, width: 3);
+    final ShapeBorder outline = widget.focusCircle
+        ? CircleBorder(side: edge)
+        : RoundedRectangleBorder(borderRadius: cardButtonCorners(context, 14), side: edge);
+    return RemoteOk(
+      onPress: onTap,
+      onHold: widget.onLongPress,
+      onDown: onTap == null ? null : _press,
+      onUp: onTap == null ? null : _release,
+      child: TvDrawsOwnFocus(
+      child: FocusableActionDetector(
+      focusNode: widget.focusNode,
+      enabled: onTap != null,
+      onShowFocusHighlight: (v) => setState(() => _focused = v),
+      child: AnimatedScale(
+        scale: _focused ? 1.06 : 1.0,
+        duration: const Duration(milliseconds: 140),
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: ShapeDecoration(
+            shape: _focused ? outline : const RoundedRectangleBorder(),
+            color: _focused ? Colors.white.withValues(alpha: 0.08) : null,
+          ),
+          child: body,
+        ),
+      ),
+      ),
+      ),
+    );
+  }
+
+  void _press() {
+    _pressedAt = DateTime.now();
+    setState(() => _pressed = true);
+  }
+
+  // A quick tap lets go before the squish has shown, so the Expressive look
+  // holds it for a moment first.
+  void _release() {
+    final since = _pressedAt == null
+        ? const Duration(seconds: 1)
+        : DateTime.now().difference(_pressedAt!);
+    const hold = Duration(milliseconds: 90);
+    if (!(expressiveNotifier.value || glassLook) || since >= hold) {
+      setState(() => _pressed = false);
+      return;
+    }
+    Future.delayed(hold - since, () {
+      if (mounted) setState(() => _pressed = false);
+    });
+  }
+
+  Widget _body(BuildContext context) {
+    if (expressiveNotifier.value && !MediaQuery.disableAnimationsOf(context)) {
+      // Squashes flat and wide under the finger, then springs back past its
+      // resting size before settling.
+      return GestureDetector(
+        behavior: widget.behavior,
+        onTap: widget.onTap,
+        onLongPress: widget.onLongPress,
+        onTapDown: (_) => _press(),
+        onTapUp: (_) => _release(),
+        onTapCancel: _release,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: _pressed ? 1.0 : 0.0),
+          duration: Duration(milliseconds: _pressed ? 90 : 520),
+          curve: _pressed ? Curves.easeOut : Curves.elasticOut,
+          builder: (context, t, child) => Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.diagonal3Values(1 + 0.08 * t, 1 - 0.14 * t, 1),
+            child: Opacity(opacity: (1 - 0.25 * t).clamp(0.0, 1.0), child: child),
+          ),
+          child: widget.child,
+        ),
+      );
+    }
+    if (glassLook && !MediaQuery.disableAnimationsOf(context)) {
+      // iOS glass: the button dips under the finger and springs back.
+      return GestureDetector(
+        behavior: widget.behavior,
+        onTap: widget.onTap,
+        onLongPress: widget.onLongPress,
+        onTapDown: (_) => _press(),
+        onTapUp: (_) => _release(),
+        onTapCancel: _release,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: _pressed ? 1.0 : 0.0),
+          duration: Duration(milliseconds: _pressed ? 90 : 480),
+          curve: _pressed ? Curves.easeOut : Curves.elasticOut,
+          builder: (context, t, child) => Transform.scale(
+            scale: 1 - 0.1 * t,
+            child: Opacity(opacity: (1 - 0.2 * t).clamp(0.0, 1.0), child: child),
+          ),
+          child: widget.child,
+        ),
+      );
+    }
     return GestureDetector(
       behavior: widget.behavior,
       onTap: widget.onTap,
@@ -176,7 +295,7 @@ class CardWideButton extends StatelessWidget {
           color: highlighted
               ? _buttonFill(cs, _inkAccent(accent), 0.1, 0.12)
               : _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
-          borderRadius: BorderRadius.circular(radius),
+          borderRadius: cardButtonCorners(context, radius),
           border: Border.all(
               color: highlighted
                   ? _buttonEdge(_inkAccent(accent), 0.3, 1.0)
@@ -289,10 +408,11 @@ class CardSleepButtonInline extends StatelessWidget {
           label = l.timer;
         }
 
-        final h = compact ? 30.0 : (large ? 48.0 : 36.0);
+        // Same height as the other buttons: icon, padding and border.
+        final h = compact ? 31.0 : (large ? 50.0 : 38.0);
         final iconSz = compact ? 13.0 : (large ? 20.0 : 16.0);
         final fontSize = compact ? 10.0 : (large ? (active && isTime ? 15.0 : 14.0) : (active && isTime ? 13.0 : 12.0));
-        final radius = compact ? 10.0 : (large ? 16.0 : 14.0);
+        final radius = compact ? 10.0 : (large ? 14.0 : 12.0);
 
         return Pressable(
           onTap: isActive ? () {
@@ -305,7 +425,7 @@ class CardSleepButtonInline extends StatelessWidget {
               color: active
                   ? _buttonFill(cs, _inkAccent(accent), 0.1, 0.12)
                   : _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
-              borderRadius: BorderRadius.circular(radius),
+              borderRadius: cardButtonCorners(context, radius),
               border: Border.all(color: active
                   ? _buttonEdge(_inkAccent(accent), 0.3, 1.0)
                   : _buttonEdge(cs.onSurface, 0.08, 0.55)),
@@ -317,7 +437,6 @@ class CardSleepButtonInline extends StatelessWidget {
                   child: Container(
                     decoration: BoxDecoration(
                       color: _inkAccent(accent).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(radius - 1),
                     ),
                   ),
                 ),
@@ -400,10 +519,11 @@ class CardDownloadButtonInline extends StatelessWidget {
           color = cs.onSurfaceVariant;
         }
 
-        final h = compact ? 30.0 : (large ? 48.0 : 36.0);
+        // Same height as the other buttons: icon, padding and border.
+        final h = compact ? 31.0 : (large ? 50.0 : 38.0);
         final iconSz = compact ? 13.0 : (large ? 20.0 : 16.0);
         final fontSize = compact ? 10.0 : (large ? 14.0 : 12.0);
-        final radius = compact ? 10.0 : (large ? 16.0 : 14.0);
+        final radius = compact ? 10.0 : (large ? 14.0 : 12.0);
 
         return Pressable(
           onTap: () => _handleTap(context, dl),
@@ -414,7 +534,7 @@ class CardDownloadButtonInline extends StatelessWidget {
               color: downloaded
                   ? _buttonFill(cs, dlGreen, 0.1, 0.12)
                   : _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
-              borderRadius: BorderRadius.circular(radius),
+              borderRadius: cardButtonCorners(context, radius),
               border: Border.all(color: downloaded
                   ? _buttonEdge(dlGreen, 0.3, 0.9)
                   : _buttonEdge(cs.onSurface, 0.08, 0.55)),
@@ -426,7 +546,6 @@ class CardDownloadButtonInline extends StatelessWidget {
                   child: Container(
                     decoration: BoxDecoration(
                       color: accent.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(radius - 1),
                     ),
                   ),
                 ),
@@ -532,7 +651,9 @@ class _CardBookmarkButtonInlineState extends State<CardBookmarkButtonInline> {
     final active = widget.isActive || _isCasting;
     final iconSz = cp ? 13.0 : (lg ? 22.0 : 18.0);
     final fontSize = cp ? 10.0 : (lg ? 14.0 : 12.0);
-    final vPad = cp ? 6.0 : (lg ? 12.0 : 8.0);
+    // Same height as the other buttons: it came out a little shorter when it
+    // sized itself from its own icon and padding.
+    final h = cp ? 31.0 : (lg ? 50.0 : 38.0);
     final radius = cp ? 10.0 : (lg ? 14.0 : 12.0);
     final sh = widget.short;
     final label = cp ? (_count > 0 ? '$_count' : l.bookmark) : sh ? l.bookmarks : (_count > 0 ? l.bookmarksWithCount(_count) : l.bookmark);
@@ -540,10 +661,11 @@ class _CardBookmarkButtonInlineState extends State<CardBookmarkButtonInline> {
       onTap: () => _showBookmarks(context),
       onLongPress: active ? () => _quickAdd(context) : null,
       child: Container(
-        padding: EdgeInsets.symmetric(vertical: vPad),
+        height: h,
+        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
-          borderRadius: BorderRadius.circular(radius),
+          borderRadius: cardButtonCorners(context, radius),
           border: Border.all(color: _buttonEdge(cs.onSurface, 0.08, 0.55)),
         ),
         child: cp || widget.iconsOnly
@@ -638,10 +760,11 @@ class _CardSpeedButtonInlineState extends State<CardSpeedButtonInline> {
   @override Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final cast = ChromecastService();
-    final h = widget.compact ? 30.0 : (widget.large ? 48.0 : 36.0);
+    // Same height as the other buttons: icon, padding and border.
+    final h = widget.compact ? 31.0 : (widget.large ? 50.0 : 38.0);
     final iconSz = widget.compact ? 13.0 : (widget.large ? 20.0 : 16.0);
     final fontSize = widget.compact ? 10.0 : (widget.large ? 15.0 : 13.0);
-    final radius = widget.compact ? 10.0 : (widget.large ? 16.0 : 14.0);
+    final radius = widget.compact ? 10.0 : (widget.large ? 14.0 : 12.0);
     return ListenableBuilder(
       listenable: Listenable.merge([cast, widget.player]),
       builder: (context, _) {
@@ -678,7 +801,7 @@ class _CardSpeedButtonInlineState extends State<CardSpeedButtonInline> {
             height: h,
             decoration: BoxDecoration(
               color: _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
-              borderRadius: BorderRadius.circular(radius),
+              borderRadius: cardButtonCorners(context, radius),
               border: Border.all(color: _buttonEdge(cs.onSurface, 0.08, 0.55)),
             ),
             child: content,
@@ -765,14 +888,16 @@ class _CardSpeedSheetState extends State<CardSpeedSheet> {
     return Container(
       padding: EdgeInsets.fromLTRB(24, 16, 24, 24 + navBarPad),
       decoration: BoxDecoration(color: Theme.of(context).bottomSheetTheme.backgroundColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(top: BorderSide(color: widget.accent.withValues(alpha: 0.2), width: 1))),
+        border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.2), width: 1))),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 40, height: 4, decoration: BoxDecoration(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))),
         const SizedBox(height: 20),
         Text(l.playbackSpeed, style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
-        Text('${_speed.toStringAsFixed(2)}x', style: tt.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: widget.accent)),
+        Text('${_speed.toStringAsFixed(2)}x', style: tt.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
         const SizedBox(height: 12),
+        // About taps and long presses, so not on a TV.
+        if (!AppPlatform.isTv)
         const FeatureHint(
           prefKey: 'hint_speed_presets',
           message: 'Tap + to save the current speed as a preset. Long-press a chip to remove it.',
@@ -782,7 +907,7 @@ class _CardSpeedSheetState extends State<CardSpeedSheet> {
           ..._presets.map((s) {
             final a = (_speed - s).abs() < 0.01;
             final canRemove = _presets.length > 1;
-            return GestureDetector(
+            return RemoteTap(
               onTap: () => _setSpeed(s),
               onLongPress: canRemove ? () => _removePreset(s) : null,
               child: AnimatedContainer(
@@ -794,7 +919,7 @@ class _CardSpeedSheetState extends State<CardSpeedSheet> {
               ),
             );
           }),
-          GestureDetector(
+          RemoteTap(
             onTap: _addCurrentAsPreset,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -809,7 +934,7 @@ class _CardSpeedSheetState extends State<CardSpeedSheet> {
         ]),
         const SizedBox(height: 16),
         Row(children: [
-          GestureDetector(
+          RemoteTap(
             onTap: () => _setSpeed(_speed - 0.05),
             child: Container(
               width: 36, height: 36,
@@ -818,7 +943,7 @@ class _CardSpeedSheetState extends State<CardSpeedSheet> {
             ),
           ),
           Expanded(child: AbsorbSlider(value: _speed, min: 0.5, max: 5.0, divisions: 90, activeColor: widget.accent, onChanged: _setSpeed)),
-          GestureDetector(
+          RemoteTap(
             onTap: () => _setSpeed(_speed + 0.05),
             child: Container(
               width: 36, height: 36,
@@ -929,12 +1054,12 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
 
   Widget _tab(String label, bool selected, VoidCallback onTap) {
     final cs = Theme.of(context).colorScheme;
-    return GestureDetector(
+    return RemoteTap(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? widget.accent.withValues(alpha: 0.15) : Colors.transparent,
+          color: selected ? widget.accent.withValues(alpha: Tints.soft) : Colors.transparent,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Text(label, style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -992,13 +1117,13 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
       decoration: BoxDecoration(
         color: Theme.of(context).bottomSheetTheme.backgroundColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(top: BorderSide(color: widget.accent.withValues(alpha: 0.2), width: 1)),
+        border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.2), width: 1)),
       ),
       child: Column(children: [
         Padding(padding: const EdgeInsets.symmetric(vertical: 12),
           child: Container(width: 40, height: 4, decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)))),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Row(children: [
-          if (_onHighlights) const SizedBox(width: 36) else GestureDetector(
+          if (_onHighlights) const SizedBox(width: 36) else RemoteTap(
             onTap: () {
               final next = _sort == 'newest' ? 'position'
                   : _sort == 'position' ? 'position_desc'
@@ -1032,7 +1157,7 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
             _tab(l.bookmarksTabHighlights, _onHighlights, () => setState(() => _onHighlights = true)),
           ],
           const Spacer(),
-          if (_onHighlights) const SizedBox(width: 36) else GestureDetector(onTap: () => _addBookmark(), child: Container(
+          if (_onHighlights) const SizedBox(width: 36) else RemoteTap(onTap: () => _addBookmark(), child: Container(
             width: 36, height: 36,
             decoration: BoxDecoration(color: widget.accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
             child: Icon(Icons.add_rounded, color: widget.accent, size: 20),
@@ -1042,14 +1167,17 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
         Expanded(child: _onHighlights
             ? _highlightList(tt, cs, l)
             : _bookmarks == null
-            ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+            ? const Center(child: AdaptiveSpinner(strokeWidth: 2))
             : _bookmarks!.isEmpty
                 ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.bookmark_outline_rounded, size: 48, color: cs.onSurface.withValues(alpha: 0.1)),
                     const SizedBox(height: 12),
                     Text(l.noBookmarksYet, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                    const SizedBox(height: 4),
-                    Text(l.longPressBookmarkHint, style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.24), fontSize: 11)),
+                    // A remote has the Bookmark button's hold instead.
+                    if (!AppPlatform.isTv) ...[
+                      const SizedBox(height: 4),
+                      Text(l.longPressBookmarkHint, style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.24), fontSize: 11)),
+                    ],
                   ]))
                 : ListView.builder(
                     controller: widget.scrollController, padding: const EdgeInsets.only(bottom: 24), itemCount: _bookmarks!.length,
@@ -1103,7 +1231,7 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
                           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Padding(
                               padding: const EdgeInsets.only(top: 2),
-                              child: Icon(Icons.bookmark_rounded, size: 20, color: widget.accent),
+                              child: Icon(Icons.bookmark_rounded, size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
                             ),
                             const SizedBox(width: 12),
                             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1255,9 +1383,9 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
       content: SizedBox(
         width: double.maxFinite,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: titleC, autofocus: true, decoration: InputDecoration(labelText: l.titleLabel, border: const OutlineInputBorder())),
+          RemoteTextField(controller: titleC, autofocus: true, decoration: InputDecoration(labelText: l.titleLabel, border: const OutlineInputBorder())),
           const SizedBox(height: 12),
-          TextField(
+          RemoteTextField(
             controller: noteC,
             minLines: 3,
             maxLines: 8,
@@ -1373,7 +1501,7 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
       decoration: BoxDecoration(
         color: Theme.of(context).bottomSheetTheme.backgroundColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(top: BorderSide(color: widget.accent.withValues(alpha: 0.2), width: 1)),
+        border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.2), width: 1)),
       ),
       child: SafeArea(
         child: Padding(
@@ -1387,7 +1515,7 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                   Container(width: 40, height: 4, decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: GestureDetector(
+                    child: RemoteTap(
                       onTap: () => setState(() => _editing = true),
                       child: Padding(
                         padding: const EdgeInsets.all(8),
@@ -1427,7 +1555,7 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
       decoration: BoxDecoration(
         color: Theme.of(context).bottomSheetTheme.backgroundColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(top: BorderSide(color: widget.accent.withValues(alpha: 0.2), width: 1)),
+        border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.2), width: 1)),
       ),
       child: SafeArea(
         child: Column(
@@ -1462,7 +1590,7 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                   label: Text(l.cardIconsOnlyChip, style: const TextStyle(fontSize: 12)),
                   selected: _iconsOnly,
                   onSelected: (v) { setState(() => _iconsOnly = v); PlayerSettings.setCardIconsOnly(v); },
-                  selectedColor: widget.accent.withValues(alpha: 0.2),
+                  selectedColor: widget.accent.withValues(alpha: Tints.strong),
                   checkmarkColor: widget.accent,
                   visualDensity: VisualDensity.compact,
                 ),
@@ -1486,12 +1614,17 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                     });
                     PlayerSettings.setCardMoreInline(v);
                   },
-                  selectedColor: widget.accent.withValues(alpha: 0.2),
+                  selectedColor: widget.accent.withValues(alpha: Tints.strong),
                   checkmarkColor: widget.accent,
                   visualDensity: VisualDensity.compact,
                 ),
               ]),
             ),
+            if (AppPlatform.isTv)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Text(l.tvLayoutHint, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+              ),
             const SizedBox(height: 4),
             Flexible(
               child: ReorderableListView.builder(
@@ -1516,7 +1649,44 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                 // swallowing the drop zone, and keeps the section header from dragging along
                 // with the first hidden item.
                 itemCount: _order.length + 1,
-                onReorder: (oldIdx, newIdx) {
+                onReorder: _reorder,
+                itemBuilder: (context, i) => _editRow(context, i, cs, tt, l),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // On a TV, where nothing can be dragged: OK picks a button up, up and down
+  // move it a place at a time (across the line into or out of the menu
+  // too), and OK puts it down.
+  final _rowFocus = <String, FocusNode>{};
+  String? _carrying;
+  // The hold that picked a button up ends with a release; that one doesn't
+  // put it straight back down.
+  String? _justPicked;
+
+  @override
+  void dispose() {
+    for (final n in _rowFocus.values) {
+      n.dispose();
+    }
+    super.dispose();
+  }
+
+  void _step(int i, int dir) {
+    final id = _carrying;
+    if (id == null) return;
+    final last = _order.length; // the divider adds one slot
+    if (dir < 0 && i == 0) return;
+    if (dir > 0 && i >= last) return;
+    _reorder(i, dir < 0 ? i - 1 : i + 2);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _rowFocus[id]?.requestFocus());
+  }
+
+  void _reorder(int oldIdx, int newIdx) {
                   // Divider is not draggable, so oldIdx should never equal _visibleCount.
                   if (oldIdx == _visibleCount) return;
                   if (newIdx > oldIdx) newIdx--;
@@ -1550,8 +1720,9 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                       ..addAll(combined);
                     _visibleCount = newVisible;
                   });
-                },
-                itemBuilder: (context, i) {
+  }
+
+  Widget _editRow(BuildContext context, int i, ColorScheme cs, TextTheme tt, AppLocalizations l) {
                   // Divider slot - rendered as its own non-draggable list item.
                   if (i == _visibleCount) {
                     return Padding(
@@ -1576,15 +1747,21 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                   if (def == null && !isMore) return SizedBox.shrink(key: ValueKey(id));
 
                   final isOnCard = orderIdx < _visibleCount;
+                  final carried = _carrying == id;
 
-                  return Padding(
-                    key: ValueKey(id),
+                  final row = Padding(
+                    key: AppPlatform.isTv ? null : ValueKey(id),
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
-                        color: isOnCard ? widget.accent.withValues(alpha: 0.08) : Colors.transparent,
+                        color: carried
+                            ? widget.accent.withValues(alpha: 0.3)
+                            : isOnCard ? widget.accent.withValues(alpha: 0.08) : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
+                        border: AppPlatform.isTv && (_rowFocus[id]?.hasFocus ?? false)
+                            ? Border.all(color: cs.onSurface, width: 2)
+                            : null,
                       ),
                       child: Row(children: [
                         Icon(
@@ -1604,20 +1781,46 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                             padding: const EdgeInsets.only(right: 8),
                             child: Text('${orderIdx + 1}', style: tt.labelSmall?.copyWith(color: widget.accent, fontWeight: FontWeight.w700)),
                           ),
-                        ReorderableDragStartListener(
-                          index: i,
-                          child: Icon(Icons.drag_handle_rounded, size: 20, color: cs.onSurface.withValues(alpha: 0.3)),
-                        ),
+                        if (AppPlatform.isTv)
+                          Icon(carried ? Icons.unfold_more_rounded : Icons.drag_handle_rounded,
+                              size: 20, color: carried ? widget.accent : cs.onSurface.withValues(alpha: 0.3))
+                        else
+                          ReorderableDragStartListener(
+                            index: i,
+                            child: Icon(Icons.drag_handle_rounded, size: 20, color: cs.onSurface.withValues(alpha: 0.3)),
+                          ),
                       ]),
                     ),
                   );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+                  if (!AppPlatform.isTv) return row;
+                  return Focus(
+                    key: ValueKey(id),
+                    focusNode: _rowFocus.putIfAbsent(id, () => FocusNode(debugLabel: 'layout $id')),
+                    onFocusChange: (has) => setState(() {
+                      if (!has && _carrying == id) _carrying = null;
+                    }),
+                    onKeyEvent: (_, event) {
+                      final k = event.logicalKey;
+                      if (RemoteOk.isOk(k)) {
+                        // Hold picks it up; a press puts it down.
+                        if (event is KeyRepeatEvent && !carried && _carrying == null) {
+                          setState(() => _carrying = id);
+                        } else if (event is KeyUpEvent && carried && _justPicked != id) {
+                          setState(() => _carrying = null);
+                        }
+                        if (event is KeyRepeatEvent) _justPicked = id;
+                        if (event is KeyUpEvent) _justPicked = null;
+                        return KeyEventResult.handled;
+                      }
+                      if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
+                      if (carried && (k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.arrowDown)) {
+                        _step(i, k == LogicalKeyboardKey.arrowUp ? -1 : 1);
+                        return KeyEventResult.handled;
+                      }
+                      return KeyEventResult.ignored;
+                    },
+                    child: row,
+                  );
   }
 }
 
@@ -1714,8 +1917,16 @@ class CardActionDelegate {
   }
 
   /// The saved button order, less what this book has no use for.
-  List<String> get _shownOrder =>
-      _narratedEbook ? buttonOrder.where((id) => id != 'findinebook').toList() : buttonOrder;
+  List<String> get _shownOrder {
+    final narrated = _narratedEbook;
+    return buttonOrder.where((id) {
+      if (narrated && id == 'findinebook') return false;
+      // A TV can't make a transcript, so read along shows only for a book
+      // whose EPUB carries its own narration timings.
+      if (AppPlatform.isTv && id == 'lyrics') return narrated && _readAlongInstead;
+      return true;
+    }).toList();
+  }
 
   /// Which episode the bookmark surfaces belong to. A card that knows its own
   /// episode wins; an active podcast card falls back to what is playing.
@@ -1858,30 +2069,31 @@ class CardActionDelegate {
       final rowSlots = ids.sublist(offset, (offset + rowLen).clamp(0, n));
       offset += rowLen;
 
-      Widget row = Row(children: [
-        for (int c = 0; c < rowSlots.length; c++) ...[
-          if (c > 0) const SizedBox(width: 8),
-          Expanded(
-            child: KeyedSubtree(
-              key: ValueKey('card-action-${rowSlots[c]}'),
-              child: rowSlots[c] == '_more'
-                  ? _buildInlineMoreButton(
-                      accent,
-                      compact: compact,
-                      short: short,
-                    )
-                  : buildCardButton(
-                      rowSlots[c],
-                      accent,
-                      tt,
-                      compact: compact,
-                      short: short,
-                      iconsOnly: iconsOnly,
-                    ),
-            ),
+      final slots = [
+        for (int c = 0; c < rowSlots.length; c++)
+          KeyedSubtree(
+            key: ValueKey('card-action-${rowSlots[c]}'),
+            child: rowSlots[c] == '_more'
+                ? _buildInlineMoreButton(
+                    accent,
+                    compact: compact,
+                    short: short,
+                  )
+                : buildCardButton(
+                    rowSlots[c],
+                    accent,
+                    tt,
+                    compact: compact,
+                    short: short,
+                    iconsOnly: iconsOnly,
+                  ),
           ),
-        ],
-      ]);
+      ];
+      // The row's buttons join up into one connected group, everywhere. Only
+      // the Expressive look has the one under the finger widen.
+      Widget row = slots.length > 1
+          ? ExpressiveButtonRow(widen: expressiveNotifier.value, children: slots)
+          : Row(children: [Expanded(child: slots.first)]);
 
       // Center single-button rows at 1/3 width
       if (rowSlots.length == 1 && n == 1) {
@@ -1897,14 +2109,17 @@ class CardActionDelegate {
     final cs = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
     final large = MediaQuery.sizeOf(context).height > 700;
-    final h = compact ? 30.0 : (large ? 48.0 : 36.0);
+    // Same height as the other buttons: icon, padding and border.
+        final h = compact ? 31.0 : (large ? 50.0 : 38.0);
     final iconSz = compact ? 13.0 : (large ? 20.0 : 16.0);
     final fontSize = compact ? 10.0 : (large ? 13.0 : 11.0);
     final vPad = compact ? 8.0 : (large ? 14.0 : 10.0);
     final radius = compact ? 10.0 : (large ? 14.0 : 12.0);
     return ListenableBuilder(
       listenable: ChromecastService(),
-      builder: (_, __) {
+      // This builder's own context sits in the row's slot; the card's context
+      // doesn't, so More came out with every corner rounded.
+      builder: (slotContext, __) {
         final castActive = ChromecastService().isCasting &&
             !buttonOrder.take(visibleCount).contains('cast');
         final iconColor = castActive ? accent : cs.onSurfaceVariant;
@@ -1918,7 +2133,7 @@ class CardActionDelegate {
               color: castActive
                   ? _buttonFill(cs, _inkAccent(accent), 0.1, 0.12)
                   : _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
-              borderRadius: BorderRadius.circular(radius),
+              borderRadius: cardButtonCorners(slotContext, radius),
               border: Border.all(color: castActive
                   ? _buttonEdge(_inkAccent(accent), 0.3, 1.0)
                   : _buttonEdge(cs.onSurface, 0.08, 0.55)),
@@ -2065,6 +2280,12 @@ class CardActionDelegate {
             highlighted: on,
             onTap: () => toggleKeepScreenOn(context),
           ),
+        );
+      case 'night':
+        return CardWideButton(
+          icon: Icons.bedtime_rounded, label: l.tvNightMode,
+          accent: accent, isActive: true, alwaysEnabled: true, large: large, compact: compact, iconsOnly: iconsOnly,
+          onTap: TvNightMode.start,
         );
       case 'notes':
         return CardWideButton(
@@ -2227,6 +2448,11 @@ class CardActionDelegate {
           accent: accent,
           active: wakeOn,
           onTap: () { Navigator.pop(ctx); toggleKeepScreenOn(context); },
+        );
+      case 'night':
+        return MoreMenuItem(
+          icon: Icons.bedtime_rounded, label: l.tvNightMode, accent: accent,
+          onTap: () { Navigator.pop(ctx); TvNightMode.start(); },
         );
       case 'notes':
         return MoreMenuItem(
@@ -2465,6 +2691,10 @@ class CardActionDelegate {
   }
 
   Future<void> _openDetails() async {
+    if (AppPlatform.isTv) {
+      openTvBook(context, {...item, 'id': itemId});
+      return;
+    }
     if (episodeId != null || isPodcastEpisode) {
       final episode = await _resolveEpisode();
       if (context.mounted) EpisodeDetailSheet.show(context, item, episode);
@@ -2670,7 +2900,7 @@ class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
       decoration: BoxDecoration(
         color: Theme.of(context).bottomSheetTheme.backgroundColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(top: BorderSide(color: widget.accent.withValues(alpha: 0.2), width: 1)),
+        border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.2), width: 1)),
       ),
       child: Column(children: [
         Padding(
@@ -2785,7 +3015,7 @@ class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
       builder: (futureContext, snapshot) {
         if (!snapshot.hasData) {
           return const Center(
-            child: CircularProgressIndicator(strokeWidth: 2),
+            child: AdaptiveSpinner(strokeWidth: 2),
           );
         }
         final all = snapshot.data!;
@@ -2823,7 +3053,7 @@ class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
             leading: Icon(
               historyIcon(event.type),
               size: 18,
-              color: widget.accent.withValues(
+              color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(
                 alpha: isAdvancedEvent ? 0.45 : 0.7,
               ),
             ),
@@ -2876,14 +3106,14 @@ class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
   Widget _buildServerHistory(AppLocalizations l, ColorScheme cs) {
     final future = _serverFuture;
     if (future == null) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+      return const Center(child: AdaptiveSpinner(strokeWidth: 2));
     }
     return FutureBuilder<List<Map<String, dynamic>>?>(
       future: future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Center(
-            child: CircularProgressIndicator(strokeWidth: 2),
+            child: AdaptiveSpinner(strokeWidth: 2),
           );
         }
         final sessions = snapshot.data;
@@ -3099,7 +3329,7 @@ class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
       child: Text(
         label,
         style: widget.tt.labelSmall?.copyWith(
-          color: widget.accent.withValues(alpha: 0.6),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.5,
         ),

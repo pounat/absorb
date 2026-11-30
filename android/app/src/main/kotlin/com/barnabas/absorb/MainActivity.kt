@@ -1,7 +1,11 @@
 package com.barnabas.absorb
 
+import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.util.Rational
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.Uri
@@ -87,8 +91,68 @@ class MainActivity : AudioServiceActivity() {
         return super.provideFlutterEngine(context)
     }
 
+    // TV picture-in-picture: Home while a book plays shrinks the app into
+    // the corner window showing the cover. Never on phones.
+    private var autoPip = false
+    private var pipChannel: MethodChannel? = null
+
+    private fun canPip(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    private fun enterPip(): Boolean {
+        if (!canPip() || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        return try {
+            enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(1, 1)).build())
+        } catch (e: Exception) {
+            Log.w("Absorb", "picture-in-picture refused: ${e.message}")
+            false
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (autoPip) enterPip()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        pipChannel?.invokeMethod("pipChanged", isInPictureInPictureMode)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        pipChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.barnabas.absorb/tv_pip").also {
+            it.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setAutoPip" -> {
+                        autoPip = call.arguments == true && canPip()
+                        result.success(autoPip)
+                    }
+                    "enter" -> result.success(enterPip())
+                    else -> result.notImplemented()
+                }
+            }
+        }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.barnabas.absorb/app_icon")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "get" -> result.success(AppIcons.current(this))
+                    "enableShortcuts" -> {
+                        AppIcons.enableShortcuts(this, call.argument<List<String>>("ids") ?: emptyList())
+                        result.success(true)
+                    }
+                    "set" -> {
+                        val id = call.argument<String>("icon") ?: "classic"
+                        if (AppIcons.set(this, id)) result.success(id)
+                        else result.error("ICON", "Could not switch to $id", null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
@@ -184,6 +248,8 @@ class MainActivity : AudioServiceActivity() {
                         }
                     }
                     "moveBookToSaf" -> handleMoveBookToSaf(call, result)
+                    "contentLength" -> handleContentLength(call, result)
+                    "readContent" -> handleReadContent(call, result)
                     else -> result.notImplemented()
                 }
             }
@@ -306,6 +372,18 @@ class MainActivity : AudioServiceActivity() {
             }
             return true
         }
+        // On a TV a game controller's A is OK and B is Back, so it works on
+        // every screen the remote does (a Shield is often run by its controller).
+        val asRemote = when (event.keyCode) {
+            KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_DPAD_CENTER
+            KeyEvent.KEYCODE_BUTTON_B -> KeyEvent.KEYCODE_BACK
+            else -> null
+        }
+        if (asRemote != null && packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
+            return super.dispatchKeyEvent(KeyEvent(
+                event.downTime, event.eventTime, event.action, asRemote, event.repeatCount,
+                event.metaState, event.deviceId, event.scanCode, event.flags, event.source))
+        }
         return super.dispatchKeyEvent(event)
     }
 
@@ -313,6 +391,55 @@ class MainActivity : AudioServiceActivity() {
     // [subfolder] (e.g. "Author/Title") under the granted tree via the DocumentFile
     // chain so files nest correctly and stay readable through the original grant.
     // The byte copy runs off the main thread.
+    // A book in a download folder the user picked is reached by a content
+    // address, not a file path. Casting it from this phone means handing its
+    // bytes out a piece at a time, which these two read.
+    private fun handleContentLength(call: MethodCall, result: MethodChannel.Result) {
+        val uri = call.argument<String>("uri")
+        if (uri == null) {
+            result.error("CONTENT_ARGS", "Missing uri", null)
+            return
+        }
+        Thread {
+            try {
+                val length = contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { it.statSize } ?: -1L
+                Handler(Looper.getMainLooper()).post { result.success(length) }
+            } catch (e: Exception) {
+                Handler(Looper.getMainLooper()).post { result.error("CONTENT_READ", e.message, null) }
+            }
+        }.start()
+    }
+
+    private fun handleReadContent(call: MethodCall, result: MethodChannel.Result) {
+        val uri = call.argument<String>("uri")
+        val offset = (call.argument<Number>("offset") ?: 0).toLong()
+        val length = (call.argument<Number>("length") ?: 0).toInt()
+        if (uri == null || offset < 0 || length <= 0 || length > 4 * 1024 * 1024) {
+            result.error("CONTENT_ARGS", "Invalid arguments", null)
+            return
+        }
+        Thread {
+            try {
+                val bytes = contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { pfd ->
+                    FileInputStream(pfd.fileDescriptor).use { input ->
+                        input.channel.position(offset)
+                        val buffer = ByteArray(length)
+                        var filled = 0
+                        while (filled < length) {
+                            val n = input.read(buffer, filled, length - filled)
+                            if (n < 0) break
+                            filled += n
+                        }
+                        if (filled == length) buffer else buffer.copyOf(filled)
+                    }
+                } ?: ByteArray(0)
+                Handler(Looper.getMainLooper()).post { result.success(bytes) }
+            } catch (e: Exception) {
+                Handler(Looper.getMainLooper()).post { result.error("CONTENT_READ", e.message, null) }
+            }
+        }.start()
+    }
+
     private fun handleMoveBookToSaf(call: MethodCall, result: MethodChannel.Result) {
         val treeUri = call.argument<String>("treeUri")
         val subfolder = call.argument<String>("subfolder") ?: ""

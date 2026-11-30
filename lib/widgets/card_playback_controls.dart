@@ -1,7 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'glass_look.dart';
 import '../services/audio_player_service.dart';
 import '../services/chromecast_service.dart';
 import 'card_buttons.dart';
+import 'expressive.dart';
 
 // ─── PLAYBACK CONTROLS (card version) ───────────────────────
 
@@ -15,7 +19,11 @@ class CardPlaybackControls extends StatefulWidget {
   final bool showPlayButton;
   final double playButtonSize;
   final String? libraryId;
-  const CardPlaybackControls({super.key, required this.player, required this.accent, required this.isActive, required this.isStarting, required this.onStart, this.itemId, this.showPlayButton = false, this.playButtonSize = 65, this.libraryId});
+  final FocusNode? playFocusNode;
+  /// 0 as the card, rising to 1 as it grows into the full player, where the
+  /// buttons get bigger to use the wider row.
+  final double grow;
+  const CardPlaybackControls({super.key, required this.player, required this.accent, required this.isActive, required this.isStarting, required this.onStart, this.itemId, this.showPlayButton = false, this.playButtonSize = 65, this.libraryId, this.playFocusNode, this.grow = 0});
   @override State<CardPlaybackControls> createState() => _CardPlaybackControlsState();
 }
 
@@ -87,37 +95,78 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
     final cast = ChromecastService();
 
     return ListenableBuilder(
-      listenable: Listenable.merge([cast, widget.player]),
+      listenable: Listenable.merge([cast, widget.player, expressiveNotifier]),
       builder: (context, _) {
         // Check if we're casting this specific book
         final castItemId = widget.itemId ?? widget.player.currentItemId;
         final isCastingThis = cast.isCasting && cast.castingItemId == castItemId;
 
-        if (isCastingThis) {
-          return _buildCastControls(cast);
-        }
-
-        return _buildLocalControls();
+        return _grown(isCastingThis ? _buildCastControls(cast) : _buildLocalControls());
       },
     );
+  }
+
+  /// The row drawn bigger for the full player: up to a quarter larger, less
+  /// when that would leave the buttons touching.
+  Widget _grown(Widget row) {
+    if (widget.grow <= 0) return row;
+    return LayoutBuilder(builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      if (!width.isFinite) return row;
+      final chBox = _sevenControls ? 46.0 : 52.0;
+      final skBox = _sevenControls ? 54.0 : 60.0;
+      final play = !widget.showPlayButton ? 0.0 : (_sevenControls ? 56.0 : widget.playButtonSize);
+      final buttons = 2 * chBox + 2 * skBox + play + (_longSkip ? 96.0 : 0.0);
+      final count = 4 + (widget.showPlayButton ? 1 : 0) + (_longSkip ? 2 : 0);
+      const leastGap = 16.0;
+      final most = (width - leastGap * (count - 1)) / buttons;
+      final scale = math.min(1 + 0.25 * widget.grow, most);
+      if (scale <= 1.01) return row;
+      return FittedBox(
+        fit: BoxFit.fitWidth,
+        child: SizedBox(width: width / scale, child: row),
+      );
+    });
   }
 
   Widget _playPauseButton(ColorScheme cs, {required bool playing, required bool loading, required VoidCallback? onTap}) {
     final s = _sevenControls ? 56.0 : widget.playButtonSize;
     final iconSize = s * 0.49;
     final spinnerSize = s * 0.4;
-    return Pressable(
+    // The same soft cover color as the played part of the chapter bar,
+    // made solid, with the icon in whichever of black or white reads on it.
+    final fill = Color.alphaBlend(widget.accent.withValues(alpha: 0.38), cs.surface);
+    final onFill = ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
+        ? Colors.white
+        : Colors.black;
+    if (expressiveNotifier.value) {
+      return Pressable(focusCircle: true, 
+        onTap: onTap,
+        focusNode: widget.playFocusNode,
+        child: ExpressivePlayShape(
+          size: s,
+          playing: playing,
+          color: fill,
+          child: loading
+              ? SizedBox(width: spinnerSize, height: spinnerSize, child: AdaptiveSpinner(strokeWidth: 2, color: onFill))
+              : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: iconSize, color: onFill),
+        ),
+      );
+    }
+    return Pressable(focusCircle: true, 
       onTap: onTap,
+      focusNode: widget.playFocusNode,
       child: Container(
         width: s, height: s,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: cs.onSurface,
-          boxShadow: [BoxShadow(color: widget.accent.withValues(alpha: 0.4), blurRadius: 25, spreadRadius: -5)],
+          color: fill,
         ),
         child: loading
-            ? Center(child: SizedBox(width: spinnerSize, height: spinnerSize, child: CircularProgressIndicator(strokeWidth: 2, color: widget.accent)))
-            : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: iconSize, color: cs.surface),
+            ? Center(child: SizedBox(width: spinnerSize, height: spinnerSize, child: AdaptiveSpinner(strokeWidth: 2, color: onFill)))
+            : glassLook
+            ? Center(child: MorphingPlayIcon(playing: playing, size: iconSize, color: onFill))
+            : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: iconSize, color: onFill),
       ),
     );
   }
@@ -133,35 +182,35 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Flexible(child: Pressable(
+        Flexible(child: Pressable(focusCircle: true, 
           onTap: cast.skipToPreviousChapter,
-          child: SizedBox(width: chBox, height: chBox, child: Center(
+          child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
             child: Icon(Icons.skip_previous_rounded, size: chIcon, color: cs.onSurfaceVariant),
           )),
         )),
         if (_longSkip)
-          Flexible(child: Pressable(
+          Flexible(child: Pressable(focusCircle: true, 
             onTap: () => cast.skipBackward(_longBackSkip),
-            child: SizedBox(width: 48, height: skBox, child: Center(child: _longSkipIcon(_longBackSkip, false))),
+            child: ExpressiveControlBox(soft: true, width: 48, height: skBox, child: Center(child: _longSkipIcon(_longBackSkip, false))),
           )),
-        Flexible(child: Pressable(
+        Flexible(child: Pressable(focusCircle: true, 
           onTap: () => cast.skipBackward(_backSkip),
-          child: SizedBox(width: skBox, height: skBox, child: Center(child: _skipIcon(_backSkip, false, size: skIcon))),
+          child: ExpressiveControlBox(soft: true, width: skBox, height: skBox, child: Center(child: _skipIcon(_backSkip, false, size: skIcon))),
         )),
         if (widget.showPlayButton)
-          Flexible(child: _playPauseButton(cs, playing: cast.isPlaying, loading: false, onTap: cast.togglePlayPause)),
-        Flexible(child: Pressable(
+          Flexible(child: _playPauseButton(cs, playing: cast.isReceiverActive, loading: false, onTap: cast.togglePlayPause)),
+        Flexible(child: Pressable(focusCircle: true, 
           onTap: () => cast.skipForward(_forwardSkip),
-          child: SizedBox(width: skBox, height: skBox, child: Center(child: _skipIcon(_forwardSkip, true, size: skIcon))),
+          child: ExpressiveControlBox(soft: true, width: skBox, height: skBox, child: Center(child: _skipIcon(_forwardSkip, true, size: skIcon))),
         )),
         if (_longSkip)
-          Flexible(child: Pressable(
+          Flexible(child: Pressable(focusCircle: true, 
             onTap: () => cast.skipForward(_longForwardSkip),
-            child: SizedBox(width: 48, height: skBox, child: Center(child: _longSkipIcon(_longForwardSkip, true))),
+            child: ExpressiveControlBox(soft: true, width: 48, height: skBox, child: Center(child: _longSkipIcon(_longForwardSkip, true))),
           )),
-        Flexible(child: Pressable(
+        Flexible(child: Pressable(focusCircle: true, 
           onTap: cast.skipToNextChapter,
-          child: SizedBox(width: chBox, height: chBox, child: Center(
+          child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
             child: Icon(Icons.skip_next_rounded, size: chIcon, color: cs.onSurfaceVariant),
           )),
         )),
@@ -181,36 +230,36 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Flexible(child: Pressable(
+        Flexible(child: Pressable(focusCircle: true, 
           onTap: widget.isActive ? widget.player.skipToPreviousChapter : null,
-          child: SizedBox(width: chBox, height: chBox, child: Center(
+          child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
             child: Icon(Icons.skip_previous_rounded, size: chIcon, color: widget.isActive ? cs.onSurfaceVariant : cs.onSurface.withValues(alpha: 0.12)),
           )),
         )),
         if (_longSkip)
-          Flexible(child: Pressable(
+          Flexible(child: Pressable(focusCircle: true, 
             onTap: widget.isActive ? () => widget.player.skipBackward(_longBackSkip) : null,
-            child: SizedBox(width: 48, height: skBox, child: Center(child: _longSkipIcon(_longBackSkip, false, active: widget.isActive))),
+            child: ExpressiveControlBox(soft: true, width: 48, height: skBox, child: Center(child: _longSkipIcon(_longBackSkip, false, active: widget.isActive))),
           )),
-        Flexible(child: Pressable(
+        Flexible(child: Pressable(focusCircle: true, 
           onTap: widget.isActive ? () => widget.player.skipBackward(_backSkip) : null,
-          child: SizedBox(width: skBox, height: skBox, child: Center(child: _skipIcon(_backSkip, false, active: widget.isActive, size: skIcon))),
+          child: ExpressiveControlBox(soft: true, width: skBox, height: skBox, child: Center(child: _skipIcon(_backSkip, false, active: widget.isActive, size: skIcon))),
         )),
         if (widget.showPlayButton)
           Flexible(child: _playPauseButton(cs, playing: widget.isActive && widget.player.isPlaying, loading: loading,
             onTap: widget.isActive ? () => widget.player.togglePlayPause(fromUi: true) : widget.onStart)),
-        Flexible(child: Pressable(
+        Flexible(child: Pressable(focusCircle: true, 
           onTap: widget.isActive ? () => widget.player.skipForward(_forwardSkip) : null,
-          child: SizedBox(width: skBox, height: skBox, child: Center(child: _skipIcon(_forwardSkip, true, active: widget.isActive, size: skIcon))),
+          child: ExpressiveControlBox(soft: true, width: skBox, height: skBox, child: Center(child: _skipIcon(_forwardSkip, true, active: widget.isActive, size: skIcon))),
         )),
         if (_longSkip)
-          Flexible(child: Pressable(
+          Flexible(child: Pressable(focusCircle: true, 
             onTap: widget.isActive ? () => widget.player.skipForward(_longForwardSkip) : null,
-            child: SizedBox(width: 48, height: skBox, child: Center(child: _longSkipIcon(_longForwardSkip, true, active: widget.isActive))),
+            child: ExpressiveControlBox(soft: true, width: 48, height: skBox, child: Center(child: _longSkipIcon(_longForwardSkip, true, active: widget.isActive))),
           )),
-        Flexible(child: Pressable(
+        Flexible(child: Pressable(focusCircle: true, 
           onTap: widget.isActive ? widget.player.skipToNextChapter : null,
-          child: SizedBox(width: chBox, height: chBox, child: Center(
+          child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
             child: Icon(Icons.skip_next_rounded, size: chIcon, color: widget.isActive ? cs.onSurfaceVariant : cs.onSurface.withValues(alpha: 0.12)),
           )),
         )),

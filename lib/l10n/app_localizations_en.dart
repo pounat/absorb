@@ -1280,6 +1280,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsPodcastTabLibrary => 'Podcasts tab library';
 
   @override
+  String get settingsStatsTab => 'Stats tab';
+
+  @override
+  String get settingsStatsTabDesc =>
+      'Keep Stats in the bottom bar. Turn it off for more room on a small screen';
+
+  @override
+  String get settingsOpenStats => 'Open Stats';
+
+  @override
+  String get liquidGlassNavLabel => 'Liquid Glass';
+
+  @override
+  String get liquidGlassNavSubtitle =>
+      'iOS glass for the tab bar, library pills and toasts';
+
+  @override
+  String get materialExpressiveLabel => 'Material 3 Expressive';
+
+  @override
+  String get materialExpressiveSubtitle =>
+      'Playful shapes in the tab bar, play button and switches';
+
+  @override
   String get settingsMergeImpliedByPodcastTab =>
       'Always on while the Podcasts tab is enabled';
 
@@ -1288,7 +1312,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsEpisodeNotifsDesc =>
-      'New podcast episodes and upcoming book releases, checked in the background';
+      'New podcast episodes, upcoming book releases and BookOrbit notifications, checked in the background';
 
   @override
   String get notifIntervalOff => 'Off';
@@ -1321,6 +1345,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sectionAppearance => 'Appearance';
+
+  @override
+  String get appIconLabel => 'App icon';
+
+  @override
+  String get appIconClassic => 'Classic';
+
+  @override
+  String get appIconAurora => 'Aurora';
+
+  @override
+  String get appIconLight => 'Light';
+
+  @override
+  String get appIconTeal => 'Teal';
+
+  @override
+  String get appIconBlue => 'Blue';
+
+  @override
+  String get appIconSky => 'Sky';
+
+  @override
+  String get appIconPurple => 'Purple';
+
+  @override
+  String get appIconPink => 'Pink';
+
+  @override
+  String get appIconRed => 'Red';
+
+  @override
+  String get appIconOrange => 'Orange';
+
+  @override
+  String get appIconYellow => 'Yellow';
+
+  @override
+  String get appIconGreen => 'Green';
+
+  @override
+  String get appIconFailed => 'Couldn\'t change the app icon';
+
+  @override
+  String get appIconAndroidNote =>
+      'Your launcher can take a moment to show the new icon, and an Absorb shortcut on the home screen may need adding back.';
 
   @override
   String get languageLabel => 'Language';
@@ -1389,7 +1459,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flatBackgroundSubtitle =>
-      'Remove the background gradient. Pure black in dark mode for OLED screens.';
+      'No glow behind the pages. Pure black in dark mode for OLED screens.';
 
   @override
   String get einkModeLabel => 'E-ink mode';
@@ -4875,6 +4945,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get castToDevice => 'Cast to Device';
 
   @override
+  String get settingsGroupCasting => 'Casting';
+
+  @override
+  String get castThroughPhoneLabel => 'Cast through this phone';
+
+  @override
+  String get castThroughPhoneSubtitle =>
+      'For a server your cast device can\'t reach on its own. The phone has to stay on the same Wi-Fi while casting';
+
+  @override
+  String get castNarratedUnavailable =>
+      'A book narrated from its ebook can\'t be cast';
+
+  @override
   String get searchingForCastDevices => 'Searching for Cast devices...';
 
   @override
@@ -5049,6 +5133,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardBackgroundGradient => 'Gradient';
+
+  @override
+  String get cardBackgroundSolid => 'Solid';
+
+  @override
+  String get cardSwipeStyle => 'Card swipe style';
+
+  @override
+  String get cardSwipeStyleClassic => 'Classic';
+
+  @override
+  String get cardSwipeStyleCarousel => 'Carousel';
+
+  @override
+  String get cardSwipeStyleStack => 'Stack';
 
   @override
   String get queueModeMergedSubtitle =>
@@ -5830,6 +5929,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminUsersUsernameRequired => 'Username is required';
+
+  @override
+  String get adminUsersPickLibrary =>
+      'Pick at least one library, or turn on access to all libraries';
 
   @override
   String get adminUsersPasswordRequired => 'Password is required';
@@ -8165,7 +8268,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsSheetOfflineModeDesc =>
-      'Tap the airplane button on the Absorbing screen to enter offline mode. This stops syncing, saves data, and only shows your downloaded books. Great for flights or low signal areas.';
+      'Tap the green cloud at the top of the Absorbing screen to go offline. Syncing stops, nothing uses data and only your downloads show. The cloud goes orange while you\'re offline, and tapping it again reconnects. A red cloud means you\'ve been signed out: your downloads still play, and what you listen to syncs once you sign back in. Holding a tab can switch offline mode too, under Tab hold shortcuts in Settings.';
 
   @override
   String get tipsSheetUpcomingReleasesTitle => 'Upcoming Releases';
@@ -8897,6 +9000,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chaptersUpdated => 'Chapters updated';
+
+  @override
+  String get chapterReadAlongOnly =>
+      'This book\'s chapters come from its read along ebook and can\'t be edited';
 
   @override
   String get ok => 'OK';
@@ -10035,6 +10142,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'This saves a copy of the ebook file somewhere on your device (you pick where). It won\'t make the book available offline in the reader - use Download for that.';
 
   @override
+  String get ebookSaveNarratedBody =>
+      'This EPUB has its narration built in, so the full file is large. Text only saves just the book\'s text and pictures, which is much smaller.';
+
+  @override
+  String get ebookSaveTextOnly => 'Text only';
+
+  @override
+  String get ebookSaveWithNarration => 'With narration';
+
+  @override
   String get readerFormatUnsupported =>
       'This ebook format can\'t be opened in the reader yet';
 
@@ -10110,6 +10227,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerSectionStats => 'Stats';
 
   @override
+  String get readerSectionReading => 'Reading';
+
+  @override
+  String get readerSectionScreen => 'Screen';
+
+  @override
   String get readerParagraphSpacing => 'Paragraph spacing';
 
   @override
@@ -10121,6 +10244,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get readerTapZonesHint =>
       'Drag the lines to resize the squares. Tap a square to change what it does, or start from a layout.';
+
+  @override
+  String get readerTapZonesCardTop => 'Move to the top';
+
+  @override
+  String get readerTapZonesCardBottom => 'Move to the bottom';
+
+  @override
+  String get readerTapZonesCardHide => 'Shrink the card';
+
+  @override
+  String get readerTapZonesCardShow => 'Show the card';
 
   @override
   String get readerTapPrev => 'Previous page';
@@ -10172,6 +10307,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readerScrollMode => 'Scroll mode';
+
+  @override
+  String get readerSentenceMode => 'Sentence mode';
+
+  @override
+  String get readerSentenceModeHint =>
+      'One sentence at a time, tap or swipe to move on. Applies to every book.';
+
+  @override
+  String get readerSentencesAtATime => 'Sentences at a time';
+
+  @override
+  String get readerSentenceTransition => 'Transition';
+
+  @override
+  String get readerSentenceTransitionFade => 'Fade';
+
+  @override
+  String get readerSentenceTransitionBurst => 'Burst';
+
+  @override
+  String get readerSentenceSpeed => 'Speed';
+
+  @override
+  String get readerSentenceAutoAdvance => 'Auto advance';
+
+  @override
+  String readerSentenceWpmValue(int wpm) {
+    return '$wpm words per minute';
+  }
+
+  @override
+  String get readerSentencePreparing => 'Preparing sentences';
+
+  @override
+  String get readerSentenceEnd => 'That\'s the end of the book';
 
   @override
   String get readerScrollModeHint =>
@@ -10232,11 +10403,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readerAutoScrollEndOfBook => 'End of book - auto scroll off';
-
-  @override
-  String readerAutoScrollSpeed(int percent) {
-    return 'Speed $percent%';
-  }
 
   @override
   String get readerMoreControls => 'More controls';
@@ -12793,6 +12959,74 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t change achievements on BookOrbit';
 
   @override
+  String get boLibraryVisibilityTitle => 'Library visibility';
+
+  @override
+  String get boLibraryVisibilityIntro =>
+      'Hide a library from any of these places. It stays in the library list, search and its own page. This is saved on your account, so the web app follows it too.';
+
+  @override
+  String get boLibraryVisibilityShelves => 'Shelves';
+
+  @override
+  String get boLibraryVisibilityShelvesDesc =>
+      'Continue Reading, Continue Listening, Up Next in Series and Discover Something New.';
+
+  @override
+  String get boLibraryVisibilitySeries => 'Series';
+
+  @override
+  String get boLibraryVisibilitySeriesDesc =>
+      'The Series page. A series split across libraries keeps the books from libraries still shown.';
+
+  @override
+  String get boLibraryVisibilityStats => 'Stats';
+
+  @override
+  String get boLibraryVisibilityStatsDesc =>
+      'Stats, reading history and Year in Review. Reading is still recorded, so showing the library again brings its numbers back.';
+
+  @override
+  String get boLibraryVisibilitySaveFailed =>
+      'Couldn\'t save library visibility';
+
+  @override
+  String get readAlongPaused => 'Paused';
+
+  @override
+  String get readAlongPausedHint =>
+      'It keeps its place and starts again once resumed.';
+
+  @override
+  String get readAlongPause => 'Pause';
+
+  @override
+  String get readAlongResume => 'Resume';
+
+  @override
+  String boQuickMatchStillRunning(int count) {
+    return 'Still matching on the server ($count)';
+  }
+
+  @override
+  String get boQuickMatchBusy =>
+      'The server already has too many matches waiting. Try again once some finish.';
+
+  @override
+  String get boNotifyStoryGuides => 'Story guides';
+
+  @override
+  String get boNotifyStoryGuidesDesc =>
+      'When a story guide you started building is ready or fails.';
+
+  @override
+  String get boNotifyBulkActions => 'Bulk actions';
+
+  @override
+  String get boNotifyBulkActionsDesc =>
+      'When a bulk action you started finishes after you left it, stops, or is cut short by a restart.';
+
+  @override
   String get boNotifyReadAlong => 'Read alongs';
 
   @override
@@ -13968,6 +14202,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get boEmailSendTextOnly =>
+      'Gets the text only EPUB, narration left out';
+
+  @override
   String boEmailSendNarrated(String size) {
     return 'Gets the narrated copy · $size';
   }
@@ -14170,5 +14408,1062 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String boActivityHours(double count) {
     return '$count h';
+  }
+
+  @override
+  String get loginBoKeyOrLink => 'API key or magic link';
+
+  @override
+  String get loginBoKeyOrLinkDescription =>
+      'Sign in with an API key from BookOrbit, a magic link, or paste a password link to set your password.';
+
+  @override
+  String get boPermLibraryMergeBooks => 'Merge and link books';
+
+  @override
+  String get boPermLibraryGenerateReadAloud => 'Generate read-aloud books';
+
+  @override
+  String get boPermApiKeys => 'Create API keys';
+
+  @override
+  String get boAdminApiKeysSubtitle =>
+      'Allow keys on this server and cap how long they last';
+
+  @override
+  String get boAccountApiKeysSubtitle =>
+      'Keys that sign in without your password';
+
+  @override
+  String get boAccountKeySession => 'Signed in with an API key';
+
+  @override
+  String get boAccountKeySessionSubtitle =>
+      'Changing your password or keys asks for a password sign-in first';
+
+  @override
+  String get boAccountKeyReadOnly =>
+      'This key is read only, so nothing you do is saved to the server';
+
+  @override
+  String get boUserApiKeysSubtitle =>
+      'Issue a key that signs this person in to Absorb, or revoke theirs';
+
+  @override
+  String get boApiKeysTitle => 'API keys';
+
+  @override
+  String boApiKeysForUser(String name) {
+    return 'API keys for $name';
+  }
+
+  @override
+  String get boApiKeysIntro =>
+      'A key signs in without your password, for a script or another Absorb. It can do no more than you can, and you can narrow it further.';
+
+  @override
+  String boApiKeysIntroAdmin(String name) {
+    return 'A key signs $name in without their password. It can do no more than they can, and runs as them.';
+  }
+
+  @override
+  String get boApiKeysDisabled => 'API keys are turned off on this server';
+
+  @override
+  String get boApiKeysNoPermission =>
+      'Your account is not allowed to create API keys. An administrator can grant that, or issue one for you.';
+
+  @override
+  String boApiKeysLimit(int count) {
+    return 'A person can have $count active keys at most. Revoke one to make room.';
+  }
+
+  @override
+  String get boApiKeysEmpty => 'No API keys yet';
+
+  @override
+  String get boApiKeyCreate => 'New key';
+
+  @override
+  String get boApiKeyIssue => 'Issue a key';
+
+  @override
+  String boApiKeyIssueFor(String name) {
+    return 'Issue a key for $name';
+  }
+
+  @override
+  String get boApiKeyCreateHint =>
+      'The key is shown once, right after it is made.';
+
+  @override
+  String get boApiKeyName => 'Name';
+
+  @override
+  String get boApiKeyNameHint => 'What is this key for?';
+
+  @override
+  String get boApiKeyAccess => 'Access';
+
+  @override
+  String get boApiKeyAccessRead => 'Read';
+
+  @override
+  String get boApiKeyAccessWrite => 'Read and write';
+
+  @override
+  String get boApiKeyAccessReadHint =>
+      'Can look things up but change nothing. Absorb cannot save progress with a read key.';
+
+  @override
+  String get boApiKeyAccessWriteHint =>
+      'What Absorb needs to save progress, bookmarks and settings.';
+
+  @override
+  String get boApiKeyExpires => 'Expires';
+
+  @override
+  String get boApiKeyExpiryNever => 'Never';
+
+  @override
+  String boApiKeyExpiryDays(int count) {
+    return '$count days';
+  }
+
+  @override
+  String boApiKeyExpiryCapped(int count) {
+    return 'This server caps keys at $count days.';
+  }
+
+  @override
+  String get boApiKeyAdmin => 'Administrator access';
+
+  @override
+  String get boApiKeyAdminHint =>
+      'The key can do everything an administrator can. It cannot be limited to libraries.';
+
+  @override
+  String get boApiKeyPermissions => 'Permissions';
+
+  @override
+  String get boApiKeyPermissionsHint =>
+      'Pick what the key may use. With none, it can still read the libraries and personal data.';
+
+  @override
+  String get boApiKeyAdminHasAll =>
+      'An administrator key has every permission.';
+
+  @override
+  String get boApiKeyNoGrantable =>
+      'The account has no permissions a key could carry.';
+
+  @override
+  String get boApiKeyLibraries => 'Libraries';
+
+  @override
+  String get boApiKeyAllLibraries => 'All libraries';
+
+  @override
+  String get boApiKeyRename => 'Rename';
+
+  @override
+  String get boApiKeyRegenerate => 'Regenerate';
+
+  @override
+  String get boApiKeyRegenerateTitle => 'Regenerate this key?';
+
+  @override
+  String boApiKeyRegenerateBody(String name) {
+    return '\"$name\" gets a new secret and the old one stops working at once. Anything using the old one has to be updated.';
+  }
+
+  @override
+  String get boApiKeyRevoke => 'Revoke';
+
+  @override
+  String get boApiKeyRevokeTitle => 'Revoke this key?';
+
+  @override
+  String boApiKeyRevokeBody(String name) {
+    return '\"$name\" stops working at once. Anything signed in with it is signed out.';
+  }
+
+  @override
+  String get boApiKeyRevoked => 'Key revoked';
+
+  @override
+  String get boApiKeyRevokeAll => 'Revoke all';
+
+  @override
+  String get boApiKeyRevokeAllTitle => 'Revoke every key?';
+
+  @override
+  String boApiKeyRevokeAllBody(int count) {
+    return '$count keys stop working at once. Anything signed in with them is signed out.';
+  }
+
+  @override
+  String boApiKeyRevokedCount(int count) {
+    return '$count keys revoked';
+  }
+
+  @override
+  String boApiKeyRevokedOn(String date) {
+    return 'Revoked $date';
+  }
+
+  @override
+  String boApiKeyExpiredOn(String date) {
+    return 'Expired $date';
+  }
+
+  @override
+  String boApiKeyExpiresSoon(String date) {
+    return 'Expires soon, on $date';
+  }
+
+  @override
+  String boApiKeyExpiresOn(String date) {
+    return 'Expires $date';
+  }
+
+  @override
+  String get boApiKeyNeverExpires => 'Never expires';
+
+  @override
+  String get boApiKeyNeverUsed => 'Never used';
+
+  @override
+  String boApiKeyLastUsed(String date) {
+    return 'Last used $date';
+  }
+
+  @override
+  String boApiKeyLastUsedFrom(String date, String ip) {
+    return 'Last used $date from $ip';
+  }
+
+  @override
+  String boApiKeyLibrariesOnly(String names) {
+    return 'Only $names';
+  }
+
+  @override
+  String boApiKeyIssuedBy(String name) {
+    return 'Issued by $name';
+  }
+
+  @override
+  String get boApiKeyAdminBadge => 'Admin';
+
+  @override
+  String get boApiKeyExpiringBadge => 'Expiring';
+
+  @override
+  String get boApiKeyExpiredBadge => 'Expired';
+
+  @override
+  String get boApiKeyRevokedBadge => 'Revoked';
+
+  @override
+  String get boApiKeyRevealHint =>
+      'Copy it now or send it to the other device. It is not shown again.';
+
+  @override
+  String get boApiKeyCopy => 'Copy key';
+
+  @override
+  String get boApiKeyCopied => 'Key copied';
+
+  @override
+  String get boApiKeySignInElsewhere => 'Sign in on another device';
+
+  @override
+  String get boApiKeyRevealWarning =>
+      'This is the only time the key is shown. If it is lost, regenerate it.';
+
+  @override
+  String boApiKeyShareDescription(String username) {
+    return 'Open this link or scan the QR code on the other device to sign in to Absorb as $username with this key.';
+  }
+
+  @override
+  String boApiKeyShareWarning(String name) {
+    return 'Anyone with this link can use the key \"$name\" until it is revoked.';
+  }
+
+  @override
+  String get boApiKeyErrorExpiryCap =>
+      'That lifetime is longer than this server allows';
+
+  @override
+  String get boApiKeyErrorOwner =>
+      'This account cannot hold keys right now: it is suspended or not allowed to create them';
+
+  @override
+  String get boApiKeyErrorAdminLibraries =>
+      'An administrator key cannot be limited to libraries';
+
+  @override
+  String get boApiKeyErrorScope => 'The key asked for more than its owner has';
+
+  @override
+  String get boApiKeyErrorKeySession =>
+      'Keys cannot be managed from a session that signed in with a key';
+
+  @override
+  String get boPasswordSessionTitle => 'Sign in to continue';
+
+  @override
+  String get boPasswordSessionBody =>
+      'BookOrbit doesn\'t let an API key do this. Sign in once and Absorb keeps it for next time.';
+
+  @override
+  String get boPasswordSessionSignIn => 'Sign in';
+
+  @override
+  String boPasswordSessionWith(String provider) {
+    return 'Sign in with $provider';
+  }
+
+  @override
+  String get boPasswordSessionWrongPassword => 'That password didn\'t work';
+
+  @override
+  String get boPasswordSessionOtherAccount => 'That\'s a different account';
+
+  @override
+  String get boPasswordSessionFailed => 'Couldn\'t sign in';
+
+  @override
+  String get boPasswordSessionNoMethods =>
+      'This server has no password or single sign-on to sign in with';
+
+  @override
+  String get boPasswordSessionUsed => 'Using your password sign-in';
+
+  @override
+  String boPasswordSessionUsedWith(String provider) {
+    return 'Using your $provider sign-in';
+  }
+
+  @override
+  String get boPasswordSessionNeeded => 'This needs a password sign-in';
+
+  @override
+  String get coverNotSavedYet => 'Tap Save to use this cover';
+
+  @override
+  String get boApiKeySettingsSaved => 'API key settings saved';
+
+  @override
+  String get boApiKeySettingsIntro => 'These apply to every key on the server.';
+
+  @override
+  String get boApiKeySettingsEnabled => 'Allow API keys';
+
+  @override
+  String get boApiKeySettingsEnabledHint =>
+      'Off turns every key away without revoking any, and stops new ones being made';
+
+  @override
+  String get boApiKeySettingsMaxLifetime => 'Longest lifetime';
+
+  @override
+  String get boApiKeySettingsMaxLifetimeHint =>
+      'New and regenerated keys cannot last longer than this. Existing keys keep their expiry.';
+
+  @override
+  String get boApiKeySettingsNoLimit => 'No limit';
+
+  @override
+  String get boApiKeySettingsCustom => 'Other';
+
+  @override
+  String get boApiKeySettingsCustomDays => 'Days';
+
+  @override
+  String boApiKeySettingsCustomRange(int max) {
+    return 'Between 1 and $max days';
+  }
+
+  @override
+  String get boUserKeyLink => 'Sign-in link with an API key';
+
+  @override
+  String get boUserKeyLinkSubtitle =>
+      'Makes a key with everything this person has and shows a QR code that signs them in to Absorb';
+
+  @override
+  String get boApiKeyLinkName => 'Absorb sign-in';
+
+  @override
+  String boApiKeyLinkFor(String name) {
+    return 'Sign-in link for $name';
+  }
+
+  @override
+  String get tvSignInTitle => 'Sign in from your phone';
+
+  @override
+  String get tvSignInStep1 => 'Point your phone\'s camera at this code';
+
+  @override
+  String get tvSignInStep2 => 'Tap Open in Absorb, then Sign in TV';
+
+  @override
+  String get tvSignInNeedsPhone =>
+      'Absorb on your phone needs to be signed in, on the same Wi-Fi as this TV.';
+
+  @override
+  String get tvSignInHere => 'Sign in on the TV instead';
+
+  @override
+  String get tvSignInNoNetwork =>
+      'This TV isn\'t on a network. Connect it to Wi-Fi to sign in from your phone.';
+
+  @override
+  String get tvSignInRetry => 'Try again';
+
+  @override
+  String get tvHomeEmpty =>
+      'Nothing to continue yet. Find something in Library or Search, and it shows up here.';
+
+  @override
+  String get signInTvTitle => 'Sign in your TV';
+
+  @override
+  String get signInTvKeyNote =>
+      'The TV gets its own API key named Absorb TV. You can remove it later under API Keys.';
+
+  @override
+  String get signInTvPasswordNote =>
+      'Type your password to sign the TV in. It goes straight to the TV and isn\'t kept on this phone.';
+
+  @override
+  String get signInTvButton => 'Sign in TV';
+
+  @override
+  String get signInTvDone => 'Your TV is signed in';
+
+  @override
+  String get signInTvNotSignedIn =>
+      'Sign in on this phone first, then scan the code on the TV again.';
+
+  @override
+  String get signInTvRefused =>
+      'The TV turned this down. Scan the code on the TV again.';
+
+  @override
+  String get signInTvBusy => 'The TV is already signing in';
+
+  @override
+  String get signInTvNoAnswer => 'The TV didn\'t answer';
+
+  @override
+  String get signInTvUnreachable =>
+      'Can\'t reach the TV. Check that this phone is on the same Wi-Fi.';
+
+  @override
+  String get signInTvFailed => 'The TV couldn\'t sign in';
+
+  @override
+  String get signInTvKeyFailed => 'Couldn\'t make a key for the TV';
+
+  @override
+  String get signInTvKeyName => 'Absorb TV';
+
+  @override
+  String signInTvAs(String server, String username) {
+    return '$server as $username';
+  }
+
+  @override
+  String get tvHome => 'Home';
+
+  @override
+  String get tvLibrary => 'Library';
+
+  @override
+  String get tvSearch => 'Search';
+
+  @override
+  String get tvLibraries => 'Libraries';
+
+  @override
+  String get tvSortAdded => 'Recently added';
+
+  @override
+  String get tvSortTitle => 'Title';
+
+  @override
+  String get tvSortAuthor => 'Author';
+
+  @override
+  String get tvSortListened => 'Recently listened';
+
+  @override
+  String get tvNothingHere => 'Nothing here';
+
+  @override
+  String get tvSearchHint => 'Search this library';
+
+  @override
+  String get tvPlay => 'Play';
+
+  @override
+  String get tvContinue => 'Continue';
+
+  @override
+  String get tvNoAudio => 'No audio';
+
+  @override
+  String get tvSignedInAs => 'Signed in';
+
+  @override
+  String get tvSignOut => 'Sign out';
+
+  @override
+  String tvBookCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count books',
+      one: '1 book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tvNowPlayingHint => 'Hold OK to open';
+
+  @override
+  String get tvStartOver => 'Start over';
+
+  @override
+  String get tvFinished => 'Finished';
+
+  @override
+  String tvNarratedBy(String name) {
+    return 'Narrated by $name';
+  }
+
+  @override
+  String tvTimeLeft(String time) {
+    return '$time left';
+  }
+
+  @override
+  String get tvNightMode => 'Night mode';
+
+  @override
+  String get tvAccounts => 'Accounts';
+
+  @override
+  String get tvLayoutHint =>
+      'Hold OK to pick a button up, move it with up and down, then press OK to put it down';
+
+  @override
+  String get tvRead => 'Read';
+
+  @override
+  String get tvRefreshed => 'Up to date with the server';
+
+  @override
+  String get tvStop => 'Stop';
+
+  @override
+  String tvSignOutQuestion(String name) {
+    return 'Sign $name out on this TV?';
+  }
+
+  @override
+  String get tvBooks => 'Books';
+
+  @override
+  String get tvLists => 'Lists';
+
+  @override
+  String get tvMoreInSeries => 'More in series';
+
+  @override
+  String get tvPlayback => 'Playback';
+
+  @override
+  String tvSkipBack(int seconds) {
+    return 'Back ${seconds}s';
+  }
+
+  @override
+  String tvSkipForward(int seconds) {
+    return 'Forward ${seconds}s';
+  }
+
+  @override
+  String get tvSleep => 'Sleep';
+
+  @override
+  String get tvRewindOff => 'No rewind on resume';
+
+  @override
+  String get tvAutoSleepOn => 'Auto sleep timer on';
+
+  @override
+  String get tvAutoSleepOff => 'Auto sleep timer off';
+
+  @override
+  String get tvAutoNightOff => 'No night mode with sleep timer';
+
+  @override
+  String get tvAutoNightHint =>
+      'With a sleep timer running, night mode comes on once the remote has been still this long.';
+
+  @override
+  String tvDefaultSpeed(String speed) {
+    return 'Speed ${speed}x for new books';
+  }
+
+  @override
+  String tvRewindOnResume(int seconds) {
+    return 'Rewind ${seconds}s on resume';
+  }
+
+  @override
+  String tvSleepDefault(int minutes) {
+    return 'Sleep timer $minutes min';
+  }
+
+  @override
+  String tvAutoSleepFrom(String time) {
+    return 'From $time';
+  }
+
+  @override
+  String tvAutoSleepUntil(String time) {
+    return 'Until $time';
+  }
+
+  @override
+  String tvAutoNightAfter(int minutes) {
+    return 'Night mode after $minutes min';
+  }
+
+  @override
+  String get tvLoginTitle => 'Sign in on this TV';
+
+  @override
+  String get tvLoginServerHint => 'Server address, like 192.168.1.10:13378';
+
+  @override
+  String get tvLoginUsername => 'Username';
+
+  @override
+  String get tvLoginFillIn => 'Enter the server address and your username';
+
+  @override
+  String tvPodcastCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count podcasts',
+      one: '1 podcast',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tvPodcastDetails => 'Podcast Details';
+
+  @override
+  String get settingsGroupSpeed => 'Speed';
+
+  @override
+  String get settingsGroupSkipping => 'Skipping';
+
+  @override
+  String get settingsGroupRewind => 'Rewind on resume';
+
+  @override
+  String playbackSummary(String speed, int back, int forward) {
+    return '${speed}x, skip back ${back}s, forward ${forward}s';
+  }
+
+  @override
+  String get settingsGroupApp => 'App';
+
+  @override
+  String get settingsGroupLook => 'Look';
+
+  @override
+  String get settingsGroupColor => 'Color';
+
+  @override
+  String get settingsGroupCoversAndText => 'Covers and text';
+
+  @override
+  String get settingsGroupGoals => 'Goals';
+
+  @override
+  String get settingsGroupCharts => 'Charts';
+
+  @override
+  String get settingsGroupPlayer => 'Player';
+
+  @override
+  String get settingsGroupQueue => 'Queue';
+
+  @override
+  String get settingsGroupLockScreen => 'Notification and lock screen';
+
+  @override
+  String get settingsGroupSorting => 'Sorting';
+
+  @override
+  String get settingsGroupSleepTriggers => 'Shake and buttons';
+
+  @override
+  String get settingsGroupSleepEnd => 'When the timer ends';
+
+  @override
+  String get settingsGroupSleepSchedule => 'Schedule';
+
+  @override
+  String get settingsGroupDownloading => 'Downloading';
+
+  @override
+  String get settingsGroupAutoDownloads => 'Automatic downloads';
+
+  @override
+  String get settingsGroupStorage => 'Storage';
+
+  @override
+  String get settingsGroupBrowsing => 'Browsing';
+
+  @override
+  String get settingsGroupBadges => 'Badges and buttons';
+
+  @override
+  String get settingsGroupLibraries => 'Libraries';
+
+  @override
+  String get settingsGroupHelp => 'Help';
+
+  @override
+  String get settingsGroupContact => 'Get in touch';
+
+  @override
+  String get settingsGroupLogs => 'Logs';
+
+  @override
+  String get settingsGroupConnection => 'Connection';
+
+  @override
+  String get settingsGroupTools => 'Tools';
+
+  @override
+  String get trueCoverColorsLabel => 'True cover colors';
+
+  @override
+  String get trueCoverColorsSubtitle =>
+      'Keep each book\'s color close to its cover instead of softening it';
+
+  @override
+  String get sectionGeneral => 'General';
+
+  @override
+  String get settingsGroupGlow => 'Glow';
+
+  @override
+  String get glowStrengthLabel => 'Glow strength';
+
+  @override
+  String get appColorLabel => 'App color';
+
+  @override
+  String get appColorSoftCover => 'Soft cover';
+
+  @override
+  String get appColorTrueCover => 'True cover';
+
+  @override
+  String get appColorMine => 'My color';
+
+  @override
+  String get appColorSoftCoverDescription =>
+      'Follows the cover of the playing book, toned down';
+
+  @override
+  String get appColorTrueCoverDescription =>
+      'Follows the cover of the playing book, close to its real color';
+
+  @override
+  String get appColorMineDescription =>
+      'One color you pick, whatever is playing';
+
+  @override
+  String get bookDockJoinTitle => 'New book or one you have?';
+
+  @override
+  String get bookDockJoinHint =>
+      'Adding to a book you have puts this file in that book\'s folder as another format.';
+
+  @override
+  String get bookDockJoinNewBook => 'Add as a new book';
+
+  @override
+  String get bookDockJoinSameIsbn => 'Same ISBN';
+
+  @override
+  String get bookDockJoinSameTitle => 'Same title and author';
+
+  @override
+  String get bookDockJoinLooksSame => 'Looks like the same book';
+
+  @override
+  String bookDockJoinSearch(String library) {
+    return 'Search $library';
+  }
+
+  @override
+  String get bookDockJoinSearchFailed => 'Couldn\'t search this library';
+
+  @override
+  String get bookDockJoinNoMatch => 'No books match';
+
+  @override
+  String bookDockJoined(String title) {
+    return 'Added to $title as another format';
+  }
+
+  @override
+  String get breqHoldForReview => 'Hold for review';
+
+  @override
+  String get breqHoldForReviewHint =>
+      'Wait for you to check it instead of going straight to the library';
+
+  @override
+  String get breqGrabbedHeld => 'Download started. It will wait for your check';
+
+  @override
+  String get boSettingsSaved => 'Settings saved';
+
+  @override
+  String get boDestinationNone => 'None';
+
+  @override
+  String get boDestinationPick => 'Pick a library';
+
+  @override
+  String get boReqSettingsTitle => 'Request settings';
+
+  @override
+  String get boReqSettingsSubtitle =>
+      'Downloading, checking and where requests go';
+
+  @override
+  String get boReqAutoSection => 'Downloading without asking';
+
+  @override
+  String get boReqAutoGrab => 'Download without asking';
+
+  @override
+  String get boReqAutoGrabHint =>
+      'An approved request goes to the best release BookOrbit finds, with nobody picking it';
+
+  @override
+  String boReqAutoGrabScore(int score) {
+    return 'Lowest score to download: $score';
+  }
+
+  @override
+  String get boReqAutoRetry => 'Try the next release when one fails';
+
+  @override
+  String boReqAttempts(int count) {
+    return 'Tries for each request: $count';
+  }
+
+  @override
+  String get boReqSearchSection => 'Looking again';
+
+  @override
+  String get boReqAutoSearch => 'Keep looking when nothing is found';
+
+  @override
+  String get boReqAutoSearchHint =>
+      'Only does anything with Download without asking turned on';
+
+  @override
+  String boReqSearchInterval(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: 'hour',
+    );
+    return 'Look again every $_temp0';
+  }
+
+  @override
+  String boReqSearchMaxAge(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Stop looking after $_temp0';
+  }
+
+  @override
+  String get boReqVerifySection => 'Checking a download';
+
+  @override
+  String get boReqVerify => 'Check downloads against the request';
+
+  @override
+  String get boReqVerifyHint =>
+      'A poor match waits in Book Dock instead of going to the library';
+
+  @override
+  String boReqVerifyThreshold(int percent) {
+    return 'Match needed to add it: $percent%';
+  }
+
+  @override
+  String get boReqFormatsSection => 'A download with several formats';
+
+  @override
+  String get boReqFormatsAll => 'Keep every format';
+
+  @override
+  String get boReqFormatsPreferred => 'Keep only the preferred format';
+
+  @override
+  String get boReqDestSection => 'Where requests go';
+
+  @override
+  String get boReqDestHint => 'Used when nobody picks a library for a request';
+
+  @override
+  String get boReqDestEbooks => 'E-books';
+
+  @override
+  String get boReqDestAudiobooks => 'Audiobooks';
+
+  @override
+  String get boReqProfilesNote =>
+      'Release profiles are set on the BookOrbit web page.';
+
+  @override
+  String get boDockSettingsTitle => 'Book Dock settings';
+
+  @override
+  String get boDockSettingsSubtitle =>
+      'What happens to a file when it lands in Book Dock';
+
+  @override
+  String get boDockPaused => 'Pause Book Dock';
+
+  @override
+  String get boDockPausedHint =>
+      'Stops taking in and adding files until you turn this off';
+
+  @override
+  String get boDockFolder => 'Folder on the server';
+
+  @override
+  String get boDockLookUp => 'Look up details online';
+
+  @override
+  String get boDockLookUpHint =>
+      'Searches for a file\'s details when it arrives';
+
+  @override
+  String get boDockAutoSection => 'Adding to a library without asking';
+
+  @override
+  String get boDockAutoFile => 'Add good matches without asking';
+
+  @override
+  String get boDockAutoFileHint =>
+      'Off, every file waits in Book Dock until you add it';
+
+  @override
+  String boDockAutoThreshold(int percent) {
+    return 'Match needed: $percent%';
+  }
+
+  @override
+  String get boDockAutoLibrary => 'Library for files with no destination';
+
+  @override
+  String get boDockAutoLibraryNone => 'None, they wait for you';
+
+  @override
+  String get boDockModeSection => 'Details to use';
+
+  @override
+  String get boDockModeSafe =>
+      'Found details first, the file\'s own for the rest';
+
+  @override
+  String get boDockModeFound => 'Only details found online';
+
+  @override
+  String get boDockModeFile => 'Only the file\'s own details';
+
+  @override
+  String get boDockModeFileHint => 'Adds every ready file, whatever its match';
+
+  @override
+  String get boDockUnsortedSection => 'Files with no library';
+
+  @override
+  String get boDockAutoJoin => 'Add to a matching book';
+
+  @override
+  String get boDockAutoJoinHint =>
+      'Only when they share an ISBN, ASIN or provider id. Title and author alone never count.';
+
+  @override
+  String get boDockKeepOriginal => 'Keep the original file';
+
+  @override
+  String get boDockKeepOriginalHint =>
+      'Leaves the file in Book Dock\'s folder, for a download client that is still sharing it';
+
+  @override
+  String get upcomingReleasesBulkRescanDates => 'Rescan dates';
+
+  @override
+  String upcomingReleasesBulkDatesChecked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dates checked',
+      one: '1 date checked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String upcomingReleasesBulkDatesFailed(int count) {
+    return '$count failed';
+  }
+
+  @override
+  String get audibleSeriesBulkAddUpcoming => 'Add to upcoming';
+
+  @override
+  String audibleSeriesBulkAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count added to upcoming releases',
+      one: '1 added to upcoming releases',
+    );
+    return '$_temp0';
   }
 }

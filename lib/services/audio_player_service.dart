@@ -23,6 +23,7 @@ import 'sleep_timer_service.dart';
 import 'equalizer_service.dart';
 import 'external_audio_output_types.dart';
 import 'android_auto_service.dart';
+import 'notification_cover.dart';
 import 'chromecast_service.dart';
 import 'chapter_lookup.dart';
 import 'now_playing_layout.dart';
@@ -301,6 +302,8 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
           AudioPlayerService()._attemptStreamRetry(e);
           return;
         }
+
+        AudioPlayerService()._playerFailedWhilePaused('player error');
 
         final now = DateTime.now();
         // Reset counter if it's been more than 5 seconds since last error
@@ -773,8 +776,18 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
         'aaDisconnectSuspect=$aaDisconnect';
   }
 
+  // The key and arrival time of the last press counted toward a multi-press.
+  int? _countedKeyCode;
+  DateTime? _countedKeyAt;
+
+  /// Two pause keys closer together than this are one pause said twice, not
+  /// a double press. Earbuds that pause when taken out send one per bud, and
+  /// taking both out at once read as a double press and skipped forward.
+  static const _repeatedPauseGap = Duration(milliseconds: 300);
+
   @override
   Future<void> click([MediaButton button = MediaButton.media]) async {
+    final arrivedAt = DateTime.now();
     debugPrint(
       '[Handler] click(button=$button) count=${_clickCount + 1} playing=${_player.playing}',
     );
@@ -861,15 +874,34 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
     // skip the stash so they can't poison the keycode of a click that does
     // make it to the resolver. 500ms cap is a safety margin; typical
     // keyAgeMs from the Java side is 0-2ms.
+    int? thisKeyCode;
     if (diagSnap != null) {
       final age = diagSnap['lastKeyAgeMs'];
       final kc = diagSnap['lastKeyCode'];
       if (age is int && age >= 0 && age < 500 && kc is int && kc != 0) {
+        thisKeyCode = kc;
         _lastClickKeyCode = kc;
         final pkg = diagSnap['lastKeyPkg'];
         _lastClickKeyPkg = pkg is String ? pkg : null;
       }
     }
+
+    // A press that follows another inside the multi-press window: how far
+    // apart they came says whether it is a second press or the same key sent
+    // twice.
+    final countedAt = _countedKeyAt;
+    if (_clickCount > 0 && (_clickTimer?.isActive ?? false) && countedAt != null) {
+      final gap = arrivedAt.difference(countedAt);
+      debugPrint(
+        '[Handler] key $thisKeyCode came ${gap.inMilliseconds}ms after key $_countedKeyCode',
+      );
+      if (thisKeyCode == 127 && _countedKeyCode == 127 && gap < _repeatedPauseGap) {
+        debugPrint('[Handler] -> the same pause sent twice, counted once');
+        return;
+      }
+    }
+    _countedKeyCode = thisKeyCode;
+    _countedKeyAt = arrivedAt;
 
     // Second half of the fast path below: a press landing right after an
     // instant resume is the double-press the debounce would normally have
@@ -1835,7 +1867,9 @@ class AudioPlayerService extends ChangeNotifier {
   double? get activeSeekTarget {
     if (_lastSeekTargetSeconds == null || _lastSeekTime == null) return null;
     final elapsed = DateTime.now().difference(_lastSeekTime!).inMilliseconds;
-    if (elapsed > 8000) {
+    // A slow start keeps its target until the source is up: once it expired,
+    // position read zero off the still-loading player (GH #479).
+    if (elapsed > 8000 && !_isLoadingNewItem) {
       _lastSeekTargetSeconds = null;
       _lastSeekTime = null;
       return null;
@@ -1910,19 +1944,32 @@ class AudioPlayerService extends ChangeNotifier {
     return (title: ch, subtitle: subtitle);
   }
 
-  /// Chapter-aware primary line for the current item (GH #298).
-  String get nowPlayingTitle => nowPlayingLabels(
-    _currentTitle ?? '',
-    _currentAuthor ?? '',
-    currentChapter?['title'] as String?,
-  ).title;
+  /// Both lines of the media controls for the current item at its current
+  /// position, in the layout the user picked, so the home screen widgets
+  /// read the same as the lock screen, Android Auto and CarPlay.
+  ({String title, String subtitle}) get nowPlayingLines {
+    final posSec = position.inMilliseconds / 1000.0;
+    final chapterIndex = _chapterIndexAt(_chapters, posSec);
+    return _nowPlayingLines(
+      title: _currentTitle ?? '',
+      author: _currentAuthor ?? '',
+      chapter: chapterIndex >= 0
+          ? (_chapters[chapterIndex] as Map<String, dynamic>)['title'] as String?
+          : null,
+      chapterIndex: chapterIndex,
+      chapterCount: _chapters.length,
+      posSec: posSec,
+      totalDuration: totalDuration,
+      narrator: _currentNarrator,
+      series: _currentSeries,
+    );
+  }
 
-  /// Chapter-aware secondary line ("Author · Book") for the current item.
-  String get nowPlayingSubtitle => nowPlayingLabels(
-    _currentTitle ?? '',
-    _currentAuthor ?? '',
-    currentChapter?['title'] as String?,
-  ).subtitle;
+  /// The top line of the media controls for the current item.
+  String get nowPlayingTitle => nowPlayingLines.title;
+
+  /// The second line of the media controls for the current item.
+  String get nowPlayingSubtitle => nowPlayingLines.subtitle;
 
   void updateChapters(List<dynamic> chapters) {
     _chapters = chapters;
@@ -2733,6 +2780,8 @@ class AudioPlayerService extends ChangeNotifier {
     if (_isLoadingNewItem && seekTarget != null && seekTarget > 0) {
       return Duration(milliseconds: (seekTarget * 1000).round());
     }
+    final held = _heldPausedSpot;
+    if (held != null) return Duration(milliseconds: (held * 1000).round());
     final trackRelative = _player!.position;
     if (_trackStartOffsets.length <= 1) return trackRelative; // single file
     final offsetMs = (_trackStartOffsets[_currentTrackIndex] * 1000).round();
@@ -2813,6 +2862,13 @@ class AudioPlayerService extends ChangeNotifier {
     _indexSub = _player!.currentIndexStream.listen(
       (index) {
         if (index == null) return;
+        // A paused player only changes file through a seek, and a seek sets
+        // the index first. Anything else is the player skipping past a file
+        // it failed on, which is not where the listener stopped.
+        if (index != _currentTrackIndex &&
+            _playerFailedWhilePaused('moved from file $_currentTrackIndex to $index')) {
+          return;
+        }
         // Pre-buffer auto-advance: if the queue has grown past the current
         // book's tracks and AVQueuePlayer has stepped into the pre-loaded
         // next book's range, fire the book transition.
@@ -2836,6 +2892,9 @@ class AudioPlayerService extends ChangeNotifier {
             );
           }
           _currentTrackIndex = clamped;
+          if (_pausedAtS != null && !_playerBroken && !_player!.playing) {
+            _pausedAtS = position.inMilliseconds / 1000.0;
+          }
         }
       },
       onError: (Object e, StackTrace st) {
@@ -2872,6 +2931,36 @@ class AudioPlayerService extends ChangeNotifier {
         'nothing buffered - seeking again (${attempt + 1}/$_maxStartSeekRetries)',
       );
     }
+  }
+
+  /// The Windows player loses a seek that moves to another file: it applies
+  /// the position while the old file is still open, so starting deep in a
+  /// multi-file book played from the top of the right file instead. There the
+  /// source loads already sitting at the start spot, with no seek at all.
+  ({int index, Duration position})? _windowsStartPoint(double startTime) {
+    if (!AppPlatform.isWindows || startTime <= 0) return null;
+    final last = _trackStartOffsets.length - 2;
+    if (last < 1) return null;
+    for (var i = 0; i <= last; i++) {
+      if (startTime < _trackStartOffsets[i + 1] || i == last) {
+        final local = startTime - _trackStartOffsets[i];
+        return (
+          index: i,
+          position: Duration(milliseconds: (local * 1000).round()),
+        );
+      }
+    }
+    return null;
+  }
+
+  void _noteStartPoint(({int index, Duration position}) point, double startTime) {
+    _currentTrackIndex = point.index;
+    _lastSeekTargetSeconds = startTime;
+    _lastSeekTime = DateTime.now();
+    debugPrint(
+      '[Player] Loading at ${startTime.toStringAsFixed(1)}s -> track '
+      '${point.index} at ${(point.position.inMilliseconds / 1000).toStringAsFixed(1)}s',
+    );
   }
 
   /// Seek to an absolute book position, handling multi-file offset conversion.
@@ -2925,6 +3014,7 @@ class AudioPlayerService extends ChangeNotifier {
       absoluteSeconds = _shortLocalDurationSec!;
     }
 
+    if (_pausedAtS != null) _pausedAtS = absoluteSeconds;
     // Record seek target so UI can snap immediately
     _lastSeekTargetSeconds = absoluteSeconds;
     _lastSeekTime = DateTime.now();
@@ -2993,6 +3083,10 @@ class AudioPlayerService extends ChangeNotifier {
       // this AudioService.init threw, no player existed, and play spun
       // forever. media_kit plays the audio; the handler runs standalone.
       if (AppPlatform.isWindows) {
+        // With pitch control on, speed runs through mpv's old scaletempo
+        // filter, which sounds robotic above 1x. Off, mpv picks scaletempo2.
+        // The pitch slider is Android-only, so nothing is lost.
+        JustAudioMediaKit.pitch = false;
         JustAudioMediaKit.ensureInitialized(windows: true, linux: false);
         _handler = AudioPlayerHandler();
       } else {
@@ -3112,6 +3206,10 @@ class AudioPlayerService extends ChangeNotifier {
   // Set true when BT/headphones disconnect so the interruption handler
   // won't auto-resume playback onto the phone speaker.
   static bool _noisyPause = false;
+
+  /// The volume to put back once a route-removed check has decided; set
+  /// while the player is muted for it.
+  static double? _routeMutedVolume;
   // Whether BT audio was connected when the current interruption began.
   static bool _wasOnBluetooth = false;
   static bool _duckBriefInterruptions = false;
@@ -3288,6 +3386,7 @@ class AudioPlayerService extends ChangeNotifier {
               // prompts rewind like a manual pause, gated by activationDelay.
               await service._player?.pause();
               service._lastPauseTime = DateTime.now();
+              service._pausedAtS = service.position.inMilliseconds / 1000.0;
               // Keep the spot on this phone, though: without it a server copy
               // up to a sync behind could be taken for newer (GH #440).
               unawaited(service._saveProgressLocal(service.position));
@@ -3444,13 +3543,31 @@ class AudioPlayerService extends ChangeNotifier {
               '[AudioSession] Output route removed: '
               '${lost.map((d) => '${d.type.name} "${d.name}"').join(', ')}',
             );
-            // Settle re-check: some devices drop and re-add a route when
-            // playback starts or the link hiccups. Only pause if it stays gone.
+            // Android moves the sound to the phone speaker the moment the
+            // route goes, so mute right away: two seconds of the book out
+            // loud in a quiet car was the whole complaint (GH #480). The
+            // settle re-check below then decides between pausing and
+            // carrying on: some devices drop and re-add a route when
+            // playback starts or the link hiccups.
+            if (_routeMutedVolume == null) {
+              _routeMutedVolume = service._player?.volume ?? 1.0;
+              await service._player?.setVolume(0);
+            }
+            Future<void> unmute() async {
+              final v = _routeMutedVolume;
+              if (v == null) return;
+              _routeMutedVolume = null;
+              await service._player?.setVolume(v);
+            }
             await Future.delayed(const Duration(seconds: 2));
-            if (!service.isPlaying) return;
+            if (!service.isPlaying) {
+              await unmute();
+              return;
+            }
             final current = await session.getDevices(includeInputs: false);
             if (!lost.any((d) => !current.contains(d))) {
               debugPrint('[AudioSession] Output route came back - keeping playback');
+              await unmute();
               return;
             }
             // Android Auto carries the audio itself, over USB or WiFi. The
@@ -3463,6 +3580,7 @@ class AudioPlayerService extends ChangeNotifier {
               debugPrint(
                 '[AudioSession] Output route removed while playing - car client seen, keeping playback',
               );
+              await unmute();
               return;
             }
             debugPrint(
@@ -3475,7 +3593,9 @@ class AudioPlayerService extends ChangeNotifier {
             // those away and Play looked dead (#369).
             _handler?.cancelPendingClick(guardMs: 1500);
             if (service.isPlaying) await service.pause();
+            await unmute();
           } catch (e) {
+            _routeMutedVolume = null;
             debugPrint('[AudioSession] Device-change handler error: $e');
           }
         },
@@ -3778,7 +3898,7 @@ class AudioPlayerService extends ChangeNotifier {
 
     // Don't start local playback while casting
     final cast = ChromecastService();
-    if (cast.isCasting) {
+    if (cast.holdsCast) {
       debugPrint('[Player] Cast active - skipping local playback');
       return null;
     }
@@ -3805,6 +3925,7 @@ class AudioPlayerService extends ChangeNotifier {
     }
 
     _isLoadingNewItem = true;
+    _pausedAtS = null;
     _api = api;
     _currentItemId = itemId;
     _currentEpisodeId = episodeId;
@@ -4442,13 +4563,15 @@ class AudioPlayerService extends ChangeNotifier {
     // `itemId` here is the progress key (already `id-episodeId` for a podcast),
     // so build the key from the raw parts to avoid double-appending the episode.
     final pKey = episodeId != null ? '$rawItemId-$episodeId' : rawItemId;
-    // Only a play from the app screen waits on this, and only briefly: it is
-    // the one moment a fresh start can pick up another device's progress
-    // before audio. Headphone / widget / Android Auto / cold-start plays of
-    // a download need nothing from the network to begin, so they don't ask
-    // (GH #321) - unless this phone has no position for it at all, where
-    // starting from zero would be the wrong guess and there is nothing to
-    // preserve. Whatever position we start with, we keep - no seeking after.
+    // Reconcile the start position against the server's saved progress before
+    // audio begins, capped at [_serverPositionCheckCap]. A play from the app
+    // screen always asks. Headphone / widget / Android Auto / cold-start
+    // plays of a download skip it while this phone's own save is fresh, so a
+    // quick re-press needs nothing from the network (GH #321); once the save
+    // is old enough for another device to have carried the book on, they ask
+    // too, since starting stale then pushed the old spot over the newer one
+    // on the server (GH #430). Whatever position we start with, we keep - no
+    // seeking after.
     if (forceStartTime) {
       debugPrint(
         '[Player] Forced start time: ${startTime}s — skipping server/local position comparison',
@@ -4457,21 +4580,27 @@ class AudioPlayerService extends ChangeNotifier {
       // The server signed in now doesn't hold this book's place, and could
       // hold a different book's under the same id.
       debugPrint('[Player] Another account\'s download - playing its spot on this phone, ${startTime.toStringAsFixed(1)}s');
-    } else if (!_playFromUi && startTime > 0) {
+    } else if (!_playFromUi && startTime > 0 && await _localPositionIsFresh(pKey)) {
       debugPrint(
-        '[Player] Skipping progress reconcile - not started from the app screen, playing local position ${startTime.toStringAsFixed(1)}s now',
+        '[Player] Skipping progress reconcile - not started from the app screen and the local position is fresh, playing ${startTime.toStringAsFixed(1)}s now',
       );
     } else if (_api != null && !manualOffline && !_knownOffline) {
       try {
+        const checkCap = _serverPositionCheckCap;
         final serverProgress = await _api!
             .getItemProgress(pKey)
-            .timeout(_serverPositionCheckCap, onTimeout: () => null);
+            .timeout(checkCap, onTimeout: () => null);
         final serverPos =
             (serverProgress?['currentTime'] as num?)?.toDouble() ?? 0;
         final serverLastUpdate =
             (serverProgress?['lastUpdate'] as num?)?.toInt() ?? 0;
         final localTs = await _progressSync.getSavedTimestamp(pKey);
-        if (serverPos > startTime + 1.0) {
+        if (serverProgress == null) {
+          debugPrint(
+            '[Player] Local-play progress check: no answer within ${checkCap.inMilliseconds}ms — using local ${startTime.toStringAsFixed(1)}s',
+          );
+        } else if ((localTs == 0 || serverLastUpdate > localTs) &&
+            serverPos > startTime + 1.0) {
           debugPrint(
             '[Player] Server position is ahead: server=${serverPos}s vs local=${startTime}s — using server',
           );
@@ -4498,6 +4627,12 @@ class AudioPlayerService extends ChangeNotifier {
             );
             startTime = serverPos;
             useServer = true;
+            await _progressSync.saveLocal(
+              itemId: itemId,
+              currentTime: serverPos,
+              duration: totalDuration,
+              speed: 1.0,
+            );
           }
           if (!useServer) {
             if (hasPending) {
@@ -4596,9 +4731,26 @@ class AudioPlayerService extends ChangeNotifier {
       if (_startSuperseded(gen)) {
         return _abandonStart(null, null, 'local, before loading the source');
       }
+      // Only a multi-file book gets a start point, and the truncation check
+      // below only applies to single files, so working these out first is safe.
+      if (totalDuration > 0 && startTime >= totalDuration - 1.0) startTime = 0;
+      final speedKey = _currentItemId ?? itemId;
+      final bookSpeed = await PlayerSettings.getBookSpeed(speedKey);
+      final speed = bookSpeed ??
+          await PlayerSettings.defaultSpeedFor(libraryId: _currentLibraryId);
+      startTime = await _sessionStartRewound(
+        startTime,
+        forceStartTime: forceStartTime,
+        speed: speed,
+      );
+      final startPoint = _windowsStartPoint(startTime);
+      if (startPoint != null) _noteStartPoint(startPoint, startTime);
+
       _resetPreBufferState();
       final decoded = await _player!.setAudioSource(
         source,
+        initialIndex: startPoint?.index,
+        initialPosition: startPoint?.position,
         itemId: rawItemId,
       );
       if (_startSuperseded(gen)) {
@@ -4632,18 +4784,7 @@ class AudioPlayerService extends ChangeNotifier {
         );
       }
 
-      // If the saved position is at (or past) the end, restart from the beginning
-      if (totalDuration > 0 && startTime >= totalDuration - 1.0) startTime = 0;
-      final speedKey = _currentItemId ?? itemId;
-      final bookSpeed = await PlayerSettings.getBookSpeed(speedKey);
-      final speed = bookSpeed ??
-          await PlayerSettings.defaultSpeedFor(libraryId: _currentLibraryId);
-      startTime = await _sessionStartRewound(
-        startTime,
-        forceStartTime: forceStartTime,
-        speed: speed,
-      );
-      if (startTime > 0) {
+      if (startTime > 0 && startPoint == null) {
         await _seekAbsolute(startTime);
       }
       clearSeekTarget(); // Seek done; let position events flow immediately
@@ -4876,15 +5017,6 @@ class AudioPlayerService extends ChangeNotifier {
         dropPendingSession();
         return _abandonStart(null, null, 'cached start, before loading the source');
       }
-      _resetPreBufferState();
-      await _player!.setAudioSource(source, itemId: itemId);
-      if (_startSuperseded(playbackGeneration)) {
-        dropPendingSession();
-        return _abandonStart(null, null, 'cached start, after loading the source');
-      }
-      _activeConcatSource = source as ConcatenatingAudioSource;
-      _currentBookTrackCount = trackSources.length;
-
       if (totalDuration > 0 && startTime >= totalDuration - 1.0) startTime = 0;
       final bookSpeed = await PlayerSettings.getBookSpeed(itemId);
       final speed = bookSpeed ??
@@ -4894,7 +5026,24 @@ class AudioPlayerService extends ChangeNotifier {
         forceStartTime: forceStartTime,
         speed: speed,
       );
-      if (startTime > 0) {
+      final startPoint = _windowsStartPoint(startTime);
+      if (startPoint != null) _noteStartPoint(startPoint, startTime);
+
+      _resetPreBufferState();
+      await _player!.setAudioSource(
+        source,
+        initialIndex: startPoint?.index,
+        initialPosition: startPoint?.position,
+        itemId: itemId,
+      );
+      if (_startSuperseded(playbackGeneration)) {
+        dropPendingSession();
+        return _abandonStart(null, null, 'cached start, after loading the source');
+      }
+      _activeConcatSource = source as ConcatenatingAudioSource;
+      _currentBookTrackCount = trackSources.length;
+
+      if (startTime > 0 && startPoint == null) {
         await _seekForStart(startTime, playbackGeneration);
       }
       clearSeekTarget();
@@ -5078,6 +5227,7 @@ class AudioPlayerService extends ChangeNotifier {
     bool forceTranscode = false,
     Map<String, dynamic>? preFetchedSession,
     int? generation,
+    bool bypassStreamCache = false,
   }) async {
     final gen = generation ?? _playbackGeneration;
     // A session fetched ahead of time is this start's to close if it lost.
@@ -5294,6 +5444,7 @@ class AudioPlayerService extends ChangeNotifier {
       startTime = serverPos;
     }
 
+    double? startBeforeRewind;
     try {
       // Checked before the track offsets are rebuilt: they belong to
       // whichever start is current.
@@ -5301,7 +5452,10 @@ class AudioPlayerService extends ChangeNotifier {
         return _abandonStart(api, ownSessionId, 'before building the source');
       }
       _currentTrackIndex = 0;
-      final audioHeaders = api.playbackSessionHeaders;
+      final audioHeaders = {
+        ...api.playbackSessionHeaders,
+        if (bypassStreamCache) _bypassStreamCacheHeader: 'bypass',
+      };
 
       // Build audio source - one source per track file
       _buildTrackOffsets(audioTracks);
@@ -5341,25 +5495,34 @@ class AudioPlayerService extends ChangeNotifier {
       if (_startSuperseded(gen)) {
         return _abandonStart(api, ownSessionId, 'before loading the source');
       }
+      // If the saved position is at (or past) the end, restart from the beginning
+      if (totalDuration > 0 && startTime >= totalDuration - 1.0) startTime = 0;
+      final bookSpeed = await PlayerSettings.getBookSpeed(itemId);
+      final speed = bookSpeed ??
+          await PlayerSettings.defaultSpeedFor(libraryId: _currentLibraryId);
+      startBeforeRewind = startTime;
+      startTime = await _sessionStartRewound(
+        startTime,
+        forceStartTime: forceStartTime,
+        speed: speed,
+      );
+      final startPoint = _windowsStartPoint(startTime);
+      if (startPoint != null) _noteStartPoint(startPoint, startTime);
+
       _resetPreBufferState();
-      await _player!.setAudioSource(source, itemId: itemId);
+      await _player!.setAudioSource(
+        source,
+        initialIndex: startPoint?.index,
+        initialPosition: startPoint?.position,
+        itemId: itemId,
+      );
       if (_startSuperseded(gen)) {
         return _abandonStart(api, ownSessionId, 'after loading the source');
       }
       _activeConcatSource = source;
       _currentBookTrackCount = trackSources.length;
 
-      // If the saved position is at (or past) the end, restart from the beginning
-      if (totalDuration > 0 && startTime >= totalDuration - 1.0) startTime = 0;
-      final bookSpeed = await PlayerSettings.getBookSpeed(itemId);
-      final speed = bookSpeed ??
-          await PlayerSettings.defaultSpeedFor(libraryId: _currentLibraryId);
-      startTime = await _sessionStartRewound(
-        startTime,
-        forceStartTime: forceStartTime,
-        speed: speed,
-      );
-      if (startTime > 0) {
+      if (startTime > 0 && startPoint == null) {
         await _seekForStart(startTime, gen);
       }
       clearSeekTarget(); // Seek done; let position events flow immediately
@@ -5422,6 +5585,43 @@ class AudioPlayerService extends ChangeNotifier {
         return _abandonStart(api, ownSessionId, 'load interrupted');
       }
 
+      // The disk cache in front of the player turned a byte range down: the
+      // length it has on record for the URL is shorter than what the file
+      // asks for. The file is fine and the session is still open, so the
+      // same tracks load again straight from the network, with no new
+      // session request to lose on the way.
+      if (!bypassStreamCache &&
+          AppPlatform.isAndroid &&
+          PlaybackErrorPolicy.isCacheRangeError(e)) {
+        debugPrint(
+          '[Player] Streaming cache refused the byte range - loading the same session again without it',
+        );
+        final session = Map<String, dynamic>.from(sessionData)
+          ..['id'] = ownSessionId
+          ..['audioTracks'] = audioTracks
+          ..['playMethod'] = sessionPlayMethod;
+        _cacheBypassReloadInFlight = true;
+        try {
+          return await _playFromServer(
+            api,
+            itemId,
+            title,
+            author,
+            coverUrl,
+            totalDuration,
+            chapters,
+            startBeforeRewind ?? startTime,
+            forceStartTime: forceStartTime,
+            forceTranscode: forceTranscode,
+            preFetchedSession: session,
+            generation: gen,
+            bypassStreamCache: true,
+          );
+        } finally {
+          _cacheBypassReloadInFlight = false;
+        }
+      }
+
       // Retry source and codec failures through ABS once. A distinct flag from
       // forceStartTime keeps bookmark/chapter seeks eligible for recovery while
       // still preventing a transcode loop.
@@ -5457,9 +5657,51 @@ class AudioPlayerService extends ChangeNotifier {
 
   bool _transcodeRetryInFlight = false;
 
+  /// Read by the Android player plugin, never sent to the server: the
+  /// source skips the streaming cache.
+  static const _bypassStreamCacheHeader = 'X-Absorb-Stream-Cache';
+
+  // Set while a load the streaming cache turned down is redone without it,
+  // so the stream retry the same error scheduled does not start over on top.
+  bool _cacheBypassReloadInFlight = false;
+
   // Set when the player failed while paused; the next play rebuilds it
   // instead of trusting its position or its decoder.
   bool _playerBroken = false;
+
+  // Where the book sat when it was paused, moved only by seeks made during
+  // the pause. Null while playing.
+  double? _pausedAtS;
+
+  /// The paused spot, while a failed player's own position can't be trusted.
+  double? get _heldPausedSpot {
+    if (!_playerBroken || _isLoadingNewItem) return null;
+    if (_player?.playing ?? true) return null;
+    return _pausedAtS;
+  }
+
+  /// Android can take the decoder from a paused app. The player then reports
+  /// an error and may step to the start of the next file, once per failure,
+  /// so a long pause can walk the book forward by hours. Keep the paused spot
+  /// and rebuild on the next play. Returns whether the player was paused.
+  bool _playerFailedWhilePaused(String what) {
+    if (_pausedAtS == null || _isLoadingNewItem) return false;
+    if (_player?.playing ?? true) return false;
+    // A file that ended just as pause was pressed reports its move late.
+    final pausedAt = _lastPauseTime;
+    if (pausedAt == null ||
+        DateTime.now().difference(pausedAt) < const Duration(seconds: 2)) {
+      return false;
+    }
+    if (!_playerBroken) {
+      debugPrint(
+        '[Player] Paused player failed ($what) - keeping '
+        '${_pausedAtS!.toStringAsFixed(1)}s and rebuilding on the next play',
+      );
+    }
+    _playerBroken = true;
+    return true;
+  }
 
   /// A downloaded book needs no server to come back from a decoder failure.
   /// Android can take the decoder away from a paused app, which surfaces as
@@ -5501,6 +5743,18 @@ class AudioPlayerService extends ChangeNotifier {
     try {
       final api = _api;
       if (api == null || _currentItemId == null) return;
+      // Android takes the decoder away from a paused app when the headphones
+      // connect or disconnect, which surfaces as a renderer error with
+      // nothing playing. Starting a new stream here would play a book
+      // nobody asked for; the next play rebuilds the player where it was.
+      if (!(_player?.playing ?? false)) {
+        debugPrint(
+          '[Player] Decoder failed while paused at '
+          '${(position.inMilliseconds / 1000.0).toStringAsFixed(1)}s - rebuilding on the next play',
+        );
+        _playerBroken = true;
+        return;
+      }
       debugPrint(
         '[Player] Playback error in stream - retrying with server transcoding',
       );
@@ -5690,11 +5944,6 @@ class AudioPlayerService extends ChangeNotifier {
     return null;
   }
 
-  /// Content provider authority. Follows the installed package, as the
-  /// manifest's `${applicationId}.covers` does, so the dev flavor reaches its
-  /// own provider.
-  static String get _coverAuthority => '${ApiService.packageName}.covers';
-
   void _pushMediaItem(
     String itemId,
     String title,
@@ -5724,6 +5973,8 @@ class AudioPlayerService extends ChangeNotifier {
     } else if (AppPlatform.isIOS) {
       final localCover = DownloadService().getInfo(itemId).localCoverPath;
       if (localCover != null && localCover.isNotEmpty) {
+        // No cache-busting query here: audio_service turns this into a file
+        // path, which a query breaks, and it reads the file fresh each time.
         effectiveCoverUrl = Uri.file(localCover).toString();
       } else {
         effectiveCoverUrl = coverUrl;
@@ -5740,13 +5991,31 @@ class AudioPlayerService extends ChangeNotifier {
               itemId == '$_currentItemId-$_currentEpisodeId'
           ? _currentItemId!
           : itemId;
-      effectiveCoverUrl = 'content://$_coverAuthority/cover/$coverId';
-      if (coverCacheBust != null) effectiveCoverUrl += '?cb=$coverCacheBust';
+      // The cover's version rides along on every push, not only the one right
+      // after a cover change: a later push with the plain address had Android
+      // Auto go back to the old picture it still held for it.
+      effectiveCoverUrl = AndroidAutoService.localCoverUri(coverId);
+      if (coverCacheBust != null) {
+        effectiveCoverUrl += '${effectiveCoverUrl.contains('?') ? '&' : '?'}cb=$coverCacheBust';
+      }
       // Streamed cover (no local file) won't be cached on first play - schedule
       // one cache-busted re-push so the art shows up the first time too.
       if (streamed && coverCacheBust == null && _coverRepushItem != coverId) {
         _coverRepushItem = coverId;
         _scheduleStreamedCoverRepush(itemId);
+      }
+      // A BookOrbit cover the notification doesn't have saved yet is saved
+      // from here first, and the notification goes without art until it is.
+      // Sent to fetch it itself, it froze the app (see NotificationCover).
+      final api = _api;
+      if (streamed &&
+          api != null &&
+          api.isBookOrbit &&
+          !NotificationCover.ready(coverId, AndroidAutoService.coverTsFor(coverId))) {
+        effectiveCoverUrl = null;
+        unawaited(NotificationCover.save(api, coverId).then((saved) {
+          if (saved) _scheduleStreamedCoverRepush(itemId, after: Duration.zero);
+        }));
       }
     } else {
       effectiveCoverUrl = coverUrl;
@@ -5873,11 +6142,53 @@ class AudioPlayerService extends ChangeNotifier {
     );
   }
 
+  /// Both lines of the media controls, in the layout the user picked, for a
+  /// book that isn't loaded in this player: one playing on a cast device.
+  ({String title, String subtitle}) nowPlayingLinesFor({
+    required String title,
+    required String author,
+    required List<dynamic> chapters,
+    required double posSec,
+    required double totalDuration,
+    String? narrator,
+    String? series,
+  }) {
+    final chapterIndex = _chapterIndexAt(chapters, posSec);
+    return _nowPlayingLines(
+      title: title,
+      author: author,
+      chapter: chapterIndex >= 0 ? (chapters[chapterIndex] as Map)['title'] as String? : null,
+      chapterIndex: chapterIndex,
+      chapterCount: chapters.length,
+      posSec: posSec,
+      totalDuration: totalDuration,
+      narrator: narrator,
+      series: series,
+    );
+  }
+
   /// Narrator and series for the media controls, from a playback session's
   /// book details. Re-sends the text when they arrive after it went out.
   void _captureNowPlayingCredits(Map<String, dynamic>? session) {
+    final credits = creditsFrom(session);
+    if (credits == null) return;
+    final narrator = credits.narrator;
+    final series = credits.series;
+    if (narrator == _currentNarrator && series == _currentSeries) return;
+    _currentNarrator = narrator;
+    _currentSeries = series;
+    if (_currentItemId != null &&
+        (_nowPlayingLayout.uses(NowPlayingPiece.narrator) ||
+            _nowPlayingLayout.uses(NowPlayingPiece.series))) {
+      _repushNotifiedMediaItem();
+    }
+  }
+
+  /// The narrator and series in a playback session's book details; null when
+  /// the session carries none.
+  static ({String? narrator, String? series})? creditsFrom(Map<String, dynamic>? session) {
     final meta = session?['mediaMetadata'];
-    if (meta is! Map) return;
+    if (meta is! Map) return null;
     String? joined(Object? names) {
       if (names is! List) return null;
       final parts = names
@@ -5899,19 +6210,32 @@ class AudioPlayerService extends ChangeNotifier {
     } else if (meta['seriesName'] is String) {
       series = meta['seriesName'] as String;
     }
-    if (narrator == _currentNarrator && series == _currentSeries) return;
-    _currentNarrator = narrator;
-    _currentSeries = series;
-    if (_currentItemId != null &&
-        (_nowPlayingLayout.uses(NowPlayingPiece.narrator) ||
-            _nowPlayingLayout.uses(NowPlayingPiece.series))) {
-      _repushNotifiedMediaItem();
-    }
+    return (narrator: narrator, series: series);
   }
 
-  void _scheduleStreamedCoverRepush(String itemId) {
+  /// The cover file for [itemId] was replaced: hand the playback notification,
+  /// lock screen, Android Auto and the watch a fresh artwork address so they
+  /// load it again instead of keeping the old picture.
+  void refreshArtwork(String itemId) {
+    if (_currentItemId == null) return;
+    if (_currentItemId != itemId && _mediaItemKey != itemId) return;
+    final chapterTitle = _lastNotifiedChapterIndex >= 0 && _chapters.isNotEmpty
+        ? (_chapters[_lastNotifiedChapterIndex] as Map<String, dynamic>)['title'] as String?
+        : null;
+    _pushMediaItem(
+      itemId,
+      _currentTitle ?? '',
+      _currentAuthor ?? '',
+      _currentCoverUrl,
+      _totalDuration,
+      chapter: chapterTitle,
+      coverCacheBust: DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  void _scheduleStreamedCoverRepush(String itemId, {Duration after = const Duration(seconds: 3)}) {
     _coverRepushTimer?.cancel();
-    _coverRepushTimer = Timer(const Duration(seconds: 3), () {
+    _coverRepushTimer = Timer(after, () {
       // Only re-push if we're still on the same item.
       if (_currentItemId == null) return;
       if (_currentItemId != itemId && _mediaItemKey != itemId) return;
@@ -5985,6 +6309,7 @@ class AudioPlayerService extends ChangeNotifier {
   }
 
   void _clearState() {
+    _pausedAtS = null;
     _currentItemId = null;
     _currentEpisodeId = null;
     _currentLibraryId = null;
@@ -6210,6 +6535,15 @@ class AudioPlayerService extends ChangeNotifier {
 
     await Future<void>.delayed(delay);
 
+    if (_cacheBypassReloadInFlight) {
+      debugPrint(
+        '[Player] Skipping the stream retry - the load is being redone without the cache',
+      );
+      _streamRetryCount--;
+      _retryInProgress = false;
+      return;
+    }
+
     // Snapshot state before retry — playItem will overwrite these
     final itemId = _currentItemId;
     final title = _currentTitle ?? '';
@@ -6235,10 +6569,11 @@ class AudioPlayerService extends ChangeNotifier {
     // takes the fresh-session path - tokenless public URLs with a
     // known-good credential - instead of re-baking whatever just failed.
     await SessionCache.clear(itemId: itemId, episodeId: episodeId);
-    // The server turned the byte range down: the file changed size since its
-    // bytes were cached, and the cache keeps asking up to the old length.
-    if ('$error'.contains('Response code: 416')) {
-      debugPrint('[Player] Server refused the byte range (416) - clearing the streaming cache');
+    // The byte range was turned down, by the server (416) or by the cache in
+    // front of the player: the length on record for the file no longer
+    // matches it, and the cache keeps asking up to the old length.
+    if (PlaybackErrorPolicy.isCacheRangeError(error)) {
+      debugPrint('[Player] Byte range refused - clearing the streaming cache');
       try {
         await AudioPlayer.clearStreamingCache();
       } catch (e) {
@@ -7401,12 +7736,13 @@ class AudioPlayerService extends ChangeNotifier {
     return rewind.clamp(minRewind, maxRewind);
   }
 
-  /// [fromUi] marks a play started from the app's own screen. Only those
-  /// look at the server for a position another device may have advanced,
-  /// and only before audio starts. Headphones, notification, widget, lock
-  /// screen and Android Auto plays resume where the phone left off, right
-  /// away - if you switched devices you'll open the app, and a jump a few
-  /// seconds into playback is worse than starting where you paused.
+  /// [fromUi] marks a play started from the app's own screen. App-screen
+  /// resumes wait up to [_serverPositionCheckCap] for a server position
+  /// another device may have advanced; headphone, notification, widget, lock
+  /// screen and Android Auto resumes only do so after a pause long enough
+  /// for that to be likely ([_localPositionStaleAfter]), so a quick re-press
+  /// starts right away and a stale one no longer clobbers newer server
+  /// progress (GH #430).
   Future<void> play({String? logDetail, bool fromUi = false}) async {
     _pauseRequested = false;
     // A second Play while the first is still moving the source onto a live
@@ -7533,8 +7869,9 @@ class AudioPlayerService extends ChangeNotifier {
         ? null
         : DateTime.now().difference(_lastPauseTime!);
     final longPause = pausedFor != null && pausedFor >= _pauseStopTimeout;
+    // A failed decoder can leave the player idle; it is rebuilt all the same.
     bool canRebuild() =>
-        _player?.processingState != ProcessingState.idle &&
+        (_playerBroken || _player?.processingState != ProcessingState.idle) &&
         _currentItemId != null &&
         _api != null;
     String? rebuildWhy = _playerBroken
@@ -7560,8 +7897,8 @@ class AudioPlayerService extends ChangeNotifier {
     // the server check below override it.
     final seekedWhilePaused = _seekedWhilePaused;
     _seekedWhilePaused = false;
-    final serverPos = fromUi && !seekedWhilePaused
-        ? await _serverPositionBeforeResume()
+    final serverPos = !seekedWhilePaused
+        ? await _serverPositionBeforeResume(fromUi: fromUi)
         : null;
     final adoptedServerPos = serverPos != null;
     if (serverPos != null) {
@@ -7587,8 +7924,12 @@ class AudioPlayerService extends ChangeNotifier {
         _seekedWhilePaused = false;
       }
     }
-    // Auto-rewind on resume if enabled
-    if (_lastPauseTime != null && _player != null) {
+    // Auto-rewind on resume if enabled. Not after a seek while paused: the
+    // rewind is for finding your place again, and a jump to a chapter then
+    // started playing from the end of the chapter before it.
+    if (seekedWhilePaused) {
+      debugPrint('[Player] No auto-rewind: the position was moved while paused');
+    } else if (_lastPauseTime != null && _player != null) {
       final settings = await AutoRewindSettings.load();
       if (settings.enabled) {
         final pauseDuration = DateTime.now().difference(_lastPauseTime!);
@@ -7726,6 +8067,7 @@ class AudioPlayerService extends ChangeNotifier {
     _lastAccrual = DateTime.now();
     _lastAccrualPos = null;
     // Start playback immediately — don't wait for server calls
+    _pausedAtS = null;
     _player?.play();
     // Any paused seek up to this instant belonged to this resume (a socket
     // adoption can land between the check above and here); the flag is for
@@ -7771,6 +8113,19 @@ class AudioPlayerService extends ChangeNotifier {
   /// meanwhile. Shorter pauses resume instantly with no server round trip.
   static const _serverPositionCheckMinPause = Duration(minutes: 2);
 
+  /// How old this phone's own save of a position gets before a headphone,
+  /// widget or car start asks the server whether another device moved on.
+  static const _localPositionStaleAfter = Duration(minutes: 5);
+
+  /// Whether this phone saved the item's position within
+  /// [_localPositionStaleAfter].
+  Future<bool> _localPositionIsFresh(String progressKey) async {
+    final ts = await _progressSync.getSavedTimestamp(progressKey);
+    if (ts <= 0) return false;
+    return DateTime.now().millisecondsSinceEpoch - ts <
+        _localPositionStaleAfter.inMilliseconds;
+  }
+
   /// Longest an app-screen resume waits on the server before starting where
   /// the phone left off. A late answer is dropped, never seeked to.
   static const _serverPositionCheckCap = Duration(seconds: 2);
@@ -7802,12 +8157,13 @@ class AudioPlayerService extends ChangeNotifier {
     }
   }
 
-  /// Before an app-screen resume, look at the server's saved progress and,
-  /// if another device genuinely moved it ahead, return that position for
+  /// Before a resume after a long pause, look at the server's saved progress
+  /// and, if another device genuinely moved it ahead, return that position for
   /// the resume to start at; null keeps the phone's. Runs only before audio,
-  /// capped, and only after a pause long enough to matter; anything slower
-  /// starts local.
-  Future<double?> _serverPositionBeforeResume() async {
+  /// capped, and only after a pause long enough to matter (a few minutes from
+  /// the app screen, [_localPositionStaleAfter] from headphones, car or
+  /// widget); anything slower starts local.
+  Future<double?> _serverPositionBeforeResume({bool fromUi = true}) async {
     if (_api == null || _currentItemId == null || _player == null) return null;
     // An idle player is about to be re-initialised through playItem, which
     // reconciles the start position itself.
@@ -7817,9 +8173,11 @@ class AudioPlayerService extends ChangeNotifier {
     final lastPause = _lastPauseTime;
     // BookOrbit has no live progress push to cover a short pause, so check
     // after any pause long enough for someone to have listened elsewhere.
-    final minPause = _api!.isBookOrbit
-        ? const Duration(seconds: 10)
-        : _serverPositionCheckMinPause;
+    final minPause = !fromUi
+        ? _localPositionStaleAfter
+        : _api!.isBookOrbit
+            ? const Duration(seconds: 10)
+            : _serverPositionCheckMinPause;
     if (lastPause == null || DateTime.now().difference(lastPause) < minPause) {
       return null;
     }
@@ -7834,12 +8192,13 @@ class AudioPlayerService extends ChangeNotifier {
         : _currentItemId!;
     try {
       final localTs = await _progressSync.getSavedTimestamp(pKey);
+      const checkCap = _serverPositionCheckCap;
       final serverProgress = await _api!
           .getItemProgress(pKey)
-          .timeout(_serverPositionCheckCap, onTimeout: () => null);
+          .timeout(checkCap, onTimeout: () => null);
       if (serverProgress == null) {
         debugPrint(
-          '[Player] Resume server-check (pre-start): no answer within ${_serverPositionCheckCap.inMilliseconds}ms - starting local',
+          '[Player] Resume server-check (pre-start): no answer within ${checkCap.inMilliseconds}ms - starting local',
         );
         return null;
       }
@@ -8014,7 +8373,19 @@ class AudioPlayerService extends ChangeNotifier {
     _onPlaybackStateChangedCallback?.call(false);
 
     notifyListeners();
+    // A pause while the item is still loading has nothing to save: the
+    // player sits at zero until its start seek lands, and saving that sent
+    // 0:00 to the server (GH #479). The start keeps the saved position.
+    final state = _player?.processingState;
+    if (_isLoadingNewItem &&
+        (state == null ||
+            state == ProcessingState.idle ||
+            state == ProcessingState.loading)) {
+      debugPrint('[Player] Paused while the item is still loading - keeping the saved position');
+      return;
+    }
     final pos = position;
+    _pausedAtS = pos.inMilliseconds / 1000.0;
     debugPrint(
       '[Player] Saving on pause: ${(pos.inMilliseconds / 1000.0).toStringAsFixed(1)}s',
     );

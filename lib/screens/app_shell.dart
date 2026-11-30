@@ -22,11 +22,13 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
     show ImageRenderMethodForWeb;
-import 'package:palette_generator/palette_generator.dart';
 import '../utils/cover_accent.dart';
 import '../main.dart'
-    show snappyTransitionsNotifier, einkModeNotifier, coverSchemeNotifier, rootNavigatorKey, applyOrientationLock, applyEinkModeTheme;
+    show snappyTransitionsNotifier, einkModeNotifier, coverSeedNotifier, rootNavigatorKey, applyOrientationLock, applyEinkModeTheme;
 import '../services/scoped_prefs.dart';
+import '../services/native_tab_bar.dart';
+import '../widgets/expressive.dart';
+import '../widgets/expressive_floating_nav.dart';
 import 'dart:convert';
 import 'admin_screen.dart';
 import 'admin_api_keys_screen.dart';
@@ -45,6 +47,7 @@ import 'admin_stats_screen.dart';
 import 'admin_upload_screen.dart';
 import 'admin_users_screen.dart';
 import 'bookorbit_admin_screen.dart';
+import 'bookorbit_api_key_settings_screen.dart';
 import 'bookorbit_email_screen.dart';
 import 'bookorbit_libraries_screen.dart';
 import 'bookorbit_users_screen.dart';
@@ -64,7 +67,7 @@ import '../l10n/app_localizations.dart';
 import '../services/wording.dart';
 import '../services/android_auto_service.dart';
 import '../services/carplay_service.dart';
-import '../widgets/expanded_card.dart';
+import '../widgets/absorbing_card.dart' show AbsorbingCard;
 import '../widgets/desktop_account_button.dart';
 import '../widgets/desktop_collapsible_sidebar.dart';
 import '../widgets/desktop_now_playing_bar.dart';
@@ -84,6 +87,7 @@ import '../services/settings_sync_service.dart';
 import '../services/update_checker_service.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/overlay_toast.dart';
+import '../widgets/tints.dart';
 import '../utils/app_platform.dart';
 import '../utils/desktop_workspace.dart';
 
@@ -200,6 +204,7 @@ class _AppShellState extends State<AppShell>
   // and which one is highlighted is derived from the selected library.
   bool _podcastTabEnabled = false;
   String _podcastTabLibraryId = '';
+  bool _statsTabShown = true;
   final _homeKey = GlobalKey<HomeScreenState>();
   final _libraryKey = GlobalKey<LibraryScreenState>();
   final _settingsKey = GlobalKey<SettingsScreenState>();
@@ -220,8 +225,17 @@ class _AppShellState extends State<AppShell>
     vsync: this,
     duration: const Duration(milliseconds: 250),
     value: 1.0,
-  );
+  )..addListener(() => NativeTabBar.pillReveal.value = _navBarAnimController.value);
   VoidCallback? _navBarListener;
+
+  // iOS 26 Liquid Glass tabs: a native bar over the Flutter view stands in
+  // for the NavigationBar, which leaves an empty spacer of the same height.
+  bool _glassNav = false;
+  bool _glassNavFailed = false;
+  double _glassNavHeight = 0;
+  String? _glassSignature;
+  bool _glassCovered = false;
+  bool _glassHiddenSent = false;
 
   // Lazily build tabs so startup on Absorbing does not initialize Home/Library
   // work until the user actually visits those tabs.
@@ -471,6 +485,13 @@ class _AppShellState extends State<AppShell>
   /// Library tab, and ensure the nav bar is visible on all other tabs.
   void _syncNavBarListener(int index) {
     _detachNavBarListener();
+    // The floating pill follows scrolling on every tab by itself, and keeps
+    // its size when the tab changes. Absorbing is the exception: its cards
+    // aren't a list to scroll back up, so the pill is always full size there.
+    if (_floatingNav) {
+      if (index == 2) _navBarAnimController.forward();
+      return;
+    }
     // Snap visible immediately on every tab change so a partial-hide state
     // from another tab can never bleed into the new tab.
     _navBarAnimController.value = 1.0;
@@ -551,6 +572,7 @@ class _AppShellState extends State<AppShell>
 
   void _loadStartScreen() {
     PlayerSettings.getStartScreen().then((idx) {
+      if (idx == 3 && !_statsTabShown) return;
       if (mounted && idx != _currentIndex && idx >= 0 && idx <= 4) {
         setState(() => _currentIndex = idx);
         _syncPlayerOnScreen();
@@ -602,6 +624,11 @@ class _AppShellState extends State<AppShell>
       if (mounted) _deriveCoverScheme();
     });
     context.read<LibraryProvider>().addListener(_onLibraryChanged);
+    // A bar left behind by a hot restart would otherwise sit over the app.
+    unawaited(NativeTabBar.remove());
+    expressiveNotifier.addListener(_onExpressiveChanged);
+    NativeTabBar.onSelect = _onGlassTabSelected;
+    NativeTabBar.onHold = _onGlassTabHeld;
     _loadPodcastTabPrefs();
     PlayerSettings.settingsChanged.addListener(_loadPodcastTabPrefs);
     if (!AppPlatform.lacksPhonePlugins) _showLaunchPrompts();
@@ -620,11 +647,24 @@ class _AppShellState extends State<AppShell>
   Future<void> _loadPodcastTabPrefs() async {
     final enabled = await PlayerSettings.getPodcastTabEnabled();
     final libId = await PlayerSettings.getPodcastTabLibraryId();
+    final statsShown = await PlayerSettings.getStatsTabShown();
+    final glassWanted = await PlayerSettings.getLiquidGlassNav();
+    final glass =
+        glassWanted && !_glassNavFailed && await NativeTabBar.isSupported();
     if (!mounted) return;
-    if (enabled != _podcastTabEnabled || libId != _podcastTabLibraryId) {
+    if (!glassWanted) _glassNavFailed = false;
+    if (glass != _glassNav) {
+      setState(() => _glassNav = glass);
+      NativeTabBar.active.value = glass;
+      if (!glass) _dropGlassNav();
+    }
+    if (enabled != _podcastTabEnabled ||
+        libId != _podcastTabLibraryId ||
+        statsShown != _statsTabShown) {
       setState(() {
         _podcastTabEnabled = enabled;
         _podcastTabLibraryId = libId;
+        _statsTabShown = statsShown;
       });
     }
     _restoreBookLibraryForCurrentTab(restoreLibraryPage: true);
@@ -649,22 +689,148 @@ class _AppShellState extends State<AppShell>
     }
   }
 
-  // Display-destination index <-> stack page mapping when the Podcasts tab
-  // is shown (it sits at display slot 2 and shares stack page 1).
+  void _onExpressiveChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _dropGlassNav() {
+    _glassNavHeight = 0;
+    _glassSignature = null;
+    _glassCovered = false;
+    _glassHiddenSent = false;
+    NativeTabBar.active.value = false;
+    NativeTabBar.shownPage.value = null;
+    unawaited(NativeTabBar.remove());
+  }
+
+  void _onGlassTabHeld(String id) {
+    if (!mounted || !_glassNav) return;
+    HapticFeedback.mediumImpact();
+    unawaited(_runNavHold(id));
+  }
+
+  void _onGlassTabSelected(String id) {
+    if (!mounted || !_glassNav) return;
+    final podcastsShown = _podcastsShown(context.read<LibraryProvider>());
+    final dest = _destTabs(podcastsShown).indexOf(id);
+    if (dest < 0) return;
+    _selectDestination(dest, podcastsShown);
+  }
+
+  /// The native bar sits above everything Flutter draws, so it has to leave
+  /// when a page or sheet covers the tabs. It stays put while a list scrolls:
+  /// the content passes underneath, which is the point of the glass.
+  void _pushGlassHidden() {
+    if (!_glassNav) return;
+    final hidden = _glassCovered;
+    NativeTabBar.shownPage.value = hidden ? null : _currentIndex;
+    if (hidden == _glassHiddenSent) return;
+    _glassHiddenSent = hidden;
+    unawaited(NativeTabBar.setHidden(hidden));
+  }
+
+  static String _glassSymbol(String tab, bool isPodcast) => switch (tab) {
+        'home' => isPodcast ? 'safari' : 'house',
+        'library' =>
+          isPodcast ? 'antenna.radiowaves.left.and.right' : 'books.vertical',
+        'podcasts' => 'antenna.radiowaves.left.and.right',
+        'absorbing' => 'waveform',
+        'stats' => 'chart.bar',
+        _ => 'gearshape',
+      };
+
+  /// Sends the native bar whatever changed since the last build.
+  void _syncGlassNav(
+    LibraryProvider lib,
+    bool podcastsShown,
+    List<NavigationDestination> destinations,
+  ) {
+    final ids = _destTabs(podcastsShown);
+    final isPodcast = !podcastsShown && lib.isPodcastLibrary;
+    final tabs = [
+      for (var i = 0; i < ids.length; i++)
+        NativeTab(
+          id: ids[i],
+          title: destinations[i].label,
+          icon: _glassSymbol(ids[i], isPodcast),
+        ),
+    ];
+    final selected = ids[_selectedDest(lib, podcastsShown)];
+    final cs = Theme.of(context).colorScheme;
+    final tint = cs.primary.toARGB32();
+    final dark = cs.brightness == Brightness.dark;
+    final covered = !(ModalRoute.of(context)?.isCurrent ?? true);
+    final signature = [
+      for (final t in tabs) '${t.id}|${t.title}|${t.icon}',
+      selected,
+      tint,
+      dark,
+    ].join(';');
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || !_glassNav) return;
+      _glassCovered = covered;
+      _pushGlassHidden();
+      if (signature == _glassSignature) return;
+      _glassSignature = signature;
+      final height = await NativeTabBar.show(
+        tabs: tabs,
+        selected: selected,
+        tintArgb: tint,
+        dark: dark,
+      );
+      if (!mounted || !_glassNav) return;
+      if (height == null) {
+        // The native bar could not be shown: go back to the Flutter one
+        // rather than leave the app with no tabs.
+        debugPrint('[NativeTabs] falling back to the Flutter bar');
+        _glassNavFailed = true;
+        setState(() => _glassNav = false);
+        _dropGlassNav();
+        return;
+      }
+      if (height != _glassNavHeight) {
+        setState(() => _glassNavHeight = height);
+      }
+    });
+  }
+
+  /// The bar's slots in order, by stable tab key. Podcasts only sits there
+  /// when enabled and Stats can be hidden, so slot numbers are never fixed.
+  List<String> _destTabs(bool podcastsShown) => [
+        'home',
+        'library',
+        if (podcastsShown) 'podcasts',
+        'absorbing',
+        if (_statsTabShown) 'stats',
+        'settings',
+      ];
+
+  static int _pageForTab(String tab) => switch (tab) {
+        'home' => 0,
+        'library' || 'podcasts' => 1,
+        'absorbing' => 2,
+        'stats' => 3,
+        _ => 4,
+      };
+
+  // Display-destination index <-> stack page mapping. The Podcasts tab
+  // shares stack page 1 with Library.
   int _pageForDest(int dest, bool podcastsShown) {
-    if (!podcastsShown) return dest;
-    if (dest <= 1) return dest;
-    if (dest == 2) return 1;
-    return dest - 1;
+    final tabs = _destTabs(podcastsShown);
+    return _pageForTab(tabs[dest.clamp(0, tabs.length - 1)]);
   }
 
   int _selectedDest(LibraryProvider lib, bool podcastsShown) {
-    if (!podcastsShown) return _currentIndex;
-    if (_currentIndex == 0) return 0;
-    if (_currentIndex == 1) {
-      return lib.selectedLibraryId == _podcastTabLibraryId ? 2 : 1;
+    final tabs = _destTabs(podcastsShown);
+    if (_currentIndex == 1 &&
+        podcastsShown &&
+        lib.selectedLibraryId == _podcastTabLibraryId) {
+      return tabs.indexOf('podcasts');
     }
-    return _currentIndex + 1;
+    final dest = tabs.indexWhere((t) => _pageForTab(t) == _currentIndex);
+    // A page with no slot, like Stats opened while its tab is hidden, leaves
+    // the bar on Settings, where the way to it lives.
+    return dest >= 0 ? dest : tabs.indexOf('settings');
   }
 
   /// Keep the selected library in step with the destination being entered:
@@ -720,6 +886,12 @@ class _AppShellState extends State<AppShell>
       _serverUpdateController.removeListener(_onServerUpdateChanged);
     }
     PlayerSettings.settingsChanged.removeListener(_loadPodcastTabPrefs);
+    expressiveNotifier.removeListener(_onExpressiveChanged);
+    NativeTabBar.onSelect = null;
+    NativeTabBar.onHold = null;
+    NativeTabBar.active.value = false;
+    NativeTabBar.shownPage.value = null;
+    if (_glassNav) unawaited(NativeTabBar.remove());
     try {
       context.read<LibraryProvider>().removeListener(_onLibraryChanged);
     } catch (_) {}
@@ -778,19 +950,13 @@ class _AppShellState extends State<AppShell>
       );
     }
 
-    final brightness = Theme.of(context).brightness;
-    PaletteGenerator.fromImageProvider(provider, maximumColorCount: 16)
-        .then((palette) {
-          final seedColor = accentFromCoverPalette(palette);
+    CoverAccents.seed(coverUrl, provider)
+        .then((seedColor) {
           if (seedColor == null) {
             _lastCoverItemId = null;
             return;
           }
-          final scheme = ColorScheme.fromSeed(
-            seedColor: seedColor,
-            brightness: brightness,
-          );
-          coverSchemeNotifier.value = scheme;
+          coverSeedNotifier.value = seedColor;
           PlayerSettings.setCoverSeedColor(seedColor.toARGB32());
         })
         .catchError((_) {
@@ -887,9 +1053,8 @@ class _AppShellState extends State<AppShell>
     _syncPlayerOnScreen();
     final nav = Navigator.of(context, rootNavigator: true);
     await nav.push(
-      ExpandedCardRoute(
-        child: ExpandedCard(item: item, player: _player),
-      ),
+      AbsorbingCard.routeFromCard(itemId, _player.currentEpisodeId) ??
+          AbsorbingCard.fullScreenRoute(item, _player),
     );
     // Route was popped — expanded view closed
     _expandedIsOpen = false;
@@ -1090,7 +1255,13 @@ class _AppShellState extends State<AppShell>
                       usesExtendedDesktopSidebar(workspaceTier),
                 )
               : Scaffold(
-                  body: _buildPageStack(context),
+                  extendBody: _glassNav || _floatingNav,
+                  body: _floatingNav
+                      ? NotificationListener<ScrollNotification>(
+                          onNotification: _onPageScroll,
+                          child: _buildPageStack(context),
+                        )
+                      : _buildPageStack(context),
                   bottomNavigationBar: _buildBottomNav(context),
                 ),
         );
@@ -1261,12 +1432,12 @@ class _AppShellState extends State<AppShell>
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: cs.primaryContainer,
+                  color: cs.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   Icons.graphic_eq_rounded,
-                  color: cs.onPrimaryContainer,
+                  color: cs.onSurface,
                 ),
               ),
         title: l.appTitle,
@@ -1373,7 +1544,7 @@ class _AppShellState extends State<AppShell>
                         Icon(
                           Icons.library_books_rounded,
                           size: 20,
-                          color: cs.primary,
+                          color: cs.onSurfaceVariant,
                         ),
                         if (extended) ...[
                           const SizedBox(width: 10),
@@ -1529,7 +1700,7 @@ class _AppShellState extends State<AppShell>
         child: Material(
           color: update == null
               ? Colors.transparent
-              : cs.primaryContainer.withValues(alpha: 0.45),
+              : cs.primary.withValues(alpha: Tints.soft),
           borderRadius: BorderRadius.circular(10),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -1581,7 +1752,7 @@ class _AppShellState extends State<AppShell>
                           SizedBox(
                             width: 14,
                             height: 14,
-                            child: CircularProgressIndicator(
+                            child: AdaptiveSpinner(
                               strokeWidth: 2,
                               color: cs.onSurfaceVariant,
                             ),
@@ -1601,7 +1772,7 @@ class _AppShellState extends State<AppShell>
                           SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(
+                            child: AdaptiveSpinner(
                               strokeWidth: 2,
                               color: cs.onSurfaceVariant,
                             ),
@@ -1662,7 +1833,34 @@ class _AppShellState extends State<AppShell>
     if (page >= 0 && page <= 3) _refreshDataForTab(page);
   }
 
+  // How far a page scrolls to take the pill from full to shrunk.
+  static const _pillScrollTravel = 90.0;
+
+  /// The floating pill follows the finger: it shrinks as a page is dragged
+  /// down and grows as it is dragged back, on whichever tab is showing. When
+  /// the scroll stops partway it finishes to whichever size is nearer.
+  bool _onPageScroll(ScrollNotification n) {
+    if (n.metrics.axis != Axis.vertical || _currentIndex == 2) return false;
+    final c = _navBarAnimController;
+    if (n is OverscrollNotification) {
+      // Pulling down at the top of a page that has nothing left to scroll.
+      if (n.overscroll < 0) c.forward();
+    } else if (n is ScrollUpdateNotification) {
+      final delta = n.scrollDelta ?? 0;
+      // The bounce past the end of a list isn't a scroll back up.
+      final inside = n.metrics.pixels > n.metrics.minScrollExtent && n.metrics.pixels < n.metrics.maxScrollExtent;
+      if (delta != 0 && inside) c.value = (c.value - delta / _pillScrollTravel).clamp(0.0, 1.0);
+    } else if (n is ScrollEndNotification) {
+      if (c.value > 0 && c.value < 1) c.value >= 0.5 ? c.forward() : c.reverse();
+    }
+    return false;
+  }
+
+  /// Material 3 Expressive floats the tabs over the page as a pill.
+  bool get _floatingNav => expressiveNotifier.value && !einkModeNotifier.value && !_glassNav;
+
   Widget _buildBottomNav(BuildContext context) {
+    NativeTabBar.floatingPill = _floatingNav;
     // Determine the *correct* notifier for the active tab so we can detect
     // both "no listener" and "listener attached to the wrong tab" — the
     // second happens when LibraryProvider.notify() rebuilds AppShell mid-fade
@@ -1679,7 +1877,7 @@ class _AppShellState extends State<AppShell>
         _navBarListener != null &&
         correctNotifier != null &&
         !identical(_activeBarNotifier, correctNotifier);
-    final missingAttachment = isHomeOrLibrary && _navBarListener == null;
+    final missingAttachment = isHomeOrLibrary && _navBarListener == null && !_floatingNav;
 
     if (missingAttachment || wrongAttachment) {
       final scheduledIndex = _currentIndex;
@@ -1716,6 +1914,23 @@ class _AppShellState extends State<AppShell>
     final lib = context.watch<LibraryProvider>();
     final podcastsShown = _podcastsShown(lib);
     final destinations = _buildDestinations(context, podcastsShown);
+    if (_glassNav) {
+      _syncGlassNav(lib, podcastsShown, destinations);
+      return SizedBox(height: _glassNavHeight);
+    }
+    if (_floatingNav) {
+      return ExpressiveFloatingNav(
+        reveal: _navBarAnimController,
+        selectedIndex: _selectedDest(lib, podcastsShown),
+        destinations: destinations,
+        compact: isPhoneLandscape,
+        onSelected: (dest) => _selectDestination(dest, podcastsShown),
+        onLongPress: (slot) {
+          HapticFeedback.mediumImpact();
+          unawaited(_runNavHold(_tabForSlot(slot, destinations.length)));
+        },
+      );
+    }
     return SizeTransition(
       sizeFactor: _navBarAnimController,
       axisAlignment: 1.0,
@@ -1724,41 +1939,82 @@ class _AppShellState extends State<AppShell>
       child: GestureDetector(
         onLongPressStart: (details) =>
             _onNavLongPress(details.localPosition.dx, destinations.length),
-        child: NavigationBar(
-          selectedIndex: _selectedDest(lib, podcastsShown),
-          height: isPhoneLandscape ? 56 : null,
-          labelBehavior: isPhoneLandscape
-              ? NavigationDestinationLabelBehavior.alwaysHide
-              : NavigationDestinationLabelBehavior.alwaysShow,
-          onDestinationSelected: (dest) =>
-              _selectDestination(dest, podcastsShown),
+        child: _buildNavigationBar(
+          context,
+          selected: _selectedDest(lib, podcastsShown),
+          isPhoneLandscape: isPhoneLandscape,
+          podcastsShown: podcastsShown,
           destinations: destinations,
         ),
       ),
     );
   }
 
+  Widget _buildNavigationBar(
+    BuildContext context, {
+    required int selected,
+    required bool isPhoneLandscape,
+    required bool podcastsShown,
+    required List<NavigationDestination> destinations,
+  }) {
+    // Expressive: the bar's own highlight is switched off and a rolling
+    // shape is drawn behind the icons in its place.
+    final expressive = expressiveNotifier.value && !einkModeNotifier.value;
+    final bar = NavigationBar(
+      selectedIndex: selected,
+      height: isPhoneLandscape ? 56 : null,
+      labelBehavior: isPhoneLandscape
+          ? NavigationDestinationLabelBehavior.alwaysHide
+          : NavigationDestinationLabelBehavior.alwaysShow,
+      onDestinationSelected: (dest) => _selectDestination(dest, podcastsShown),
+      destinations: destinations,
+      backgroundColor: expressive ? Colors.transparent : null,
+      indicatorColor: expressive ? Colors.transparent : null,
+      surfaceTintColor: expressive ? Colors.transparent : null,
+      shadowColor: expressive ? Colors.transparent : null,
+      elevation: expressive ? 0 : null,
+    );
+    if (!expressive) return bar;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final barTheme = theme.navigationBarTheme;
+    return ExpressiveNavHighlight(
+      selectedIndex: selected,
+      count: destinations.length,
+      background: barTheme.backgroundColor ?? cs.surfaceContainer,
+      pillColor: barTheme.indicatorColor ?? cs.secondaryContainer,
+      shapeColor: cs.primary.withValues(alpha: 0.5),
+      child: bar,
+    );
+  }
+
   void _onNavLongPress(double dx, int destCount) {
-    final width = MediaQuery.sizeOf(context).width;
+    // The tabs sit inside the safe area, clear of a landscape cutout.
+    final inset = MediaQuery.paddingOf(context);
+    final width = MediaQuery.sizeOf(context).width - inset.left - inset.right;
     if (width <= 0 || destCount <= 0) return;
-    final slot = (dx / (width / destCount)).floor().clamp(0, destCount - 1);
+    final slot = ((dx - inset.left) / (width / destCount)).floor().clamp(0, destCount - 1);
     HapticFeedback.mediumImpact();
     unawaited(_runNavHold(_tabForSlot(slot, destCount)));
   }
 
-  /// Slot index to stable tab key. The Podcasts tab only exists sometimes, so
-  /// everything after it shifts by one without this.
+  /// Slot index to stable tab key, from the same list the bar was built from.
   String _tabForSlot(int slot, int destCount) {
-    final hasPodcasts = destCount >= 6;
-    if (slot == 0) return 'home';
-    if (slot == 1) return 'library';
-    if (hasPodcasts && slot == 2) return 'podcasts';
-    final rest = hasPodcasts ? slot - 3 : slot - 2;
-    return switch (rest) {
-      0 => 'absorbing',
-      1 => 'stats',
-      _ => 'settings',
-    };
+    final tabs = _destTabs(_podcastsShown(context.read<LibraryProvider>()));
+    return tabs[slot.clamp(0, tabs.length - 1)];
+  }
+
+  /// Stats by its tab when it has one, otherwise as a page of its own.
+  void _openStats() {
+    if (_statsTabShown) {
+      final podcastsShown = _podcastsShown(context.read<LibraryProvider>());
+      _selectDestination(_destTabs(podcastsShown).indexOf('stats'), podcastsShown);
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const StatsScreen(pushed: true)),
+    );
   }
 
   bool _rmabConfigured = false;
@@ -2113,6 +2369,8 @@ class _AppShellState extends State<AppShell>
       case 'downloads':
         Navigator.push(context,
             MaterialPageRoute(builder: (_) => const DownloadsScreen()));
+      case 'stats':
+        _openStats();
       case 'admin':
         unawaited(_openAdminPage('home'));
       case 'sleep':
@@ -2204,6 +2462,7 @@ class _AppShellState extends State<AppShell>
         'users' => const BookOrbitUsersScreen(),
         'libraries' => const BookOrbitLibrariesScreen(),
         'email' => const BookOrbitEmailScreen(initialTab: BoEmailTab.servers),
+        'apikeys' => const BookOrbitApiKeySettingsScreen(),
         _ => const BookOrbitAdminScreen(),
       };
       await Navigator.push(context, MaterialPageRoute(builder: (_) => screen!));
@@ -2435,12 +2694,13 @@ class _AppShellState extends State<AppShell>
         label: Wording.of(context).appShellAbsorbingTab,
         tooltip: '',
       ),
-      NavigationDestination(
-        icon: const Icon(Icons.bar_chart_rounded),
-        selectedIcon: const Icon(Icons.bar_chart_rounded),
-        label: l.appShellStatsTab,
-        tooltip: '',
-      ),
+      if (_statsTabShown)
+        NavigationDestination(
+          icon: const Icon(Icons.bar_chart_rounded),
+          selectedIcon: const Icon(Icons.bar_chart_rounded),
+          label: l.appShellStatsTab,
+          tooltip: '',
+        ),
       NavigationDestination(
         icon: const Icon(Icons.settings_outlined),
         selectedIcon: const Icon(Icons.settings_rounded),

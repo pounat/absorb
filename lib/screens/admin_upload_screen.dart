@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../widgets/expressive.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
@@ -800,7 +801,7 @@ class _AdminUploadScreenState extends State<AdminUploadScreen> {
                                         ? SizedBox(
                                             width: 18,
                                             height: 18,
-                                            child: CircularProgressIndicator(
+                                            child: AdaptiveSpinner(
                                               strokeWidth: 2,
                                               color: cs.onPrimary,
                                             ),
@@ -894,13 +895,13 @@ class _AdminUploadScreenState extends State<AdminUploadScreen> {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: cs.primary.withValues(alpha: 0.12),
+                  color: cs.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   _isPodcast ? l.libMediaPodcast : l.libMediaBook,
                   style: tt.labelMedium?.copyWith(
-                    color: cs.primary,
+                    color: cs.onSurfaceVariant,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -944,12 +945,12 @@ class _AdminUploadScreenState extends State<AdminUploadScreen> {
             Container(
               padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
               decoration: BoxDecoration(
-                color: cs.primary.withValues(alpha: 0.1),
+                color: cs.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.library_add_rounded, size: 18, color: cs.primary),
+                  Icon(Icons.library_add_rounded, size: 18, color: cs.onSurfaceVariant),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -1097,7 +1098,7 @@ class _AdminUploadScreenState extends State<AdminUploadScreen> {
                 const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: AdaptiveSpinner(strokeWidth: 2),
                 ),
               ],
               Switch(
@@ -1217,7 +1218,7 @@ class _AdminUploadScreenState extends State<AdminUploadScreen> {
                       _isPrimaryFile(file)
                           ? Icons.audio_file_rounded
                           : Icons.description_outlined,
-                      color: cs.primary,
+                      color: cs.onSurfaceVariant,
                       size: 20,
                     ),
                     const SizedBox(width: 10),
@@ -1393,7 +1394,7 @@ class _ExistingBookPickerState extends State<_ExistingBookPicker> {
                           padding: EdgeInsets.all(12),
                           child: SizedBox(
                               width: 18, height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2)),
+                              child: AdaptiveSpinner(strokeWidth: 2)),
                         )
                       : null,
                 ),

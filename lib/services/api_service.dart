@@ -10,10 +10,12 @@ import 'auth_tokens.dart';
 import 'book_dock.dart';
 import 'book_requests.dart';
 import 'bookorbit_admin.dart';
+import 'bookorbit_api_keys.dart';
 import 'bookorbit_email.dart';
 import 'bookorbit_match.dart';
 import 'bookorbit_mapper.dart';
 import 'media_overlay.dart';
+import 'narration_service.dart';
 import 'narrated_books.dart';
 import 'narration_stream.dart';
 import 'bookorbit_media_proxy_stub.dart'
@@ -26,11 +28,14 @@ import 'server_notifications.dart';
 import 'server_backend.dart';
 import 'socket_service.dart';
 import '../models/auth_session.dart';
+import '../utils/app_platform.dart';
+import 'android_auto_service.dart';
 import '../utils/server_url.dart';
 import '../utils/percent_escapes.dart';
 
 part 'bookorbit_api_service.dart';
 part 'bookorbit_admin_api.dart';
+part 'bookorbit_api_key_api.dart';
 part 'bookorbit_email_api.dart';
 
 /// Outcome of a local-session upsert. [serverTooOld] flags a 404/501 (the
@@ -137,6 +142,8 @@ enum _RefreshOutcome {
   refreshed,
   rejected,
   transientFailure,
+  // Not tried: the app is frozen in the background and the answer could be lost.
+  held,
 }
 
 enum PasswordChangeStatus {
@@ -280,6 +287,13 @@ class ApiService {
   VoidCallback? onAuthExpired;
 
   final Duration _refreshRetryDelay;
+
+  /// Set once the app has finished starting. Until then a stalled token
+  /// renewal would hold the splash screen, so it gives up after 15s; after,
+  /// a slow server gets longer, since a reply thrown away can cost the whole
+  /// session (BookOrbit ends it when a used renewal token comes back more
+  /// than 30s later).
+  static bool appReady = false;
 
   // Each ApiService instance already deduplicates its own refreshes. This lock
   // also serializes token rotation across the short-lived instances created by
@@ -500,10 +514,16 @@ class ApiService {
   /// account may not add books to a library.
   Future<List<BookDockDestination>> bookDockDestinations() async => const [];
 
-  /// File dock item [itemId] into [destination].
+  /// File dock item [itemId] into [destination], as a new book or, with
+  /// [joinBookId], as another format of a book already there.
   Future<BookDockFileResult> fileBookDockItem(
-          String itemId, BookDockDestination destination) async =>
+          String itemId, BookDockDestination destination, {int? joinBookId}) async =>
       const BookDockFileResult(success: false);
+
+  /// Whether dock item [itemId] could join a book in [destination].
+  Future<BookDockJoinOptions> bookDockJoinOptions(
+          String itemId, BookDockDestination destination) async =>
+      const BookDockJoinOptions();
 
   /// Remove a dock item and its file from the server.
   Future<bool> removeBookDockItem(String itemId) async => false;
@@ -606,9 +626,14 @@ class ApiService {
   Future<({String? status, String? error})> inspectBookRequestRelease(int id, int indexerId, String guid) async =>
       (status: null, error: null);
 
-  /// Sends the picked release to the download client.
-  Future<({BookRequest? request, String? error})> grabBookRequestRelease(int id, int indexerId, String guid) async =>
+  /// Sends the picked release to the download client. With [holdForReview]
+  /// the download waits for a check once it lands, however well it matches.
+  Future<({BookRequest? request, String? error})> grabBookRequestRelease(int id, int indexerId, String guid,
+          {bool holdForReview = false}) async =>
       (request: null, error: null);
+
+  /// Whether this server can hold a picked release for a check.
+  Future<bool> canHoldBookRequestForReview() async => false;
 
   /// Why a downloaded request is waiting for a manual check.
   Future<({BookRequestReview? review, String? error})> bookRequestReview(int id) async =>
@@ -776,14 +801,15 @@ class ApiService {
   static bool _apiKeyCheckRunning = false;
 
   void _checkRevokedApiKey() {
-    if (isBookOrbit || _apiKeyCheckRunning) return;
+    if (_apiKeyCheckRunning) return;
     final last = _apiKeyCheckedAt;
     if (last != null && DateTime.now().difference(last) < const Duration(minutes: 1)) return;
     _apiKeyCheckedAt = DateTime.now();
     _apiKeyCheckRunning = true;
     () async {
       try {
-        final r = await _get(Uri.parse('$_cleanBaseUrl/api/me'), headers: _headers)
+        final me = isBookOrbit ? '/api/v1/auth/me' : '/api/me';
+        final r = await _get(Uri.parse('$_cleanBaseUrl$me'), headers: _headers)
             .timeout(const Duration(seconds: 15));
         if (r.statusCode == 401) {
           debugPrint('[API] The server no longer accepts this API key');
@@ -819,12 +845,21 @@ class ApiService {
       return _refreshCompleter!.future;
     }
 
+    if (holdRefreshForNow?.call() == true) {
+      debugPrint('[API] Token refresh held until the app is back: backgrounded with nothing playing');
+      return _RefreshOutcome.held;
+    }
+
     debugPrint(
       '[API] Token refresh start: access=${tokenFp(_accessToken)} '
       'refresh=${tokenFp(_refreshToken)}',
     );
     _refreshCompleter = Completer<_RefreshOutcome>();
     final mutationLock = await _acquireTokenMutationLock();
+    Object? backgroundWork;
+    try {
+      backgroundWork = await beginBackgroundWork?.call();
+    } catch (_) {}
     try {
       if (await _adoptPersistedTokens()) {
         _refreshCompleter!.complete(_RefreshOutcome.refreshed);
@@ -834,13 +869,18 @@ class ApiService {
       for (var attempt = 0; attempt < 2; attempt++) {
         final refreshTokenSent = _refreshToken;
         if (refreshTokenSent == null) break;
+        var timedOut = false;
 
         try {
           // Timeout is load-bearing: this is awaited from tryRestoreSession via
           // the 401-retry path, and a stalled response here would otherwise hold
-          // the splash screen forever.
-          final response = await _sendRefresh(refreshTokenSent)
-              .timeout(const Duration(seconds: 15));
+          // the splash screen forever. Once the app is open, the first try
+          // stops at 25s so the second still goes out inside BookOrbit's 30s,
+          // where it hands back the same new pair if the first one landed.
+          final timeout = !appReady
+              ? const Duration(seconds: 15)
+              : Duration(seconds: attempt == 0 ? 25 : 30);
+          final response = await _sendRefresh(refreshTokenSent).timeout(timeout);
 
           if (response.statusCode == 200) {
             final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -878,11 +918,13 @@ class ApiService {
 
           debugPrint('[API] Token refresh failed: ${response.statusCode}');
         } catch (e) {
+          timedOut = e is TimeoutException;
           debugPrint('[API] Token refresh error: $e');
         }
 
         if (attempt == 0) {
-          await Future<void>.delayed(_refreshRetryDelay);
+          // After a timeout the clock on that 30s is already running: no wait.
+          if (!(timedOut && appReady)) await Future<void>.delayed(_refreshRetryDelay);
           if (await _adoptPersistedTokens()) {
             _refreshCompleter!.complete(_RefreshOutcome.refreshed);
             return _RefreshOutcome.refreshed;
@@ -895,6 +937,7 @@ class ApiService {
     } finally {
       _refreshCompleter = null;
       _releaseTokenMutationLock(mutationLock);
+      if (backgroundWork != null) endBackgroundWork?.call(backgroundWork);
     }
   }
 
@@ -964,6 +1007,8 @@ class ApiService {
       case _RefreshOutcome.rejected:
         _preflightCooldownUntil = null;
         onAuthExpired?.call();
+      case _RefreshOutcome.held:
+        break;
       case _RefreshOutcome.transientFailure:
         _preflightCooldownUntil = DateTime.now().add(_preflightCooldown);
         debugPrint(
@@ -1120,9 +1165,8 @@ class ApiService {
     Map<String, String> customHeaders = const {},
     ServerBackend backend = ServerBackend.audiobookshelf,
   }) async {
-    if (backend.isBookOrbit) return (null, 0);
     final base = serverUrl.endsWith('/') ? serverUrl : '$serverUrl/';
-    final url = '${base}api/me';
+    final url = backend.isBookOrbit ? '${base}api/v1/auth/me' : '${base}api/me';
 
     try {
       final response = await http.get(
@@ -1131,7 +1175,8 @@ class ApiService {
       ).timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
-        return (jsonDecode(response.body) as Map<String, dynamic>, 200);
+        final me = jsonDecode(response.body) as Map<String, dynamic>;
+        return (backend.isBookOrbit ? BookOrbitMapper.user(me) : me, 200);
       }
       return (null, response.statusCode);
     } catch (_) {
@@ -2195,10 +2240,21 @@ class ApiService {
   /// Expose clean base URL for audio player to build URLs
   String get cleanBaseUrl => _cleanBaseUrl;
 
+  /// The name sessions carry on the server. The TV and desktop apps say so,
+  /// the way the watch sends "Absorb Wear", so session lists can show which
+  /// one played.
+  static String get clientName {
+    if (AppPlatform.isTv) return 'Absorb TV';
+    if (AppPlatform.isWindows) return 'Absorb Windows';
+    if (AppPlatform.isMacOS) return 'Absorb Mac';
+    if (AppPlatform.isLinux) return 'Absorb Linux';
+    return 'Absorb';
+  }
+
   /// The device descriptor ABS attaches to playback sessions. Shared by the
   /// /play session calls and the client-owned local-session calls.
   Map<String, dynamic> get _deviceInfo => {
-        'clientName': 'Absorb',
+        'clientName': clientName,
         'clientVersion': appVersion,
         'deviceId': deviceId,
         'deviceName': '${deviceManufacturer.isNotEmpty ? "$deviceManufacturer " : ""}$deviceModel'.trim(),
@@ -2652,6 +2708,16 @@ class ApiService {
   /// The narration time of the page a narrated book was read to on another
   /// device, when that page is the newer place. Set by the app at start.
   static Future<double?> Function(String itemId, Map<String, dynamic> progress)? pageReadElsewhere;
+
+  /// iOS freezes a backgrounded app that isn't playing within seconds, often
+  /// with a refresh already sent. The server then retires the old refresh
+  /// token while the new pair never arrives, and after its ten minute grace
+  /// the next refresh signs the user out (GH #501). These are set by the app
+  /// on iOS: one asks for time to finish a refresh, the other says when a
+  /// refresh should wait for the app to come back instead.
+  static Future<Object?> Function()? beginBackgroundWork;
+  static void Function(Object? token)? endBackgroundWork;
+  static bool Function()? holdRefreshForNow;
 
   /// Audiobookshelf sees only the ebook in a narrated EPUB, so reading it in
   /// its web reader moves the page and leaves the audio behind. A newer page
@@ -3179,13 +3245,31 @@ class ApiService {
 
   /// Create a bookmark on the server.
   /// POST /api/me/item/:id/bookmark  body: { time, title }
+  /// The HTTP status of the last [createBookmark], null when it never got
+  /// an answer. A 404 means the server has no place for this book's
+  /// bookmarks at all, which is not worth retrying.
+  int? lastBookmarkCreateStatus;
+
+  /// Where the server put the last bookmark [createBookmark] made, when it
+  /// said: a narrated EPUB on BookOrbit keeps it at the start of the
+  /// sentence being read, not the exact second.
+  double? lastBookmarkCreatedTime;
+
   Future<bool> createBookmark(String itemId, {required double time, required String title}) async {
+    lastBookmarkCreateStatus = null;
+    lastBookmarkCreatedTime = null;
     try {
       final r = await _authPost(
         Uri.parse('$_cleanBaseUrl/api/me/item/$itemId/bookmark'),
         body: jsonEncode({'time': time, 'title': title}),
       );
-      return r.statusCode == 200;
+      lastBookmarkCreateStatus = r.statusCode;
+      if (r.statusCode == 200) {
+        try {
+          lastBookmarkCreatedTime = ((jsonDecode(r.body) as Map)['time'] as num?)?.toDouble();
+        } catch (_) {}
+        return true;
+      }
     } catch (e) { debugPrint('createBookmark error: $e'); }
     return false;
   }

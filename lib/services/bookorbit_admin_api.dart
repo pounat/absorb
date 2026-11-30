@@ -5,6 +5,15 @@ part of 'api_service.dart';
 extension BookOrbitAdminApi on BookOrbitApiService {
   Future<T> _admin<T>(Future<T> Function() call) async {
     try {
+      return await _adminOnce(call);
+    } on BookOrbitAdminError catch (e) {
+      if (e.code != 'API_KEY_ROUTE_FORBIDDEN' || _inPasswordSession) rethrow;
+      return _asPasswordSession(() => _adminOnce(call), e);
+    }
+  }
+
+  Future<T> _adminOnce<T>(Future<T> Function() call) async {
+    try {
       return await call();
     } on _BoHttpError catch (e) {
       throw BookOrbitAdminError(e.status, e.serverMessage, e.serverCode);
@@ -259,5 +268,29 @@ extension BookOrbitAdminApi on BookOrbitApiService {
         return [
           for (final p in (res['paths'] as List? ?? const []).whereType<Map<String, dynamic>>()) BoFolderCheck.fromJson(p),
         ];
+      });
+
+  Future<BoRequestSettings> adminRequestSettings() => _admin(() async =>
+      BoRequestSettings.fromJson(await _boGet('/admin/book-request-automation') as Map<String, dynamic>));
+
+  /// Sends only [changes], so a setting this app doesn't show is left alone.
+  Future<BoRequestSettings> adminSaveRequestSettings(Map<String, dynamic> changes) => _admin(() async =>
+      BoRequestSettings.fromJson(await _boPut('/admin/book-request-automation', changes) as Map<String, dynamic>));
+
+  Future<BoDockSettings> adminDockSettings() =>
+      _admin(() async => BoDockSettings.fromJson(await _boGet('/book-dock/settings') as Map<String, dynamic>));
+
+  Future<BoDockSettings> adminSaveDockSettings(BoDockSettings settings) => _admin(() async =>
+      BoDockSettings.fromJson(await _boPut('/book-dock/settings', settings.toJson()) as Map<String, dynamic>));
+
+  /// Whether the dock has stopped taking in and filing files.
+  Future<bool> adminDockPaused() => _admin(() async {
+        final res = await _boGet('/book-dock/summary');
+        return res is Map && res['paused'] == true;
+      });
+
+  Future<bool> adminSetDockPaused(bool paused) => _admin(() async {
+        final res = await _boPost('/book-dock/${paused ? 'pause' : 'resume'}', const <String, dynamic>{});
+        return res is Map ? res['paused'] == true : paused;
       });
 }

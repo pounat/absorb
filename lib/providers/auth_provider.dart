@@ -19,7 +19,7 @@ import '../services/user_account_service.dart';
 import '../services/home_widget_service.dart';
 import '../services/wear_auth_service.dart';
 import '../l10n/app_localizations.dart';
-import '../main.dart' show rootNavigatorKey;
+import '../main.dart' show applyAppearanceFromPrefs, rootNavigatorKey;
 import '../widgets/overlay_toast.dart';
 import '../utils/app_platform.dart';
 import '../utils/server_url.dart';
@@ -111,6 +111,21 @@ class AuthProvider extends ChangeNotifier {
     final method = (_userJson?['bookOrbit'] as Map?)?['provisioningMethod'];
     return method != 'oidc' && method != 'shared';
   }
+  /// This BookOrbit session runs on an API key rather than a password:
+  /// the server keeps keys away from passwords, sessions and other keys.
+  bool get bookOrbitSignedInWithKey =>
+      isBookOrbit && (_userJson?['bookOrbit'] as Map?)?['authenticationMethod'] == 'api_key';
+
+  /// Whether the BookOrbit account may make API keys of its own. Signed in
+  /// with a key, the keys screen asks for a password sign-in first.
+  bool get bookOrbitCanMakeApiKeys {
+    if (!isBookOrbit) return false;
+    final bo = _userJson?['bookOrbit'] as Map?;
+    if (bo == null) return false;
+    if (bo['isSuperuser'] == true) return true;
+    return (bo['permissions'] as List? ?? const []).any((p) => p == 'api_keys' || p == '*');
+  }
+
   Map<String, dynamic>? get userJson => _userJson;
   Map<String, dynamic>? get serverSettings => _serverSettings;
   String? get serverVersion => _serverVersion;
@@ -697,6 +712,7 @@ class AuthProvider extends ChangeNotifier {
     debugPrint(
       '[Auth] tryRestoreSession done, isAuthenticated=$isAuthenticated (${sw.elapsedMilliseconds}ms)',
     );
+    ApiService.appReady = true;
     if (isAuthenticated) {
       try {
         await apiService?.ensureMediaReady();
@@ -1563,6 +1579,15 @@ class AuthProvider extends ChangeNotifier {
     PlayerSettings.mp3IndexSeeking = await PlayerSettings.getMp3IndexSeeking();
     PlayerSettings.coverSize = await PlayerSettings.getCoverSize();
     PlayerSettings.cardButtonFill = await PlayerSettings.getCardButtonFill();
+
+    // The look of the app is kept per account too, and was only read at
+    // startup: the theme, colors and Material 3 Expressive shapes stayed the
+    // previous account's until the app was restarted.
+    try {
+      await applyAppearanceFromPrefs();
+    } catch (e) {
+      debugPrint('[Auth] Appearance not reapplied after the account switch: $e');
+    }
 
     // Reload EQ settings from the new account's scope. Without this the
     // EqualizerService singleton keeps the previous account's in-memory
