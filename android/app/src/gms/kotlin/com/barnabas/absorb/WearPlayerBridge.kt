@@ -110,6 +110,7 @@ object WearPlayerBridge {
         themeColor: Long = 0L,
         coverVersion: Long = 0L,
         appIcon: String? = null,
+        deleteFinished: Boolean = false,
     ) {
         scope.launch {
             try {
@@ -149,6 +150,7 @@ object WearPlayerBridge {
                     put("themeColor", themeColor)
                     put("coverVersion", coverVersion)
                     put("appIcon", appIcon ?: JSONObject.NULL)
+                    put("deleteFinished", deleteFinished)
                     put("issuedAt", now)
                 }.toString()
 

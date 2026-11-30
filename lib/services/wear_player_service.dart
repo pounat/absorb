@@ -199,6 +199,7 @@ class WearPlayerService {
     int themeColor = 0,
     int coverVersion = 0,
     String? appIcon,
+    bool deleteFinished = false,
   }) async {
     if (!_supported) return;
     try {
@@ -238,6 +239,7 @@ class WearPlayerService {
         'coverVersion': coverVersion,
         // The icon picked on this phone, so the watch app shows the same one.
         'appIcon': appIcon,
+        'deleteFinished': deleteFinished,
       });
     } catch (e) {
       debugPrint('[WearPlayer] publish failed: $e');

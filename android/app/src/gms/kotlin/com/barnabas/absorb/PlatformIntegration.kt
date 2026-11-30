@@ -143,6 +143,7 @@ object PlatformIntegration {
                             themeColor = (call.argument<Number>("themeColor") ?: 0).toLong(),
                             coverVersion = (call.argument<Number>("coverVersion") ?: 0).toLong(),
                             appIcon = call.argument<String>("appIcon"),
+                            deleteFinished = call.argument<Boolean>("deleteFinished") ?: false,
                         )
                         result.success(true)
                     }

@@ -11,6 +11,7 @@ import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
 import '../services/download_service.dart';
+import '../services/home_widget_service.dart';
 import '../services/android_auto_service.dart';
 import '../services/siri_service.dart';
 import '../services/episode_notification_service.dart';
@@ -4411,7 +4412,8 @@ class SettingsScreenState extends State<SettingsScreen> {
             onInfo: () => _showInfo(Wording.of(context).deleteAbsorbedDownloadsInfoTitle, l.deleteAbsorbedDownloadsInfoContent),
             onChanged: _loaded ? (v) {
               setState(() => _rollingDownloadDeleteFinished = v);
-              PlayerSettings.setRollingDownloadDeleteFinished(v);
+              PlayerSettings.setRollingDownloadDeleteFinished(v)
+                  .then((_) => HomeWidgetService().republishToWatch());
             } : null,
           ),
         ],

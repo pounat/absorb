@@ -905,7 +905,8 @@ class HomeWidgetService {
     final themeColor = await PlayerSettings.getColorSource() == 'manual'
         ? await PlayerSettings.getManualSeedColor()
         : (await PlayerSettings.getCoverSeedColor() ?? 0xFF7C6FBF);
-    _pushToWear(player, hasBook, skipBack, skipForward, rewind, skipBarrier, speedAdjusted, sleepAddMinutes, speedPresets, themeColor);
+    final deleteFinished = await PlayerSettings.getRollingDownloadDeleteFinished();
+    _pushToWear(player, hasBook, skipBack, skipForward, rewind, skipBarrier, speedAdjusted, sleepAddMinutes, speedPresets, themeColor, deleteFinished);
   }
 
   /// Mirror the same snapshot we just wrote to the home widget to the
@@ -922,6 +923,7 @@ class HomeWidgetService {
     int sleepAddMinutes,
     List<double> speedPresets,
     int themeColor,
+    bool deleteFinished,
   ) {
     if (!Platform.isAndroid) return;
     final chapterTitle = player.currentChapter?['title'] as String?;
@@ -982,6 +984,7 @@ class HomeWidgetService {
       themeColor: themeColor,
       coverVersion: hasBook && player.currentItemId != null ? _coverVersion(player.currentItemId!) : 0,
       appIcon: AppIconService.supported ? AppIconService.current.value : null,
+      deleteFinished: deleteFinished,
     );
   }
 
