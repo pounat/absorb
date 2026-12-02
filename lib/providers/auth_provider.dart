@@ -597,6 +597,7 @@ class AuthProvider extends ChangeNotifier {
 
       if (savedUrl != null && savedToken != null) {
         // Always restore credentials so we can at least go offline
+        _signedOut = false;
         final restoredUrl = normalizeServerUrl(savedUrl);
         if (restoredUrl != savedUrl) {
           await prefs.setString('server_url', restoredUrl);
@@ -696,10 +697,38 @@ class AuthProvider extends ChangeNotifier {
           _fetchServerVersion(activeServerUrl!);
         }
       } else if (savedUrl != null) {
-        // A rejected refresh clears credentials but keeps enough identity to
-        // prefill the login form instead of making the user re-enter the server.
-        _serverUrl = normalizeServerUrl(savedUrl);
-        _username = savedUsername;
+        // If an involuntary session expiry cleared tokens while keeping the
+        // account active, restore directly into signed-out offline mode so
+        // cold launches (e.g. after iOS kills the process) never lock the user
+        // out of their downloads. Explicit logouts remove the SavedAccount and
+        // clear username, so they still land on the login screen.
+        final expired = SignedOutPlayback.expiredAccount();
+        if (expired != null &&
+            normalizeServerUrl(expired.serverUrl) == normalizeServerUrl(savedUrl) &&
+            (savedUsername == null || expired.username == savedUsername)) {
+          _serverUrl = normalizeServerUrl(expired.serverUrl);
+          _username = expired.username;
+          _userId = expired.userId ?? prefs.getString('user_id');
+          _customHeaders = expired.customHeaders;
+          _backend = expired.backend;
+          _useLocalServer = false;
+          _accessToken = null;
+          _refreshToken = null;
+          _isLegacyToken = false;
+          _userJson = null;
+          _signedOut = true;
+          _serverReachable = false;
+          SignedOutPlayback.started();
+          debugPrint(
+            '[Auth] Restored into signed-out offline mode for ${expired.username}@${expired.serverUrl}',
+          );
+        } else {
+          // Explicit logout with keepServer: true — keep enough identity to
+          // prefill the login form instead of making the user re-enter the server.
+          _serverUrl = normalizeServerUrl(savedUrl);
+          _username = savedUsername;
+          _signedOut = false;
+        }
       }
     } catch (e) {
       // Restore failed — but if we already set credentials, keep them
@@ -867,6 +896,7 @@ class AuthProvider extends ChangeNotifier {
     }
 
     BookOrbitApiService.clearCaches();
+    _signedOut = false;
     _serverUrl = url;
     // The old account's local address must not pair with the new
     // tokens while the rest of the switch is still awaiting.
@@ -1048,6 +1078,7 @@ class AuthProvider extends ChangeNotifier {
       return false;
     }
 
+    _signedOut = false;
     _serverUrl = url;
     _useLocalServer = false;
     _backend = backend;
@@ -1134,6 +1165,7 @@ class AuthProvider extends ChangeNotifier {
     }
 
     BookOrbitApiService.clearCaches();
+    _signedOut = false;
     _serverUrl = url;
     _useLocalServer = false;
     _backend = backend;
@@ -1597,6 +1629,7 @@ class AuthProvider extends ChangeNotifier {
     }
 
     // Set credentials
+    _signedOut = false;
     _serverUrl = selected.serverUrl;
     _useLocalServer = false;
     _backend = selected.backend;
