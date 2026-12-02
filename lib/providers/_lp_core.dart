@@ -2212,7 +2212,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
           [];
       _lastProgressShelvesFetchAt = DateTime.now();
       _lastProgressShelvesLibraryId = libraryId;
-      if (_selectedLibraryId != libraryId || isOffline) return;
+      if (!identical(_api, api) || _selectedLibraryId != libraryId || isOffline) return;
 
       _mergeProgressShelves(sections);
       await (this as _AbsorbingMixin)._updateAbsorbingCache();
@@ -2772,7 +2772,8 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
       };
     }
 
-    allSections.removeWhere((id, _) => _hiddenSectionIds.contains(id));
+    allSections.removeWhere((id, _) => _hiddenSectionIds.contains(id) &&
+        !(AppPlatform.isWeb && _auth?.isBookOrbit == true && id == 'continue-listening'));
     if (_applyDefaultPlaylistCollectionHiding) {
       allSections.removeWhere((id, _) =>
           id.startsWith('playlist:') || id.startsWith('collection:'));

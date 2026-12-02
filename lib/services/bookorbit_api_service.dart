@@ -1,5 +1,22 @@
 part of 'api_service.dart';
 
+/// BookOrbit 3.8 getPlaybackState returns null when there is no usable row;
+/// createPlaybackState uses CAS base 0 and returns revision 1. HTTP 404 means
+/// the audiobook/manifest is unavailable, NOT absence of listening history.
+/// Every update increments the revision exactly once. A malformed write ack
+/// is uncertain: callers must neither cache it nor retry the mutation.
+int bookOrbitWebRevision(dynamic state, {int? baseRevision}) {
+  if (state == null && baseRevision == null) return 0;
+  final value = state is Map<String, dynamic> ? state['revision'] : null;
+  if (value is! num || !value.isFinite || value < 0 ||
+      value > 9007199254740991 || value != value.truncateToDouble() ||
+      (baseRevision != null &&
+          (baseRevision >= 9007199254740991 || value != baseRevision + 1))) {
+    throw const FormatException('Invalid BookOrbit playback revision');
+  }
+  return value.toInt();
+}
+
 class _BoHttpError implements Exception {
   final int status;
   final String message;
@@ -40,6 +57,9 @@ class _BoListenSession {
   double? startPercent;
   double? lastPercent;
   bool deviceRemembered = false;
+  int? terminalAuthStatus;
+  BookOrbitNativeProgress? nativeProgress;
+  void Function(int? status)? nativeProgressNotice;
 
   _BoListenSession(this.bookId, this.sessionUuid, this.startedAt);
 }
@@ -117,6 +137,11 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
   static final Map<String, DateTime> _detailAt = {};
   static final Map<String, int> _revisions = {};
   static final Map<String, _BoListenSession> _sessions = {};
+  static int _webOwnerEpoch = 1;
+  final int _webOwner = _webOwnerEpoch;
+  void _checkWebOwner() {
+    if (kIsWeb && _webOwner != _webOwnerEpoch) throw _BoHttpError(409, 'BookOrbit account changed');
+  }
   static final Map<String, String> _coverVersions = {};
   static final Map<String, String> _bookLibrary = {};
   static final Map<String, _BoTicket> _tickets = {};
@@ -152,16 +177,18 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
   /// Keyed by book alone so the local and remote address of one server share
   /// them (cover URLs stay the same and image caches keep hitting). They are
   /// cleared whenever the signed-in account changes.
-  String _key(String id) => id;
+  String _key(String id) => kIsWeb ? '$_cleanBaseUrl|$_webOwner|$id' : id;
 
   /// Forget everything cached for the signed-in account.
   static void clearCaches() {
+    _webOwnerEpoch++;
     _ebookReadCards.clear();
     _manifests.clear();
     _manifestAt.clear();
     _details.clear();
     _detailAt.clear();
     _revisions.clear();
+    for (final session in _sessions.values) { session.nativeProgress?.retire(); }
     _sessions.clear();
     _coverVersions.clear();
     _bookLibrary.clear();
@@ -283,6 +310,11 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
 
   @override
   Future<http.Response> _sendRefresh(String refreshToken) async {
+    if (kIsWeb) {
+      final r = await _post(Uri.parse('$_v1/auth/refresh'), body: '{}');
+      return http.Response(jsonEncode({'user': {'accessToken': BrowserAdapter.cookieSentinel,
+        'refreshToken': BrowserAdapter.cookieSentinel}}), r.statusCode);
+    }
     final r = await _post(
       Uri.parse('$_v1/auth/refresh'),
       headers: _refreshHeaders(refreshToken),
@@ -491,6 +523,16 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     required String password,
     Map<String, String> customHeaders = const {},
   }) async {
+    if (kIsWeb) {
+      try {
+        final r = await BrowserAdapter.post(Uri.base,
+          Uri.parse('${BrowserAdapter.currentOrigin(Uri.base)}/bookorbit/api/v1/auth/login'),
+          body: BrowserAdapter.loginBody(serverUrl, username, password))
+          .timeout(const Duration(seconds: 20));
+        if (r.statusCode != 200) return (null, r.statusCode);
+        return (await _loginShape(serverUrl, jsonDecode(r.body) as Map<String, dynamic>, const {}, null), 200);
+      } catch (_) { return (null, 0); }
+    }
     try {
       final r = await http
           .post(
@@ -536,13 +578,15 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     String? refreshToken,
   ) async {
     final rawUser = data['user'] as Map<String, dynamic>? ?? const {};
-    final access = data['accessToken'] as String?;
-    final version = access == null ? null : await _fetchVersion(serverUrl, access, customHeaders);
+    final access = kIsWeb && data['cookieAuthenticated'] == true ? BrowserAdapter.cookieSentinel : data['accessToken'] as String?;
+    if (kIsWeb) refreshToken = BrowserAdapter.cookieSentinel;
+    final version = kIsWeb || access == null ? null : await _fetchVersion(serverUrl, access, customHeaders);
     final user = BookOrbitMapper.user(rawUser)
       ..['accessToken'] = access
       ..['refreshToken'] = refreshToken;
     return {
       'user': user,
+      if (kIsWeb && data['webSessionRoute'] != null) 'webSessionRoute': data['webSessionRoute'],
       'userDefaultLibraryId': null,
       'serverSettings': {'version': version ?? ''},
       'ereaderDevices': const [],
@@ -971,6 +1015,10 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
 
   @override
   Future<bool> revokeServerSession({bool allDevices = false}) async {
+    if (kIsWeb) {
+      final r = await _post(Uri.parse('$_v1/auth/logout'), body: '{}');
+      return r.statusCode == 200;
+    }
     final refresh = _refreshToken;
     if (refresh == null) return false;
     try {
@@ -1020,21 +1068,31 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     return jsonDecode(r.body);
   }
 
-  Future<dynamic> _boGet(String path, [Map<String, dynamic>? query, Duration timeout = _timeout]) async =>
-      _decode(await super._authGet(_boUri(path, query), timeout: timeout));
+  Future<dynamic> _boGet(String path, [Map<String, dynamic>? query, Duration timeout = _timeout]) async {
+    _checkWebOwner();
+    final response = await super._authGet(_boUri(path, query), timeout: timeout);
+    _checkWebOwner();
+    return _decode(response);
+  }
 
-  Future<dynamic> _boPost(String path, [Object? body, Duration timeout = _timeout]) async =>
-      _decode(await super._authPost(
+  Future<dynamic> _boPost(String path, [Object? body, Duration timeout = _timeout]) async {
+    _checkWebOwner();
+    final response = await super._authPost(
         _boUri(path),
         body: body == null ? null : jsonEncode(body),
         timeout: timeout,
-      ));
+      );
+    _checkWebOwner();
+    return _decode(response);
+  }
 
   /// PUT, and DELETE with a body, which the shared helpers don't cover.
   Future<dynamic> _boSend(String method, String path, Object body) async {
+    _checkWebOwner();
     await _ensureFreshAccessToken();
     final payload = jsonEncode(body);
     Future<http.Response> send() async {
+      _checkWebOwner();
       final req = http.Request(method, _boUri(path))
         ..headers.addAll(_headers)
         ..body = payload;
@@ -1197,6 +1255,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
           case 'items':
             return _json(await _libraryItems(libId, q));
           case 'personalized':
+            if (kIsWeb) return _json(await _personalized(libId, q));
             return _json(await _cached('personalized:$libId:${q['shelves'] ?? ''}:${q['limit'] ?? ''}',
                 const Duration(seconds: 20), () => _personalized(libId, q)));
           case 'series':
@@ -2113,6 +2172,15 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     }
 
     await add('continue-listening', () async {
+      if (kIsWeb) {
+        // Native BookOrbit already joins audio + narration listening timestamps,
+        // excludes completed/only-read books, and supplies deterministic order.
+        final response = await _boGet('/dashboard/scrollers/continue-listening', {'limit': 50})
+            as Map<String, dynamic>;
+        _checkWebOwner();
+        final cards = nativeListeningCards(response, libId, limit);
+        return shelf('continue-listening', 'Continue Listening', cards);
+      }
       final cards = (await newestFirst((await progressCards()).where(listened).toList())).take(limit).toList();
       // A play checks the server's spot for a moment only, and placing a
       // narrated book's spot needs its timings: read them now, not then.
@@ -2123,6 +2191,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       return shelf('continue-listening', 'Continue Listening', cards);
     });
     await add('continue-reading', () async {
+      if (kIsWeb) return shelf('continue-reading', 'Continue Reading', []);
       final cards = (await progressCards()).where(read).take(limit).toList();
       debugPrint('[BookOrbit] Continue Reading: ${cards.length} of ${readIds.length} reading cards');
       return shelf('continue-reading', 'Continue Reading', cards);
@@ -2161,6 +2230,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       );
       return shelf('discover', 'Discover', cards);
     });
+    if (kIsWeb) _checkWebOwner();
     return shelves;
   }
 
@@ -4766,8 +4836,13 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
   }
 
   Future<Map<String, dynamic>?> _playbackState(String bookId) async {
+    if (kIsWeb) _revisions.remove(_key(bookId));
     try {
       final state = await _boGet('/audiobooks/$bookId/playback-state');
+      if (kIsWeb) {
+        _revisions[_key(bookId)] = bookOrbitWebRevision(state);
+        return state as Map<String, dynamic>?;
+      }
       if (state is Map<String, dynamic>) {
         final rev = (state['revision'] as num?)?.toInt();
         if (rev != null) _revisions[_key(bookId)] = rev;
@@ -4776,7 +4851,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       _revisions[_key(bookId)] = 0;
       return null;
     } on _BoHttpError catch (e) {
-      if (e.status == 404) return null;
+      if (e.status == 404 && !kIsWeb) return null;
       rethrow;
     }
   }
@@ -4840,7 +4915,9 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       try {
         fp = await _boGet('/books/$bookId/progress') as List<dynamic>;
         ebook = _ebookFrom(detail, fp);
-      } catch (_) {}
+      } catch (_) {
+        if (kIsWeb) rethrow; // An unknown authoritative spot must not become zero.
+      }
     }
     // A narrated EPUB with no audiobook: listening progress is the narration
     // position kept on the EPUB.
@@ -5064,7 +5141,11 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
         final state = await _playbackState(bookId);
         final serverAt = DateTime.tryParse(state?['capturedAt'] as String? ?? '');
         if (serverAt != null && serverAt.isAfter(when)) return 200;
-        base = _revisions[_key(bookId)] ?? 0;
+        base = _revisions[_key(bookId)];
+        if (kIsWeb && base == null) {
+          throw const FormatException('Missing BookOrbit playback revision');
+        }
+        base ??= 0; // Legacy native behavior; web requires a validated read.
       }
       try {
         final saved = await _boPut('/audiobooks/$bookId/playback-state', {
@@ -5074,9 +5155,17 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
           'operationId': operationId,
           'baseRevision': base,
           'manifestRevision': manifest['revision'],
-        }) as Map<String, dynamic>;
-        final rev = (saved['revision'] as num?)?.toInt();
-        if (rev != null) _revisions[_key(bookId)] = rev;
+        });
+        if (kIsWeb) {
+          // A successful HTTP response can still be an uncertain write. Never
+          // keep the old base or retry when its CAS acknowledgement is invalid.
+          _revisions.remove(_key(bookId));
+          _revisions[_key(bookId)] =
+              bookOrbitWebRevision(saved, baseRevision: base);
+        } else {
+          final rev = ((saved as Map<String, dynamic>)['revision'] as num?)?.toInt();
+          if (rev != null) _revisions[_key(bookId)] = rev;
+        }
         return 200;
       } on _BoHttpError catch (e) {
         if (e.status == 409) {
@@ -5610,6 +5699,77 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
   /// it in the reader). No request.
   bool knownNarrated(String bookId) => _narrations.containsKey(_key(bookId));
 
+  /// Static, non-sensitive diagnostics; never echo transport bodies or URLs.
+  String webReadAlongFailure(Object error) {
+    if (error is _BoHttpError && error.status == 401) {
+      return 'Your session expired. Sign in again to open Read Along.';
+    }
+    if (error is _BoHttpError && error.status == 403) {
+      return 'Read Along access to this book was denied.';
+    }
+    if (error is StateError || error is FormatException || error is TypeError) {
+      return 'Read Along could not validate this book’s timing or saved position. Nothing was reset.';
+    }
+    return 'Read Along could not load this book’s text or timing. Close and reopen to retry.';
+  }
+
+  /// Read-only descriptor for native EPUB narration or the native synchronized
+  /// companion EPUB. Reuses the mobile matching/timing policy; never changes audio.
+  String get readAlongOwnerKey => _key('readalong');
+  bool get readAlongOwnerActive => !kIsWeb || _webOwner == _webOwnerEpoch;
+  Future<({MediaOverlay overlay, int fileId, Map<String, dynamic> info, Map<String, dynamic> item, String base, OverlayClip? initial})?> webReadAlong(String bookId) async {
+    _checkWebOwner();
+    final item = await getLibraryItem(bookId);
+    if (item == null) return null;
+    final media = item['media'] as Map<String, dynamic>;
+    final matching = media['readAlongEpub'] as Map?;
+    if (matching != null) {
+      final fileId = int.tryParse('${matching['fileId']}');
+      final overlay = await readAlongTimingsFor(bookId);
+      if (fileId == null || overlay == null) return null;
+      final info = await _boGet('/epub/$bookId/info', {'fileId': '$fileId'}) as Map<String, dynamic>;
+      // Read the audiobook's authoritative track-local CAS position, not an
+      // EPUB progress row. Do not update the player's cached revision on open.
+      final state = await _boGet('/audiobooks/$bookId/playback-state');
+      bookOrbitWebRevision(state);
+      OverlayClip? initial;
+      if (state != null) {
+        final position = (state as Map)['positionMs'];
+        if (position is! num || !position.isFinite || position < 0 || position != position.roundToDouble()) {
+          throw StateError('Invalid native audiobook position');
+        }
+        final manifest = await _manifest(bookId);
+        if (manifest == null || manifest['assets'] is! List ||
+            !(manifest['assets'] as List).whereType<Map>().any((a) => a['assetId'] == state['assetId'])) {
+          throw StateError('Invalid native audiobook asset');
+        }
+        initial = overlay.clipAt(BookOrbitMapper.absolutePosition(manifest, state.cast<String, dynamic>()));
+      }
+      _checkWebOwner();
+      return (overlay: overlay, fileId: fileId, info: info, item: item, initial: initial,
+        base: '$_v1/epub/$bookId/publication/$fileId/');
+    }
+    final narration = await _narration(bookId);
+    if (narration == null) return null;
+    final info = await _boGet('/epub/$bookId/info', {'fileId': '${narration.fileId}'}) as Map<String, dynamic>;
+    final progress = await _boGet('/books/$bookId/progress');
+    if (progress is! List || progress.any((row) => row is! Map)) throw StateError('Invalid native narration progress');
+    OverlayClip? initial;
+    for (final row in progress.whereType<Map>()) {
+      if (row['fileId'] != narration.fileId) continue;
+      final seconds = row['positionSeconds'];
+      if (seconds != null) {
+        if (seconds is! num || !seconds.isFinite || seconds < 0) throw StateError('Invalid native narration position');
+        initial = narration.overlay.clipAt(seconds.toDouble());
+      } else if (row['mediaOverlayFragment'] is String) {
+        initial = narration.overlay.clipByFragment(row['mediaOverlayFragment'] as String, (row['mediaOverlaySectionIndex'] as num?)?.toInt());
+      }
+    }
+    _checkWebOwner();
+    return (overlay: narration.overlay, fileId: narration.fileId, info: info, item: item, initial: initial,
+      base: '$_v1/epub/$bookId/publication/${narration.fileId}/');
+  }
+
   Future<MediaOverlay?> narrationFor(String bookId) async {
     try {
       return (await _narration(bookId))?.overlay;
@@ -5893,13 +6053,28 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     final total = n.overlay.duration;
     final clip = n.overlay.clipAt(seconds);
     try {
-      await _writeFileProgress('${n.fileId}', {
+      if (kIsWeb) {
+        await _boPut('/books/$bookId/narration-progress', {
+          'writes': [{
+            'fileId': n.fileId,
+            'kind': 'narration',
+            'percentage': total > 0 ? (seconds / total * 100).clamp(0.0, 100.0) : 0,
+            'narration': {
+              'seconds': math.max(0.0, seconds),
+              'fragment': clip?.textSrc,
+              'sectionIndex': clip?.section,
+            },
+          }],
+        });
+      } else {
+        await _writeFileProgress('${n.fileId}', {
         'percentage': total > 0 ? (seconds / total * 100).clamp(0.0, 100.0) : 0,
         'positionSeconds': math.max(0.0, seconds),
         'mediaOverlayFragment': clip?.textSrc,
         'mediaOverlaySectionIndex': clip?.section,
         'source': 'narration',
       });
+      }
       return 200;
     } on _BoHttpError catch (e) {
       debugPrint('[BookOrbit] Narration position for $bookId not saved: ${e.status} ${e.message}');
@@ -5931,6 +6106,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     final chapters = picked.chapters;
     final useEdited = picked.edited;
     final saved = await _narrationPosition(bookId, n.fileId);
+    _checkWebOwner();
     final current = (saved?.seconds ?? 0).clamp(0.0, overlay.duration).toDouble();
     var tracks = overlay.audioTracks((t) => _narrationTrackPath(bookId, n.fileId, t));
     // Files BookOrbit can't find play out of the EPUB itself, the way an
@@ -5980,6 +6156,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       'startedAt': now.millisecondsSinceEpoch,
       'updatedAt': saved?.updatedAt ?? now.millisecondsSinceEpoch,
       'audioTracks': tracks,
+      if (kIsWeb) 'webGeneration': _webOwner,
       'libraryItem': item,
     };
   }
@@ -5989,6 +6166,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     final manifest = await _manifest(bookId, fresh: true);
     if (manifest == null) return _startNarrationSession(bookId, detail);
     final state = await _playbackState(bookId);
+    _checkWebOwner();
     final item = BookOrbitMapper.item(detail: detail, manifest: manifest);
     final media = item['media'] as Map<String, dynamic>;
     final metadata = media['metadata'] as Map<String, dynamic>;
@@ -6001,6 +6179,51 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       ..startPercent = BookOrbitMapper.totalSeconds(manifest) > 0
           ? (current / BookOrbitMapper.totalSeconds(manifest) * 100).clamp(0.0, 100.0)
           : null;
+    if (kIsWeb) {
+      final session = _sessions[sessionId]!;
+      var ownedManifest = manifest;
+      session.nativeProgress = BookOrbitNativeProgress(
+        revision: BookOrbitNativeProgress.validatedRevision(state),
+        isCurrent: () => _webOwner == _webOwnerEpoch && identical(_sessions[sessionId], session),
+        onFailure: (status) {
+          if (_webOwner == _webOwnerEpoch && identical(_sessions[sessionId], session)) {
+            if (status == 401 || status == 403) {
+              _quarantineNativeAuth(session, status!);
+            } else {
+              session.nativeProgressNotice?.call(status);
+            }
+          }
+        },
+        onConfirmed: () {
+          if (_webOwner == _webOwnerEpoch && identical(_sessions[sessionId], session)) session.nativeProgressNotice?.call(200);
+        },
+        newOperationId: _uuid,
+        manifestRevision: () => ownedManifest!['revision'] as String,
+        locate: (seconds) {
+          final pos = BookOrbitMapper.trackPosition(ownedManifest!, seconds);
+          return pos == null ? null : {'assetId': pos.assetId, 'positionMs': pos.positionMs};
+        },
+        reloadManifest: () async {
+          final fresh = await _manifest(bookId, fresh: true);
+          _checkWebOwner();
+          if (fresh != null) ownedManifest = fresh;
+        },
+        read: () async {
+          try { return await _boGet('/audiobooks/$bookId/playback-state'); }
+          on _BoHttpError catch (error) { throw BookOrbitProgressHttp(error.status); }
+        },
+        put: (body) async {
+          _checkWebOwner();
+          try {
+            final result = await _boPut('/audiobooks/$bookId/playback-state', body);
+            _checkWebOwner();
+            return result;
+          } on _BoHttpError catch (error) {
+            throw BookOrbitProgressHttp(error.status);
+          }
+        },
+      );
+    }
     return {
       'id': sessionId,
       'userId': '',
@@ -6024,6 +6247,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       'startedAt': now.millisecondsSinceEpoch,
       'updatedAt': BookOrbitMapper.ms(state?['capturedAt']) ?? now.millisecondsSinceEpoch,
       'audioTracks': media['tracks'],
+      if (kIsWeb) 'webGeneration': _webOwner,
       'libraryItem': item,
     };
   }
@@ -6031,24 +6255,45 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
   _BoListenSession? _sessionFor(String sessionId) {
     final existing = _sessions[sessionId];
     if (existing != null) return existing;
+    if (kIsWeb) return null;
     final m = RegExp(r'^bo-(\d+)-(\d+)$').firstMatch(sessionId);
     if (m == null) return null;
     final started = DateTime.fromMillisecondsSinceEpoch(int.parse(m.group(2)!));
     return _sessions[sessionId] = _BoListenSession(m.group(1)!, _uuid(), started);
   }
 
+  void _quarantineNativeAuth(_BoListenSession s, int status) {
+    if (!kIsWeb || s.nativeProgress == null || _webOwner != _webOwnerEpoch ||
+        s.terminalAuthStatus != null) return;
+    s.terminalAuthStatus = status;
+    s.listenedSeconds = 0; // Retired accrual must never follow a later login.
+    s.nativeProgress!.retire();
+    if (_sessions.values.any((owner) => identical(owner, s))) {
+      s.nativeProgressNotice?.call(status);
+    }
+  }
+
+  bool _checkpointCurrent(_BoListenSession s) => !kIsWeb ||
+      (_webOwner == _webOwnerEpoch && s.terminalAuthStatus == null);
+
   Future<void> _checkpoint(_BoListenSession s, {DateTime? endedAt}) async {
+    // Close removes the map row before its healthy final bookkeeping. Account
+    // epoch + this session's quarantine, not map membership, fence that write.
+    if (!_checkpointCurrent(s)) return;
     final seconds = s.listenedSeconds.round();
     if (seconds < 10) return;
+    try {
     var fileId = s.fileId;
     if (fileId == null) {
       final manifest = await _manifest(s.bookId);
+      if (!_checkpointCurrent(s)) return;
       final assets = (manifest?['assets'] as List<dynamic>? ?? const []).whereType<Map<String, dynamic>>();
       fileId = assets.isEmpty ? null : (assets.first['fileId'] as num?)?.toInt();
       if (manifest == null) {
         try {
           fileId = (await _narration(s.bookId))?.fileId;
-        } catch (_) {}
+        } on _BoHttpError { rethrow; } catch (_) {}
+        if (!_checkpointCurrent(s)) return;
       }
       s.fileId = fileId;
     }
@@ -6056,8 +6301,9 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     final end = endedAt ?? DateTime.now();
     final span = end.difference(s.startedAt).inSeconds;
     final source = _platformSource();
-    try {
-      await _boPost('/books/files/$fileId/sessions', {
+      final clientName = await _clientName();
+      if (!_checkpointCurrent(s)) return;
+      await _boPost(kIsWeb ? '/books/${s.bookId}/files/$fileId/sessions' : '/books/files/$fileId/sessions', {
         'sessionId': s.sessionUuid,
         'startedAt': _iso(s.startedAt),
         'endedAt': _iso(end),
@@ -6067,12 +6313,16 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
         if (s.lastPercent != null) 'endProgress': s.lastPercent!.clamp(0.0, 100.0),
         'sessionType': 'listen',
         if (source != null) 'source': source,
-        ...await _clientName(),
+        ...clientName,
       });
+      if (!_checkpointCurrent(s)) return;
       if (!s.deviceRemembered) {
         s.deviceRemembered = true;
         await _rememberSessionDevice(s.bookId, _iso(s.startedAt));
       }
+    } on _BoHttpError catch (e) {
+      if (e.status == 401 || e.status == 403) _quarantineNativeAuth(s, e.status);
+      debugPrint('[BookOrbit] Listening session checkpoint failed: $e');
     } catch (e) {
       debugPrint('[BookOrbit] Listening session checkpoint failed: $e');
     }
@@ -6126,15 +6376,38 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
         _ => 'BookOrbit',
       };
 
+  void bindNativeProgressNotice(String sessionId, void Function(int? status) notice) {
+    _checkWebOwner();
+    _sessions[sessionId]?.nativeProgressNotice = notice;
+  }
+
+  void Function()? nativeProgressRetirement(String sessionId) => _sessions[sessionId]?.nativeProgress?.retire;
+
+  bool hasNativeWebProgress(String sessionId) => kIsWeb && _sessions[sessionId]?.nativeProgress != null;
+
   Future<http.Response> _syncSession(String sessionId, Map<String, dynamic> body) async {
+    _checkWebOwner();
     final s = _sessionFor(sessionId);
     if (s == null) return _status(404, 'Unknown session');
+    if (kIsWeb && s.terminalAuthStatus != null) return _status(s.terminalAuthStatus!, 'Sync requires authentication');
     final currentTime = (body['currentTime'] as num?)?.toDouble();
     final listened = (body['timeListened'] as num?)?.toDouble() ?? 0;
     if (listened > 0) s.listenedSeconds += listened;
     var status = 200;
     if (currentTime != null) {
-      status = await _putPosition(s.bookId, currentTime);
+      final native = s.nativeProgress;
+      if (kIsWeb && native != null) {
+        native.update(currentTime);
+        await native.flush();
+        _checkWebOwner();
+        if (!identical(_sessions[sessionId], s)) return _status(409, 'Retired session');
+        // A native position CAS conflict is already reconciled by this owner.
+        // Do not expose it as a synthetic ABS session-ownership 409: the shared
+        // client would invalidate its generation and prevent every later save.
+        status = native.lastStatus == 409 ? 202 : native.lastStatus ?? 503;
+      } else {
+        status = await _putPosition(s.bookId, currentTime);
+      }
       final manifest = _manifests[_key(s.bookId)];
       final total = manifest == null
           ? (_narrations[_key(s.bookId)]?.overlay.duration ?? 0.0)
@@ -6149,10 +6422,12 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
   }
 
   Future<void> _closeSession(String sessionId, Map<String, dynamic> body) async {
+    _checkWebOwner();
     final s = _sessions.remove(sessionId);
     if (s == null) return;
+    s.nativeProgress?.retire();
     final currentTime = (body['currentTime'] as num?)?.toDouble();
-    if (currentTime != null) await _putPosition(s.bookId, currentTime);
+    if (currentTime != null && s.nativeProgress == null) await _putPosition(s.bookId, currentTime);
     await _checkpoint(s);
   }
 
