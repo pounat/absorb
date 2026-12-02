@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:html' as html;
 import 'dart:js_util' as js;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
@@ -29,6 +30,54 @@ class _BookOrbitReadAlongViewState extends State<BookOrbitReadAlongView> {
   Timer? timer;
   String? error;
   bool follow = true, busy = false, retired = false;
+  List<Map<String, dynamic>> chapters = [];
+  int chapter = -1, navigation = 0;
+  Future<void> _browseChapter(int index) async {
+    final h = host;
+    if (!mounted || !active || h == null || index < 0 || index >= chapters.length) return;
+    final mine = ++navigation;
+    setState(() { follow = false; chapter = index; });
+    try {
+      await js.promiseToFuture(js.callMethod(h, 'browse', [index]));
+      if (mounted && active && mine == navigation) setState(() {});
+    } catch (_) {
+      if (mounted && active && mine == navigation) setState(() => error = 'Chapter text could not be loaded. Choose a chapter to retry.');
+    }
+  }
+  void _followNarration(bool value) {
+    final h = host;
+    if (!active || h == null) return;
+    navigation++;
+    setState(() => follow = value);
+    js.callMethod(h, value ? 'resume' : 'suspend', []);
+    if (value) {
+      final clip = playingThisBook ? overlay?.clipAt(player.position.inMilliseconds / 1000) : null;
+      if (clip != null) unawaited(_show(clip));
+    }
+  }
+  Future<void> _chapterMenu() async {
+    if (!mounted || !active || readerModalOpen || chapters.isEmpty) return;
+    final mine = generation;
+    _setReaderModalOpen(true);
+    int? selected;
+    try {
+      selected = await showModalBottomSheet<int>(context: context, isScrollControlled: true, useSafeArea: true,
+        builder: (sheetContext) => Focus(autofocus: true, onKeyEvent: (_, event) {
+          if (event.logicalKey != LogicalKeyboardKey.escape) return KeyEventResult.ignored;
+          if (event is KeyDownEvent && ModalRoute.of(sheetContext)?.isCurrent == true) Navigator.pop(sheetContext);
+          return KeyEventResult.handled;
+        }, child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * .8),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [const Expanded(child: Padding(padding: EdgeInsets.all(16), child: Text('Choose chapter — text only'))),
+              IconButton(tooltip: 'Close chapters', onPressed: () => Navigator.pop(sheetContext), icon: const Icon(Icons.close))]),
+            Flexible(child: ListView.builder(shrinkWrap: true, itemCount: chapters.length, itemBuilder: (context, index) => ListTile(
+              selected: index == chapter, title: Text('${index + 1}. ${chapters[index]['label']}'),
+              onTap: () => Navigator.pop(sheetContext, index)))),
+          ]))));
+    } finally { _setReaderModalOpen(false); }
+    if (selected != null && mounted && active && mine == generation) await _browseChapter(selected);
+  }
   int generation = 0;
   ReadAlongAppearance appearance = const ReadAlongAppearance();
   late final Future<void> preferencesReady;
@@ -175,15 +224,26 @@ class _BookOrbitReadAlongViewState extends State<BookOrbitReadAlongView> {
       overlay = data.overlay;item = data.item;
       host = js.callMethod(js.getProperty(html.window, 'AbsorbReadAlong'), 'create', [element, data.base, js.jsify(data.info)]);
       js.callMethod(host!, 'setAppearance', [js.jsify(appearance.toMap())]);
+      final entries = js.dartify(js.callMethod(host!, 'getChapters', [])) as List;
+      chapters = entries.map((e) => Map<String, dynamic>.from(e as Map)).toList();
       final first = playingThisBook ? (overlay!.clipAt(player.position.inMilliseconds / 1000) ?? data.initial ?? overlay!.clips.first) : (data.initial ?? overlay!.clips.first);
       await _show(first);
       if (mounted && active) setState(() {});
     } catch (e) {if (mounted && mine == generation && active) setState(() => error = selected.webReadAlongFailure(e));}
   }
   Future<void> _show(OverlayClip clip) async {
-    final h = host;if (h == null || !active) return;
-    try {await js.promiseToFuture(js.callMethod(h, 'show', [clip.textHref, clip.fragment, follow]));}
-    catch (_) {if (mounted && active) setState(() => error = 'Chapter text could not be loaded. Close and reopen Read Along to retry.');}
+    final h = host;if (h == null || !active || !follow) return;
+    final mine = navigation;
+    // Display-only estimate inside oversized native sentences; never writes progress.
+    final position = playingThisBook ? player.position.inMilliseconds / 1000 : overlay!.startOf(clip);
+    final duration = clip.end - clip.begin;
+    final fraction = duration > 0 && position.isFinite
+        ? ((position - overlay!.startOf(clip)) / duration).clamp(0.0, 1.0) : 0.0;
+    try {
+      await js.promiseToFuture(js.callMethod(h, 'show', [clip.textHref, clip.fragment, follow, fraction]));
+      if (mounted && active && follow && mine == navigation) chapter = js.callMethod(h, 'chapterIndex', []) as int;
+    }
+    catch (_) {if (mounted && active && follow && mine == navigation) setState(() => error = 'Chapter text could not be loaded. Close and reopen Read Along to retry.');}
   }
   void _tick() {
     if (!mounted || api == null || retired) return;
@@ -192,7 +252,7 @@ class _BookOrbitReadAlongViewState extends State<BookOrbitReadAlongView> {
       if (h != null) js.callMethod(h, 'dispose', []);
       setState(() => error = 'Account changed. Reopen this book from the selected account.');return;
     }
-    if (playingThisBook && !player.isLoadingNewItem && error == null) {
+    if (follow && playingThisBook && !player.isLoadingNewItem && error == null) {
       final clip = overlay?.clipAt(player.position.inMilliseconds / 1000);
       if (clip != null) unawaited(_show(clip));
     }
@@ -232,6 +292,16 @@ class _BookOrbitReadAlongViewState extends State<BookOrbitReadAlongView> {
     ]),
     body: Column(children: [
       if (error != null) Padding(padding: const EdgeInsets.all(12), child: Text(error!, semanticsLabel: error)),
+      if (chapters.isNotEmpty) Row(children: [
+        IconButton(tooltip: 'Previous chapter', onPressed: !retired && chapter > 0 ? () => _browseChapter(chapter - 1) : null,
+          icon: const Icon(Icons.chevron_left)),
+        Expanded(child: TextButton(onPressed: retired ? null : _chapterMenu,
+          child: Text(chapter >= 0 && chapter < chapters.length ? '${chapter + 1}/${chapters.length} · ${chapters[chapter]['label']}' : 'Choose chapter',
+            maxLines: 1, overflow: TextOverflow.ellipsis))),
+        IconButton(tooltip: 'Choose chapter', onPressed: retired ? null : _chapterMenu, icon: const Icon(Icons.list)),
+        IconButton(tooltip: 'Next chapter', onPressed: !retired && chapter >= 0 && chapter < chapters.length - 1 ? () => _browseChapter(chapter + 1) : null,
+          icon: const Icon(Icons.chevron_right)),
+      ]),
       Expanded(child: HtmlElementView.fromTagName(tagName: 'iframe', onElementCreated: (e) => _load(e as html.IFrameElement))),
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), child: Wrap(
         alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, children: [
@@ -239,8 +309,9 @@ class _BookOrbitReadAlongViewState extends State<BookOrbitReadAlongView> {
           FilledButton.icon(onPressed: overlay != null && !busy && !retired ? _play : null,
             icon: Icon(playingThisBook && player.isPlaying ? Icons.pause : Icons.play_arrow), label: Text(playingThisBook && player.isPlaying ? 'Pause' : 'Play')),
           IconButton(tooltip: 'Forward 10 seconds', onPressed: playingThisBook && !busy ? () => _seek(10) : null, icon: const Icon(Icons.forward_10)),
-          FilterChip(label: const Text('Follow narration'), selected: follow, onSelected: (v) => setState(() => follow = v)),
-          const Text('Native passage timing'),
+          FilterChip(label: const Text('Follow narration'), selected: follow, onSelected: retired || host == null ? null : _followNarration),
+          Semantics(liveRegion: true, child: Text(playingThisBook && player.webPlaybackSyncNoticeActive
+              ? player.webPlaybackRecoveryMessage! : 'Native passage timing')),
         ]))),
     ]),
   );

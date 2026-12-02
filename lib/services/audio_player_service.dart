@@ -1,5 +1,7 @@
 import 'dart:async';
 import '../web_playback/web_playback_session.dart';
+import '../web_playback/diagnostic_bridge_stub.dart'
+    if (dart.library.html) '../web_playback/diagnostic_bridge_web.dart';
 import '../web_playback/queue_handover_policy.dart';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -6388,6 +6390,7 @@ class AudioPlayerService extends ChangeNotifier {
     if (kIsWeb) {
       _webSession?.retire();
       _webSession = null;
+      playbackDiagnostic('retire');
       _webCheckpointTimer?.cancel();
       _webStateSub?.cancel();
     }
@@ -7556,6 +7559,7 @@ class AudioPlayerService extends ChangeNotifier {
   String? _webRecoveryMessage;
   bool get webPlaybackRecoveryRequired => _webSession?.recoveryRequired ?? false;
   String? get webPlaybackRecoveryMessage => _webRecoveryMessage;
+  bool get webPlaybackSyncNoticeActive => _webSession?.bookOrbitNativeSync == true && _webRecoveryMessage != null;
 
   void _sampleWebPlayback(Duration pos) {
     _webSession?.sample(pos.inMilliseconds / 1000.0,
@@ -7570,24 +7574,35 @@ class AudioPlayerService extends ChangeNotifier {
     _webStateSub?.cancel();
     _webSession?.retire();
     final api = _api;
+    playbackDiagnostic('retire');
     final id = _playbackSessionId;
     if (api == null || id == null) return;
     final duration = _totalDuration;
     _webRecoveryMessage = null;
+    playbackDiagnostic('reset');
     final key = _mediaItemKey;
     late final WebPlaybackSession owner;
     owner = WebPlaybackSession(
       nativeSessionSync: !api.isBookOrbit,
+      bookOrbitNativeSync: api is BookOrbitApiService && api.hasNativeWebProgress(id),
+      onRetire: api is BookOrbitApiService ? api.nativeProgressRetirement(id) : null,
       onWarning: () => _showAbsWebSyncWarning(owner),
       clock: () => _webClock.elapsed,
       serverPosition: _webServerPosition,
-      readProgress: () => api.getWebItemProgress(key),
+      readProgress: () {
+        playbackDiagnostic('read-start');
+        return api.getWebItemProgress(key);
+      },
       send: (pos, listened) {
+        playbackDiagnostic('write-start');
         return api.syncPlaybackSessionStatus(id,
           currentTime: pos, duration: duration, timeListened: listened);
       },
     );
     _webSession = owner;
+    if (api is BookOrbitApiService && owner.bookOrbitNativeSync) {
+      api.bindNativeProgressNotice(id, (status) => _showBookOrbitNativeSyncNotice(owner, status));
+    }
     _sampleWebPlayback(position);
     _webStateSub = _player?.playerStateStream.listen((state) {
       _sampleWebPlayback(position);
@@ -7607,8 +7622,20 @@ class AudioPlayerService extends ChangeNotifier {
         ? 'Playback is continuing, but saving is suspended. Press Play to read the latest server position and recover this session. Unconfirmed listening time will not be replayed.'
         : 'Playback is continuing, but progress could not be confirmed after four attempts. Unconfirmed listening time will not be replayed.';
     if (owner.recoveryRequired) _webRecoveryMessage = message;
+    playbackDiagnostic('failure', reason: owner.failureReason ?? 'write-unconfirmed', status: owner.failureStatus);
     notifyListeners();
     showNavigatorOverlayToast(rootNavigatorKey.currentState, message);
+  }
+
+  void _showBookOrbitNativeSyncNotice(WebPlaybackSession owner, int? status) {
+    if (!identical(owner, _webSession) || !owner.bookOrbitNativeSync || _api?.isBookOrbit != true) return;
+    _webRecoveryMessage = status == 200 ? null
+        : status == 401 || status == 403
+        ? 'Saving requires authentication. Sign in again to restore saving. Playback can continue.'
+        : status == 422 || status == 404 || (status != null && status >= 400 && status < 500 && status != 429)
+        ? 'Progress sync is blocked. Saved progress is unconfirmed; reopen this book to recover saving.'
+        : 'Saving is temporarily unavailable. Playback can continue while saving retries automatically.';
+    notifyListeners();
   }
 
   Future<void> _webCheckpoint(Duration pos, {bool force = false}) async {
@@ -7621,14 +7648,23 @@ class AudioPlayerService extends ChangeNotifier {
     // Token-free position only. No queued time or session capability is stored.
     await _saveProgressLocal(pos);
     await owner.checkpoint(force: force);
-    if (owner.nativeSessionSync) return; // ABS warnings never own media state.
+    if (owner.nativeSessionSync || owner.bookOrbitNativeSync) return; // Sync never owns media state.
     if (!identical(owner, _webSession) || !owner.recoveryRequired ||
         _webRecoveryMessage != null) return;
-    _webRecoveryMessage = owner.failureStatus == 404
+    final diagnostic = '${owner.failureReason ?? 'write-unconfirmed'} / ${owner.failureReason == 'server-position-changed' ? 'code' : 'HTTP'} ${owner.failureStatus ?? 'unknown'}';
+    playbackDiagnostic('failure', reason: owner.failureReason ?? 'write-unconfirmed', status: owner.failureStatus);
+    final readTimedOut = owner.failureReason == 'read-timeout';
+    _webRecoveryMessage = readTimedOut
+        ? 'Playback is continuing, but saving is suspended because the server position could not be read. Pause and press Play to read the latest server position and recover. Unconfirmed listening time will not be replayed.'
+        : owner.failureStatus == 404 && owner.failureReason == 'write-http'
         ? 'Playback session expired. Press Play to read the latest server position and resume.'
         : 'Playback sync needs recovery. Press Play to read the latest server position and resume. Unconfirmed listening time will not be replayed.';
+    _webRecoveryMessage = '$_webRecoveryMessage [$diagnostic]';
     final message = _webRecoveryMessage!;
-    await _player?.pause();
+    // A failed read has transmitted no progress mutation. Keep write authority
+    // quarantined, but do not make this transport deadline own healthy media.
+    // Conflicts, denials and uncertain writes retain the existing stop policy.
+    if (!readTimedOut) await _player?.pause();
     if (!identical(owner, _webSession)) return;
     notifyListeners();
     showNavigatorOverlayToast(rootNavigatorKey.currentState, message);
@@ -9076,6 +9112,7 @@ class AudioPlayerService extends ChangeNotifier {
   @override
   void dispose() {
     _webSession?.retire();
+    if (kIsWeb) playbackDiagnostic('retire');
     _webCheckpointTimer?.cancel();
     _webStateSub?.cancel();
     _endAdvanceBuffering();

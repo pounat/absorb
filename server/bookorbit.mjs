@@ -114,6 +114,10 @@ export function createBookOrbitApp(options) {
           return upstreamJSON(target,{headers:{Authorization:`Bearer ${session.access}`}});
         }
       };
+      if(req.method==='GET'&&path==='/dashboard/scrollers/continue-listening'){
+        if(!/^\?limit=([1-9]|[1-4]\d|50)$/.test(url.search))throw new Fault(404,'unsupported_endpoint');
+        return protectedJSON(200,safeDTO(await nativeGet(path+url.search)));
+      }
       const audiobook=/^\/audiobooks\/([1-9]\d*)\/(manifest|playback-state)$/.exec(path);
       const narrationWrite=/^\/books\/([1-9]\d*)\/narration-progress$/.exec(path);
       const keys=(o,allowed)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>allowed.includes(k));

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'progress_failure.dart';
 
 /// Browser-only listening state; the native durable queues are not used.
 class WebPlaybackSession {
@@ -21,6 +22,8 @@ class WebPlaybackSession {
     required this.send,
     this.readProgress,
     this.nativeSessionSync = false,
+    this.bookOrbitNativeSync = false,
+    this.onRetire,
     this.syncTimeout = const Duration(seconds: 9),
     this.onWarning,
     double serverPosition = 0,
@@ -30,6 +33,9 @@ class WebPlaybackSession {
   final Future<Map<String, dynamic>?> Function()? readProgress;
   /// ABS follows native session cadence; BookOrbit retains its qualified policy.
   final bool nativeSessionSync;
+  /// Native BookOrbit audiobook CAS only; never enable for ABS or EPUB CFI.
+  final bool bookOrbitNativeSync;
+  final void Function()? onRetire;
   final Duration syncTimeout;
   final void Function()? onWarning;
   int consecutiveFailures = 0;
@@ -74,7 +80,7 @@ class WebPlaybackSession {
     if (nativeSessionSync && !_attempted && _pending < 1) return Future.value();
     final now = clock();
     if (!force &&
-        (_sentAt == null || now - _sentAt! < Duration(seconds: nativeSessionSync && !_attempted ? 20 : 10)))
+        (_sentAt == null || now - _sentAt! < Duration(seconds: bookOrbitNativeSync ? 5 : nativeSessionSync && !_attempted ? 20 : 10)))
       return Future.value();
     if (_flight != null) {
       _queued = _queued || !nativeSessionSync || force;
@@ -98,7 +104,7 @@ class WebPlaybackSession {
     _sentAt = clock();
     if (nativeSessionSync) {
       _attempted = true;
-    } else if (readProgress != null) {
+    } else if (!bookOrbitNativeSync && readProgress != null) {
       try {
         final progress = await readProgress!();
         final server = (progress?['currentTime'] as num?)?.toDouble();
@@ -109,11 +115,19 @@ class WebPlaybackSession {
                 (!server.isFinite || (server - _serverPosition).abs() > 1))) {
           recoveryRequired = true;
           failureStatus = 409;
+          failureReason = 'server-position-changed';
           _pending = 0;
           return;
         }
+      } on WebProgressReadException catch (error) {
+        recoveryRequired = true;
+        failureReason = error.reason;
+        failureStatus = error.status;
+        _pending = 0;
+        return;
       } catch (_) {
         recoveryRequired = true;
+        failureReason = 'read-transport';
         _pending = 0;
         return;
       }
@@ -131,7 +145,10 @@ class WebPlaybackSession {
     } catch (_) {
       failureStatus = null;
     }
+    // Native CAS owns transient retries; this layer must not pause media.
+    if (bookOrbitNativeSync) return;
     recoveryRequired = failureStatus != 200;
+    if (recoveryRequired) failureReason = failureStatus == null ? 'write-unconfirmed' : 'write-http';
     if (!recoveryRequired) _serverPosition = sentPosition;
     if (recoveryRequired) _pending = 0;
   }
@@ -186,7 +203,9 @@ class WebPlaybackSession {
   bool _retired = false;
   bool _closing = false;
   void retire() {
+    if (_retired) return;
     _retired = true;
+    onRetire?.call();
     _queued = false;
     _pending = 0;
   }

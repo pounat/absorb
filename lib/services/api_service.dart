@@ -1,4 +1,7 @@
 import 'dart:async';
+import '../web_playback/progress_failure.dart';
+import '../web_playback/bookorbit_native_progress.dart';
+export '../web_playback/progress_failure.dart' show WebProgressReadException;
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
@@ -16,6 +19,7 @@ import 'bookorbit_api_keys.dart';
 import 'bookorbit_email.dart';
 import 'bookorbit_match.dart';
 import 'bookorbit_mapper.dart';
+import 'native_listening_shelf.dart';
 import 'media_overlay.dart';
 import 'narration_service.dart';
 import 'narrated_books.dart';
@@ -160,14 +164,6 @@ class PasswordChangeResult {
   final String? message;
 
   const PasswordChangeResult(this.status, {this.message});
-}
-
-/// Static, capability-free error: never expose a URL, token or response body.
-class WebProgressReadException implements Exception {
-  const WebProgressReadException();
-
-  @override
-  String toString() => 'Could not read authoritative playback progress';
 }
 
 class ApiService {
@@ -2794,24 +2790,13 @@ class ApiService {
         Uri.parse('$_cleanBaseUrl/api/me/progress/$progressPath'),
         timeout: const Duration(seconds: 10),
       );
-      if (resp.statusCode == 404) return null;
-      if (resp.statusCode != 200) throw const WebProgressReadException();
-      final row = jsonDecode(resp.body);
-      if (row is! Map<String, dynamic>) {
-        throw const WebProgressReadException();
-      }
-      final position = row['currentTime'];
-      final duration = row['duration'];
-      if (position is! num || duration is! num ||
-          !position.isFinite || !duration.isFinite ||
-          position < 0 || duration < 0 ||
-          position > 31536000 || duration > 31536000 ||
-          position > duration || row['isFinished'] is! bool) {
-        throw const WebProgressReadException();
-      }
-      return row;
+      return parseWebProgress(resp.statusCode, resp.body);
+    } on WebProgressReadException {
+      rethrow;
+    } on TimeoutException {
+      throw const WebProgressReadException(reason: 'read-timeout');
     } catch (_) {
-      throw const WebProgressReadException();
+      throw const WebProgressReadException(reason: 'read-transport');
     }
   }
 

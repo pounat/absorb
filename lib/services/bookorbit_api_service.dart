@@ -57,6 +57,9 @@ class _BoListenSession {
   double? startPercent;
   double? lastPercent;
   bool deviceRemembered = false;
+  int? terminalAuthStatus;
+  BookOrbitNativeProgress? nativeProgress;
+  void Function(int? status)? nativeProgressNotice;
 
   _BoListenSession(this.bookId, this.sessionUuid, this.startedAt);
 }
@@ -185,6 +188,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     _details.clear();
     _detailAt.clear();
     _revisions.clear();
+    for (final session in _sessions.values) { session.nativeProgress?.retire(); }
     _sessions.clear();
     _coverVersions.clear();
     _bookLibrary.clear();
@@ -1251,6 +1255,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
           case 'items':
             return _json(await _libraryItems(libId, q));
           case 'personalized':
+            if (kIsWeb) return _json(await _personalized(libId, q));
             return _json(await _cached('personalized:$libId:${q['shelves'] ?? ''}:${q['limit'] ?? ''}',
                 const Duration(seconds: 20), () => _personalized(libId, q)));
           case 'series':
@@ -2167,6 +2172,15 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     }
 
     await add('continue-listening', () async {
+      if (kIsWeb) {
+        // Native BookOrbit already joins audio + narration listening timestamps,
+        // excludes completed/only-read books, and supplies deterministic order.
+        final response = await _boGet('/dashboard/scrollers/continue-listening', {'limit': 50})
+            as Map<String, dynamic>;
+        _checkWebOwner();
+        final cards = nativeListeningCards(response, libId, limit);
+        return shelf('continue-listening', 'Continue Listening', cards);
+      }
       final cards = (await newestFirst((await progressCards()).where(listened).toList())).take(limit).toList();
       // A play checks the server's spot for a moment only, and placing a
       // narrated book's spot needs its timings: read them now, not then.
@@ -2177,6 +2191,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       return shelf('continue-listening', 'Continue Listening', cards);
     });
     await add('continue-reading', () async {
+      if (kIsWeb) return shelf('continue-reading', 'Continue Reading', []);
       final cards = (await progressCards()).where(read).take(limit).toList();
       debugPrint('[BookOrbit] Continue Reading: ${cards.length} of ${readIds.length} reading cards');
       return shelf('continue-reading', 'Continue Reading', cards);
@@ -2215,6 +2230,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       );
       return shelf('discover', 'Discover', cards);
     });
+    if (kIsWeb) _checkWebOwner();
     return shelves;
   }
 
@@ -6101,6 +6117,51 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       ..startPercent = BookOrbitMapper.totalSeconds(manifest) > 0
           ? (current / BookOrbitMapper.totalSeconds(manifest) * 100).clamp(0.0, 100.0)
           : null;
+    if (kIsWeb) {
+      final session = _sessions[sessionId]!;
+      var ownedManifest = manifest;
+      session.nativeProgress = BookOrbitNativeProgress(
+        revision: BookOrbitNativeProgress.validatedRevision(state),
+        isCurrent: () => _webOwner == _webOwnerEpoch && identical(_sessions[sessionId], session),
+        onFailure: (status) {
+          if (_webOwner == _webOwnerEpoch && identical(_sessions[sessionId], session)) {
+            if (status == 401 || status == 403) {
+              _quarantineNativeAuth(session, status!);
+            } else {
+              session.nativeProgressNotice?.call(status);
+            }
+          }
+        },
+        onConfirmed: () {
+          if (_webOwner == _webOwnerEpoch && identical(_sessions[sessionId], session)) session.nativeProgressNotice?.call(200);
+        },
+        newOperationId: _uuid,
+        manifestRevision: () => ownedManifest!['revision'] as String,
+        locate: (seconds) {
+          final pos = BookOrbitMapper.trackPosition(ownedManifest!, seconds);
+          return pos == null ? null : {'assetId': pos.assetId, 'positionMs': pos.positionMs};
+        },
+        reloadManifest: () async {
+          final fresh = await _manifest(bookId, fresh: true);
+          _checkWebOwner();
+          if (fresh != null) ownedManifest = fresh;
+        },
+        read: () async {
+          try { return await _boGet('/audiobooks/$bookId/playback-state'); }
+          on _BoHttpError catch (error) { throw BookOrbitProgressHttp(error.status); }
+        },
+        put: (body) async {
+          _checkWebOwner();
+          try {
+            final result = await _boPut('/audiobooks/$bookId/playback-state', body);
+            _checkWebOwner();
+            return result;
+          } on _BoHttpError catch (error) {
+            throw BookOrbitProgressHttp(error.status);
+          }
+        },
+      );
+    }
     return {
       'id': sessionId,
       'userId': '',
@@ -6139,18 +6200,38 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     return _sessions[sessionId] = _BoListenSession(m.group(1)!, _uuid(), started);
   }
 
+  void _quarantineNativeAuth(_BoListenSession s, int status) {
+    if (!kIsWeb || s.nativeProgress == null || _webOwner != _webOwnerEpoch ||
+        s.terminalAuthStatus != null) return;
+    s.terminalAuthStatus = status;
+    s.listenedSeconds = 0; // Retired accrual must never follow a later login.
+    s.nativeProgress!.retire();
+    if (_sessions.values.any((owner) => identical(owner, s))) {
+      s.nativeProgressNotice?.call(status);
+    }
+  }
+
+  bool _checkpointCurrent(_BoListenSession s) => !kIsWeb ||
+      (_webOwner == _webOwnerEpoch && s.terminalAuthStatus == null);
+
   Future<void> _checkpoint(_BoListenSession s, {DateTime? endedAt}) async {
+    // Close removes the map row before its healthy final bookkeeping. Account
+    // epoch + this session's quarantine, not map membership, fence that write.
+    if (!_checkpointCurrent(s)) return;
     final seconds = s.listenedSeconds.round();
     if (seconds < 10) return;
+    try {
     var fileId = s.fileId;
     if (fileId == null) {
       final manifest = await _manifest(s.bookId);
+      if (!_checkpointCurrent(s)) return;
       final assets = (manifest?['assets'] as List<dynamic>? ?? const []).whereType<Map<String, dynamic>>();
       fileId = assets.isEmpty ? null : (assets.first['fileId'] as num?)?.toInt();
       if (manifest == null) {
         try {
           fileId = (await _narration(s.bookId))?.fileId;
-        } catch (_) {}
+        } on _BoHttpError { rethrow; } catch (_) {}
+        if (!_checkpointCurrent(s)) return;
       }
       s.fileId = fileId;
     }
@@ -6158,7 +6239,8 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     final end = endedAt ?? DateTime.now();
     final span = end.difference(s.startedAt).inSeconds;
     final source = _platformSource();
-    try {
+      final clientName = await _clientName();
+      if (!_checkpointCurrent(s)) return;
       await _boPost(kIsWeb ? '/books/${s.bookId}/files/$fileId/sessions' : '/books/files/$fileId/sessions', {
         'sessionId': s.sessionUuid,
         'startedAt': _iso(s.startedAt),
@@ -6169,12 +6251,16 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
         if (s.lastPercent != null) 'endProgress': s.lastPercent!.clamp(0.0, 100.0),
         'sessionType': 'listen',
         if (source != null) 'source': source,
-        ...await _clientName(),
+        ...clientName,
       });
+      if (!_checkpointCurrent(s)) return;
       if (!s.deviceRemembered) {
         s.deviceRemembered = true;
         await _rememberSessionDevice(s.bookId, _iso(s.startedAt));
       }
+    } on _BoHttpError catch (e) {
+      if (e.status == 401 || e.status == 403) _quarantineNativeAuth(s, e.status);
+      debugPrint('[BookOrbit] Listening session checkpoint failed: $e');
     } catch (e) {
       debugPrint('[BookOrbit] Listening session checkpoint failed: $e');
     }
@@ -6228,16 +6314,38 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
         _ => 'BookOrbit',
       };
 
+  void bindNativeProgressNotice(String sessionId, void Function(int? status) notice) {
+    _checkWebOwner();
+    _sessions[sessionId]?.nativeProgressNotice = notice;
+  }
+
+  void Function()? nativeProgressRetirement(String sessionId) => _sessions[sessionId]?.nativeProgress?.retire;
+
+  bool hasNativeWebProgress(String sessionId) => kIsWeb && _sessions[sessionId]?.nativeProgress != null;
+
   Future<http.Response> _syncSession(String sessionId, Map<String, dynamic> body) async {
     _checkWebOwner();
     final s = _sessionFor(sessionId);
     if (s == null) return _status(404, 'Unknown session');
+    if (kIsWeb && s.terminalAuthStatus != null) return _status(s.terminalAuthStatus!, 'Sync requires authentication');
     final currentTime = (body['currentTime'] as num?)?.toDouble();
     final listened = (body['timeListened'] as num?)?.toDouble() ?? 0;
     if (listened > 0) s.listenedSeconds += listened;
     var status = 200;
     if (currentTime != null) {
-      status = await _putPosition(s.bookId, currentTime);
+      final native = s.nativeProgress;
+      if (kIsWeb && native != null) {
+        native.update(currentTime);
+        await native.flush();
+        _checkWebOwner();
+        if (!identical(_sessions[sessionId], s)) return _status(409, 'Retired session');
+        // A native position CAS conflict is already reconciled by this owner.
+        // Do not expose it as a synthetic ABS session-ownership 409: the shared
+        // client would invalidate its generation and prevent every later save.
+        status = native.lastStatus == 409 ? 202 : native.lastStatus ?? 503;
+      } else {
+        status = await _putPosition(s.bookId, currentTime);
+      }
       final manifest = _manifests[_key(s.bookId)];
       final total = manifest == null
           ? (_narrations[_key(s.bookId)]?.overlay.duration ?? 0.0)
@@ -6252,10 +6360,12 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
   }
 
   Future<void> _closeSession(String sessionId, Map<String, dynamic> body) async {
+    _checkWebOwner();
     final s = _sessions.remove(sessionId);
     if (s == null) return;
+    s.nativeProgress?.retire();
     final currentTime = (body['currentTime'] as num?)?.toDouble();
-    if (currentTime != null) await _putPosition(s.bookId, currentTime);
+    if (currentTime != null && s.nativeProgress == null) await _putPosition(s.bookId, currentTime);
     await _checkpoint(s);
   }
 

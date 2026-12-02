@@ -210,6 +210,7 @@ class HomeScreenState extends State<HomeScreen>
   // Track player state to know when to re-fetch personalized sections.
   String? _lastKnownItemId;
   bool _lastKnownPlaying = false;
+  DateTime? _lastListeningShelfRefresh;
 
   void _onGlassNavChanged() {
     if (mounted) setState(() {});
@@ -330,8 +331,17 @@ class HomeScreenState extends State<HomeScreen>
         return seen.add(id);
       }).toList();
     }
+    if (AppPlatform.isWeb && context.read<AuthProvider>().isBookOrbit && _player.isPlaying) {
+      clItems = List<dynamic>.from(clItems);
+      final at = clItems.indexWhere((c) => c is Map && c['id'] == _player.currentItemId);
+      if (at > 0) clItems.insert(0, clItems.removeAt(at));
+    }
     _cachedClItems = clItems;
     _cachedSections = lib.getOrderedHomeSections();
+    if (AppPlatform.isWeb && context.read<AuthProvider>().isBookOrbit) {
+      final at = _cachedSections!.indexWhere((s) => s['id'] == 'continue-listening');
+      if (at > 0) _cachedSections!.insert(0, _cachedSections!.removeAt(at));
+    }
   }
 
   @override
@@ -357,7 +367,13 @@ class HomeScreenState extends State<HomeScreen>
     final stopped = _lastKnownPlaying && !playing;
     _lastKnownItemId = currentId;
     _lastKnownPlaying = playing;
-    if (itemChanged || stopped) {
+    final now = DateTime.now();
+    final nativeListeningRefresh = AppPlatform.isWeb &&
+        context.read<AuthProvider>().isBookOrbit && playing &&
+        (_lastListeningShelfRefresh == null ||
+            now.difference(_lastListeningShelfRefresh!) >= const Duration(seconds: 30));
+    if (itemChanged || stopped || nativeListeningRefresh) {
+      _lastListeningShelfRefresh = now;
       lib.refreshProgressShelves(
         force: stopped,
         reason: stopped ? 'player-stopped' : 'player-item-changed',

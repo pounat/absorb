@@ -1207,6 +1207,10 @@ class _AppShellState extends State<AppShell>
       return;
     }
 
+    if (tabIndex == 0 && AppPlatform.isWeb && context.read<AuthProvider>().isBookOrbit) {
+      unawaited(lib.refreshProgressShelves(force: true, reason: 'return-home'));
+    }
+
     // Only do a full server refresh if enough time has passed
     if (_lastRefresh == null ||
         now.difference(_lastRefresh!) > _refreshCooldown) {
