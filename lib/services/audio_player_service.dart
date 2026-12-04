@@ -35,7 +35,7 @@ import 'home_widget_service.dart';
 import 'bookmark_service.dart';
 import 'review_service.dart';
 import 'dart:io' show ProcessInfo;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
 import '../utils/app_platform.dart';
 import '../utils/episode_key.dart';
 import '../utils/duration_format.dart';
@@ -46,6 +46,13 @@ export 'player_settings.dart';
 
 String playbackDownloadKey(String itemId, String? episodeId) =>
     episodeKeyFor(itemId, episodeId);
+
+typedef PodcastChapter = ({
+  String id,
+  String title,
+  String timestamp,
+  Duration start,
+});
 
 // ─── AudioHandler (runs in background, controls notification) ───
 
@@ -1152,24 +1159,86 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
 
   // ─── Chapter queue (for Android Auto queue button) ─────────────────
 
+  List<PodcastChapter> _podcastChapters = const [];
+  List<PodcastChapter> get podcastChapters => _podcastChapters;
+
+  String get podcastChaptersTitle =>
+      AudioPlayerService._l10n()?.chapters ?? 'Chapters';
+
   /// Populate the MediaSession queue with chapter entries so AA shows
   /// a chapter list via the queue button on the Now Playing screen.
   void updateChaptersQueue(List<dynamic> chapters) {
-    if (chapters.isEmpty) {
-      queue.add(const []);
-      return;
-    }
+    final itemId = _service?.currentItemId;
+    final episodeId = _service?.currentEpisodeId;
+    final episodeKey = itemId != null && episodeId != null
+        ? playbackDownloadKey(itemId, episodeId)
+        : null;
+    final podcastChapters = <PodcastChapter>[];
     final items = chapters.asMap().entries.map((e) {
       final ch = e.value as Map<String, dynamic>;
       final start = (ch['start'] as num?)?.toDouble() ?? 0;
       final end = (ch['end'] as num?)?.toDouble() ?? 0;
+      final title = ch['title'] as String? ?? 'Chapter ${e.key + 1}';
+      String? timestamp;
+      if (episodeKey != null) {
+        final position = Duration(milliseconds: (start * 1000).round());
+        timestamp = AudioPlayerService._formatPos(position);
+        podcastChapters.add((
+          id: '${AutoMediaIds.podcastChapterPrefix}$episodeKey:${e.key}:${position.inMilliseconds}',
+          title: title,
+          timestamp: timestamp,
+          start: position,
+        ));
+      }
       return MediaItem(
         id: 'chapter_${e.key}',
-        title: ch['title'] as String? ?? 'Chapter ${e.key + 1}',
+        title: title,
+        artist: timestamp,
         duration: Duration(milliseconds: ((end - start) * 1000).round()),
       );
     }).toList();
+    if (!listEquals(_podcastChapters, podcastChapters)) {
+      final visibilityChanged =
+          _podcastChapters.isEmpty != podcastChapters.isEmpty;
+      _podcastChapters = List.unmodifiable(podcastChapters);
+      if (AppPlatform.isAndroid) {
+        unawaited(_notifyPodcastChaptersChanged(visibilityChanged));
+      }
+    }
     queue.add(items);
+  }
+
+  Future<void> _notifyPodcastChaptersChanged(bool visibilityChanged) async {
+    for (final id in [
+      AutoMediaIds.podcastChapters,
+      if (visibilityChanged) AutoMediaIds.continueListening,
+    ]) {
+      try {
+        // ignore: deprecated_member_use
+        await AudioServiceBackground.notifyChildrenChanged(id);
+      } catch (e) {
+        debugPrint('[Handler] Could not refresh $id: $e');
+      }
+    }
+  }
+
+  Future<void> seekToPodcastChapter(String id) async {
+    final service = _service;
+    if (service == null ||
+        !service.hasActiveSession ||
+        service.isLoadingNewItem) {
+      return;
+    }
+    // A car may still be displaying the previous episode's chapter list.
+    final chapter = _findPodcastChapter(id);
+    if (chapter != null) await service.seekTo(chapter.start);
+  }
+
+  PodcastChapter? _findPodcastChapter(String id) {
+    for (final chapter in _podcastChapters) {
+      if (chapter.id == id) return chapter;
+    }
+    return null;
   }
 
   @override
@@ -1186,6 +1255,24 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
 
   final _autoService = AndroidAutoService();
 
+  MediaItem? get _podcastChaptersFolder => _podcastChapters.isEmpty
+      ? null
+      : MediaItem(
+          id: AutoMediaIds.podcastChapters,
+          title: podcastChaptersTitle,
+          playable: false,
+          extras: const {
+            AndroidContentStyle.playableHintKey:
+                AndroidContentStyle.listItemHintValue,
+          },
+        );
+
+  MediaItem _podcastChapterMediaItem(PodcastChapter chapter) => MediaItem(
+    id: chapter.id,
+    title: chapter.title,
+    artist: chapter.timestamp,
+  );
+
   @override
   Future<List<MediaItem>> getChildren(
     String parentMediaId, [
@@ -1193,8 +1280,16 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
   ]) async {
     debugPrint('[Handler] getChildren($parentMediaId)');
     if (AppPlatform.isAndroid) unawaited(_maybeAutoplayOnCarConnect());
+    if (parentMediaId == AutoMediaIds.podcastChapters) {
+      return _podcastChapters.map(_podcastChapterMediaItem).toList();
+    }
     // Don't await refresh() here — getChildrenOf() handles it:
     // downloads are populated instantly, server data loads in background.
+    if (parentMediaId == AutoMediaIds.continueListening) {
+      final children = await _autoService.getChildrenOf(parentMediaId);
+      final folder = _podcastChaptersFolder;
+      return folder == null ? children : [folder, ...children];
+    }
     return _autoService.getChildrenOf(parentMediaId);
   }
 
@@ -1240,6 +1335,11 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<MediaItem?> getMediaItem(String mediaId) async {
     debugPrint('[Handler] getMediaItem($mediaId)');
+    if (mediaId == AutoMediaIds.podcastChapters) return _podcastChaptersFolder;
+    if (mediaId.startsWith(AutoMediaIds.podcastChapterPrefix)) {
+      final chapter = _findPodcastChapter(mediaId);
+      return chapter == null ? null : _podcastChapterMediaItem(chapter);
+    }
     return _autoService.getMediaItem(mediaId);
   }
 
@@ -1271,6 +1371,10 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
   }
 
   Future<void> _playFromAutoMediaId(String mediaId) async {
+    if (mediaId.startsWith(AutoMediaIds.podcastChapterPrefix)) {
+      await seekToPodcastChapter(mediaId);
+      return;
+    }
     final absId = AutoMediaIds.absItemId(mediaId);
     if (absId == null) {
       debugPrint('[Handler] Invalid media ID for playback: $mediaId');
@@ -5770,7 +5874,7 @@ class AudioPlayerService extends ChangeNotifier {
       // A start of its own: a load still in flight is about to be interrupted
       // by this one and has to see that it lost, not clear the state.
       final gen = ++_playbackGeneration;
-      _clearState();
+      _clearState(keepChapters: true);
       _currentItemId = itemId;
       _currentEpisodeId = retryEpId;
       _currentEpisodeTitle = retryEpTitle;
@@ -5812,6 +5916,7 @@ class AudioPlayerService extends ChangeNotifier {
           (retrySession['duration'] as num?)?.toDouble() ?? _totalDuration;
       final chapters = retrySession['chapters'] as List<dynamic>? ?? _chapters;
       _chapters = chapters;
+      _handler?.updateChaptersQueue(chapters);
       _totalDuration = totalDuration;
       if (retryTracks == null || retryTracks.isEmpty) return;
       _currentTrackIndex = 0;
@@ -6308,7 +6413,7 @@ class AudioPlayerService extends ChangeNotifier {
     );
   }
 
-  void _clearState() {
+  void _clearState({bool keepChapters = false}) {
     _pausedAtS = null;
     _currentItemId = null;
     _currentEpisodeId = null;
@@ -6354,6 +6459,10 @@ class AudioPlayerService extends ChangeNotifier {
     _playVerifyTimer = null;
     _resetStuckDetection();
     _noisyPause = false;
+    if (!keepChapters) {
+      _chapters = [];
+      _handler?.updateChaptersQueue(const []);
+    }
     notifyListeners();
   }
 
@@ -7407,8 +7516,6 @@ class AudioPlayerService extends ChangeNotifier {
 
     // Clear state (player already stopped at top of method)
     _clearState();
-    _chapters = [];
-    _handler?.updateChaptersQueue(const []);
     _isCompletingBook = false;
     notifyListeners();
   }
@@ -8741,8 +8848,6 @@ class AudioPlayerService extends ChangeNotifier {
     _onPlaybackStateChangedCallback?.call(false);
 
     _clearState();
-    _chapters = [];
-    _handler?.updateChaptersQueue(const []);
     // Cancel sleep timer when playback is stopped - unless the caller is
     // handing off to Chromecast, where an armed timer should keep running
     // against the cast session rather than vanish (GH #338).
@@ -8776,8 +8881,6 @@ class AudioPlayerService extends ChangeNotifier {
     }
     await _player?.stop();
     _clearState();
-    _chapters = [];
-    _handler?.updateChaptersQueue(const []);
   }
 
   @override

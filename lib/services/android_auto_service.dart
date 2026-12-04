@@ -44,12 +44,14 @@ class AutoMediaIds {
   // Root tabs
   static const root = 'root';
   static const continueListening = 'continue';
+  static const podcastChapters = 'podcast-chapters';
   static const recentlyAdded = 'recently-added';
   static const library = 'library';
   static const downloads = 'downloads';
 
   // Prefixes
   static const itemPrefix = 'item:';
+  static const podcastChapterPrefix = 'podcast-chapter:';
   static const libPrefix = 'lib:';
   static const seriesPrefix = 'series:';
   static const authorPrefix = 'author:';
