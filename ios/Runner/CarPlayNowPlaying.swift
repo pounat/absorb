@@ -2,8 +2,7 @@ import CarPlay
 import Flutter
 import UIKit
 
-/// Adds custom buttons (previous/next chapter, playback speed, bookmark) to the
-/// CarPlay Now Playing screen.
+/// Adds chapter, playback speed, and bookmark controls to CarPlay Now Playing.
 ///
 /// These buttons live ONLY on CarPlay's `CPNowPlayingTemplate` and never touch
 /// the lock screen / Control Center, which are driven separately by
@@ -25,8 +24,10 @@ import UIKit
     channel.setMethodCallHandler { [weak self] call, result in
       switch call.method {
       case "setupNowPlayingButtons":
-        let speed = (call.arguments as? [String: Any])?["speed"] as? Double ?? 1.0
-        self?.configureButtons(speed: speed)
+        let arguments = call.arguments as? [String: Any]
+        let speed = arguments?["speed"] as? Double ?? 1.0
+        let hasChapters = arguments?["hasChapters"] as? Bool ?? false
+        self?.configureButtons(speed: speed, hasChapters: hasChapters)
         result(true)
       default:
         result(FlutterMethodNotImplemented)
@@ -34,7 +35,7 @@ import UIKit
     }
   }
 
-  private func configureButtons(speed: Double) {
+  private func configureButtons(speed: Double, hasChapters: Bool) {
     DispatchQueue.main.async { [weak self] in
       guard let self = self else { return }
       let prevChapter = CPNowPlayingImageButton(image: Self.symbol("backward.end.fill")) { [weak self] _ in
@@ -51,7 +52,13 @@ import UIKit
       let bookmark = CPNowPlayingImageButton(image: Self.symbol("bookmark.fill")) { [weak self] _ in
         self?.send("bookmark")
       }
-      let buttons: [CPNowPlayingButton] = [prevChapter, nextChapter, speedButton, bookmark]
+      var buttons: [CPNowPlayingButton] = [prevChapter, nextChapter, speedButton, bookmark]
+      if hasChapters {
+        let chapters = CPNowPlayingImageButton(image: Self.symbol("list.bullet")) { [weak self] _ in
+          self?.send("showChapters")
+        }
+        buttons.append(chapters)
+      }
       CPNowPlayingTemplate.shared.updateNowPlayingButtons(buttons)
       NSLog("[CarPlay] Now Playing buttons configured (speed \(speed)x)")
     }
