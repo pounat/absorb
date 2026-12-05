@@ -477,27 +477,70 @@ final class AbsorbPlayerCore: NSObject, AbsorbPlayerCoreProtocol, @unchecked Sen
 
   // MARK: - MPNowPlayingInfoCenter
 
+  /// Publish Now Playing the way the Flutter side does (audio_service), so
+  /// the lock screen and CarPlay look the same whichever side is driving:
+  /// the user's Now playing text for the chapter at the engine's position,
+  /// the chapter's length and position in chapter progress mode, and both
+  /// divided by the speed with a reported rate of 1. This used to publish one
+  /// stashed text with the whole book's length, which stayed on the lock
+  /// screen and CarPlay through every chapter after a press woke the app.
   private func updateNowPlayingInfo(rate: Double) {
     guard _currentItemId != nil else { return }
     let defaults = UserDefaults(suiteName: Self.appGroup)
-    let title = defaults?.string(forKey: "np_title")
+    var title = defaults?.string(forKey: "np_title")
       ?? defaults?.string(forKey: "widget_title")
       ?? ""
-    let author = defaults?.string(forKey: "np_author")
+    var author = defaults?.string(forKey: "np_author")
       ?? defaults?.string(forKey: "widget_author")
       ?? ""
+    let album = defaults?.string(forKey: "np_album") ?? ""
     let coverPath = defaults?.string(forKey: "np_cover_path")
       ?? defaults?.string(forKey: "widget_cover_path")
-    let duration = totalDuration()
-    let elapsed = globalPosition()
+    let chapterMode = defaults?.bool(forKey: "np_chapter_mode") ?? false
+    let total = totalDuration()
+    let pos = globalPosition()
+    let speed = Double(currentSpeed())
+    let playing = rate > 0
+
+    var duration = total
+    var elapsed = pos
+    var chapterEnd: Double?
+    let chapters = stashedChapterSpans(total: total)
+    var chapterIndex = chapters.firstIndex(where: { pos >= $0.start && pos < $0.end })
+    if chapterIndex == nil, let last = chapters.last, pos >= last.end {
+      // Just past the last chapter's end (files a little longer than the
+      // chapter list): keep showing the last chapter, as Flutter does.
+      chapterIndex = chapters.count - 1
+    }
+    if let idx = chapterIndex {
+      let lines = stashedChapterLines()
+      if idx < lines.count, lines[idx].count >= 2, !lines[idx][0].isEmpty {
+        title = lines[idx][0]
+        author = lines[idx][1]
+      }
+      let span = chapters[idx]
+      chapterEnd = span.end
+      if chapterMode {
+        duration = span.end - span.start
+        elapsed = max(0, pos - span.start.rounded())
+      }
+    }
+    if speed > 0 && speed != 1.0 {
+      duration /= speed
+      elapsed /= speed
+    }
 
     var info: [String: Any] = [
       MPMediaItemPropertyTitle: title,
       MPMediaItemPropertyArtist: author,
       MPNowPlayingInfoPropertyElapsedPlaybackTime: elapsed,
-      MPNowPlayingInfoPropertyPlaybackRate: rate,
+      MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0,
+      MPNowPlayingInfoPropertyDefaultPlaybackRate: playing ? 1.0 : 0.0,
       MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
     ]
+    if !album.isEmpty {
+      info[MPMediaItemPropertyAlbumTitle] = album
+    }
     if duration > 0 {
       info[MPMediaItemPropertyPlaybackDuration] = duration
     }
@@ -506,6 +549,44 @@ final class AbsorbPlayerCore: NSObject, AbsorbPlayerCoreProtocol, @unchecked Sen
       info[MPMediaItemPropertyArtwork] = artwork
     }
     MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    scheduleChapterRestamp(playing: playing, position: pos, chapterEnd: chapterEnd, speed: speed)
+  }
+
+  // Re-publish when the playing chapter ends, so the text and (in chapter
+  // progress mode) the bar move on to the next chapter.
+  private var _chapterRestamp: DispatchWorkItem?
+
+  private func scheduleChapterRestamp(playing: Bool, position: Double, chapterEnd: Double?, speed: Double) {
+    _chapterRestamp?.cancel()
+    _chapterRestamp = nil
+    guard playing, let end = chapterEnd, end > position else { return }
+    let delay = (end - position) / (speed > 0 ? speed : 1.0) + 0.5
+    let work = DispatchWorkItem { [weak self] in
+      guard let self = self, !self.flutterIsAlive(), AbsorbAudioEngine.shared.isPlaying else { return }
+      self.updateNowPlayingInfo(rate: Double(self.currentSpeed()))
+    }
+    _chapterRestamp = work
+    queue.asyncAfter(deadline: .now() + delay, execute: work)
+  }
+
+  private func stashedChapterSpans(total: Double) -> [(start: Double, end: Double)] {
+    guard let raw = UserDefaults(suiteName: Self.appGroup)?.string(forKey: "np_chapters_json"),
+          let data = raw.data(using: .utf8),
+          let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
+    else { return [] }
+    return list.map { ch in
+      let start = (ch["start"] as? NSNumber)?.doubleValue ?? 0
+      let end = (ch["end"] as? NSNumber)?.doubleValue ?? total
+      return (start: start, end: end)
+    }
+  }
+
+  private func stashedChapterLines() -> [[String]] {
+    guard let raw = UserDefaults(suiteName: Self.appGroup)?.string(forKey: "np_chapter_lines_json"),
+          let data = raw.data(using: .utf8),
+          let list = try? JSONSerialization.jsonObject(with: data) as? [[String]]
+    else { return [] }
+    return list
   }
 
   // MARK: - MPRemoteCommandCenter

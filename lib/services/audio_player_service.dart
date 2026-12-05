@@ -1965,6 +1965,34 @@ class AudioPlayerService extends ChangeNotifier {
     );
   }
 
+  /// Both lines of the media controls for each chapter of the current item,
+  /// as [title, subtitle] pairs, for the iOS native player core: it plays
+  /// through chapter changes while Flutter is suspended and has no layout of
+  /// its own. The moving pieces (percent, time left) are worked out from the
+  /// chapter's start, or from now for the chapter playing.
+  List<List<String>> nowPlayingLinesByChapter() {
+    final posSec = position.inMilliseconds / 1000.0;
+    return [
+      for (var i = 0; i < _chapters.length; i++)
+        () {
+          final ch = _chapters[i] as Map<String, dynamic>;
+          final start = (ch['start'] as num?)?.toDouble() ?? 0;
+          final lines = _nowPlayingLines(
+            title: _currentTitle ?? '',
+            author: _currentAuthor ?? '',
+            chapter: ch['title'] as String?,
+            chapterIndex: i,
+            chapterCount: _chapters.length,
+            posSec: math.max(start, posSec),
+            totalDuration: totalDuration,
+            narrator: _currentNarrator,
+            series: _currentSeries,
+          );
+          return [lines.title, lines.subtitle];
+        }(),
+    ];
+  }
+
   /// The top line of the media controls for the current item.
   String get nowPlayingTitle => nowPlayingLines.title;
 
@@ -2642,20 +2670,25 @@ class AudioPlayerService extends ChangeNotifier {
       title: title,
       author: artist,
       chapter: chapter,
-      chapterIndex: chapter == null ? -1 : _lastNotifiedChapterIndex,
+      chapterIndex: _notifiedChapterIndex,
       chapterCount: _chapters.length,
       posSec: elapsed,
       totalDuration: duration,
       narrator: _currentNarrator,
       series: _currentSeries,
     );
+    // The same length and position the media item and playback state carry:
+    // the chapter's in chapter progress mode, both divided by the speed.
+    // Sending the whole book here put its full length back on the lock
+    // screen, and audio_service only rewrote it once its own copy changed.
+    final timing = _nowPlayingTiming(elapsed, duration);
     try {
       await _eqChannelForDiag.invokeMethod('primeNowPlaying', {
         'title': labels.title,
         'artist': labels.subtitle,
         'album': title,
-        'duration': duration,
-        'elapsed': elapsed,
+        'duration': timing.duration,
+        'elapsed': timing.elapsed,
       });
       debugPrint(
         '[Player] primeNowPlaying title="${labels.title}" elapsed=${elapsed.toStringAsFixed(1)}',
@@ -2663,6 +2696,27 @@ class AudioPlayerService extends ChangeNotifier {
     } catch (e) {
       debugPrint('[Player] primeNowPlaying failed: $e');
     }
+  }
+
+  /// Length and position for the lock screen at book position [posSec], as
+  /// the media item and playback state report them: chapter-relative in
+  /// chapter progress mode, and divided by the playback speed.
+  ({double duration, double elapsed}) _nowPlayingTiming(
+    double posSec,
+    double totalDuration,
+  ) {
+    var duration = totalDuration;
+    var elapsed = posSec;
+    if (notifChapterMode) {
+      duration = _currentChapterEnd - _currentChapterStart;
+      elapsed = math.max(0.0, posSec - _currentChapterStart.roundToDouble());
+    }
+    final speed = _player?.speed ?? 1.0;
+    if (speed > 0 && speed != 1.0) {
+      duration /= speed;
+      elapsed /= speed;
+    }
+    return (duration: duration, elapsed: elapsed);
   }
 
   /// Diagnostic snapshot for the "tap play, no sound" issue. Logs both
@@ -6050,6 +6104,14 @@ class AudioPlayerService extends ChangeNotifier {
     );
   }
 
+  /// The chapter the media controls show, or -1. Kept apart from the
+  /// chapter's title: a chapter without one still has a number to show.
+  int get _notifiedChapterIndex =>
+      _lastNotifiedChapterIndex >= 0 &&
+              _lastNotifiedChapterIndex < _chapters.length
+          ? _lastNotifiedChapterIndex
+          : -1;
+
   static int _bookPercent(double posSec, double totalDuration) =>
       totalDuration > 0
           ? (posSec / totalDuration * 100).floor().clamp(0, 100)
@@ -6271,7 +6333,7 @@ class AudioPlayerService extends ChangeNotifier {
       title: title,
       author: author,
       chapter: chapter,
-      chapterIndex: chapter == null ? -1 : _lastNotifiedChapterIndex,
+      chapterIndex: _notifiedChapterIndex,
       chapterCount: _chapters.length,
       posSec: posSec,
       totalDuration: totalDuration,

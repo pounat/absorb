@@ -1106,6 +1106,26 @@ class HomeWidgetService {
       'np_author',
       player.nowPlayingSubtitle,
     );
+    // The native core can play on through chapter changes and keep chapter
+    // progress mode: give it each chapter's lines, the book title (the
+    // album, which audio_service sets too) and the mode.
+    try {
+      await HomeWidget.saveWidgetData<String>(
+        'np_chapter_lines_json',
+        jsonEncode(player.nowPlayingLinesByChapter()),
+      );
+    } catch (e) {
+      debugPrint('[WidgetDebug] chapter lines encode failed: $e');
+      await HomeWidget.saveWidgetData<String>('np_chapter_lines_json', '[]');
+    }
+    await HomeWidget.saveWidgetData<String>(
+      'np_album',
+      player.currentTitle ?? '',
+    );
+    await HomeWidget.saveWidgetData<bool>(
+      'np_chapter_mode',
+      player.notifChapterMode,
+    );
 
     debugPrint(
       '[WidgetDebug] [NativeCore] Stashed: item=$itemId ep=${player.currentEpisodeId} '
