@@ -12,911 +12,899 @@ class AppLocalizationsJa extends AppLocalizations {
   String get appTitle => 'A B S O R B';
 
   @override
-  String get online => 'Online';
+  String get online => 'オンライン';
 
   @override
-  String get offline => 'Offline';
+  String get offline => 'オフライン';
 
   @override
-  String get stillOffline => 'Still offline. Tap to try again.';
+  String get stillOffline => 'オフラインのままです。タップして再試行してください。';
 
   @override
-  String get retry => 'Retry';
+  String get retry => '再試行';
 
   @override
-  String get listsNone => 'No collections or playlists';
+  String get listsNone => 'コレクションやプレイリストはありません';
 
   @override
   String get listsNoneHint =>
-      'Collections and playlists are made on your Audiobookshelf server, and show up here.';
+      'コレクションやプレイリストはAudiobookshelfサーバー上で作成すると、ここに表示されます。';
 
   @override
-  String get listsLoadFailed => 'Couldn\'t load your lists';
+  String get listsLoadFailed => 'リストを読み込めませんでした';
 
   @override
-  String get listsLoadFailedHint =>
-      'Absorb couldn\'t reach your server for collections and playlists.';
+  String get listsLoadFailedHint => 'Absorbがサーバーに接続してコレクションとプレイリストを取得できませんでした。';
 
   @override
-  String get listsNoneBookOrbit => 'No collections or Smart Scopes';
+  String get listsNoneBookOrbit => 'コレクションやSmart Scopeはありません';
 
   @override
   String get listsNoneHintBookOrbit =>
-      'Collections and Smart Scopes are made on your BookOrbit server, and show up here.';
+      'コレクションやSmart ScopeはBookOrbitサーバー上で作成すると、ここに表示されます。';
 
   @override
   String get listsLoadFailedHintBookOrbit =>
-      'Absorb couldn\'t reach your server for collections and Smart Scopes.';
+      'Absorbがサーバーに接続してコレクションとSmart Scopeを取得できませんでした。';
 
   @override
-  String get cancel => 'Cancel';
+  String get cancel => 'キャンセル';
 
   @override
-  String get delete => 'Delete';
+  String get delete => '削除';
 
   @override
-  String get remove => 'Remove';
+  String get remove => '削除';
 
   @override
-  String get save => 'Save';
+  String get save => '保存';
 
   @override
-  String get done => 'Done';
+  String get done => '完了';
 
   @override
-  String get edit => 'Edit';
+  String get edit => '編集';
 
   @override
-  String get search => 'Search';
+  String get search => '検索';
 
   @override
-  String get apply => 'Apply';
+  String get apply => '適用';
 
   @override
-  String get enable => 'Enable';
+  String get enable => '有効にする';
 
   @override
-  String get clear => 'Clear';
+  String get clear => 'クリア';
 
   @override
-  String get off => 'Off';
+  String get off => 'オフ';
 
   @override
-  String get disabled => 'Disabled';
+  String get disabled => '無効';
 
   @override
-  String get later => 'Later';
+  String get later => '後で';
 
   @override
-  String get whatsNewTitle => 'Absorb was updated';
+  String get whatsNewTitle => 'Absorbがアップデートされました';
 
   @override
   String whatsNewContent(String version) {
-    return 'You\'re now on $version.';
+    return '現在のバージョンは$versionです。';
   }
 
   @override
-  String get whatsNewButton => 'See what\'s new';
+  String get whatsNewButton => '新機能を見る';
 
   @override
-  String get whatsNewKeepShowing => 'Show this after every update';
+  String get whatsNewKeepShowing => 'アップデートのたびに表示する';
 
   @override
-  String get whatsNewKeepShowingHint => 'You can turn it back on in Settings';
+  String get whatsNewKeepShowingHint => '設定からいつでもオンに戻せます';
 
   @override
-  String get settingsWhatsNew => 'Show what\'s new after updates';
+  String get settingsWhatsNew => 'アップデート後に新機能を表示';
 
   @override
   String get settingsWhatsNewSubtitle =>
-      'After Absorb updates, a popup links to the release notes';
+      'Absorbのアップデート後に、リリースノートへのリンクをポップアップ表示します';
 
   @override
-  String get gotIt => 'Got it';
+  String get gotIt => '了解';
 
   @override
-  String get betaLoggingTitle => 'Logs are on';
+  String get betaLoggingTitle => 'ログがオンです';
 
   @override
   String get betaLoggingContent =>
-      'Since this is a beta, Absorb now keeps logs to help track down problems. They stay on this device unless you share them.\n\nYou can send them or turn them off in Settings, under Issues & Support. If you turn them off, later betas leave them off.';
+      'これはベータ版であるため、Absorbは問題の追跡に役立つログを保持します。共有しない限り、ログはこのデバイスに保存されます。\n\n設定の「問題とサポート」からログを送信したりオフにしたりできます。オフにした場合、以降のベータ版でもオフのままになります。';
 
   @override
-  String get preview => 'Preview';
+  String get preview => 'プレビュー';
 
   @override
-  String get or => 'or';
+  String get or => 'または';
 
   @override
-  String get file => 'File';
+  String get file => 'ファイル';
 
   @override
-  String get more => 'More';
+  String get more => 'その他';
 
   @override
-  String get unknown => 'Unknown';
+  String get unknown => '不明';
 
   @override
-  String get untitled => 'Untitled';
+  String get untitled => 'タイトルなし';
 
   @override
-  String get noThanks => 'No Thanks';
+  String get noThanks => 'いいえ';
 
   @override
-  String get stay => 'Stay';
+  String get stay => '残る';
 
   @override
-  String get homeTitle => 'Home';
+  String get homeTitle => 'ホーム';
 
   @override
-  String get continueListening => 'Continue Listening';
+  String get continueListening => '再生を再開';
 
   @override
-  String get continueReading => 'Continue Reading';
+  String get continueReading => '読み続ける';
 
   @override
-  String get continueSeries => 'Continue Series';
+  String get continueSeries => 'シリーズを続ける';
 
   @override
-  String get recentlyAdded => 'Recently Added';
+  String get recentlyAdded => '最近の追加';
 
   @override
-  String get listenAgain => 'Listen Again';
+  String get listenAgain => 'もう一度聴く';
 
   @override
-  String get discover => 'Discover';
+  String get discover => '見つける';
 
   @override
-  String get newEpisodes => 'New Episodes';
+  String get newEpisodes => '新しいエピソード';
 
   @override
-  String get downloads => 'Downloads';
+  String get downloads => 'ダウンロード';
 
   @override
-  String get noDownloadedBooks => 'No downloaded books';
+  String get noDownloadedBooks => 'ダウンロード済みのブックはありません';
 
   @override
-  String get yourLibraryIsEmpty => 'Your library is empty';
+  String get yourLibraryIsEmpty => 'ライブラリは空です';
 
   @override
-  String get downloadBooksWhileOnline =>
-      'Download books while online to listen offline';
+  String get downloadBooksWhileOnline => 'オンライン中にブックをダウンロードするとオフラインで再生できます';
 
   @override
-  String get customizeHome => 'Customize Home';
+  String get customizeHome => 'ホームをカスタマイズ';
 
   @override
-  String get dragToReorderTapEye => 'Drag to reorder, tap eye to show/hide';
+  String get dragToReorderTapEye => 'ドラッグして並べ替え、目のアイコンをタップして表示/非表示を切り替え';
 
   @override
-  String get loginTagline => 'Start Absorbing';
+  String get loginTagline => 'Absorbをはじめよう';
 
   @override
-  String get loginConnectToServer => 'Connect to your server';
+  String get loginConnectToServer => 'サーバーに接続';
 
   @override
-  String get loginServerAddress => 'Server address';
+  String get loginServerAddress => 'サーバーアドレス';
 
   @override
   String get loginServerHint => 'my.server.com';
 
   @override
-  String get loginServerHelper => 'IP:port works too (e.g. 192.168.1.5:13378)';
+  String get loginServerHelper => 'IP:ポート形式も使えます（例: 192.168.1.5:13378）';
 
   @override
-  String get loginCouldNotReachServer => 'Could not reach server';
+  String get loginCouldNotReachServer => 'サーバーに接続できませんでした';
 
   @override
-  String get loginAdvanced => 'Advanced';
+  String get loginAdvanced => '詳細設定';
 
   @override
-  String get loginCustomHttpHeaders => 'Custom HTTP Headers';
+  String get loginCustomHttpHeaders => 'カスタムHTTPヘッダー';
 
   @override
   String get loginCustomHeadersDescription =>
-      'For Cloudflare tunnels or reverse proxies that require extra headers. Add headers before entering your server URL.';
+      '追加のヘッダーが必要なCloudflareトンネルやリバースプロキシ向けです。サーバーURLを入力する前にヘッダーを追加してください。';
 
   @override
-  String get loginHeaderName => 'Header name';
+  String get loginHeaderName => 'ヘッダー名';
 
   @override
-  String get loginHeaderValue => 'Value';
+  String get loginHeaderValue => '値';
 
   @override
-  String get loginAddHeader => 'Add Header';
+  String get loginAddHeader => 'ヘッダーを追加';
 
   @override
-  String get loginSelfSignedCertificates => 'Self-signed Certificates';
+  String get loginSelfSignedCertificates => '自己署名証明書';
 
   @override
-  String get loginTrustAllCertificates =>
-      'Trust all certificates (for self-signed / custom CA setups)';
+  String get loginTrustAllCertificates => 'すべての証明書を信頼する（自己署名/カスタムCA環境向け）';
 
   @override
-  String get loginApiKey => 'API Key';
+  String get loginApiKey => 'APIキー';
 
   @override
   String get loginApiKeyDescription =>
-      'Use an admin-generated API key instead of username/password. Useful when token refresh fails for your account.';
+      'ユーザー名とパスワードの代わりに、管理者が生成したAPIキーを使用します。アカウントのトークン更新に失敗する場合に便利です。';
 
   @override
-  String get loginWaitingForSso => 'Waiting for SSO...';
+  String get loginWaitingForSso => 'SSOを待機中…';
 
   @override
-  String get loginRedirectUri => 'Redirect URI: absorb://oauth';
+  String get loginRedirectUri => 'リダイレクトURI: absorb://oauth';
 
   @override
-  String get loginOrSignInManually => 'or sign in manually';
+  String get loginOrSignInManually => 'または手動でログイン';
 
   @override
-  String get loginUsername => 'Username';
+  String get loginUsername => 'ユーザー名';
 
   @override
-  String get loginUsernameRequired => 'Please enter your username';
+  String get loginUsernameRequired => 'ユーザー名を入力してください';
 
   @override
-  String get loginPassword => 'Password';
+  String get loginPassword => 'パスワード';
 
   @override
-  String get loginSignIn => 'Sign In';
+  String get loginSignIn => 'ログイン';
 
   @override
   String loginSignInAs(String username) {
-    return 'Sign in as $username?';
+    return '$usernameとしてログインしますか？';
   }
 
   @override
-  String get loginSignInToServer => 'Sign in to this server?';
+  String get loginSignInToServer => 'このサーバーにログインしますか？';
 
   @override
   String loginSignedInAs(String username) {
-    return 'Signed in as $username';
+    return '$usernameとしてログイン中';
   }
 
   @override
-  String get adminCreateSetupFile => 'Share sign-in';
+  String get adminCreateSetupFile => 'ログインを共有';
 
   @override
   String adminSetupFileDescription(String username) {
-    return 'Creates a private sign-in link for $username that only works in the Absorb app.';
+    return 'Absorbアプリでのみ使える$username用のプライベートログインリンクを作成します。';
   }
 
   @override
-  String get adminSetupFileServerUrl => 'Server URL the new user will use';
+  String get adminSetupFileServerUrl => '新しいユーザーが使用するサーバーURL';
 
   @override
   String get adminSetupFileNoteWithHeaders =>
-      'A dedicated API key and your custom headers will be included so they can reach the server. Treat the link like a password.';
+      'サーバーに接続できるよう、専用のAPIキーとカスタムヘッダーが含まれます。このリンクはパスワードと同様に慎重に扱ってください。';
 
   @override
-  String get adminSetupFileNote =>
-      'A dedicated API key will be included. Treat the link like a password.';
+  String get adminSetupFileNote => '専用のAPIキーが含まれます。このリンクはパスワードと同様に慎重に扱ってください。';
 
   @override
-  String get adminSetupFileCreate => 'Create link';
+  String get adminSetupFileCreate => 'リンクを作成';
 
   @override
-  String get adminSetupFileSaveTitle => 'Save setup file';
+  String get adminSetupFileSaveTitle => 'セットアップファイルを保存';
 
   @override
-  String get adminSetupFileKeyError =>
-      'Could not create an API key for this user';
+  String get adminSetupFileKeyError => 'このユーザーのAPIキーを作成できませんでした';
 
   @override
   String adminSetupFileSaved(String username) {
-    return 'Setup file for $username saved';
+    return '$username用のセットアップファイルを保存しました';
   }
 
   @override
   String adminSetupFileFailed(String error) {
-    return 'Failed to create sign-in: $error';
+    return 'ログイン情報の作成に失敗しました: $error';
   }
 
   @override
-  String get setupLinkShareTitle => 'Share sign-in';
+  String get setupLinkShareTitle => 'ログインを共有';
 
   @override
   String setupLinkShareDescription(String username) {
-    return 'Send this private link or have them scan the QR code to sign in as $username.';
+    return '$usernameとしてログインできるよう、このプライベートリンクを送信するかQRコードをスキャンしてもらってください。';
   }
 
   @override
   String setupLinkPrivateWarning(String username) {
-    return 'Anyone with this link can sign in as $username. Treat it like a password.';
+    return 'このリンクを知っている人は誰でも$usernameとしてログインできます。パスワードと同様に慎重に扱ってください。';
   }
 
   @override
-  String get setupLinkShare => 'Share link';
+  String get setupLinkShare => 'リンクを共有';
 
   @override
-  String get setupLinkCopy => 'Copy link';
+  String get setupLinkCopy => 'リンクをコピー';
 
   @override
-  String get setupLinkCopied => 'Sign-in link copied';
+  String get setupLinkCopied => 'ログインリンクをコピーしました';
 
   @override
-  String get setupLinkSaveFile => 'Save setup file';
+  String get setupLinkSaveFile => 'セットアップファイルを保存';
 
   @override
   String get setupLinkQrError =>
-      'This setup link is too large for a QR code. Share the link instead.';
+      'このセットアップリンクはQRコードにするには大きすぎます。代わりにリンクを共有してください。';
 
   @override
   String setupLinkShareSubject(String username) {
-    return 'Absorb sign-in for $username';
+    return '$username用のAbsorbログイン';
   }
 
   @override
-  String get setupLinkConfirmTitle => 'Sign in with this link?';
+  String get setupLinkConfirmTitle => 'このリンクでログインしますか？';
 
   @override
   String setupLinkConfirmBody(String server, String username) {
-    return 'Sign in to $server as $username? Only continue if you trust who sent this link.';
+    return '$usernameとして$serverにログインしますか？このリンクの送信元を信頼できる場合のみ続行してください。';
   }
 
   @override
-  String get setupLinkInvalid => 'This sign-in link is invalid or incomplete';
+  String get setupLinkInvalid => 'このログインリンクは無効か不完全です';
 
   @override
-  String get setupLinkSigningIn => 'Checking sign-in link...';
+  String get setupLinkSigningIn => 'ログインリンクを確認中…';
 
   @override
-  String get loginPlayDownloads => 'Play your downloads';
+  String get loginPlayDownloads => 'ダウンロードを再生';
 
   @override
   String signedOutDownloadsNote(String username) {
-    return 'You\'re signed out. Anything you listen to here syncs to $username when you sign back in.';
+    return '現在ログアウトしています。ここで再生した内容は、再度ログインすると$usernameに同期されます。';
   }
 
   @override
-  String get loginPasteLink => 'Paste login link';
+  String get loginPasteLink => 'ログインリンクを貼り付け';
 
   @override
   String get loginPasteLinkHelp =>
-      'Paste the complete sign-in link you received. Treat it like a password.';
+      '受け取った完全なログインリンクを貼り付けてください。パスワードと同様に慎重に扱ってください。';
 
   @override
-  String get loginFailed => 'Login failed';
+  String get loginFailed => 'ログインに失敗しました';
 
   @override
-  String get loginSsoFailed => 'SSO login failed or was cancelled';
+  String get loginSsoFailed => 'SSOログインに失敗したか、キャンセルされました';
 
   @override
-  String get loginSsoAuthFailed =>
-      'SSO authentication failed. Please try again.';
+  String get loginSsoAuthFailed => 'SSO認証に失敗しました。もう一度お試しください。';
 
   @override
-  String get loginRestoreFromBackup => 'Import';
+  String get loginRestoreFromBackup => 'インポート';
 
   @override
-  String get loginInvalidBackupFile => 'Invalid backup file';
+  String get loginInvalidBackupFile => '無効なバックアップファイルです';
 
   @override
-  String get loginRestoreBackupTitle => 'Restore backup?';
+  String get loginRestoreBackupTitle => 'バックアップを復元しますか？';
 
   @override
   String loginRestoreBackupWithAccounts(int count) {
-    return 'This will restore all settings and $count saved account(s). You\'ll be signed in automatically.';
+    return 'すべての設定と$count件の保存済みアカウントが復元されます。自動的にログインされます。';
   }
 
   @override
   String get loginRestoreBackupNoAccounts =>
-      'This will restore all settings. No accounts were included in this backup.';
+      'すべての設定が復元されます。このバックアップにアカウントは含まれていませんでした。';
 
   @override
-  String get loginRestore => 'Restore';
+  String get loginRestore => '復元';
 
   @override
   String loginRestoredAndSignedIn(String username) {
-    return 'Restored settings and signed in as $username';
+    return '設定を復元し、$usernameとしてログインしました';
   }
 
   @override
   String get loginSessionExpired =>
-      'Settings restored. Session expired - sign in to continue.';
+      '設定を復元しました。セッションの有効期限が切れています - 続行するにはログインしてください。';
 
   @override
-  String get loginSettingsRestored => 'Settings restored';
+  String get loginSettingsRestored => '設定を復元しました';
 
   @override
   String loginRestoreFailed(String error) {
-    return 'Restore failed: $error';
+    return '復元に失敗しました: $error';
   }
 
   @override
-  String get loginSavedAccounts => 'saved accounts';
+  String get loginSavedAccounts => '保存済みアカウント';
 
   @override
-  String get libraryTitle => 'Library';
+  String get libraryTitle => 'ライブラリ';
 
   @override
-  String get librarySearchBooksHint =>
-      'Search books, series, authors, narrators...';
+  String get librarySearchBooksHint => 'ブック、シリーズ、著者、ナレーターを検索…';
 
   @override
-  String get librarySearchShowsHint => 'Search shows and episodes...';
+  String get librarySearchShowsHint => '番組やエピソードを検索…';
 
   @override
-  String get libraryTabLibrary => 'Library';
+  String get libraryTabLibrary => 'ライブラリ';
 
   @override
-  String get libraryTabSeries => 'Series';
+  String get libraryTabSeries => 'シリーズ';
 
   @override
-  String get libraryTabAuthors => 'Authors';
+  String get libraryTabAuthors => '著者';
 
   @override
-  String get libraryTabNarrators => 'Narrators';
+  String get libraryTabNarrators => 'ナレーター';
 
   @override
-  String get libraryNoBooks => 'No books found';
+  String get libraryNoBooks => 'ブックが見つかりません';
 
   @override
-  String get libraryNoUnfinishedBooks => 'No unfinished books';
+  String get libraryNoUnfinishedBooks => '未再生のブックはありません';
 
   @override
-  String get libraryNoBooksInProgress => 'No books in progress';
+  String get libraryNoBooksInProgress => '再生途中のブックはありません';
 
   @override
-  String get libraryNoFinishedBooks => 'No finished books';
+  String get libraryNoFinishedBooks => '再生済みのブックはありません';
 
   @override
-  String get libraryAllBooksStarted => 'All books have been started';
+  String get libraryAllBooksStarted => 'すべてのブックが開始済みです';
 
   @override
-  String get libraryNoDownloadedBooks => 'No downloaded books';
+  String get libraryNoDownloadedBooks => 'ダウンロード済みのブックはありません';
 
   @override
-  String get libraryNoSeriesFound => 'No series found';
+  String get libraryNoSeriesFound => 'シリーズが見つかりません';
 
   @override
-  String get libraryNoBooksWithEbooks => 'No books with eBooks';
+  String get libraryNoBooksWithEbooks => '電子書籍を含むブックはありません';
 
   @override
-  String get libraryNoBooksMissingMetadata =>
-      'No books are missing this metadata';
+  String get libraryNoBooksMissingMetadata => 'このメタデータが不足しているブックはありません';
 
   @override
-  String get libraryNoItemsMatchingFilter => 'No items match this filter';
+  String get libraryNoItemsMatchingFilter => 'このフィルターに一致する項目はありません';
 
   @override
   String libraryNoBooksInGenre(String genre) {
-    return 'No books in \"$genre\"';
+    return '「$genre」のブックはありません';
   }
 
   @override
   String libraryNoBooksWithTag(String tag) {
-    return 'No books tagged \"$tag\"';
+    return '「$tag」タグのブックはありません';
   }
 
   @override
-  String get libraryClearFilter => 'Clear filter';
+  String get libraryClearFilter => 'フィルターをクリア';
 
   @override
-  String get libraryNoAuthorsFound => 'No authors found';
+  String get libraryNoAuthorsFound => '著者が見つかりません';
 
   @override
-  String get libraryNoNarratorsFound => 'No narrators found';
+  String get libraryNoNarratorsFound => 'ナレーターが見つかりません';
 
   @override
-  String get libraryNoResults => 'No results found';
+  String get libraryNoResults => '結果が見つかりません';
 
   @override
-  String get librarySearchBooks => 'Books';
+  String get librarySearchBooks => 'ブック';
 
   @override
-  String get librarySearchShows => 'Shows';
+  String get librarySearchShows => '番組';
 
   @override
-  String get librarySearchEpisodes => 'Episodes';
+  String get librarySearchEpisodes => 'エピソード';
 
   @override
-  String get librarySearchSeries => 'Series';
+  String get librarySearchSeries => 'シリーズ';
 
   @override
-  String get librarySearchAuthors => 'Authors';
+  String get librarySearchAuthors => '著者';
 
   @override
-  String get librarySearchTags => 'Tags';
+  String get librarySearchTags => 'タグ';
 
   @override
-  String get librarySearchGenres => 'Genres';
+  String get librarySearchGenres => 'ジャンル';
 
   @override
   String librarySeriesCount(int count) {
-    return '$count series';
+    return '$countシリーズ';
   }
 
   @override
   String libraryAuthorsCount(int count) {
-    return '$count authors';
+    return '$count人の著者';
   }
 
   @override
   String libraryNarratorsCount(int count) {
-    return '$count narrators';
+    return '$count人のナレーター';
   }
 
   @override
   String libraryBooksCount(int loaded, int total) {
-    return '$loaded/$total books';
+    return '$loaded/$total冊';
   }
 
   @override
-  String get sort => 'Sort';
+  String get sort => '並べ替え';
 
   @override
-  String get filter => 'Filter';
+  String get filter => 'フィルター';
 
   @override
-  String get filterActive => 'Filter ●';
+  String get filterActive => 'フィルター ●';
 
   @override
-  String get name => 'Name';
+  String get name => '名前';
 
   @override
-  String get title => 'Title';
+  String get title => 'タイトル';
 
   @override
-  String get author => 'Author';
+  String get author => '著者';
 
   @override
-  String get dateAdded => 'Date Added';
+  String get dateAdded => '追加日';
 
   @override
-  String get numberOfBooks => 'Number of Books';
+  String get numberOfBooks => 'ブック数';
 
   @override
-  String get sortTotalDuration => 'Total duration';
+  String get sortTotalDuration => '合計時間';
 
   @override
-  String get sortLastBookAdded => 'Last book added';
+  String get sortLastBookAdded => '最後にブックが追加された日';
 
   @override
-  String get sortLastBookUpdated => 'Last book updated';
+  String get sortLastBookUpdated => '最後にブックが更新された日';
 
   @override
-  String get publishedYear => 'Published Year';
+  String get publishedYear => '出版年';
 
   @override
-  String get duration => 'Duration';
+  String get duration => '再生時間';
 
   @override
-  String get random => 'Random';
+  String get random => 'ランダム';
 
   @override
-  String get collapseSeries => 'Collapse Series';
+  String get collapseSeries => 'シリーズを折りたたむ';
 
   @override
-  String get notFinished => 'Not Finished';
+  String get notFinished => '未完了';
 
   @override
-  String get inProgress => 'In Progress';
+  String get inProgress => '再生途中';
 
   @override
-  String get filterFinished => 'Finished';
+  String get filterFinished => '再生済み';
 
   @override
-  String get notStarted => 'Not Started';
+  String get notStarted => '未開始';
 
   @override
-  String get downloaded => 'Downloaded';
+  String get downloaded => 'ダウンロード済み';
 
   @override
-  String get hasEbook => 'Has eBook';
+  String get hasEbook => '電子書籍あり';
 
   @override
-  String get noEbook => 'No eBook';
+  String get noEbook => '電子書籍なし';
 
   @override
-  String get hasSupplementaryEbook => 'Has Supplementary eBook';
+  String get hasSupplementaryEbook => '補足電子書籍あり';
 
   @override
-  String get noSupplementaryEbook => 'No Supplementary eBook';
+  String get noSupplementaryEbook => '補足電子書籍なし';
 
   @override
-  String get noSeries => 'No Series';
+  String get noSeries => 'シリーズなし';
 
   @override
-  String get publishedDecade => 'Published Decade';
+  String get publishedDecade => '出版年代';
 
   @override
-  String get tracks => 'Tracks';
+  String get tracks => 'トラック';
 
   @override
-  String get noTracks => 'No Tracks';
+  String get noTracks => 'トラックなし';
 
   @override
-  String get singleTrack => 'Single Track';
+  String get singleTrack => '単一トラック';
 
   @override
-  String get multipleTracks => 'Multiple Tracks';
+  String get multipleTracks => '複数トラック';
 
   @override
-  String get abridged => 'Abridged';
+  String get abridged => '短縮版';
 
   @override
-  String get issues => 'Issues';
+  String get issues => '問題';
 
   @override
-  String get rssFeedOpen => 'RSS Feed Open';
+  String get rssFeedOpen => 'RSSフィード公開中';
 
   @override
-  String get explicitContent => 'Explicit';
+  String get explicitContent => '露骨な表現';
 
   @override
-  String get missingMetadata => 'Missing Metadata';
+  String get missingMetadata => 'メタデータ不足';
 
   @override
-  String get genre => 'Genre';
+  String get genre => 'ジャンル';
 
   @override
-  String get tag => 'Tag';
+  String get tag => 'タグ';
 
   @override
-  String get clearFilter => 'Clear Filter';
+  String get clearFilter => 'フィルターをクリア';
 
   @override
-  String get noGenresFound => 'No genres found';
+  String get noGenresFound => 'ジャンルが見つかりません';
 
   @override
-  String get noTagsFound => 'No tags found';
+  String get noTagsFound => 'タグが見つかりません';
 
   @override
-  String get asc => 'ASC';
+  String get asc => '昇順';
 
   @override
-  String get desc => 'DESC';
+  String get desc => '降順';
 
   @override
-  String get fileSize => 'File Size';
+  String get fileSize => 'ファイルサイズ';
 
   @override
-  String get lastUpdated => 'Last Updated';
+  String get lastUpdated => '最終更新';
 
   @override
-  String get fileCreated => 'File Created';
+  String get fileCreated => 'ファイル作成日時';
 
   @override
-  String get lastModified => 'Last Modified';
+  String get lastModified => '最終変更日時';
 
   @override
-  String get authorFirstLast => 'Author (First Last)';
+  String get authorFirstLast => '著者（名 姓）';
 
   @override
-  String get authorLastFirst => 'Author (Last, First)';
+  String get authorLastFirst => '著者（姓、名）';
 
   @override
-  String get progressSort => 'Progress';
+  String get progressSort => '進捗';
 
   @override
-  String get dateStarted => 'Date Started';
+  String get dateStarted => '開始日';
 
   @override
-  String get dateFinished => 'Date Finished';
+  String get dateFinished => '完了日';
 
   @override
-  String get episodeCount => 'Episode Count';
+  String get episodeCount => 'エピソード数';
 
   @override
-  String get sequence => 'Series Sequence';
+  String get sequence => 'シリーズ順';
 
   @override
   String get absorbingTitle => 'Absorbing';
 
   @override
-  String get absorbingStop => 'Stop';
+  String get absorbingStop => '停止';
 
   @override
-  String get absorbingManageQueue => 'Manage Queue';
+  String get absorbingManageQueue => '再生キューを管理';
 
   @override
   String get desktopAbsorbingQueueHint =>
-      'Use Add to Absorbing on a book or episode to put it here. Items play in this order.';
+      'ブックまたはエピソードで「Absorbingに追加」を使うとここに表示されます。項目はこの順番で再生されます。';
 
   @override
-  String get absorbingDone => 'Done';
+  String get absorbingDone => '完了';
 
   @override
-  String get absorbingNoDownloadedEpisodes => 'No downloaded episodes';
+  String get absorbingNoDownloadedEpisodes => 'ダウンロード済みのエピソードはありません';
 
   @override
-  String get absorbingNoDownloadedBooks => 'No downloaded books';
+  String get absorbingNoDownloadedBooks => 'ダウンロード済みのブックはありません';
 
   @override
-  String get absorbingNothingPlayingYet => 'Nothing playing yet';
+  String get absorbingNothingPlayingYet => '再生中の項目はまだありません';
 
   @override
-  String get absorbingNothingAbsorbingYet => 'Nothing absorbing yet';
+  String get absorbingNothingAbsorbingYet => '再生中の項目はまだありません';
 
   @override
   String get absorbingDownloadEpisodesToListen =>
-      'Download episodes to listen offline';
+      'オフラインで聴くにはエピソードをダウンロードしてください';
 
   @override
-  String get absorbingDownloadBooksToListen =>
-      'Download books to listen offline';
+  String get absorbingDownloadBooksToListen => 'オフラインで聴くにはブックをダウンロードしてください';
 
   @override
-  String get absorbingStartEpisodeFromShows =>
-      'Start an episode from the Shows tab';
+  String get absorbingStartEpisodeFromShows => '番組タブからエピソードを再生してください';
 
   @override
-  String get absorbingStartBookFromLibrary =>
-      'Start a book from the Library tab';
+  String get absorbingStartBookFromLibrary => 'ライブラリタブからブックを再生してください';
 
   @override
-  String get carModeTitle => 'Car Mode';
+  String get carModeTitle => 'カーモード';
 
   @override
-  String get carModeNoBookLoaded => 'No book loaded';
+  String get carModeNoBookLoaded => 'ブックが読み込まれていません';
 
   @override
-  String get carModeBookLabel => 'Book';
+  String get carModeBookLabel => 'ブック';
 
   @override
-  String get carModeChapterLabel => 'Chapter';
+  String get carModeChapterLabel => 'チャプター';
 
   @override
-  String get carModeBookmarkDefault => 'Bookmark';
+  String get carModeBookmarkDefault => 'ブックマーク';
 
   @override
-  String get carModeBookmarkAdded => 'Bookmark added';
+  String get carModeBookmarkAdded => 'ブックマークを追加しました';
 
   @override
-  String get downloadsTitle => 'Downloads';
+  String get downloadsTitle => 'ダウンロード';
 
   @override
-  String get downloadsCancelSelection => 'Cancel selection';
+  String get downloadsCancelSelection => '選択を解除';
 
   @override
-  String get downloadsSelect => 'Select';
+  String get downloadsSelect => '選択';
 
   @override
-  String get downloadsNoDownloads => 'No downloads';
+  String get downloadsNoDownloads => 'ダウンロードはありません';
 
   @override
-  String get downloadsDownloading => 'Downloading';
+  String get downloadsDownloading => 'ダウンロード中';
 
   @override
-  String get downloadsQueued => 'Queued';
+  String get downloadsQueued => '待機中';
 
   @override
-  String get downloadsCompleted => 'Completed';
+  String get downloadsCompleted => '完了';
 
   @override
-  String get downloadsEbooks => 'Ebooks';
+  String get downloadsEbooks => '電子書籍';
 
   @override
-  String get downloadsWaiting => 'Waiting...';
+  String get downloadsWaiting => '待機中…';
 
   @override
-  String get downloadsCancel => 'Cancel';
+  String get downloadsCancel => 'キャンセル';
 
   @override
-  String get downloadsDelete => 'Delete';
+  String get downloadsDelete => '削除';
 
   @override
   String downloadsDeleteCount(int count) {
-    return 'Delete $count download(s)?';
+    return '$count件のダウンロードを削除しますか？';
   }
 
   @override
-  String get downloadsDeleteContent =>
-      'Downloaded files will be removed from this device.';
+  String get downloadsDeleteContent => 'ダウンロード済みのファイルはこのデバイスから削除されます。';
 
   @override
   String downloadsDeletedCount(int count) {
-    return 'Deleted $count download(s)';
+    return '$count件のダウンロードを削除しました';
   }
 
   @override
-  String get downloadsRemoveTitle => 'Remove download?';
+  String get downloadsRemoveTitle => 'ダウンロードを削除しますか？';
 
   @override
   String downloadsRemoveContent(String title) {
-    return 'Delete \"$title\" from this device?';
+    return '「$title」をこのデバイスから削除しますか？';
   }
 
   @override
   String downloadsRemovedTitle(String title) {
-    return '\"$title\" removed';
+    return '「$title」を削除しました';
   }
 
   @override
   String downloadFailedMissingFile(String title) {
-    return 'Couldn\'t download \"$title\" - one of its files isn\'t on the server. A library scan may fix it.';
+    return '「$title」をダウンロードできませんでした - サーバー上にファイルが見つかりません。ライブラリスキャンで修復できる場合があります。';
   }
 
   @override
   String downloadFailedNoSpace(String title) {
-    return 'Couldn\'t download \"$title\" - not enough storage space';
+    return '「$title」をダウンロードできませんでした - ストレージの空き容量が不足しています';
   }
 
   @override
   String downloadFailedPermission(String title) {
-    return 'Couldn\'t download \"$title\" - check the download location in Settings';
+    return '「$title」をダウンロードできませんでした - 設定でダウンロード先を確認してください';
   }
 
   @override
   String downloadFailedGeneric(String title) {
-    return 'Couldn\'t download \"$title\"';
+    return '「$title」をダウンロードできませんでした';
   }
 
   @override
   String downloadsSelectedCount(int count) {
-    return '$count selected';
+    return '$count件選択中';
   }
 
   @override
-  String get bookmarksTitle => 'All Bookmarks';
+  String get bookmarksTitle => 'すべてのブックマーク';
 
   @override
-  String get bookmarksTabBookmarks => 'Bookmarks';
+  String get bookmarksTabBookmarks => 'ブックマーク';
 
   @override
-  String get bookmarksTabHighlights => 'Highlights';
+  String get bookmarksTabHighlights => 'ハイライト';
 
   @override
-  String get highlightOpenInBook => 'Open in book';
+  String get highlightOpenInBook => 'ブックで開く';
 
   @override
-  String get highlightDeleteAction => 'Delete highlight';
+  String get highlightDeleteAction => 'ハイライトを削除';
 
   @override
-  String get highlightDeleted => 'Highlight deleted';
+  String get highlightDeleted => 'ハイライトを削除しました';
 
   @override
   String highlightsDeleteCount(int count) {
-    return 'Delete $count highlight(s)?';
+    return '$count件のハイライトを削除しますか？';
   }
 
   @override
   String highlightsDeletedCount(int count) {
-    return 'Deleted $count highlight(s)';
+    return '$count件のハイライトを削除しました';
   }
 
   @override
-  String get quoteShareTitle => 'Share quote';
+  String get quoteShareTitle => '引用を共有';
 
   @override
-  String get quoteShareAction => 'Share';
+  String get quoteShareAction => '共有';
 
   @override
-  String get quoteShareFailed => 'Couldn\'t make the quote image';
+  String get quoteShareFailed => '引用画像を作成できませんでした';
 
   @override
-  String get quoteShapePortrait => 'Portrait';
+  String get quoteShapePortrait => '縦長';
 
   @override
-  String get quoteShapeSquare => 'Square';
+  String get quoteShapeSquare => '正方形';
 
   @override
-  String get quoteShapeStory => 'Story';
+  String get quoteShapeStory => 'ストーリー';
 
   @override
-  String get quoteStyleBlur => 'Blurred';
+  String get quoteStyleBlur => 'ぼかし';
 
   @override
-  String get quoteStyleDim => 'Dimmed';
+  String get quoteStyleDim => '暗め';
 
   @override
-  String get quoteStyleNone => 'Plain cover';
+  String get quoteStyleNone => 'カバーそのまま';
 
   @override
-  String get quoteTextLight => 'Light text';
+  String get quoteTextLight => '明るいテキスト';
 
   @override
-  String get quoteTextDark => 'Dark text';
+  String get quoteTextDark => '暗いテキスト';
 
   @override
-  String get quoteFieldTitle => 'Title';
+  String get quoteFieldTitle => 'タイトル';
 
   @override
-  String get quoteFieldDetail => 'Details';
+  String get quoteFieldDetail => '詳細';
 
   @override
-  String get quoteFieldDetailHint => 'Author, chapter, page, who said it';
+  String get quoteFieldDetailHint => '著者、チャプター、ページ、発言者';
 
   @override
   String highlightsMeta(String chapter, String date) {
@@ -924,218 +912,218 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get bookmarksCancelSelection => 'Cancel selection';
+  String get bookmarksCancelSelection => '選択を解除';
 
   @override
-  String get bookmarksSortedByNewest => 'Sorted by newest';
+  String get bookmarksSortedByNewest => '新しい順';
 
   @override
-  String get bookmarksSortedByPosition => 'Sorted by position';
+  String get bookmarksSortedByPosition => '位置順';
 
   @override
-  String get bookmarksSelect => 'Select';
+  String get bookmarksSelect => '選択';
 
   @override
-  String get bookmarksNoBookmarks => 'No bookmarks yet';
+  String get bookmarksNoBookmarks => 'ブックマークはまだありません';
 
   @override
-  String get bookmarksSearchHint => 'Search bookmarks';
+  String get bookmarksSearchHint => 'ブックマークを検索';
 
   @override
-  String get bookmarksNoMatches => 'No bookmarks match your search';
+  String get bookmarksNoMatches => '検索に一致するブックマークはありません';
 
   @override
   String batchDownloadQueued(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Downloading $count books',
-      one: 'Downloading 1 book',
+      other: '$count冊のブックをダウンロード中',
+      one: '1冊のブックをダウンロード中',
     );
     return '$_temp0';
   }
 
   @override
-  String get batchDownloadNothingNew => 'Already downloaded';
+  String get batchDownloadNothingNew => 'ダウンロード済みです';
 
   @override
   String bookmarksDeleteCount(int count) {
-    return 'Delete $count bookmark(s)?';
+    return '$count件のブックマークを削除しますか？';
   }
 
   @override
-  String get bookmarksDeleteContent => 'This cannot be undone.';
+  String get bookmarksDeleteContent => 'この操作は取り消せません。';
 
   @override
   String bookmarksDeletedCount(int count) {
-    return 'Deleted $count bookmark(s)';
+    return '$count件のブックマークを削除しました';
   }
 
   @override
-  String get bookmarksJumpTitle => 'Jump to bookmark?';
+  String get bookmarksJumpTitle => 'ブックマークへ移動しますか？';
 
   @override
   String bookmarksJumpContent(String title, String position, String bookTitle) {
-    return '\"$title\" at $position\nin $bookTitle';
+    return '「$title」（$position）\n$bookTitle';
   }
 
   @override
-  String get bookmarksJump => 'Jump';
+  String get bookmarksJump => 'ジャンプ';
 
   @override
-  String get bookmarksNotConnected => 'Not connected to server';
+  String get bookmarksNotConnected => 'サーバーに接続されていません';
 
   @override
-  String get bookmarksCouldNotLoad => 'Could not load book';
+  String get bookmarksCouldNotLoad => 'ブックを読み込めませんでした';
 
   @override
   String bookmarksSelectedCount(int count) {
-    return '$count selected';
+    return '$count件選択中';
   }
 
   @override
-  String get statsTitle => 'Your Stats';
+  String get statsTitle => '統計';
 
   @override
-  String get statsCouldNotLoad => 'Couldn\'t load stats';
+  String get statsCouldNotLoad => '統計を読み込めませんでした';
 
   @override
-  String get statsTotalListeningTime => 'TOTAL LISTENING TIME';
+  String get statsTotalListeningTime => '合計再生時間';
 
   @override
-  String get statsHoursUnit => 'h';
+  String get statsHoursUnit => '時間';
 
   @override
-  String get statsMinutesUnit => 'm';
+  String get statsMinutesUnit => '分';
 
   @override
-  String get statsSecondsUnit => 's';
+  String get statsSecondsUnit => '秒';
 
   @override
   String statsDaysOfAudio(String days) {
-    return 'That\'s $days days of audio';
+    return '合計$days日分のオーディオです';
   }
 
   @override
   String statsHoursOfAudio(String hours) {
-    return 'That\'s $hours hours of audio';
+    return '合計$hours時間分のオーディオです';
   }
 
   @override
-  String get statsToday => 'Today';
+  String get statsToday => '今日';
 
   @override
-  String get statsThisWeek => 'This Week';
+  String get statsThisWeek => '今週';
 
   @override
-  String get statsThisMonth => 'This Month';
+  String get statsThisMonth => '今月';
 
   @override
-  String get statsActivity => 'Activity';
+  String get statsActivity => 'アクティビティ';
 
   @override
-  String get statsCurrentStreak => 'Current Streak';
+  String get statsCurrentStreak => '現在の連続日数';
 
   @override
-  String get statsBestStreak => 'Best Streak';
+  String get statsBestStreak => '最長連続日数';
 
   @override
-  String get statsFinished => 'Finished';
+  String get statsFinished => '再生済み';
 
   @override
-  String get statsBooksFinished => 'Books';
+  String get statsBooksFinished => 'ブック';
 
   @override
-  String get statsEpisodesFinished => 'Episodes';
+  String get statsEpisodesFinished => 'エピソード';
 
   @override
-  String get statsBooksThisYear => 'Books this year';
+  String get statsBooksThisYear => '今年のブック';
 
   @override
-  String get statsEpisodesThisYear => 'Episodes this year';
+  String get statsEpisodesThisYear => '今年のエピソード';
 
   @override
-  String get statsRemoveFromYearTitle => 'Remove from this year';
+  String get statsRemoveFromYearTitle => '今年の一覧から削除';
 
   @override
   String statsRemoveFromYearWithDate(String date, String title) {
-    return 'The finished date will still be $date on the server. This only removes \"$title\" from your Absorb books-this-year list.';
+    return 'サーバー上の完了日（$date）は維持されます。Absorbの今年のブック一覧から「$title」のみを削除します。';
   }
 
   @override
   String statsRemoveFromYearNoDate(String title) {
-    return 'The finished date stays on the server. This only removes \"$title\" from your Absorb books-this-year list.';
+    return 'サーバー上の完了日は維持されます。Absorbの今年のブック一覧から「$title」のみを削除します。';
   }
 
   @override
-  String get statsRemovedFromYear => 'Removed from this year';
+  String get statsRemovedFromYear => '今年の一覧から削除しました';
 
   @override
-  String get statsAddBackToYearTitle => 'Add back to this year';
+  String get statsAddBackToYearTitle => '今年の一覧に戻す';
 
   @override
   String statsAddBackToYearBody(String title) {
-    return 'Add \"$title\" back to your Absorb books-this-year list?';
+    return '「$title」をAbsorbの今年のブック一覧に戻しますか？';
   }
 
   @override
-  String get statsAddBack => 'Add back';
+  String get statsAddBack => '戻す';
 
   @override
-  String get statsAddedBackToYear => 'Added back to this year';
+  String get statsAddedBackToYear => '今年の一覧に戻しました';
 
   @override
-  String get statsHiddenFromYear => 'Hidden from this year';
+  String get statsHiddenFromYear => '今年の一覧から非表示';
 
   @override
-  String get statsNothingHidden => 'Nothing hidden';
+  String get statsNothingHidden => '非表示の項目はありません';
 
   @override
-  String get settingsCustomizeStats => 'Customize stats';
+  String get settingsCustomizeStats => '統計をカスタマイズ';
 
   @override
-  String get statsGoalTitle => 'Listening goal';
+  String get statsGoalTitle => 'リスニング目標';
 
   @override
-  String get statsGoalOff => 'Off';
+  String get statsGoalOff => 'オフ';
 
   @override
-  String get statsGoalDaily => 'Daily';
+  String get statsGoalDaily => '毎日';
 
   @override
-  String get statsGoalWeekly => 'Weekly';
+  String get statsGoalWeekly => '毎週';
 
   @override
-  String get statsGoalMonthly => 'Monthly';
+  String get statsGoalMonthly => '毎月';
 
   @override
-  String get statsGoalTarget => 'Target';
+  String get statsGoalTarget => '目標';
 
   @override
-  String get statsGoalEnterTitle => 'Set target';
+  String get statsGoalEnterTitle => '目標を設定';
 
   @override
-  String get statsGoalEnterTimeHint => 'Minutes or h:mm';
+  String get statsGoalEnterTimeHint => '分またはh:mm';
 
   @override
   String statsBooksShort(int count) {
-    return '$count books';
+    return '$count冊';
   }
 
   @override
-  String get statsBookChallengeTitle => 'Reading challenge';
+  String get statsBookChallengeTitle => '読書チャレンジ';
 
   @override
-  String get statsBookChallengeDesc => 'Books to finish this year';
+  String get statsBookChallengeDesc => '今年完了するブック数';
 
   @override
-  String get statsDailyGoal => 'Daily goal';
+  String get statsDailyGoal => '毎日の目標';
 
   @override
-  String get statsWeeklyGoal => 'Weekly goal';
+  String get statsWeeklyGoal => '毎週の目標';
 
   @override
-  String get statsMonthlyGoal => 'Monthly goal';
+  String get statsMonthlyGoal => '毎月の目標';
 
   @override
   String statsGoalProgress(String done, String target) {
@@ -1144,889 +1132,857 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String statsBookChallengeProgress(int done, int target) {
-    return '$done of $target books';
+    return '$done / $target冊';
   }
 
   @override
-  String get statsGoalReached => 'Goal reached';
+  String get statsGoalReached => '目標達成';
 
   @override
-  String get statsChartTitle => 'Listening chart';
+  String get statsChartTitle => '再生チャート';
 
   @override
-  String get statsChartBar => 'Bar';
+  String get statsChartBar => '棒グラフ';
 
   @override
-  String get statsChartLine => 'Line';
+  String get statsChartLine => '折れ線';
 
   @override
-  String get statsChartHeatmap => 'Heatmap';
+  String get statsChartHeatmap => 'ヒートマップ';
 
   @override
-  String get statsChartDays7 => '7 days';
+  String get statsChartDays7 => '7日間';
 
   @override
-  String get statsChartDays30 => '30 days';
+  String get statsChartDays30 => '30日間';
 
   @override
-  String get statsLast30Days => 'Last 30 days';
+  String get statsLast30Days => '過去30日間';
 
   @override
-  String get statsThisYearTitle => 'This year';
+  String get statsThisYearTitle => '今年';
 
   @override
-  String get statsSectionsTitle => 'Sections';
+  String get statsSectionsTitle => 'セクション';
 
   @override
-  String get statsSectionTimePeriods => 'Time periods';
+  String get statsSectionTimePeriods => '期間';
 
   @override
-  String get statsHeatmapLess => 'Less';
+  String get statsHeatmapLess => '少ない';
 
   @override
-  String get statsHeatmapMore => 'More';
+  String get statsHeatmapMore => '多い';
 
   @override
-  String get statsDayOfWeek => 'Average by day of week';
+  String get statsDayOfWeek => '曜日別の平均';
 
   @override
-  String get statsTimeSavedLabel => 'Saved by speed';
+  String get statsTimeSavedLabel => '倍速で節約した時間';
 
   @override
   String statsTimeSavedSince(String date) {
-    return 'since $date';
+    return '$dateから';
   }
 
   @override
-  String get statsTimeSavedReset => 'Reset time saved';
+  String get statsTimeSavedReset => '節約した時間をリセット';
 
   @override
-  String get statsTimeSavedResetConfirm =>
-      'Time saved will start counting again from today.';
+  String get statsTimeSavedResetConfirm => '節約した時間のカウントを本日からやり直します。';
 
   @override
-  String get statsTimeSavedResetDone => 'Time saved reset';
+  String get statsTimeSavedResetDone => '節約した時間をリセットしました';
 
   @override
   String statsOnPaceFor(int count) {
-    return 'On pace for $count books';
+    return '$count冊のペース';
   }
 
   @override
-  String get statsDaysActive => 'Days Active';
+  String get statsDaysActive => 'アクティブ日数';
 
   @override
-  String get statsDailyAverage => 'Daily Average';
+  String get statsDailyAverage => '1日あたりの平均';
 
   @override
-  String get statsLast7Days => 'Last 7 Days';
+  String get statsLast7Days => '過去7日間';
 
   @override
-  String get statsMostListened => 'Most Listened';
+  String get statsMostListened => '最も聴いた項目';
 
   @override
-  String get statsRecentSessions => 'Recent Sessions';
+  String get statsRecentSessions => '最近のセッション';
 
   @override
-  String get appShellHomeTab => 'Home';
+  String get appShellHomeTab => 'ホーム';
 
   @override
-  String get appShellLibraryTab => 'Library';
+  String get appShellLibraryTab => 'ライブラリ';
 
   @override
   String get appShellAbsorbingTab => 'Absorbing';
 
   @override
-  String get appShellStatsTab => 'Stats';
+  String get appShellStatsTab => '統計';
 
   @override
-  String get appShellSettingsTab => 'Settings';
+  String get appShellSettingsTab => '設定';
 
   @override
-  String get appShellDiscoverTab => 'Discover';
+  String get appShellDiscoverTab => '見つける';
 
   @override
-  String get appShellShowsTab => 'Shows';
+  String get appShellShowsTab => '番組';
 
   @override
-  String get appShellPodcastsTab => 'Podcasts';
+  String get appShellPodcastsTab => 'ポッドキャスト';
 
   @override
-  String get libraryTabEpisodes => 'Episodes';
+  String get libraryTabEpisodes => 'エピソード';
 
   @override
-  String get filterAllEpisodes => 'All';
+  String get filterAllEpisodes => 'すべて';
 
   @override
-  String get filterUnplayed => 'Unplayed';
+  String get filterUnplayed => '未再生';
 
   @override
-  String get episodeFeedEmpty => 'No episodes match this filter';
+  String get episodeFeedEmpty => 'このフィルターに一致するエピソードはありません';
 
   @override
-  String get podcastFilterUpNext => 'Up Next';
+  String get podcastFilterUpNext => '次に再生';
 
   @override
-  String get podcastFilterNew => 'New';
+  String get podcastFilterNew => '新着';
 
   @override
-  String get settingsPodcastTab => 'Podcasts tab';
+  String get settingsPodcastTab => 'ポッドキャストタブ';
 
   @override
-  String get settingsPodcastTabDesc =>
-      'Give one podcast library its own tab in the bottom bar';
+  String get settingsPodcastTabDesc => '1つのポッドキャストライブラリをボトムバーの専用タブにします';
 
   @override
-  String get settingsPodcastTabLibrary => 'Podcasts tab library';
+  String get settingsPodcastTabLibrary => 'ポッドキャストタブのライブラリ';
 
   @override
-  String get settingsStatsTab => 'Stats tab';
+  String get settingsStatsTab => '統計タブ';
 
   @override
-  String get settingsStatsTabDesc =>
-      'Keep Stats in the bottom bar. Turn it off for more room on a small screen';
+  String get settingsStatsTabDesc => 'ボトムバーに統計を表示します。小さな画面でスペースを広く使う場合はオフにします';
 
   @override
-  String get settingsOpenStats => 'Open Stats';
+  String get settingsOpenStats => '統計を開く';
 
   @override
   String get liquidGlassNavLabel => 'Liquid Glass';
 
   @override
-  String get liquidGlassNavSubtitle =>
-      'iOS glass for the tab bar, library pills and toasts';
+  String get liquidGlassNavSubtitle => 'タブバー、ライブラリピル、トーストにiOSガラス効果を適用します';
 
   @override
   String get materialExpressiveLabel => 'Material 3 Expressive';
 
   @override
-  String get materialExpressiveSubtitle =>
-      'Playful shapes in the tab bar, play button and switches';
+  String get materialExpressiveSubtitle => 'タブバー、再生ボタン、スイッチに遊び心のあるシェイプを適用します';
 
   @override
-  String get settingsMergeImpliedByPodcastTab =>
-      'Always on while the Podcasts tab is enabled';
+  String get settingsMergeImpliedByPodcastTab => 'ポッドキャストタブが有効な間は常にオンになります';
 
   @override
-  String get settingsEpisodeNotifs => 'Notification settings';
+  String get settingsEpisodeNotifs => '通知設定';
 
   @override
   String get settingsEpisodeNotifsDesc =>
-      'New podcast episodes, upcoming book releases and BookOrbit notifications, checked in the background';
+      '新しいポッドキャストエピソード、今後のブックリリース、BookOrbitの通知をバックグラウンドで確認します';
 
   @override
-  String get notifIntervalOff => 'Off';
+  String get notifIntervalOff => 'オフ';
 
   @override
   String notifIntervalMinutes(int n) {
-    return 'Every $n minutes';
+    return '$n分ごと';
   }
 
   @override
-  String get notifIntervalHour => 'Every hour';
+  String get notifIntervalHour => '1時間ごと';
 
   @override
   String notifIntervalHours(int n) {
-    return 'Every $n hours';
+    return '$n時間ごと';
   }
 
   @override
-  String get settingsBatteryUnrestricted => 'Allow unrestricted battery use';
+  String get settingsBatteryUnrestricted => 'バックグラウンドでのバッテリー使用を制限しない';
 
   @override
   String get settingsBatteryUnrestrictedDesc =>
-      'Keeps the system from pausing background checks on some phones';
+      '一部のデバイスでシステムがバックグラウンドチェックを一時停止しないようにします';
 
   @override
-  String get appShellPressBackToExit => 'Press back again to exit';
+  String get appShellPressBackToExit => 'もう一度戻るを押すと終了します';
 
   @override
-  String get settingsTitle => 'Settings';
+  String get settingsTitle => '設定';
 
   @override
-  String get sectionAppearance => 'Appearance';
+  String get sectionAppearance => '外観';
 
   @override
-  String get appIconLabel => 'App icon';
+  String get appIconLabel => 'アプリアイコン';
 
   @override
-  String get appIconClassic => 'Classic';
+  String get appIconClassic => 'クラシック';
 
   @override
-  String get appIconAurora => 'Aurora';
+  String get appIconAurora => 'オーロラ';
 
   @override
-  String get appIconLight => 'Light';
+  String get appIconLight => 'ライト';
 
   @override
-  String get appIconTeal => 'Teal';
+  String get appIconTeal => 'ティール';
 
   @override
-  String get appIconBlue => 'Blue';
+  String get appIconBlue => 'ブルー';
 
   @override
-  String get appIconSky => 'Sky';
+  String get appIconSky => 'スカイ';
 
   @override
-  String get appIconPurple => 'Purple';
+  String get appIconPurple => 'パープル';
 
   @override
-  String get appIconPink => 'Pink';
+  String get appIconPink => 'ピンク';
 
   @override
-  String get appIconRed => 'Red';
+  String get appIconRed => 'レッド';
 
   @override
-  String get appIconOrange => 'Orange';
+  String get appIconOrange => 'オレンジ';
 
   @override
-  String get appIconYellow => 'Yellow';
+  String get appIconYellow => 'イエロー';
 
   @override
-  String get appIconGreen => 'Green';
+  String get appIconGreen => 'グリーン';
 
   @override
-  String get appIconFailed => 'Couldn\'t change the app icon';
+  String get appIconFailed => 'アプリアイコンを変更できませんでした';
 
   @override
   String get appIconAndroidNote =>
-      'Your launcher can take a moment to show the new icon, and an Absorb shortcut on the home screen may need adding back.';
+      'ランチャーに新しいアイコンが表示されるまで少し時間がかかる場合があり、ホーム画面のAbsorbショートカットは再追加が必要になることがあります。';
 
   @override
-  String get languageLabel => 'Language';
+  String get languageLabel => '言語';
 
   @override
-  String get languageSystemDefault => 'System default';
+  String get languageSystemDefault => 'システムのデフォルト';
 
   @override
-  String get languageHelpTranslateInvite =>
-      'Want to help translate Absorb into your language?';
+  String get languageHelpTranslateInvite => 'Absorbをあなたの言語に翻訳するお手伝いをしませんか？';
 
   @override
-  String get themeLabel => 'Theme';
+  String get themeLabel => 'テーマ';
 
   @override
-  String get themeDark => 'Dark';
+  String get themeDark => 'ダーク';
 
   @override
   String get themeOled => 'OLED';
 
   @override
-  String get themeLight => 'Light';
+  String get themeLight => 'ライト';
 
   @override
-  String get themeAuto => 'Auto';
+  String get themeAuto => '自動';
 
   @override
-  String get colorSourceLabel => 'Color source';
+  String get colorSourceLabel => 'カラーソース';
 
   @override
-  String get colorSourceCoverDescription =>
-      'App colors follow the currently playing book cover';
+  String get colorSourceCoverDescription => 'アプリの色を再生中のブックのカバーに合わせます';
 
   @override
-  String get colorSourceWallpaperDescription =>
-      'App colors follow your system wallpaper';
+  String get colorSourceWallpaperDescription => 'アプリの色をシステムの壁紙に合わせます';
 
   @override
-  String get colorSourceWallpaper => 'Wallpaper';
+  String get colorSourceWallpaper => '壁紙';
 
   @override
-  String get colorSourceNowPlaying => 'Now Playing';
+  String get colorSourceNowPlaying => '再生中';
 
   @override
-  String get colorSourceDynamic => 'Dynamic';
+  String get colorSourceDynamic => 'ダイナミック';
 
   @override
-  String get colorSourceManual => 'Manual';
+  String get colorSourceManual => '手動';
 
   @override
-  String get colorSourceManualDescription =>
-      'Use a fixed app color you choose below';
+  String get colorSourceManualDescription => '以下から選択した固定のアプリカラーを使用します';
 
   @override
-  String get colorSourceCustom => 'Custom';
+  String get colorSourceCustom => 'カスタム';
 
   @override
-  String get useColorEverywhereLabel => 'Use this color everywhere';
+  String get useColorEverywhereLabel => 'この色をすべてに使用';
 
   @override
   String get useColorEverywhereSubtitle =>
-      'Also color book detail pages and the player card with your set color instead of each book\'s cover';
+      'ブック詳細ページやプレイヤーカードも各ブックのカバーではなく設定した色にします';
 
   @override
-  String get flatBackgroundLabel => 'Flat background';
+  String get flatBackgroundLabel => 'フラット背景';
 
   @override
   String get flatBackgroundSubtitle =>
-      'No glow behind the pages. Pure black in dark mode for OLED screens.';
+      'ページ背後の光彩をなくします。OLED画面向けにダークモードでは純黒になります。';
 
   @override
-  String get einkModeLabel => 'E-ink mode';
+  String get einkModeLabel => 'E-inkモード';
 
   @override
-  String get einkModeSubtitle =>
-      'High-contrast black and white with no animations, made for e-ink screens';
+  String get einkModeSubtitle => 'E-ink画面向けのアニメーションなし・高コントラスト白黒表示です';
 
   @override
   String get einkModeIntroBody =>
-      'Made for e-ink screens. The app switches to a flat black-and-white look with high contrast, animations are turned off, the playing card loses its background, and the live server connection stays off to save battery. Playback and progress still sync normally. Your appearance settings are kept and come back when you turn this off.';
+      'E-ink画面向けの設定です。アプリが高コントラストでフラットな白黒表示に切り替わり、アニメーションがオフになり、再生中カードの背景がなくなり、バッテリー節約のためライブサーバー接続がオフのままになります。再生と進捗は通常どおり同期されます。外観設定は保持され、この設定をオフにすると元に戻ります。';
 
   @override
-  String get einkModeIntroConfirm => 'Turn on';
+  String get einkModeIntroConfirm => 'オンにする';
 
   @override
-  String get backgroundIntensityLabel => 'Background intensity';
+  String get backgroundIntensityLabel => '背景の濃さ';
 
   @override
-  String get startScreenLabel => 'Start screen';
+  String get startScreenLabel => '開始画面';
 
   @override
-  String get startScreenSubtitle => 'Which tab to open when the app launches';
+  String get startScreenSubtitle => 'アプリ起動時に開くタブを選択します';
 
   @override
-  String get startScreenHome => 'Home';
+  String get startScreenHome => 'ホーム';
 
   @override
-  String get startScreenLibrary => 'Library';
+  String get startScreenLibrary => 'ライブラリ';
 
   @override
   String get startScreenAbsorb => 'Absorb';
 
   @override
-  String get startScreenStats => 'Stats';
+  String get startScreenStats => '統計';
 
   @override
-  String get disablePageFade => 'Disable page fade';
+  String get disablePageFade => 'ページのフェードを無効化';
 
   @override
-  String get disablePageFadeOnSubtitle => 'Pages switch instantly';
+  String get disablePageFadeOnSubtitle => 'ページが即座に切り替わります';
 
   @override
-  String get disablePageFadeOffSubtitle => 'Pages fade when switching tabs';
+  String get disablePageFadeOffSubtitle => 'タブ切り替え時にページがフェードします';
 
   @override
-  String get rectangleBookCovers => 'Rectangle book covers';
+  String get rectangleBookCovers => '長方形のブックカバー';
 
   @override
-  String get progressTextSize => 'Progress text size';
+  String get progressTextSize => '進捗テキストのサイズ';
 
   @override
-  String get rectangleBookCoversOnSubtitle =>
-      'Covers display in 2:3 book proportion';
+  String get rectangleBookCoversOnSubtitle => 'カバーを2:3のブック比率で表示します';
 
   @override
-  String get rectangleBookCoversOffSubtitle => 'Covers are square';
+  String get rectangleBookCoversOffSubtitle => 'カバーを正方形で表示します';
 
   @override
-  String get coverSize => 'Cover size';
+  String get coverSize => 'カバーサイズ';
 
   @override
-  String get coverSizeSubtitle => 'How many covers fit across the library grid';
+  String get coverSizeSubtitle => 'ライブラリグリッドの横方向に並べるカバーの数';
 
   @override
-  String get coverSizeSmall => 'Small';
+  String get coverSizeSmall => '小';
 
   @override
-  String get coverSizeMedium => 'Medium';
+  String get coverSizeMedium => '中';
 
   @override
-  String get coverSizeLarge => 'Large';
+  String get coverSizeLarge => '大';
 
   @override
-  String get sectionAbsorbingCards => 'Absorbing Cards';
+  String get sectionAbsorbingCards => 'Absorbingカード';
 
   @override
-  String get fullScreenPlayer => 'Full screen player';
+  String get fullScreenPlayer => 'フルスクリーンプレイヤー';
 
   @override
-  String get fullScreenPlayerOnSubtitle =>
-      'On - books open in full screen when played';
+  String get fullScreenPlayerOnSubtitle => 'オン - 再生時にブックをフルスクリーンで開きます';
 
   @override
-  String get fullScreenPlayerOffSubtitle => 'Off - play within card view';
+  String get fullScreenPlayerOffSubtitle => 'オフ - カードビュー内で再生します';
 
   @override
-  String get fullBookScrubber => 'Full book scrubber';
+  String get fullBookScrubber => 'ブック全体のスクラバー';
 
   @override
-  String get fullBookScrubberOnSubtitle =>
-      'On - seekable slider across entire book';
+  String get fullBookScrubberOnSubtitle => 'オン - ブック全体をシークできるスライダーを表示します';
 
   @override
-  String get fullBookScrubberOffSubtitle => 'Off - progress bar only';
+  String get fullBookScrubberOffSubtitle => 'オフ - 進捗バーのみ表示します';
 
   @override
-  String get cardScrubbers => 'Progress bars';
+  String get cardScrubbers => '進捗バー';
 
   @override
-  String get cardScrubbersBoth => 'Both';
+  String get cardScrubbersBoth => '両方';
 
   @override
-  String get cardScrubbersChapter => 'Chapter';
+  String get cardScrubbersChapter => 'チャプター';
 
   @override
-  String get cardScrubbersLocked => 'Locked';
+  String get cardScrubbersLocked => 'ロック';
 
   @override
-  String get cardScrubbersBothSubtitle => 'Full book and chapter bars can seek';
+  String get cardScrubbersBothSubtitle => 'ブック全体とチャプターの両方のバーでシークできます';
 
   @override
-  String get cardScrubbersChapterSubtitle => 'Only the chapter bar can seek';
+  String get cardScrubbersChapterSubtitle => 'チャプターバーのみでシークできます';
 
   @override
-  String get cardScrubbersLockedSubtitle => 'Progress is shown without seeking';
+  String get cardScrubbersLockedSubtitle => 'シークなしで進捗のみを表示します';
 
   @override
-  String get speedAdjustedTime => 'Speed-adjusted time';
+  String get speedAdjustedTime => '再生速度に応じた時間表示';
 
   @override
-  String get speedAdjustedTimeOnSubtitle =>
-      'On - all times reflect your playback speed';
+  String get speedAdjustedTimeOnSubtitle => 'オン - すべての時間に再生速度が反映されます';
 
   @override
-  String get speedAdjustedTimeOffSubtitle => 'Off - showing raw audio duration';
+  String get speedAdjustedTimeOffSubtitle => 'オフ - 元の音声の長さを表示します';
 
   @override
-  String get buttonLayout => 'Button layout';
+  String get buttonLayout => 'ボタンレイアウト';
 
   @override
-  String get buttonLayoutSubtitle =>
-      'How action buttons are arranged on the card';
+  String get buttonLayoutSubtitle => 'カード上の操作ボタンの配置を選択します';
 
   @override
-  String get whenAbsorbed => 'When absorbed';
+  String get whenAbsorbed => '再生完了時の動作';
 
   @override
-  String get whenAbsorbedInfoTitle => 'When Absorbed';
+  String get whenAbsorbedInfoTitle => '再生完了時の動作';
 
   @override
   String get whenAbsorbedInfoContent =>
-      'Controls what happens to an absorbing card when you finish a book or episode.\n\nFinished cards are automatically removed from your Absorbing screen.';
+      'ブックまたはエピソードを聴き終えたときのAbsorbingカードの動作を設定します。\n\n再生済みのカードはAbsorbing画面から自動的に削除されます。';
 
   @override
-  String get whenAbsorbedSubtitle =>
-      'What happens to the absorbing card when a book or episode finishes';
+  String get whenAbsorbedSubtitle => 'ブックまたはエピソードの再生完了時のAbsorbingカードの動作';
 
   @override
-  String get whenAbsorbedShowOverlay => 'Show Overlay';
+  String get whenAbsorbedShowOverlay => 'オーバーレイを表示';
 
   @override
-  String get whenAbsorbedAutoRelease => 'Auto-release';
+  String get whenAbsorbedAutoRelease => '自動リリース';
 
   @override
-  String get mergeLibraries => 'Unified Absorbing';
+  String get mergeLibraries => '統合Absorbing';
 
   @override
-  String get mergeLibrariesInfoTitle => 'Unified Absorbing';
+  String get mergeLibrariesInfoTitle => '統合Absorbing';
 
   @override
   String get mergeLibrariesInfoContent =>
-      'When enabled, Absorbing shows and queues books and podcast episodes from every library together. When disabled, the page and Manual queue stay within the current library or media type.';
+      '有効にすると、すべてのライブラリのブックとポッドキャストエピソードをまとめてAbsorbingに表示し、再生キューに追加します。無効にすると、ページと手動再生キューは現在のライブラリまたはメディアタイプ内に限定されます。';
 
   @override
-  String get mergeLibrariesOnSubtitle =>
-      'Show and queue items from all libraries together';
+  String get mergeLibrariesOnSubtitle => 'すべてのライブラリの項目をまとめて表示・再生キューに追加します';
 
   @override
-  String get mergeLibrariesOffSubtitle =>
-      'Keep the page and Manual queue in the current library';
+  String get mergeLibrariesOffSubtitle => 'ページと手動再生キューを現在のライブラリ内に限定します';
 
   @override
-  String get queueMode => 'Queue mode';
+  String get queueMode => '再生キューモード';
 
   @override
-  String get queueModeInfoTitle => 'Queue Mode';
+  String get queueModeInfoTitle => '再生キューモード';
 
   @override
-  String get queueModeInfoOff => 'Off';
+  String get queueModeInfoOff => 'オフ';
 
   @override
-  String get queueModeInfoOffDesc =>
-      'Playback stops when the current book or episode finishes.';
+  String get queueModeInfoOffDesc => '現在のブックまたはエピソードの再生が終わると停止します。';
 
   @override
-  String get queueModeInfoManual => 'Manual Queue';
+  String get queueModeInfoManual => '手動再生キュー';
 
   @override
   String get queueModeInfoManualDesc =>
-      'Items in Absorbing are your manual queue. When one finishes, the next unfinished item plays. Use Add to Absorbing on a book or episode, then reorder it in the Queue panel.';
+      'Absorbing内の項目が手動再生キューになります。1つ終わると、次の未再生の項目が再生されます。ブックまたはエピソードで「Absorbingに追加」を使い、再生キューパネルで並べ替えられます。';
 
   @override
-  String get queueModeOff => 'Off';
+  String get queueModeOff => 'オフ';
 
   @override
-  String get queueModeManual => 'Manual';
+  String get queueModeManual => '手動';
 
   @override
-  String get queueModeAuto => 'Auto';
+  String get queueModeAuto => '自動';
 
   @override
-  String get queueModePlaylist => 'Playlist';
+  String get queueModePlaylist => 'プレイリスト';
 
   @override
-  String get queueModeCollection => 'Collection';
+  String get queueModeCollection => 'コレクション';
 
   @override
-  String get queueModeInfoPlaylist => 'Playlist Queue';
+  String get queueModeInfoPlaylist => 'プレイリスト再生キュー';
 
   @override
   String get queueModeInfoPlaylistDesc =>
-      'Plays items in order from a chosen playlist, skipping anything already finished. Stops at the end of the list.';
+      '選択したプレイリストの項目を順番に再生し、再生済みの項目はスキップします。リストの最後で停止します。';
 
   @override
-  String get queuePlaylistPickerTitle => 'Choose a playlist';
+  String get queuePlaylistPickerTitle => 'プレイリストを選択';
 
   @override
-  String get queuePlaylistNone => 'No playlist selected';
+  String get queuePlaylistNone => 'プレイリストが選択されていません';
 
   @override
   String queuePlaylistActiveLabel(String name) {
-    return 'Playlist: $name';
+    return 'プレイリスト: $name';
   }
 
   @override
-  String get queueModePlaylistHint =>
-      'Start a playlist queue by opening a playlist on the home page.';
+  String get queueModePlaylistHint => 'ホームページでプレイリストを開いてプレイリスト再生キューを開始します。';
 
   @override
-  String get exit => 'Exit';
+  String get exit => '終了';
 
   @override
   String upNext(String label) {
-    return 'Up next: $label';
+    return '次に再生: $label';
   }
 
   @override
-  String get nothingUpNext => 'Nothing up next';
+  String get nothingUpNext => '次に再生する項目はありません';
 
   @override
-  String get showUpNextLabel => 'Show Up next on the absorbing page';
+  String get showUpNextLabel => 'Absorbingページに「次に再生」を表示';
 
   @override
-  String get openSeries => 'Open series';
+  String get openSeries => 'シリーズを開く';
 
   @override
-  String get openPlaylist => 'Open playlist';
+  String get openPlaylist => 'プレイリストを開く';
 
   @override
-  String get openCollection => 'Open collection';
+  String get openCollection => 'コレクションを開く';
 
   @override
-  String get playlistPlayAction => 'Play playlist';
+  String get playlistPlayAction => 'プレイリストを再生';
 
   @override
-  String get playlistAllFinished => 'All finished';
+  String get playlistAllFinished => 'すべて再生済み';
 
   @override
-  String get queueModeBooks => 'Books';
+  String get queueModeBooks => 'ブック';
 
   @override
-  String get queueModePodcasts => 'Podcasts';
+  String get queueModePodcasts => 'ポッドキャスト';
 
   @override
-  String get autoDownloadQueue => 'Auto-download queue';
+  String get autoDownloadQueue => '再生キューを自動ダウンロード';
 
   @override
-  String get autoDownloadThisSeriesLabel => 'Auto-download this series';
+  String get autoDownloadThisSeriesLabel => 'このシリーズを自動ダウンロード';
 
   @override
-  String get autoDownloadThisShowLabel => 'Auto-download this podcast';
+  String get autoDownloadThisShowLabel => 'このポッドキャストを自動ダウンロード';
 
   @override
-  String get autoDownloadThisPlaylistLabel => 'Auto-download this playlist';
+  String get autoDownloadThisPlaylistLabel => 'このプレイリストを自動ダウンロード';
 
   @override
-  String get autoDownloadThisCollectionLabel => 'Auto-download this collection';
+  String get autoDownloadThisCollectionLabel => 'このコレクションを自動ダウンロード';
 
   @override
   String autoDownloadQueueOnSubtitle(int count) {
-    return 'Keep next $count items downloaded';
+    return '次の$count件をダウンロード済みに保ちます';
   }
 
   @override
-  String get autoDownloadQueueOffSubtitle => 'Off - manual downloads only';
+  String get autoDownloadQueueOffSubtitle => 'オフ - 手動ダウンロードのみ';
 
   @override
-  String get sectionPlayback => 'Playback';
+  String get sectionPlayback => '再生';
 
   @override
-  String get sectionMediaControls => 'Media Controls';
+  String get sectionMediaControls => 'メディアコントロール';
 
   @override
-  String get defaultSpeed => 'Default speed';
+  String get defaultSpeed => 'デフォルトの速度';
 
   @override
-  String get defaultSpeedSubtitle =>
-      'New books start at this speed - each book remembers its own';
+  String get defaultSpeedSubtitle => '新しいブックはこの速度で開始します（ブックごとに速度が記憶されます）';
 
   @override
-  String get skipBack => 'Skip back';
+  String get skipBack => '戻る';
 
   @override
-  String get skipForward => 'Skip forward';
+  String get skipForward => '進む';
 
   @override
   String get iosLockScreenSkipHint =>
-      'The lock screen only draws the numbers iOS has icons for (5, 10, 15, 30, 45, 60, 75, 90). Other amounts show + on the button but still skip by your setting.';
+      'ロック画面にはiOSにアイコンがある秒数（5、10、15、30、45、60、75、90）のみが表示されます。それ以外の値ではボタンに+が表示されますが、設定した秒数でスキップします。';
 
   @override
-  String get longSkipButtons => 'Long skip buttons';
+  String get longSkipButtons => '長スキップボタン';
 
   @override
-  String get longSkipButtonsOnSubtitle =>
-      'On - the player shows a second, bigger skip pair';
+  String get longSkipButtonsOnSubtitle => 'オン - プレイヤーに大きめのスキップボタンのペアを追加表示します';
 
   @override
-  String get longSkipButtonsOffSubtitle =>
-      'Off - just the regular skip buttons';
+  String get longSkipButtonsOffSubtitle => 'オフ - 通常のスキップボタンのみ表示します';
 
   @override
-  String get longSkipBack => 'Long skip back';
+  String get longSkipBack => '長く戻る';
 
   @override
-  String get longSkipForward => 'Long skip forward';
+  String get longSkipForward => '長く進む';
 
   @override
-  String get coverShapeDefault => 'Default';
+  String get coverShapeDefault => 'デフォルト';
 
   @override
-  String get coverShapeSquare => 'Square';
+  String get coverShapeSquare => '正方形';
 
   @override
-  String get coverShapeRectangle => 'Rectangle';
+  String get coverShapeRectangle => '長方形';
 
   @override
-  String get coverShapeLabel => 'Cover shape';
+  String get coverShapeLabel => 'カバーの形状';
 
   @override
-  String get showSubtitles => 'Show subtitles';
+  String get showSubtitles => 'サブタイトルを表示';
 
   @override
-  String get showSubtitlesOnSubtitle =>
-      'Subtitles show under book titles in the library and on home';
+  String get showSubtitlesOnSubtitle => 'ライブラリとホームのブックタイトルの下にサブタイトルを表示します';
 
   @override
-  String get showSubtitlesOffSubtitle =>
-      'Off - subtitles only on the book details sheet';
+  String get showSubtitlesOffSubtitle => 'オフ - ブック詳細シートにのみサブタイトルを表示します';
 
   @override
-  String get subtitleVisibilityLabel => 'Subtitles';
+  String get subtitleVisibilityLabel => 'サブタイトル';
 
   @override
-  String get subtitleVisibilityDefault => 'Default';
+  String get subtitleVisibilityDefault => 'デフォルト';
 
   @override
-  String get subtitleVisibilityShow => 'Show';
+  String get subtitleVisibilityShow => '表示';
 
   @override
-  String get subtitleVisibilityHide => 'Hide';
+  String get subtitleVisibilityHide => '非表示';
 
   @override
   String currentLibrarySettingsTitle(String name) {
-    return 'Current library: $name';
+    return '現在のライブラリ: $name';
   }
 
   @override
-  String get currentLibrarySkipOverride => 'Custom skip amounts';
+  String get currentLibrarySkipOverride => 'カスタムスキップ時間';
 
   @override
   String get currentLibrarySkipOverrideOnSubtitle =>
-      'On - this library uses its own skip amounts';
+      'オン - このライブラリでは独自のスキップ時間を使用します';
 
   @override
   String get currentLibrarySkipOverrideOffSubtitle =>
-      'Off - this library uses the global skip amounts';
+      'オフ - このライブラリではグローバルのスキップ時間を使用します';
 
   @override
-  String get currentLibrarySpeedOverride => 'Custom default speed';
+  String get currentLibrarySpeedOverride => 'カスタムデフォルト速度';
 
   @override
   String get currentLibrarySpeedOverrideOnSubtitle =>
-      'On - new items in this library start at their own speed';
+      'オン - このライブラリの新しい項目は独自の速度で開始します';
 
   @override
   String get currentLibrarySpeedOverrideOffSubtitle =>
-      'Off - new items in this library start at the global default speed';
+      'オフ - このライブラリの新しい項目はグローバルのデフォルト速度で開始します';
 
   @override
-  String get currentLibrarySpeed => 'Default speed';
+  String get currentLibrarySpeed => 'デフォルトの速度';
 
   @override
-  String get currentLibrarySkipBack => 'Skip back';
+  String get currentLibrarySkipBack => '戻る';
 
   @override
-  String get currentLibrarySkipForward => 'Skip forward';
+  String get currentLibrarySkipForward => '進む';
 
   @override
-  String get chapterProgressInNotification =>
-      'Chapter progress in notification & Android Auto';
+  String get chapterProgressInNotification => '通知とAndroid Autoにチャプターの進捗を表示';
 
   @override
-  String get chapterProgressOnSubtitle =>
-      'On - notification & Android Auto show chapter progress';
+  String get chapterProgressOnSubtitle => 'オン - 通知とAndroid Autoにチャプターの進捗を表示します';
 
   @override
-  String get chapterProgressOffSubtitle => 'Off - they show full book progress';
+  String get chapterProgressOffSubtitle => 'オフ - ブック全体の進捗を表示します';
 
   @override
-  String get chapterProgressInNotificationIos =>
-      'Chapter progress on lock screen & CarPlay';
+  String get chapterProgressInNotificationIos => 'ロック画面とCarPlayにチャプターの進捗を表示';
 
   @override
   String get chapterProgressOnSubtitleIos =>
-      'On - lock screen & CarPlay show chapter progress';
+      'オン - ロック画面とCarPlayにチャプターの進捗を表示します';
 
   @override
-  String get chapterProgressInNowPlayingBar =>
-      'Chapter progress in now playing bar';
+  String get chapterProgressInNowPlayingBar => '再生中バーにチャプターの進捗を表示';
 
   @override
   String get chapterProgressInNowPlayingBarOnSubtitle =>
-      'On - the bottom player shows current chapter progress';
+      'オン - 下部のプレイヤーに現在のチャプターの進捗を表示します';
 
   @override
   String get chapterProgressInNowPlayingBarOffSubtitle =>
-      'Off - the bottom player shows full book progress';
+      'オフ - 下部のプレイヤーにブック全体の進捗を表示します';
 
   @override
-  String get nowPlayingText => 'Now playing text';
+  String get nowPlayingText => '再生中のテキスト';
 
   @override
-  String get nowPlayingTextSubtitle =>
-      'Choose what the media controls show on each line';
+  String get nowPlayingTextSubtitle => 'メディアコントロールの各行に表示する内容を選択します';
 
   @override
-  String get nowPlayingTopLine => 'Top line';
+  String get nowPlayingTopLine => '1行目';
 
   @override
-  String get nowPlayingSecondLine => 'Second line';
+  String get nowPlayingSecondLine => '2行目';
 
   @override
-  String get nowPlayingNotShown => 'Not shown';
+  String get nowPlayingNotShown => '表示しない';
 
   @override
-  String get nowPlayingTopLineRequired =>
-      'The top line needs at least one item';
+  String get nowPlayingTopLineRequired => '1行目には少なくとも1つの項目が必要です';
 
   @override
-  String get nowPlayingPieceChapter => 'Chapter';
+  String get nowPlayingPieceChapter => 'チャプター';
 
   @override
-  String get nowPlayingPieceTitle => 'Book title';
+  String get nowPlayingPieceTitle => 'ブックタイトル';
 
   @override
-  String get nowPlayingPieceNarrator => 'Narrator';
+  String get nowPlayingPieceNarrator => 'ナレーター';
 
   @override
-  String get nowPlayingPieceSeries => 'Series';
+  String get nowPlayingPieceSeries => 'シリーズ';
 
   @override
-  String get nowPlayingPiecePercent => 'Book percentage';
+  String get nowPlayingPiecePercent => 'ブックの進捗率';
 
   @override
-  String get nowPlayingPieceChapterNumber => 'Chapter number';
+  String get nowPlayingPieceChapterNumber => 'チャプター番号';
 
   @override
-  String get nowPlayingPieceTimeLeft => 'Time left';
+  String get nowPlayingPieceTimeLeft => '残り時間';
 
   @override
   String nowPlayingChapterNumber(int number, int total) {
-    return 'Ch. $number/$total';
+    return '第$number/$total章';
   }
 
   @override
   String nowPlayingTimeLeft(String time) {
-    return '$time left';
+    return '残り$time';
   }
 
   @override
-  String get bookDockBadgePending => 'Pending';
+  String get bookDockBadgePending => '待機中';
 
   @override
-  String get bookDockBadgeExtracting => 'Reading file';
+  String get bookDockBadgeExtracting => 'ファイル読み込み中';
 
   @override
-  String get bookDockBadgeFetching => 'Looking up';
+  String get bookDockBadgeFetching => '検索中';
 
   @override
-  String get bookDockBadgeError => 'Error';
+  String get bookDockBadgeError => 'エラー';
 
   @override
-  String get bookDockNeedsReview => 'Needs review';
+  String get bookDockNeedsReview => '要確認';
 
   @override
-  String get bookDockNoMatch => 'No match';
+  String get bookDockNoMatch => '一致なし';
 
   @override
-  String get bookDockApplied => 'Applied';
+  String get bookDockApplied => '適用済み';
 
   @override
-  String get bookDockNotApplied => 'Found details not used';
+  String get bookDockNotApplied => '見つかった詳細は未使用';
 
   @override
-  String get bookDockNoDestination => 'No destination set';
+  String get bookDockNoDestination => '保存先が未設定';
 
   @override
-  String get bookDockNoAuthor => 'No author yet';
+  String get bookDockNoAuthor => '著者未設定';
 
   @override
-  String get bookDockLookUpAgain => 'Look up again';
+  String get bookDockLookUpAgain => '再検索';
 
   @override
-  String get bookDockLookingUp => 'Looking up details again';
+  String get bookDockLookingUp => '詳細を再検索中';
 
   @override
-  String get bookDockLookUpFailed => 'Couldn\'t look up details';
+  String get bookDockLookUpFailed => '詳細を検索できませんでした';
 
   @override
-  String get bookDockProposedChanges => 'Proposed changes';
+  String get bookDockProposedChanges => '変更案';
 
   @override
-  String get bookDockNoChanges => 'No details found online yet';
+  String get bookDockNoChanges => 'オンラインで詳細はまだ見つかっていません';
 
   @override
-  String get bookDockStillReading => 'The server is still reading this file';
+  String get bookDockStillReading => 'サーバーがこのファイルをまだ読み取っています';
 
   @override
-  String get bookDockRoleBook => 'Book';
+  String get bookDockRoleBook => 'ブック';
 
   @override
-  String get bookDockRoleCover => 'Cover';
+  String get bookDockRoleCover => 'カバー';
 
   @override
-  String get bookDockRoleMetadata => 'Metadata';
+  String get bookDockRoleMetadata => 'メタデータ';
 
   @override
-  String get bookDockRoleExtra => 'Extra';
+  String get bookDockRoleExtra => 'その他';
 
   @override
-  String get bookDockFieldTitle => 'Title';
+  String get bookDockFieldTitle => 'タイトル';
 
   @override
-  String get bookDockFieldSubtitle => 'Subtitle';
+  String get bookDockFieldSubtitle => 'サブタイトル';
 
   @override
-  String get bookDockFieldAuthors => 'Authors';
+  String get bookDockFieldAuthors => '著者';
 
   @override
-  String get bookDockFieldSeries => 'Series';
+  String get bookDockFieldSeries => 'シリーズ';
 
   @override
-  String get bookDockFieldPublisher => 'Publisher';
+  String get bookDockFieldPublisher => '出版社';
 
   @override
-  String get bookDockFieldYear => 'Year';
+  String get bookDockFieldYear => '出版年';
 
   @override
-  String get bookDockFieldLanguage => 'Language';
+  String get bookDockFieldLanguage => '言語';
 
   @override
   String get bookDockFieldIsbn => 'ISBN';
 
   @override
   String bookDockMatch(int percent) {
-    return '$percent% match';
+    return '$percent%一致';
   }
 
   @override
@@ -2034,15 +1990,15 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files',
-      one: '1 file',
+      other: '$count件のファイル',
+      one: '1件のファイル',
     );
     return '$_temp0';
   }
 
   @override
   String bookDockGoesTo(String library) {
-    return 'Goes to $library';
+    return '追加先: $library';
   }
 
   @override
@@ -2050,8 +2006,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count fields',
-      one: '1 field',
+      other: '$count項目',
+      one: '1項目',
     );
     return '$_temp0';
   }
@@ -2061,169 +2017,167 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files in this entry',
-      one: 'File in this entry',
+      other: 'この項目の$count件のファイル',
+      one: 'この項目のファイル',
     );
     return '$_temp0';
   }
 
   @override
   String bookDockAdded(String date) {
-    return 'Added $date';
+    return '$dateに追加';
   }
 
   @override
-  String get bookDockAddToLibrary => 'Add to library';
+  String get bookDockAddToLibrary => 'ライブラリに追加';
 
   @override
-  String get bookDockUseFound => 'Use found details';
+  String get bookDockUseFound => '見つかった詳細を使用';
 
   @override
-  String get bookDockRemoveTitle => 'Remove from Book Dock?';
+  String get bookDockRemoveTitle => 'Book Dockから削除しますか？';
 
   @override
-  String get bookDockRemoveFailed => 'Couldn\'t remove this file';
+  String get bookDockRemoveFailed => 'このファイルを削除できませんでした';
 
   @override
-  String get bookDockPickLibrary => 'Add to which library?';
+  String get bookDockPickLibrary => 'どのライブラリに追加しますか？';
 
   @override
-  String get bookDockNoLibraries =>
-      'Your account can\'t add books to a library';
+  String get bookDockNoLibraries => 'お使いのアカウントではライブラリにブックを追加できません';
 
   @override
-  String get bookDockFileFailed => 'Couldn\'t add this file to the library';
+  String get bookDockFileFailed => 'このファイルをライブラリに追加できませんでした';
 
   @override
   String get bookDockDuplicateBody =>
-      'A file with this name is already in that library. Remove it from Book Dock?';
+      '同じ名前のファイルがすでにそのライブラリにあります。Book Dockから削除しますか？';
 
   @override
-  String get bookDockDetailsUpdated => 'Details updated';
+  String get bookDockDetailsUpdated => '詳細を更新しました';
 
   @override
-  String get bookDockUseFoundFailed => 'No found details to use';
+  String get bookDockUseFoundFailed => '使用できる詳細が見つかりません';
 
   @override
   String bookDockRemoveBody(String title) {
-    return 'This deletes $title from the server.';
+    return 'これにより、サーバーから$titleが削除されます。';
   }
 
   @override
   String bookDockRemoved(String title) {
-    return 'Removed $title from Book Dock';
+    return '$titleをBook Dockから削除しました';
   }
 
   @override
   String bookDockFiled(String title, String library) {
-    return 'Added $title to $library';
+    return '$titleを$libraryに追加しました';
   }
 
   @override
   String bookDockFileFailedReason(String reason) {
-    return 'Couldn\'t add this file: $reason';
+    return 'このファイルを追加できませんでした: $reason';
   }
 
   @override
   String bookDockDuplicateTitle(String library) {
-    return 'Already in $library';
+    return '$libraryにすでに存在します';
   }
 
   @override
-  String get bomatchSearchAll => 'Search all sources';
+  String get bomatchSearchAll => 'すべてのソースを検索';
 
   @override
-  String get bomatchSearching => 'Searching...';
+  String get bomatchSearching => '検索中…';
 
   @override
-  String get bomatchSearchFailed =>
-      'Couldn\'t search for matches. Check your connection and try again.';
+  String get bomatchSearchFailed => '一致する候補を検索できませんでした。接続を確認してもう一度お試しください。';
 
   @override
-  String get bomatchNoResults => 'No matches found';
+  String get bomatchNoResults => '一致する結果が見つかりません';
 
   @override
-  String get bomatchStrong => 'Strong matches';
+  String get bomatchStrong => '一致度の高い候補';
 
   @override
-  String get bomatchPossible => 'Possible matches';
+  String get bomatchPossible => '一致する可能性のある候補';
 
   @override
-  String get bomatchSourceTimeout => 'timed out';
+  String get bomatchSourceTimeout => 'タイムアウト';
 
   @override
-  String get bomatchSourceBusy => 'busy';
+  String get bomatchSourceBusy => 'ビジー';
 
   @override
-  String get bomatchSourceFailed => 'failed';
+  String get bomatchSourceFailed => '失敗';
 
   @override
-  String get bomatchLinked => 'Linked';
+  String get bomatchLinked => 'リンク済み';
 
   @override
-  String get bomatchSameIsbn => 'Same ISBN';
+  String get bomatchSameIsbn => '同じISBN';
 
   @override
-  String get bomatchFewDetails => 'Few details';
+  String get bomatchFewDetails => '詳細が少ない';
 
   @override
-  String get bomatchBack => 'All results';
+  String get bomatchBack => 'すべての結果';
 
   @override
-  String get bomatchFillEmpty => 'Fill empty';
+  String get bomatchFillEmpty => '空欄を埋める';
 
   @override
-  String get bomatchTakeAll => 'Take all';
+  String get bomatchTakeAll => 'すべて採用';
 
   @override
-  String get bomatchOnlyDifferences => 'Only differences';
+  String get bomatchOnlyDifferences => '差分のみ';
 
   @override
-  String get bomatchNow => 'Now';
+  String get bomatchNow => '現在';
 
   @override
-  String get bomatchEmpty => 'Empty';
+  String get bomatchEmpty => '空';
 
   @override
-  String get bomatchKindNew => 'New';
+  String get bomatchKindNew => '新規';
 
   @override
-  String get bomatchKindChange => 'Change';
+  String get bomatchKindChange => '変更';
 
   @override
-  String get bomatchKindSmall => 'Small change';
+  String get bomatchKindSmall => '軽微な変更';
 
   @override
-  String get bomatchKindSame => 'Same';
+  String get bomatchKindSame => '同じ';
 
   @override
-  String get bomatchKindNone => 'Not in result';
+  String get bomatchKindNone => '結果になし';
 
   @override
-  String get bomatchKeep => 'Keep';
+  String get bomatchKeep => '保持';
 
   @override
-  String get bomatchUse => 'Use';
+  String get bomatchUse => '使用';
 
   @override
-  String get bomatchMerge => 'Merge';
+  String get bomatchMerge => '結合';
 
   @override
-  String get bomatchReplace => 'Replace';
+  String get bomatchReplace => '置換';
 
   @override
-  String get bomatchUseThis => 'Use this';
+  String get bomatchUseThis => 'これを使用';
 
   @override
-  String get bomatchChosen => 'Chosen';
+  String get bomatchChosen => '選択済み';
 
   @override
   String bomatchOther(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count other books',
-      one: '1 other book',
+      other: '他$count冊',
+      one: '他1冊',
     );
     return '$_temp0';
   }
@@ -2233,8 +2187,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count changes',
-      one: '1 change',
+      other: '$count件の変更',
+      one: '1件の変更',
     );
     return '$_temp0';
   }
@@ -2244,8 +2198,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count new',
-      one: '1 new',
+      other: '$count件の新規',
+      one: '1件の新規',
     );
     return '$_temp0';
   }
@@ -2255,9 +2209,9 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Apply $count changes',
-      one: 'Apply 1 change',
-      zero: 'Apply',
+      other: '$count件の変更を適用',
+      one: '1件の変更を適用',
+      zero: '適用',
     );
     return '$_temp0';
   }
@@ -2267,295 +2221,289 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count other sources',
-      one: '1 other source',
+      other: '他$count件のソース',
+      one: '他1件のソース',
     );
     return '$_temp0';
   }
 
   @override
   String bomatchFrom(String source) {
-    return 'From $source';
+    return '$sourceから';
   }
 
   @override
-  String get breqTitle => 'Book requests';
+  String get breqTitle => 'ブックリクエスト';
 
   @override
-  String get breqTabRequest => 'Request a book';
+  String get breqTabRequest => 'ブックをリクエスト';
 
   @override
-  String get breqTabMine => 'My requests';
+  String get breqTabMine => '自分のリクエスト';
 
   @override
-  String get breqTabAll => 'All requests';
+  String get breqTabAll => 'すべてのリクエスト';
 
   @override
-  String get breqNoAccess =>
-      'Your account can\'t request books on this server.';
+  String get breqNoAccess => 'お使いのアカウントではこのサーバーでブックをリクエストできません。';
 
   @override
-  String get breqTitleHint => 'Book title';
+  String get breqTitleHint => 'ブックタイトル';
 
   @override
-  String get breqAuthorHint => 'Author';
+  String get breqAuthorHint => '著者';
 
   @override
-  String get breqKindAudiobook => 'Audiobook';
+  String get breqKindAudiobook => 'オーディオブック';
 
   @override
-  String get breqKindEbook => 'E-book';
+  String get breqKindEbook => '電子書籍';
 
   @override
-  String get breqKindComic => 'Comic';
+  String get breqKindComic => 'コミック';
 
   @override
-  String get breqSearch => 'Search';
+  String get breqSearch => '検索';
 
   @override
-  String get breqSearching => 'Searching...';
+  String get breqSearching => '検索中…';
 
   @override
-  String get breqSearchFailed =>
-      'Couldn\'t search. Check your connection and try again.';
+  String get breqSearchFailed => '検索できませんでした。接続を確認してもう一度お試しください。';
 
   @override
-  String get breqSearchPrompt =>
-      'Search for a book the library does not have yet to request it.';
+  String get breqSearchPrompt => 'ライブラリにまだないブックを検索してリクエストします。';
 
   @override
-  String get breqNoResults => 'No matching books found';
+  String get breqNoResults => '一致するブックが見つかりません';
 
   @override
-  String get breqInLibrary => 'In your library';
+  String get breqInLibrary => 'ライブラリに追加済み';
 
   @override
-  String get breqYouAsked => 'You requested this';
+  String get breqYouAsked => 'リクエスト済み';
 
   @override
-  String get breqSomeoneAsked => 'Already requested by someone else';
+  String get breqSomeoneAsked => '他のユーザーがリクエスト済み';
 
   @override
-  String get breqView => 'View';
+  String get breqView => '表示';
 
   @override
-  String get breqRequest => 'Request';
+  String get breqRequest => 'リクエスト';
 
   @override
-  String get breqRequested => 'Requested';
+  String get breqRequested => 'リクエスト済み';
 
   @override
-  String get breqAddMeToo => 'Add me too';
+  String get breqAddMeToo => '自分も追加';
 
   @override
-  String get breqLibrary => 'Library';
+  String get breqLibrary => 'ライブラリ';
 
   @override
-  String get breqLibraryApprover => 'Let the approver decide';
+  String get breqLibraryApprover => '承認者に任せる';
 
   @override
-  String get breqLibraryChoose => 'Choose a library';
+  String get breqLibraryChoose => 'ライブラリを選択';
 
   @override
-  String get breqNote => 'Note for the approver';
+  String get breqNote => '承認者へのメモ';
 
   @override
-  String get breqNoteHint => 'Anything worth knowing about this request';
+  String get breqNoteHint => 'このリクエストについて伝えておきたいこと';
 
   @override
-  String get breqAutoApproved => 'Your requests are approved right away.';
+  String get breqAutoApproved => 'あなたのリクエストは即座に承認されます。';
 
   @override
-  String get breqSubmitted => 'Request submitted';
+  String get breqSubmitted => 'リクエストを送信しました';
 
   @override
-  String get breqJoined => 'Added you to the existing request';
+  String get breqJoined => '既存のリクエストに参加しました';
 
   @override
-  String get breqFailed => 'Couldn\'t send the request';
+  String get breqFailed => 'リクエストを送信できませんでした';
 
   @override
-  String get breqStatusPending => 'Pending';
+  String get breqStatusPending => '保留中';
 
   @override
-  String get breqStatusApproved => 'Approved';
+  String get breqStatusApproved => '承認済み';
 
   @override
-  String get breqStatusRejected => 'Rejected';
+  String get breqStatusRejected => '却下';
 
   @override
-  String get breqStatusCancelled => 'Cancelled';
+  String get breqStatusCancelled => 'キャンセル済み';
 
   @override
-  String get breqStatusSearching => 'Searching';
+  String get breqStatusSearching => '検索中';
 
   @override
-  String get breqStatusGrabbed => 'Release found';
+  String get breqStatusGrabbed => 'リリースが見つかりました';
 
   @override
-  String get breqStatusDownloading => 'Downloading';
+  String get breqStatusDownloading => 'ダウンロード中';
 
   @override
-  String get breqStatusImporting => 'Importing';
+  String get breqStatusImporting => 'インポート中';
 
   @override
-  String get breqStatusNeedsReview => 'Needs review';
+  String get breqStatusNeedsReview => '要確認';
 
   @override
-  String get breqStatusAvailable => 'Available';
+  String get breqStatusAvailable => '利用可能';
 
   @override
-  String get breqStatusFailed => 'Failed';
+  String get breqStatusFailed => '失敗';
 
   @override
-  String get breqWaitingApproval => 'Waiting for approval';
+  String get breqWaitingApproval => '承認待ち';
 
   @override
-  String get breqWaitingRelease => 'Waiting for a release to be picked';
+  String get breqWaitingRelease => 'リリースの選択待ち';
 
   @override
-  String get breqLookingForRelease => 'Looking for a release';
+  String get breqLookingForRelease => 'リリースを検索中';
 
   @override
-  String get breqStartingDownload => 'Starting the download';
+  String get breqStartingDownload => 'ダウンロードを開始しています';
 
   @override
-  String get breqAddingToLibrary => 'Adding to the library';
+  String get breqAddingToLibrary => 'ライブラリに追加しています';
 
   @override
-  String get breqWaitingCheck => 'Waiting for a manual check';
+  String get breqWaitingCheck => '手動確認待ち';
 
   @override
-  String get breqReady => 'Ready in your library';
+  String get breqReady => 'ライブラリで利用可能';
 
   @override
-  String get breqSomethingWrong => 'Something went wrong';
+  String get breqSomethingWrong => 'エラーが発生しました';
 
   @override
-  String get breqShowHidden => 'Show hidden';
+  String get breqShowHidden => '非表示の項目を表示';
 
   @override
-  String get breqHidden => 'Hidden';
+  String get breqHidden => '非表示';
 
   @override
-  String get breqMineEmpty => 'You haven\'t requested any books yet.';
+  String get breqMineEmpty => 'まだブックをリクエストしていません。';
 
   @override
-  String get breqAllEmpty => 'No requests yet.';
+  String get breqAllEmpty => 'リクエストはまだありません。';
 
   @override
-  String get breqLoadFailed => 'Couldn\'t load requests.';
+  String get breqLoadFailed => 'リクエストを読み込めませんでした。';
 
   @override
-  String get breqLoadMore => 'Load more';
+  String get breqLoadMore => 'さらに読み込む';
 
   @override
-  String get breqApprove => 'Approve';
+  String get breqApprove => '承認';
 
   @override
-  String get breqReject => 'Reject';
+  String get breqReject => '却下';
 
   @override
-  String get breqCancel => 'Cancel request';
+  String get breqCancel => 'リクエストをキャンセル';
 
   @override
-  String get breqHide => 'Hide from my list';
+  String get breqHide => 'リストから非表示にする';
 
   @override
-  String get breqUnhide => 'Show in my list';
+  String get breqUnhide => 'リストに表示する';
 
   @override
-  String get breqLeave => 'Leave request';
+  String get breqLeave => 'リクエストから抜ける';
 
   @override
-  String get breqDelete => 'Delete request';
+  String get breqDelete => 'リクエストを削除';
 
   @override
-  String get breqOpenBook => 'Open book';
+  String get breqOpenBook => 'ブックを開く';
 
   @override
-  String get breqCancelConfirm =>
-      'Cancel this request? A download in progress stops too.';
+  String get breqCancelConfirm => 'このリクエストをキャンセルしますか？進行中のダウンロードも停止します。';
 
   @override
-  String get breqDeleteConfirm => 'Delete this request? This can\'t be undone.';
+  String get breqDeleteConfirm => 'このリクエストを削除しますか？この操作は取り消せません。';
 
   @override
-  String get breqRejectTitle => 'Reject request';
+  String get breqRejectTitle => 'リクエストを却下';
 
   @override
-  String get breqRejectReason => 'Reason (optional)';
+  String get breqRejectReason => '理由（任意）';
 
   @override
-  String get breqApproveTitle => 'Approve request';
+  String get breqApproveTitle => 'リクエストを承認';
 
   @override
-  String get breqApproveLibraryNeeded =>
-      'Choose the library this book goes into.';
+  String get breqApproveLibraryNeeded => 'このブックを追加するライブラリを選択してください。';
 
   @override
-  String get breqApprovedToast => 'Request approved';
+  String get breqApprovedToast => 'リクエストを承認しました';
 
   @override
-  String get breqRejectedToast => 'Request rejected';
+  String get breqRejectedToast => 'リクエストを却下しました';
 
   @override
-  String get breqCancelledToast => 'Request cancelled';
+  String get breqCancelledToast => 'リクエストをキャンセルしました';
 
   @override
-  String get breqHiddenToast => 'Hidden from your list';
+  String get breqHiddenToast => 'リストから非表示にしました';
 
   @override
-  String get breqRestoredToast => 'Back on your list';
+  String get breqRestoredToast => 'リストに再表示しました';
 
   @override
-  String get breqDeletedToast => 'Request deleted';
+  String get breqDeletedToast => 'リクエストを削除しました';
 
   @override
-  String get breqLeftToast => 'You left this request';
+  String get breqLeftToast => 'このリクエストから抜けました';
 
   @override
-  String get breqActionFailed => 'Couldn\'t update the request';
+  String get breqActionFailed => 'リクエストを更新できませんでした';
 
   @override
-  String get breqFactRequestedBy => 'Requested by';
+  String get breqFactRequestedBy => 'リクエスト者';
 
   @override
-  String get breqFactRequestedOn => 'Requested on';
+  String get breqFactRequestedOn => 'リクエスト日時';
 
   @override
-  String get breqFactLibrary => 'Library';
+  String get breqFactLibrary => 'ライブラリ';
 
   @override
-  String get breqFactDecidedBy => 'Decided by';
+  String get breqFactDecidedBy => '決定者';
 
   @override
-  String get breqFactNote => 'Note from the requester';
+  String get breqFactNote => 'リクエスト者からのメモ';
 
   @override
-  String get breqFactDecisionNote => 'Decision note';
+  String get breqFactDecisionNote => '決定メモ';
 
   @override
-  String get breqFactAlsoWanted => 'Also wanted by';
+  String get breqFactAlsoWanted => '他の希望者';
 
   @override
-  String get breqLibraryCta => 'Request a book';
+  String get breqLibraryCta => 'ブックをリクエスト';
 
   @override
-  String get breqSettingsSubtitle =>
-      'Ask for books the library does not have yet';
+  String get breqSettingsSubtitle => 'ライブラリにまだないブックをリクエストします';
 
   @override
-  String get navHoldBookRequests => 'Book requests';
+  String get navHoldBookRequests => 'ブックリクエスト';
 
   @override
   String breqLibraryDefault(String library) {
-    return 'Default ($library)';
+    return 'デフォルト（$library）';
   }
 
   @override
   String breqFailedReason(String reason) {
-    return 'Couldn\'t send the request: $reason';
+    return 'リクエストを送信できませんでした: $reason';
   }
 
   @override
@@ -2563,45 +2511,45 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books',
-      one: '1 book',
+      other: '$count冊',
+      one: '1冊',
     );
     return '$_temp0';
   }
 
   @override
   String breqDownloadingPercent(int percent) {
-    return 'Downloading, $percent%';
+    return 'ダウンロード中、$percent%';
   }
 
   @override
   String breqAddedTo(String library) {
-    return 'Added to $library';
+    return '$libraryに追加済み';
   }
 
   @override
   String breqRejectedWithNote(String note) {
-    return 'Rejected: $note';
+    return '却下: $note';
   }
 
   @override
   String breqFailedWithReason(String reason) {
-    return 'Failed: $reason';
+    return '失敗: $reason';
   }
 
   @override
   String breqRequestedBy(String name) {
-    return 'Requested by $name';
+    return '$nameがリクエスト';
   }
 
   @override
   String breqActionFailedReason(String reason) {
-    return 'Couldn\'t update the request: $reason';
+    return 'リクエストを更新できませんでした: $reason';
   }
 
   @override
   String breqFooterCta(String query) {
-    return 'Request \"$query\"';
+    return '「$query」をリクエスト';
   }
 
   @override
@@ -2609,206 +2557,200 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count requests',
-      one: '1 request',
-      zero: 'No requests',
+      other: '$count件のリクエスト',
+      one: '1件のリクエスト',
+      zero: 'リクエストなし',
     );
     return '$_temp0';
   }
 
   @override
-  String get breqFindRelease => 'Find a release';
+  String get breqFindRelease => 'リリースを探す';
 
   @override
-  String get breqTryAnotherRelease => 'Try another release';
+  String get breqTryAnotherRelease => '別のリリースを試す';
 
   @override
-  String get breqApproveAndFind => 'Approve and find a release';
+  String get breqApproveAndFind => '承認してリリースを探す';
 
   @override
-  String get breqReviewButton => 'Review download';
+  String get breqReviewButton => 'ダウンロードを確認';
 
   @override
-  String get breqStopDownload => 'Stop download';
+  String get breqStopDownload => 'ダウンロードを停止';
 
   @override
   String get breqStopDownloadConfirm =>
-      'Stop this download? The request goes back to approved so another release can be picked.';
+      'このダウンロードを停止しますか？リクエストは承認済みに戻り、別のリリースを選択できるようになります。';
 
   @override
-  String get breqDiscardImport => 'Discard download';
+  String get breqDiscardImport => 'ダウンロードを破棄';
 
   @override
   String get breqDiscardConfirm =>
-      'Discard this download? The request is marked failed and can be tried again with another release.';
+      'このダウンロードを破棄しますか？リクエストは失敗としてマークされ、別のリリースで再試行できます。';
 
   @override
-  String get breqFileAnyway => 'Add to library';
+  String get breqFileAnyway => 'ライブラリに追加';
 
   @override
-  String get breqFiledToast => 'Added to the library';
+  String get breqFiledToast => 'ライブラリに追加しました';
 
   @override
-  String get breqDiscardedToast => 'Download discarded';
+  String get breqDiscardedToast => 'ダウンロードを破棄しました';
 
   @override
-  String get breqStoppedToast => 'Download stopped';
+  String get breqStoppedToast => 'ダウンロードを停止しました';
 
   @override
-  String get breqGrabTitle => 'Download this release?';
+  String get breqGrabTitle => 'このリリースをダウンロードしますか？';
 
   @override
-  String get breqGrab => 'Download';
+  String get breqGrab => 'ダウンロード';
 
   @override
-  String get breqGrabbed => 'Download started';
+  String get breqGrabbed => 'ダウンロードを開始しました';
 
   @override
-  String get breqGrabFailed => 'Couldn\'t start that download';
+  String get breqGrabFailed => 'そのダウンロードを開始できませんでした';
 
   @override
-  String get breqReleaseVipWarning =>
-      'This tracker only lets VIP accounts download it.';
+  String get breqReleaseVipWarning => 'このトラッカーはVIPアカウントのみダウンロードを許可しています。';
 
   @override
   String get breqReleaseNoBookFile =>
-      'This release has no book file BookOrbit can add to a library.';
+      'このリリースにはBookOrbitがライブラリに追加できるブックファイルが含まれていません。';
 
   @override
   String get breqReleaseCheckFailed =>
-      'Couldn\'t check what\'s in this release. Try again or pick another one.';
+      'このリリースの内容を確認できませんでした。もう一度お試しいただくか、別のリリースを選択してください。';
 
   @override
-  String get breqCheckingRelease => 'Checking the files...';
+  String get breqCheckingRelease => 'ファイルを確認中…';
 
   @override
-  String get breqSearchAgain => 'Search again';
+  String get breqSearchAgain => '再検索';
 
   @override
-  String get breqSearchTerms => 'Search terms';
+  String get breqSearchTerms => '検索語句';
 
   @override
-  String get breqIsbnHint => 'Leave empty to search by title and author';
+  String get breqIsbnHint => 'タイトルと著者で検索する場合は空欄にしてください';
 
   @override
-  String get breqSearchingIndexers =>
-      'Searching your indexers. This can take up to a minute.';
+  String get breqSearchingIndexers => 'インデクサーを検索しています。最大1分ほどかかる場合があります。';
 
   @override
-  String get breqReleasesFailed => 'Couldn\'t search for releases.';
+  String get breqReleasesFailed => 'リリースを検索できませんでした。';
 
   @override
-  String get breqNoSourcesSetUp => 'No search sources are set up in BookOrbit.';
+  String get breqNoSourcesSetUp => 'BookOrbitに検索ソースが設定されていません。';
 
   @override
-  String get breqNoSourcesOn =>
-      'Every search source is switched off in BookOrbit.';
+  String get breqNoSourcesOn => 'BookOrbitですべての検索ソースがオフになっています。';
 
   @override
-  String get breqNoSourceCarries =>
-      'None of your search sources carry this kind of book.';
+  String get breqNoSourceCarries => 'この種類のブックを扱う検索ソースがありません。';
 
   @override
-  String get breqNoReleases => 'No releases found. Try different search terms.';
+  String get breqNoReleases => 'リリースが見つかりませんでした。別の検索語句をお試しください。';
 
   @override
-  String get breqFromCache => 'from a recent search';
+  String get breqFromCache => '最近の検索から';
 
   @override
-  String get breqIndexerUnauthorized => 'sign-in failed';
+  String get breqIndexerUnauthorized => 'ログイン失敗';
 
   @override
-  String get breqIndexerThrottled => 'busy';
+  String get breqIndexerThrottled => 'ビジー';
 
   @override
-  String get breqIndexerTimeout => 'timed out';
+  String get breqIndexerTimeout => 'タイムアウト';
 
   @override
-  String get breqIndexerUnreachable => 'unreachable';
+  String get breqIndexerUnreachable => '接続不可';
 
   @override
-  String get breqIndexerNoMedium => 'does not carry this';
+  String get breqIndexerNoMedium => '取り扱いなし';
 
   @override
-  String get breqIndexerError => 'failed';
+  String get breqIndexerError => '失敗';
 
   @override
-  String get breqSortBest => 'Best match';
+  String get breqSortBest => '一致度順';
 
   @override
-  String get breqSortSeeders => 'Seeders';
+  String get breqSortSeeders => 'シーダー数';
 
   @override
-  String get breqSortSize => 'Size';
+  String get breqSortSize => 'サイズ';
 
   @override
-  String get breqSortNewest => 'Newest';
+  String get breqSortNewest => '新しい順';
 
   @override
-  String get breqFreeleech => 'Freeleech';
+  String get breqFreeleech => 'フリーリーチ';
 
   @override
-  String get breqVipOnly => 'VIP only';
+  String get breqVipOnly => 'VIP限定';
 
   @override
-  String get breqAlreadyGrabbed => 'Downloaded before';
+  String get breqAlreadyGrabbed => 'ダウンロード済み';
 
   @override
   String get breqReasonIsbn => 'ISBN';
 
   @override
-  String get breqReasonTitle => 'Title';
+  String get breqReasonTitle => 'タイトル';
 
   @override
-  String get breqReasonAuthor => 'Author';
+  String get breqReasonAuthor => '著者';
 
   @override
-  String get breqReasonUnknownFormat => 'Unknown format';
+  String get breqReasonUnknownFormat => '不明な形式';
 
   @override
-  String get breqReasonExpectedSize => 'Size';
+  String get breqReasonExpectedSize => 'サイズ';
 
   @override
-  String get breqReasonSuspiciousSize => 'Unusual size';
+  String get breqReasonSuspiciousSize => '通常と異なるサイズ';
 
   @override
-  String get breqReasonFreeleech => 'Freeleech';
+  String get breqReasonFreeleech => 'フリーリーチ';
 
   @override
-  String get breqReasonSeveralBooks => 'Several books';
+  String get breqReasonSeveralBooks => '複数冊';
 
   @override
-  String get breqReviewTitle => 'Download waiting for a check';
+  String get breqReviewTitle => '確認待ちのダウンロード';
 
   @override
-  String get breqReviewFailed => 'Couldn\'t load the download details.';
+  String get breqReviewFailed => 'ダウンロードの詳細を読み込めませんでした。';
 
   @override
-  String get breqReviewDockGone =>
-      'The downloaded files are no longer in the Book Dock.';
+  String get breqReviewDockGone => 'ダウンロードしたファイルはBook Dockにありません。';
 
   @override
-  String get breqReviewNoLibrary =>
-      'This request has no library to add the book to.';
+  String get breqReviewNoLibrary => 'このリクエストにはブックを追加するライブラリがありません。';
 
   @override
   String breqGrabFailedReason(String reason) {
-    return 'Couldn\'t start that download: $reason';
+    return 'ダウンロードを開始できませんでした: $reason';
   }
 
   @override
   String breqReleaseCheckFailedReason(String reason) {
-    return 'Couldn\'t check what\'s in this release: $reason';
+    return 'リリースの内容を確認できませんでした: $reason';
   }
 
   @override
   String breqReleasesFailedReason(String reason) {
-    return 'Couldn\'t search for releases: $reason';
+    return 'リリースを検索できませんでした: $reason';
   }
 
   @override
   String breqReviewFailedReason(String reason) {
-    return 'Couldn\'t load the download details: $reason';
+    return 'ダウンロードの詳細を読み込めませんでした: $reason';
   }
 
   @override
@@ -2816,9 +2758,9 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count releases',
-      one: '1 release',
-      zero: 'No releases',
+      other: '$count件のリリース',
+      one: '1件のリリース',
+      zero: 'リリースなし',
     );
     return '$_temp0';
   }
@@ -2828,8 +2770,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files',
-      one: '1 file',
+      other: '$count件のファイル',
+      one: '1件のファイル',
     );
     return '$_temp0';
   }
@@ -2839,25 +2781,25 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files',
-      one: '1 file',
+      other: '$count件のファイル',
+      one: '1件のファイル',
     );
     return '$_temp0';
   }
 
   @override
   String breqSeeders(int seeders, int leechers) {
-    return '$seeders seeders, $leechers leechers';
+    return 'シーダー$seeders、リーチャー$leechers';
   }
 
   @override
   String breqScore(int score) {
-    return 'Score $score';
+    return 'スコア$score';
   }
 
   @override
   String breqReasonPreferredFormat(String format) {
-    return 'Preferred $format';
+    return '優先$format';
   }
 
   @override
@@ -2867,621 +2809,596 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String breqReasonSeeders(String count) {
-    return '$count seeders';
+    return '$countシーダー';
   }
 
   @override
   String breqReviewScore(int score, int threshold) {
-    return 'Match score $score. Downloads scoring $threshold or more are added on their own.';
+    return '一致スコア$score。スコアが$threshold以上のダウンロードは自動的に追加されます。';
   }
 
   @override
   String breqReviewRequested(String value) {
-    return 'Requested: $value';
+    return 'リクエスト済み: $value';
   }
 
   @override
   String breqReviewImported(String value) {
-    return 'Downloaded: $value';
+    return 'ダウンロード済み: $value';
   }
 
   @override
-  String get breqKindBoth => 'Both';
+  String get breqKindBoth => '両方';
 
   @override
-  String get breqEbookLibrary => 'E-book library';
+  String get breqEbookLibrary => '電子書籍ライブラリ';
 
   @override
-  String get breqAudiobookLibrary => 'Audiobook library';
+  String get breqAudiobookLibrary => 'オーディオブックライブラリ';
 
   @override
-  String get breqRequestBoth => 'Request both';
+  String get breqRequestBoth => '両方をリクエスト';
 
   @override
-  String get breqAddMeToBoth => 'Add me to both';
+  String get breqAddMeToBoth => '両方に自分を追加';
 
   @override
-  String get breqRequestEbook => 'Request e-book';
+  String get breqRequestEbook => '電子書籍をリクエスト';
 
   @override
-  String get breqRequestAudiobook => 'Request audiobook';
+  String get breqRequestAudiobook => 'オーディオブックをリクエスト';
 
   @override
-  String get breqAddMeEbook => 'Add me to the e-book request';
+  String get breqAddMeEbook => '電子書籍リクエストに自分を追加';
 
   @override
-  String get breqAddMeAudiobook => 'Add me to the audiobook request';
+  String get breqAddMeAudiobook => 'オーディオブックリクエストに自分を追加';
 
   @override
-  String get breqPairSubmitted => 'Requested the e-book and the audiobook';
+  String get breqPairSubmitted => '電子書籍とオーディオブックをリクエストしました';
 
   @override
-  String get breqPairOneJoined =>
-      'Requested both. One was already on its way, so you were added to that request';
+  String get breqPairOneJoined => '両方をリクエストしました。一方はすでに進行中のため、そのリクエストに追加されました';
 
   @override
-  String get breqJoinedBoth => 'Added you to both requests';
+  String get breqJoinedBoth => '両方のリクエストに追加されました';
 
   @override
-  String get breqJoinsOwned =>
-      'Requested. It will join the copy already in your library';
+  String get breqJoinsOwned => 'リクエストしました。ライブラリにある既存の項目と統合されます';
 
   @override
-  String get speedBookmarkInControls => 'Speed & bookmark in media controls';
+  String get speedBookmarkInControls => 'メディアコントロールに速度とブックマークを表示';
 
   @override
   String get speedBookmarkOnSubtitle =>
-      'On - notification shows speed & bookmark; chapter skip stays in Android Auto';
+      'オン - 通知に再生速度とブックマークを表示し、チャプタースキップはAndroid Autoに表示します';
 
   @override
   String get speedBookmarkOffSubtitle =>
-      'Off - notification shows chapter skip; speed & bookmark stay in Android Auto';
+      'オフ - 通知にチャプタースキップを表示し、再生速度とブックマークはAndroid Autoに表示します';
 
   @override
-  String get lockSeekBar => 'Lock the seek bar';
+  String get lockSeekBar => 'シークバーをロック';
 
   @override
   String get lockSeekBarOnSubtitle =>
-      'On - the scrubber in the notification, lockscreen and car shows progress but can\'t be dragged';
+      'オン - 通知、ロック画面、車載画面のシークバーに進捗を表示しますが、ドラッグはできません';
 
   @override
-  String get lockSeekBarOffSubtitle =>
-      'Off - drag the scrubber in the notification, lockscreen and car to jump around';
+  String get lockSeekBarOffSubtitle => 'オフ - 通知、ロック画面、車載画面のシークバーをドラッグして移動できます';
 
   @override
-  String get autoRewindOnResume => 'Auto-rewind on resume';
+  String get autoRewindOnResume => '再開時の自動巻き戻し';
 
   @override
   String autoRewindOnSubtitle(String min, String max) {
-    return 'On - ${min}s to ${max}s based on pause length';
+    return 'オン - 一時停止時間に応じて$min秒〜$max秒巻き戻します';
   }
 
   @override
-  String get autoRewindOffSubtitle => 'Off';
+  String get autoRewindOffSubtitle => 'オフ';
 
   @override
-  String get rewindRange => 'Rewind range';
+  String get rewindRange => '巻き戻し範囲';
 
   @override
-  String get rewindAfterPausedFor => 'Rewind after paused for';
+  String get rewindAfterPausedFor => '巻き戻しまでの停止時間';
 
   @override
-  String get rewindAnyPause => 'Any pause';
+  String get rewindAnyPause => 'すべての一時停止';
 
   @override
-  String get rewindAlwaysLabel => 'Always';
+  String get rewindAlwaysLabel => '常時';
 
   @override
-  String get rewindAlwaysDescription =>
-      'Rewinds every time you resume, even after quick interruptions';
+  String get rewindAlwaysDescription => '短い中断の後でも、再開するたびに巻き戻します';
 
   @override
   String rewindAfterDescription(String seconds) {
-    return 'Only rewinds if paused for $seconds+ seconds';
+    return '$seconds秒以上一時停止した場合のみ巻き戻します';
   }
 
   @override
-  String get chapterBarrier => 'Chapter barrier';
+  String get chapterBarrier => 'チャプター境界';
 
   @override
-  String get chapterBarrierSubtitle =>
-      'Don\'t auto-rewind past the start of the current chapter';
+  String get chapterBarrierSubtitle => '現在のチャプターの先頭より前には自動巻き戻ししません';
 
   @override
-  String get rewindInstant => 'Instant';
+  String get rewindInstant => '即時';
 
   @override
   String rewindPause(String duration) {
-    return '$duration pause';
+    return '$durationの一時停止';
   }
 
   @override
-  String get rewindNoRewind => 'no rewind';
+  String get rewindNoRewind => '巻き戻しなし';
 
   @override
   String rewindSeconds(String seconds) {
-    return '${seconds}s rewind';
+    return '$seconds秒巻き戻し';
   }
 
   @override
-  String get sectionSleepTimer => 'Sleep Timer';
+  String get sectionSleepTimer => 'スリープタイマー';
 
   @override
-  String get sleep => 'Sleep';
+  String get sleep => 'スリープ';
 
   @override
-  String get sleepTimer => 'Sleep Timer';
+  String get sleepTimer => 'スリープタイマー';
 
   @override
-  String get shakeDuringSleepTimer => 'Shake during sleep timer';
+  String get shakeDuringSleepTimer => 'スリープタイマー中のシェイク動作';
 
   @override
-  String get shakeOff => 'Off';
+  String get shakeOff => 'オフ';
 
   @override
-  String get shakeAddTime => 'Add Time';
+  String get shakeAddTime => '時間を追加';
 
   @override
-  String get shakeReset => 'Reset';
+  String get shakeReset => 'リセット';
 
   @override
-  String get shakeAdds => 'Shake adds';
+  String get shakeAdds => 'シェイクでの追加時間';
 
   @override
-  String get sleepAddAmount => 'Add time amount';
+  String get sleepAddAmount => '追加時間';
 
   @override
   String shakeAddsValue(int minutes) {
-    return '$minutes min';
+    return '$minutes分';
   }
 
   @override
-  String get shakeSensitivity => 'Shake sensitivity';
+  String get shakeSensitivity => 'シェイク感度';
 
   @override
-  String get shakeSensitivityVeryLow => 'Very low';
+  String get shakeSensitivityVeryLow => 'とても低い';
 
   @override
-  String get shakeSensitivityLow => 'Low';
+  String get shakeSensitivityLow => '低い';
 
   @override
-  String get shakeSensitivityMedium => 'Medium';
+  String get shakeSensitivityMedium => '普通';
 
   @override
-  String get shakeSensitivityHigh => 'High';
+  String get shakeSensitivityHigh => '高い';
 
   @override
-  String get shakeSensitivityVeryHigh => 'Very high';
+  String get shakeSensitivityVeryHigh => 'とても高い';
 
   @override
-  String get buttonDuringSleepTimer => 'Headphone button during wind-down';
+  String get buttonDuringSleepTimer => '終了間際のヘッドホンボタン';
 
   @override
   String get buttonDuringSleepTimerHint =>
-      'In the final wind-down moments, one press resets the timer instead of pausing. Double press still skips.';
+      '終了間際のフェードアウト中に1回押すと、一時停止ではなくタイマーをリセットします。2回押しは引き続きスキップします。';
 
   @override
-  String get resetTimerOnPause => 'Reset timer on pause';
+  String get resetTimerOnPause => '一時停止時にタイマーをリセット';
 
   @override
-  String get resetTimerOnPauseOnSubtitle =>
-      'Timer restarts from full duration when you resume';
+  String get resetTimerOnPauseOnSubtitle => '再開時にタイマーを最初からやり直します';
 
   @override
-  String get resetTimerOnPauseOffSubtitle =>
-      'Timer continues from where it left off';
+  String get resetTimerOnPauseOffSubtitle => 'タイマーは停止した位置から再開します';
 
   @override
-  String get fadeVolumeBeforeSleep => 'Fade volume before sleep';
+  String get fadeVolumeBeforeSleep => 'スリープ前に音量をフェードアウト';
 
   @override
-  String get fadeVolumeOnSubtitle =>
-      'Gradually lowers volume during the last 30 seconds';
+  String get fadeVolumeOnSubtitle => '最後の30秒間で音量を徐々に下げます';
 
   @override
-  String get fadeVolumeOffSubtitle =>
-      'Playback stops immediately when timer ends';
+  String get fadeVolumeOffSubtitle => 'タイマー終了時に再生を即座に停止します';
 
   @override
-  String get autoSleepTimer => 'Auto sleep timer';
+  String get autoSleepTimer => '自動スリープタイマー';
 
   @override
   String autoSleepTimerOnSubtitle(String start, String end, int duration) {
-    return '$start - $end - $duration min';
+    return '$start - $end - $duration分';
   }
 
   @override
-  String get autoSleepTimerOffSubtitle =>
-      'Automatically start a sleep timer during a time window';
+  String get autoSleepTimerOffSubtitle => '指定した時間帯にスリープタイマーを自動で開始します';
 
   @override
-  String get windowStart => 'Window start';
+  String get windowStart => '開始時刻';
 
   @override
-  String get windowEnd => 'Window end';
+  String get windowEnd => '終了時刻';
 
   @override
-  String get timerDuration => 'Timer duration';
+  String get timerDuration => 'タイマー時間';
 
   @override
-  String get timer => 'Timer';
+  String get timer => 'タイマー';
 
   @override
-  String get endOfChapter => 'End of Chapter';
+  String get endOfChapter => 'チャプターの終わり';
 
   @override
   String startMinTimer(int minutes) {
-    return 'Start $minutes min timer';
+    return '$minutes分のタイマーを開始';
   }
 
   @override
   String sleepAfterChapters(int count, String label) {
-    return 'Sleep after $count $label';
+    return '$count$label後にスリープ';
   }
 
   @override
-  String get addMoreTime => 'Add more time';
+  String get addMoreTime => '時間を延長';
 
   @override
-  String get cancelTimer => 'Cancel timer';
+  String get cancelTimer => 'タイマーを解除';
 
   @override
   String chaptersLeftCount(int count) {
-    return '$count ch left';
+    return '残り$countチャプター';
   }
 
   @override
-  String get sectionDownloadsAndStorage => 'Downloads & Storage';
+  String get sectionDownloadsAndStorage => 'ダウンロードとストレージ';
 
   @override
-  String get downloadOverWifiOnly => 'Download network';
+  String get downloadOverWifiOnly => 'ダウンロードネットワーク';
 
   @override
-  String get downloadOverWifiOnSubtitle => 'Wi-Fi only';
+  String get downloadOverWifiOnSubtitle => 'Wi-Fiのみ';
 
   @override
-  String get downloadOverWifiOffSubtitle => 'Any connection';
+  String get downloadOverWifiOffSubtitle => 'すべての接続';
 
   @override
-  String get autoDownloadOnWifi => 'Auto-download books you start';
+  String get autoDownloadOnWifi => '再生開始したブックを自動ダウンロード';
 
   @override
-  String get autoDownloadOnWifiInfoTitle => 'Auto-Download Books You Start';
+  String get autoDownloadOnWifiInfoTitle => '再生開始したブックを自動ダウンロード';
 
   @override
   String get autoDownloadOnWifiInfoContent =>
-      'When you start streaming a book, the full book downloads in the background so you\'ll have it offline without starting the download yourself. These downloads follow your Download network setting above, so set it to Any connection if you want them to run on mobile data too.';
+      'ブックのストリーミング再生を開始すると、手動でダウンロードしなくてもオフラインで聴けるように、ブック全体がバックグラウンドでダウンロードされます。このダウンロードは上記の「ダウンロードネットワーク」設定に従うため、モバイルデータ通信でも実行したい場合は「すべての接続」に設定してください。';
 
   @override
   String get autoDownloadOnWifiOnSubtitle =>
-      'Streamed books download in the background automatically';
+      'ストリーミングしたブックをバックグラウンドで自動ダウンロードします';
 
   @override
-  String get autoDownloadOnWifiOffSubtitle => 'Off';
+  String get autoDownloadOnWifiOffSubtitle => 'オフ';
 
   @override
-  String get concurrentDownloads => 'Concurrent downloads';
+  String get concurrentDownloads => '同時ダウンロード数';
 
   @override
-  String get autoDownload => 'Auto-download';
+  String get autoDownload => '自動ダウンロード';
 
   @override
   String get autoDownloadSubtitle =>
-      'Enable per series, podcast, playlist or collection from their detail pages';
+      'シリーズ、ポッドキャスト、プレイリスト、コレクションの各詳細ページから有効にします';
 
   @override
-  String get autoDownloadEnabledFor => 'Turned on for';
+  String get autoDownloadEnabledFor => '有効な項目';
 
   @override
-  String get autoDownloadEnabledForNone => 'Nothing yet';
+  String get autoDownloadEnabledForNone => 'まだありません';
 
   @override
-  String get autoDownloadSourceUnnamed => 'Not loaded yet';
+  String get autoDownloadSourceUnnamed => '未読み込み';
 
   @override
-  String get keepNext => 'Keep next';
+  String get keepNext => '次の項目を保持';
 
   @override
-  String get keepNextInfoTitle => 'Keep Next';
+  String get keepNextInfoTitle => '次の項目を保持';
 
   @override
   String get keepNextInfoContent =>
-      'The number of items to keep downloaded, including the one you\'re currently listening to. For example, \"Keep next 3\" means the current book plus the next 2 in that series, podcast, playlist or collection will stay downloaded. This applies to every auto-download you turn on.';
+      '現在再生中の項目を含め、ダウンロード済みとして保持する数です。例えば「次の3件を保持」では、現在のブックに加えて同じシリーズ、ポッドキャスト、プレイリスト、またはコレクション内の次の2件がダウンロードされた状態で保持されます。これは有効にしたすべての自動ダウンロードに適用されます。';
 
   @override
-  String get deleteAbsorbedDownloads => 'Delete absorbed downloads';
+  String get deleteAbsorbedDownloads => '再生済みのダウンロードを削除';
 
   @override
-  String get deleteAbsorbedDownloadsInfoTitle => 'Delete Absorbed Downloads';
+  String get deleteAbsorbedDownloadsInfoTitle => '再生済みのダウンロードを削除';
 
   @override
   String get deleteAbsorbedDownloadsInfoContent =>
-      'When enabled, downloaded books or episodes are automatically deleted from this device after you finish them in Absorb. Finishing an item on the web or another device won’t delete its download here.';
+      '有効にすると、Absorbで再生済みになったダウンロード済みのブックやエピソードがこのデバイスから自動的に削除されます。Webや別のデバイスで再生済みにしても、このデバイスのダウンロードは削除されません。';
 
   @override
-  String get deleteAbsorbedOnSubtitle =>
-      'Finished items are removed to save space';
+  String get deleteAbsorbedOnSubtitle => '空き容量を増やすため、再生済みの項目を削除します';
 
   @override
-  String get deleteAbsorbedOffSubtitle => 'Off - finished downloads kept';
+  String get deleteAbsorbedOffSubtitle => 'オフ - 再生済みのダウンロードを保持します';
 
   @override
-  String get downloadLocation => 'Download location';
+  String get downloadLocation => 'ダウンロード先';
 
   @override
-  String get storageUsed => 'Storage used';
+  String get storageUsed => '使用中のストレージ';
 
   @override
   String storageUsedByDownloads(String size) {
-    return '$size used by downloads';
+    return 'ダウンロードで$size使用中';
   }
 
   @override
   String storageFreeOfTotal(String free, String total) {
-    return '$free free of $total';
+    return '$total中$free空き';
   }
 
   @override
-  String get manageDownloads => 'Manage downloads';
+  String get manageDownloads => 'ダウンロードを管理';
 
   @override
-  String get streamingCache => 'Streaming cache';
+  String get streamingCache => 'ストリーミングキャッシュ';
 
   @override
-  String get streamingCacheInfoTitle => 'Streaming Cache';
+  String get streamingCacheInfoTitle => 'ストリーミングキャッシュ';
 
   @override
   String get streamingCacheInfoContent =>
-      'Caches streamed audio to disk so it doesn\'t need to be re-downloaded if you seek back or re-listen to sections. The cache is automatically managed - oldest files are removed when the size limit is reached. This is separate from fully downloaded books.';
+      'ストリーミング再生した音声をディスクにキャッシュし、巻き戻しや聴き直し時に再ダウンロードしないようにします。キャッシュは自動管理され、上限に達すると古いファイルから削除されます。これは完全にダウンロードされたブックとは別管理です。';
 
   @override
-  String get streamingCacheOff => 'Off';
+  String get streamingCacheOff => 'オフ';
 
   @override
-  String get streamingCacheOffSubtitle =>
-      'Off - audio is streamed without caching';
+  String get streamingCacheOffSubtitle => 'オフ - キャッシュせずにストリーミング再生します';
 
   @override
   String streamingCacheOnSubtitle(int size) {
-    return '$size MB - recently streamed audio is cached to disk';
+    return '$size MB - 最近ストリーミングした音声をディスクにキャッシュします';
   }
 
   @override
-  String get clearCache => 'Clear cache';
+  String get clearCache => 'キャッシュをクリア';
 
   @override
-  String get streamingCacheCleared => 'Streaming cache cleared';
+  String get streamingCacheCleared => 'ストリーミングキャッシュをクリアしました';
 
   @override
-  String get sectionLibrary => 'Library';
+  String get sectionLibrary => 'ライブラリ';
 
   @override
-  String get hideEbookOnlyTitles => 'Hide eBook-only titles';
+  String get hideEbookOnlyTitles => '電子書籍のみのタイトルを非表示';
 
   @override
-  String get hideEbookOnlyOnSubtitle => 'Books with no audio files are hidden';
+  String get hideEbookOnlyOnSubtitle => '音声ファイルのないブックを非表示にします';
 
   @override
-  String get hideEbookOnlyOffSubtitle => 'Off - all library items shown';
+  String get hideEbookOnlyOffSubtitle => 'オフ - すべてのライブラリ項目を表示します';
 
   @override
-  String get audibleRatings => 'Audible ratings';
+  String get audibleRatings => 'Audibleの評価';
 
   @override
-  String get audibleRatingsOnSubtitle =>
-      'On - book details show the Audible rating';
+  String get audibleRatingsOnSubtitle => 'オン - ブックの詳細にAudibleの評価を表示します';
 
   @override
-  String get audibleRatingsOffSubtitle => 'Off - no Audible lookup or stars';
+  String get audibleRatingsOffSubtitle => 'オフ - Audibleの検索や星評価を表示しません';
 
   @override
-  String get homeCardsOpenDetails => 'Open details from Home';
+  String get homeCardsOpenDetails => 'ホームから詳細を開く';
 
   @override
   String get homeCardsOpenDetailsOnSubtitle =>
-      'Tapping a Continue Listening or Continue Reading card opens its details';
+      '「再生を続ける」または「読書を続ける」カードをタップすると詳細を開きます';
 
   @override
   String get homeCardsOpenDetailsOffSubtitle =>
-      'Tapping a Continue Listening or Continue Reading card picks up where you left off';
+      '「再生を続ける」または「読書を続ける」カードをタップすると前回の続きから再開します';
 
   @override
-  String get showGoodreadsButton => 'Show Goodreads button';
+  String get showGoodreadsButton => 'Goodreadsボタンを表示';
 
   @override
-  String get showGoodreadsOnSubtitle =>
-      'Book detail sheet shows a link to Goodreads';
+  String get showGoodreadsOnSubtitle => 'ブック詳細シートにGoodreadsへのリンクを表示します';
 
   @override
-  String get showGoodreadsOffSubtitle => 'Off - Goodreads button hidden';
+  String get showGoodreadsOffSubtitle => 'オフ - Goodreadsボタンを非表示にします';
 
   @override
-  String get sectionPermissions => 'Permissions';
+  String get sectionPermissions => '権限';
 
   @override
-  String get notifications => 'Notifications';
+  String get notifications => '通知';
 
   @override
-  String get notificationsSubtitle =>
-      'For download progress and playback controls';
+  String get notificationsSubtitle => 'ダウンロードの進行状況と再生コントロール用です';
 
   @override
-  String get notificationsAlreadyEnabled => 'Notifications already enabled';
+  String get notificationsAlreadyEnabled => '通知はすでに有効です';
 
   @override
-  String get unrestrictedBattery => 'Unrestricted battery';
+  String get unrestrictedBattery => 'バッテリー制限なし';
 
   @override
-  String get unrestrictedBatterySubtitle =>
-      'Prevents Android from killing background playback';
+  String get unrestrictedBatterySubtitle => 'Androidによるバックグラウンド再生の強制終了を防ぎます';
 
   @override
-  String get batteryAlreadyUnrestricted => 'Battery already unrestricted';
+  String get batteryAlreadyUnrestricted => 'バッテリーはすでに制限なしです';
 
   @override
-  String get sectionIssuesAndSupport => 'Issues & Support';
+  String get sectionIssuesAndSupport => '不具合とサポート';
 
   @override
-  String get bugsAndFeatureRequests => 'Bugs & Feature Requests';
+  String get bugsAndFeatureRequests => 'バグ報告と機能リクエスト';
 
   @override
-  String get bugsAndFeatureRequestsSubtitle => 'Open an issue on GitHub';
+  String get bugsAndFeatureRequestsSubtitle => 'GitHubでIssueを作成します';
 
   @override
-  String get joinDiscord => 'Join Discord';
+  String get joinDiscord => 'Discordに参加';
 
   @override
-  String get joinDiscordSubtitle => 'Community, support, and updates';
+  String get joinDiscordSubtitle => 'コミュニティ、サポート、最新情報';
 
   @override
-  String get contact => 'Contact';
+  String get contact => 'お問い合わせ';
 
   @override
-  String get contactSubtitle => 'Send device info via email';
+  String get contactSubtitle => 'メールでデバイス情報を送信します';
 
   @override
-  String get enableLogging => 'Enable logging';
+  String get enableLogging => 'ログ記録を有効化';
 
   @override
-  String get enableLoggingOnSubtitle =>
-      'On - logs are being captured (restart to apply)';
+  String get enableLoggingOnSubtitle => 'オン - ログを記録しています（再起動で適用）';
 
   @override
-  String get enableLoggingOffSubtitle => 'Off - no logs captured';
+  String get enableLoggingOffSubtitle => 'オフ - ログを記録しません';
 
   @override
-  String get loggingEnabledSnackbar =>
-      'Logging enabled - restart app to start capturing';
+  String get loggingEnabledSnackbar => 'ログ記録を有効にしました - 記録を開始するにはアプリを再起動してください';
 
   @override
-  String get loggingDisabledSnackbar =>
-      'Logging disabled - restart app to stop capturing';
+  String get loggingDisabledSnackbar => 'ログ記録を無効にしました - 記録を停止するにはアプリを再起動してください';
 
   @override
-  String get sendLogs => 'Export logs';
+  String get sendLogs => 'ログをエクスポート';
 
   @override
-  String get sendLogsSubtitle => 'Download or share the .txt log file';
+  String get sendLogsSubtitle => '.txtログファイルをダウンロードまたは共有します';
 
   @override
   String failedToShare(String error) {
-    return 'Failed to export: $error';
+    return 'エクスポートに失敗しました: $error';
   }
 
   @override
-  String get clearLogs => 'Clear logs';
+  String get clearLogs => 'ログをクリア';
 
   @override
-  String get logsCleared => 'Logs cleared';
+  String get logsCleared => 'ログをクリアしました';
 
   @override
-  String get clearLogsQuestion => 'Clear logs?';
+  String get clearLogsQuestion => 'ログをクリアしますか？';
 
   @override
-  String get clearLogsContent =>
-      'This can\'t be undone. Send them first if you might want them.';
+  String get clearLogsContent => 'この操作は取り消せません。必要な場合は先に送信してください。';
 
   @override
-  String get sectionAdvanced => 'Advanced';
+  String get sectionAdvanced => '詳細設定';
 
   @override
-  String get localServer => 'Local server';
+  String get localServer => 'ローカルサーバー';
 
   @override
-  String get localServerInfoTitle => 'Local Server';
+  String get localServerInfoTitle => 'ローカルサーバー';
 
   @override
   String get localServerInfoContent =>
-      'If you run your Audiobookshelf server at home, you can set a local/LAN URL here. Absorb will automatically switch to the faster local connection when it detects you\'re on your home network, and fall back to your remote URL when you\'re away.';
+      '自宅でAudiobookshelfサーバーを運用している場合、ここにローカル/LAN URLを設定できます。自宅ネットワークにいることを検出すると、Absorbは自動的に高速なローカル接続に切り替え、外出時はリモートURLにフォールバックします。';
 
   @override
-  String get localServerOnConnectedSubtitle => 'Connected via local server';
+  String get localServerOnConnectedSubtitle => 'ローカルサーバー経由で接続中';
 
   @override
-  String get localServerOnRemoteSubtitle => 'Enabled - using remote server';
+  String get localServerOnRemoteSubtitle => '有効 - リモートサーバーを使用中';
 
   @override
-  String get localServerOffSubtitle =>
-      'Auto-switch to a LAN server on your home WiFi';
+  String get localServerOffSubtitle => '自宅Wi-Fi接続時にLANサーバーへ自動切り替えします';
 
   @override
-  String get localServerUrlLabel => 'Local server URL';
+  String get localServerUrlLabel => 'ローカルサーバーURL';
 
   @override
   String get localServerUrlHint => 'http://192.168.1.100:13378';
 
   @override
   String get localServerUrlSetSnackbar =>
-      'Local server URL set - will connect automatically when on your home network';
+      'ローカルサーバーURLを設定しました - 自宅ネットワーク接続時に自動で接続します';
 
   @override
-  String get disableAudioFocus => 'Disable audio focus';
+  String get disableAudioFocus => 'オーディオフォーカスを無効化';
 
   @override
-  String get disableAudioFocusInfoTitle => 'Audio Focus';
+  String get disableAudioFocusInfoTitle => 'オーディオフォーカス';
 
   @override
   String get disableAudioFocusInfoContent =>
-      'By default, Android gives audio \"focus\" to one app at a time - when Absorb plays, other audio (music, videos) will pause. Disabling audio focus lets Absorb play alongside other apps. Phone calls will still pause playback regardless of this setting.';
+      'デフォルトでは、Androidは一度に1つのアプリにのみオーディオ「フォーカス」を与えます。Absorbが再生されると、他のオーディオ（音楽や動画）は一時停止します。オーディオフォーカスを無効にすると、Absorbを他のアプリと同時に再生できます。通話時はこの設定に関わらず再生が一時停止します。';
 
   @override
   String get disableAudioFocusOnSubtitle =>
-      'On - plays alongside other audio (still pauses for calls)';
+      'オン - 他のオーディオと同時に再生します（通話時は一時停止します）';
 
   @override
-  String get disableAudioFocusOffSubtitle =>
-      'Off - other audio pauses when Absorb plays';
+  String get disableAudioFocusOffSubtitle => 'オフ - Absorbの再生時に他のオーディオを一時停止します';
 
   @override
-  String get restartRequired => 'Restart Required';
+  String get restartRequired => '再起動が必要です';
 
   @override
   String get restartRequiredContent =>
-      'Audio focus change requires a full restart to take effect. Close the app now?';
+      'オーディオフォーカスの変更を反映するには、アプリを完全に再起動する必要があります。今すぐアプリを閉じますか？';
 
   @override
-  String get closeApp => 'Close App';
+  String get closeApp => 'アプリを閉じる';
 
   @override
-  String get trustAllCertificates => 'Trust all certificates';
+  String get trustAllCertificates => 'すべての証明書を信頼する';
 
   @override
-  String get trustAllCertificatesInfoTitle => 'Self-signed Certificates';
+  String get trustAllCertificatesInfoTitle => '自己署名証明書';
 
   @override
-  String get mp3IndexSeeking => 'MP3 index seeking';
+  String get mp3IndexSeeking => 'MP3インデックスシーク';
 
   @override
-  String get mp3IndexSeekingInfoTitle => 'MP3 Index Seeking';
+  String get mp3IndexSeekingInfoTitle => 'MP3インデックスシーク';
 
   @override
   String get mp3IndexSeekingInfoContent =>
-      'Only enable this if you have MP3 files that don\'t seek to the right position. Inaccurate seeking usually comes from variable bitrate (VBR) MP3s. Index seeking builds an exact time map as the file is read, so jumping near the end of a large MP3 can take a moment - especially when streaming, since the file has to be read up to that point. Takes effect the next time a book or podcast episode starts.';
+      'MP3ファイルで正しい位置にシークできない場合にのみ有効にしてください。シークのずれは通常、可変ビットレート（VBR）のMP3が原因です。インデックスシークはファイルの読み込み時に正確な時間マップを構築するため、大きなMP3の終盤へ移動する際に時間がかかる場合があります。特にストリーミング時はその位置までファイルを読み込む必要があるため時間がかかります。次にブックまたはポッドキャストのエピソードを開始したときから有効になります。';
 
   @override
-  String get mp3IndexSeekingOnSubtitle =>
-      'On - exact seeking for VBR MP3 files';
+  String get mp3IndexSeekingOnSubtitle => 'オン - VBR MP3ファイルで正確にシークします';
 
   @override
-  String get mp3IndexSeekingOffSubtitle => 'Off - normal seeking';
+  String get mp3IndexSeekingOffSubtitle => 'オフ - 通常のシークを使用します';
 
   @override
   String get trustAllCertificatesInfoContent =>
-      'Enable this if your Audiobookshelf server uses a self-signed certificate or a custom root CA. When enabled, Absorb will skip TLS certificate verification for all connections. Only enable this if you trust your network.';
+      'Audiobookshelfサーバーが自己署名証明書またはカスタムルートCAを使用している場合に有効にしてください。有効にすると、Absorbはすべての接続でTLS証明書の検証をスキップします。信頼できるネットワークでのみ有効にしてください。';
 
   @override
-  String get trustAllCertificatesOnSubtitle =>
-      'On - accepting all certificates';
+  String get trustAllCertificatesOnSubtitle => 'オン - すべての証明書を受け入れます';
 
   @override
-  String get trustAllCertificatesOffSubtitle =>
-      'Off - only trusted certificates accepted';
+  String get trustAllCertificatesOffSubtitle => 'オフ - 信頼された証明書のみ受け入れます';
 
   @override
-  String get supportTheDev => 'Support the Dev';
+  String get supportTheDev => '開発者を支援';
 
   @override
-  String get buyMeACoffee => 'Buy me a coffee';
+  String get buyMeACoffee => 'コーヒーをおごる';
 
   @override
   String appVersionFormat(String version) {
@@ -3490,1239 +3407,1213 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String betaLabel(int number) {
-    return 'Beta $number';
+    return 'ベータ$number';
   }
 
   @override
   String appVersionWithServerFormat(String version, String serverVersion) {
-    return 'Absorb v$version  -  Server $serverVersion';
+    return 'Absorb v$version  -  サーバー $serverVersion';
   }
 
   @override
-  String get backupAndRestore => 'Backup & Restore';
+  String get backupAndRestore => 'バックアップと復元';
 
   @override
-  String get backupAndRestoreSubtitle =>
-      'Save or restore all your settings to a file';
+  String get backupAndRestoreSubtitle => 'すべての設定をファイルに保存または復元します';
 
   @override
-  String get backUp => 'Back up';
+  String get backUp => 'バックアップ';
 
   @override
-  String get restore => 'Restore';
+  String get restore => '復元';
 
   @override
-  String get allBookmarks => 'All Bookmarks';
+  String get allBookmarks => 'すべてのブックマーク';
 
   @override
-  String get allBookmarksSubtitle => 'View bookmarks across all books';
+  String get allBookmarksSubtitle => 'すべてのブックのブックマークを表示します';
 
   @override
-  String get switchAccount => 'Switch Account';
+  String get switchAccount => 'アカウントを切り替え';
 
   @override
-  String get addAccount => 'Add Account';
+  String get addAccount => 'アカウントを追加';
 
   @override
-  String get logOut => 'Log out';
+  String get logOut => 'ログアウト';
 
   @override
-  String get includeLoginInfoTitle => 'Include login info?';
+  String get includeLoginInfoTitle => 'ログイン情報を含めますか？';
 
   @override
   String get includeLoginInfoContent =>
-      'Would you like to include login credentials for all your saved accounts in the backup?\n\nThis makes it easy to restore on a new device, but the file will contain your auth tokens.';
+      '保存されているすべてのアカウントのログイン認証情報をバックアップに含めますか？\n\n新しいデバイスでの復元が簡単になりますが、ファイルに認証トークンが含まれます。';
 
   @override
-  String get noSettingsOnly => 'No, settings only';
+  String get noSettingsOnly => 'いいえ、設定のみ';
 
   @override
-  String get yesIncludeAccounts => 'Yes, include accounts';
+  String get yesIncludeAccounts => 'はい、アカウントも含める';
 
   @override
-  String get backupSavedWithAccounts => 'Backup saved (with accounts)';
+  String get backupSavedWithAccounts => 'バックアップを保存しました（アカウントを含む）';
 
   @override
-  String get backupSavedSettingsOnly => 'Backup saved (settings only)';
+  String get backupSavedSettingsOnly => 'バックアップを保存しました（設定のみ）';
 
   @override
   String backupFailed(String error) {
-    return 'Backup failed: $error';
+    return 'バックアップに失敗しました: $error';
   }
 
   @override
-  String get restoreBackupTitle => 'Restore backup?';
+  String get restoreBackupTitle => 'バックアップを復元しますか？';
 
   @override
-  String get restoreBackupContent =>
-      'This will replace all your current settings with the backup values.';
+  String get restoreBackupContent => '現在のすべての設定がバックアップの内容に置き換わります。';
 
   @override
   String fromAbsorbVersion(String version) {
-    return 'From Absorb v$version';
+    return 'Absorb v$versionから';
   }
 
   @override
   String restoreAccountsChip(int count) {
-    return '$count account(s)';
+    return '$count件のアカウント';
   }
 
   @override
   String restoreBookmarksChip(int count) {
-    return 'Bookmarks for $count book(s)';
+    return '$count冊のブックマーク';
   }
 
   @override
-  String get restoreCustomHeadersChip => 'Custom headers';
+  String get restoreCustomHeadersChip => 'カスタムヘッダー';
 
   @override
-  String get invalidBackupFile => 'Invalid backup file';
+  String get invalidBackupFile => '無効なバックアップファイルです';
 
   @override
-  String get settingsRestoredSuccessfully => 'Settings restored successfully';
+  String get settingsRestoredSuccessfully => '設定を復元しました';
 
   @override
   String restoreFailed(String error) {
-    return 'Restore failed: $error';
+    return '復元に失敗しました: $error';
   }
 
   @override
-  String get logOutTitle => 'Log out?';
+  String get logOutTitle => 'ログアウトしますか？';
 
   @override
-  String get logOutContent =>
-      'This will sign you out. Your downloads will stay on this device.';
+  String get logOutContent => 'ログアウトします。ダウンロード済みの項目はこのデバイスに残ります。';
 
   @override
-  String get signOut => 'Sign Out';
+  String get signOut => 'ログアウト';
 
   @override
-  String get changePasswordTitle => 'Change Password';
+  String get changePasswordTitle => 'パスワードを変更';
 
   @override
-  String get changePasswordSubtitle =>
-      'Update your Audiobookshelf password safely';
+  String get changePasswordSubtitle => 'Audiobookshelfのパスワードを安全に更新します';
 
   @override
-  String get currentPassword => 'Current password';
+  String get currentPassword => '現在のパスワード';
 
   @override
-  String get newPassword => 'New password';
+  String get newPassword => '新しいパスワード';
 
   @override
-  String get confirmNewPassword => 'Confirm new password';
+  String get confirmNewPassword => '新しいパスワード（確認）';
 
   @override
   String get passwordChangeEffect =>
-      'Changing your password signs out your other Audiobookshelf sessions. This device stays signed in.';
+      'パスワードを変更すると、他のAudiobookshelfセッションからログアウトされます。このデバイスはログインしたままになります。';
 
   @override
-  String get passwordFieldsRequired => 'Fill in all password fields';
+  String get passwordFieldsRequired => 'すべてのパスワード欄を入力してください';
 
   @override
-  String get passwordsDoNotMatch => 'New passwords do not match';
+  String get passwordsDoNotMatch => '新しいパスワードが一致しません';
 
   @override
-  String get passwordChanged =>
-      'Password changed. Other signed-in devices were disconnected.';
+  String get passwordChanged => 'パスワードを変更しました。他のログイン済みデバイスは切断されました。';
 
   @override
-  String get passwordInvalid => 'The current password is incorrect';
+  String get passwordInvalid => '現在のパスワードが正しくありません';
 
   @override
   String get passwordChangeUnsupported =>
-      'This server version does not support safe password changes in Absorb';
+      'このサーバーバージョンはAbsorbでの安全なパスワード変更に対応していません';
 
   @override
-  String get passwordChangeFailed => 'Could not change your password';
+  String get passwordChangeFailed => 'パスワードを変更できませんでした';
 
   @override
   String get otherUserPasswordResetWarning =>
-      'Changing this password signs the user out on every device.';
+      'このパスワードを変更すると、ユーザーはすべてのデバイスからログアウトされます。';
 
   @override
-  String get manageSessionsTitle => 'Signed-in Devices';
+  String get manageSessionsTitle => 'ログイン中のデバイス';
 
   @override
-  String get manageSessionsSubtitle =>
-      'Review and remove Audiobookshelf sessions';
+  String get manageSessionsSubtitle => 'Audiobookshelfのセッションを確認・削除します';
 
   @override
-  String get sessionsCurrent => 'Current device';
+  String get sessionsCurrent => 'このデバイス';
 
   @override
-  String get sessionsUnknownDevice => 'Unknown device';
+  String get sessionsUnknownDevice => '不明なデバイス';
 
   @override
   String sessionsLastActive(String date) {
-    return 'Last active $date';
+    return '最終アクティブ: $date';
   }
 
   @override
-  String get sessionsNone => 'No active sessions';
+  String get sessionsNone => 'アクティブなセッションはありません';
 
   @override
-  String get sessionsLoadMore => 'Load more';
+  String get sessionsLoadMore => 'さらに読み込む';
 
   @override
-  String get sessionsUnsupported =>
-      'Session management requires Audiobookshelf 2.36 or newer.';
+  String get sessionsUnsupported => 'セッション管理にはAudiobookshelf 2.36以降が必要です。';
 
   @override
-  String get sessionsLoadFailed => 'Could not load signed-in devices';
+  String get sessionsLoadFailed => 'ログイン中のデバイスを読み込めませんでした';
 
   @override
   String get sessionsLegacyNotice =>
-      'This login does not have a refresh session, so Absorb cannot identify this device in the list.';
+      'このログインにはリフレッシュセッションがないため、Absorbはリスト内でこのデバイスを識別できません。';
 
   @override
-  String get sessionsRemove => 'Sign out device';
+  String get sessionsRemove => 'デバイスをログアウト';
 
   @override
-  String get sessionsRemoveTitle => 'Sign out this device?';
+  String get sessionsRemoveTitle => 'このデバイスをログアウトしますか？';
 
   @override
   String get sessionsRemoveContent =>
-      'This removes its refresh session. Its current access may keep working until that short-lived token expires.';
+      'リフレッシュセッションを削除します。現在のアクセスは、短期トークンの有効期限が切れるまで引き続き機能する場合があります。';
 
   @override
-  String get sessionsRemoved => 'Device signed out';
+  String get sessionsRemoved => 'デバイスをログアウトしました';
 
   @override
-  String get sessionsRemoveFailed => 'Could not sign out that device';
+  String get sessionsRemoveFailed => 'そのデバイスをログアウトできませんでした';
 
   @override
-  String get sessionsSignOutAll => 'Sign out all devices';
+  String get sessionsSignOutAll => 'すべてのデバイスをログアウト';
 
   @override
-  String get sessionsSignOutAllTitle => 'Sign out everywhere?';
+  String get sessionsSignOutAllTitle => 'すべてのデバイスからログアウトしますか？';
 
   @override
   String get sessionsSignOutAllContent =>
-      'This removes every refresh session, including this device. Existing access tokens may work until they expire.';
+      'このデバイスを含むすべてのリフレッシュセッションを削除します。既存のアクセストークンは有効期限が切れるまで機能する場合があります。';
 
   @override
   String podcastScheduleServerTime(String timeZone) {
-    return 'Schedule uses server time ($timeZone)';
+    return 'スケジュールはサーバー時刻（$timeZone）を使用します';
   }
 
   @override
-  String get podcastScheduleServerTimeUnknown => 'Schedule uses server time';
+  String get podcastScheduleServerTimeUnknown => 'スケジュールはサーバー時刻を使用します';
 
   @override
-  String get editServerAddressTitle => 'Edit Server Address';
+  String get editServerAddressTitle => 'サーバーアドレスを編集';
 
   @override
   String editServerAddressSubtitle(String username) {
-    return 'Update the address for $username. Use this if your server\'s address changed - it\'s still the same server, just a new URL. Your stats and downloads are kept.';
+    return '$usernameのアドレスを更新します。サーバーのURLが変わったものの同じサーバーを使い続ける場合に使用してください。統計やダウンロードは保持されます。';
   }
 
   @override
-  String get editServerAddressField => 'Server Address';
+  String get editServerAddressField => 'サーバーアドレス';
 
   @override
-  String get editServerAddressUpdated => 'Server address updated';
+  String get editServerAddressUpdated => 'サーバーアドレスを更新しました';
 
   @override
-  String get editServerAddressFailed => 'Couldn\'t update server address';
+  String get editServerAddressFailed => 'サーバーアドレスを更新できませんでした';
 
   @override
-  String get editServerAddressAction => 'Edit server address';
+  String get editServerAddressAction => 'サーバーアドレスを編集';
 
   @override
-  String get editServerConnectionTitle => 'Edit Server Connection';
+  String get editServerConnectionTitle => 'サーバー接続を編集';
 
   @override
   String editServerConnectionSubtitle(String username) {
-    return 'Update the server address and custom headers for $username. Your stats and downloads are kept.';
+    return '$usernameのサーバーアドレスとカスタムヘッダーを更新します。統計やダウンロードは保持されます。';
   }
 
   @override
-  String get editServerConnectionAction => 'Edit server connection';
+  String get editServerConnectionAction => 'サーバー接続を編集';
 
   @override
-  String get editServerConnectionUpdated => 'Server connection updated';
+  String get editServerConnectionUpdated => 'サーバー接続を更新しました';
 
   @override
-  String get editServerConnectionFailed => 'Couldn\'t update server connection';
+  String get editServerConnectionFailed => 'サーバー接続を更新できませんでした';
 
   @override
   String get editCustomHeadersDescription =>
-      'Used for Cloudflare tunnels or reverse proxies. These headers apply only to this saved account.';
+      'Cloudflareトンネルやリバースプロキシに使用します。これらのヘッダーはこの保存済みアカウントにのみ適用されます。';
 
   @override
-  String get removeAccountAction => 'Remove account';
+  String get removeAccountAction => 'アカウントを削除';
 
   @override
-  String get removeAccountTitle => 'Remove Account?';
+  String get removeAccountTitle => 'アカウントを削除しますか？';
 
   @override
   String removeAccountContent(String username, String server) {
-    return 'Remove $username on $server from saved accounts?\n\nYou can always add it back later by signing in again.';
+    return '$serverの$usernameを保存済みアカウントから削除しますか？\n\n後から再度ログインすることでいつでも追加できます。';
   }
 
   @override
-  String get switchAccountTitle => 'Switch Account?';
+  String get switchAccountTitle => 'アカウントを切り替えますか？';
 
   @override
   String switchAccountContent(String username, String server) {
-    return 'Switch to $username on $server?\n\nYour current playback will be stopped and the app will reload with the other account\'s data.';
+    return '$serverの$usernameに切り替えますか？\n\n現在の再生は停止され、別のアカウントのデータでアプリが再読み込みされます。';
   }
 
   @override
-  String get switchButton => 'Switch';
+  String get switchButton => '切り替え';
 
   @override
-  String get downloadLocationSheetTitle => 'Download Location';
+  String get downloadLocationSheetTitle => 'ダウンロード先';
 
   @override
-  String get downloadLocationSheetSubtitle =>
-      'Choose where audiobooks are saved';
+  String get downloadLocationSheetSubtitle => 'オーディオブックの保存先を選択します';
 
   @override
-  String get currentLocation => 'Current location';
+  String get currentLocation => '現在の保存先';
 
   @override
   String get existingDownloadsWarning =>
-      'Existing downloads stay in their current location. Only new downloads use the new path.';
+      '既存のダウンロードは現在の場所に残ります。新しいパスは今後のダウンロードにのみ適用されます。';
 
   @override
-  String get chooseFolder => 'Choose folder';
+  String get chooseFolder => 'フォルダを選択';
 
   @override
-  String get chooseDownloadFolder => 'Choose download folder';
+  String get chooseDownloadFolder => 'ダウンロードフォルダを選択';
 
   @override
   String get storagePermissionDenied =>
-      'Storage permission permanently denied - enable it in app settings';
+      'ストレージ権限が恒久的に拒否されています - アプリ設定で有効にしてください';
 
   @override
-  String get openSettings => 'Open Settings';
+  String get openSettings => '設定を開く';
 
   @override
-  String get storagePermissionRequired =>
-      'Storage permission is required for custom download locations';
+  String get storagePermissionRequired => 'カスタムダウンロード先を使用するにはストレージ権限が必要です';
 
   @override
   String get cannotWriteToFolder =>
-      'Cannot write to that folder - choose another location or grant file access in system settings';
+      'そのフォルダに書き込めません - 別の場所を選択するか、システム設定でファイルアクセスを許可してください';
 
   @override
   String downloadLocationSetTo(String label) {
-    return 'Download location set to $label';
+    return 'ダウンロード先を$labelに設定しました';
   }
 
   @override
-  String get resetToDefault => 'Reset to default';
+  String get resetToDefault => 'デフォルトにリセット';
 
   @override
-  String get resetToDefaultStorage => 'Reset to default storage';
+  String get resetToDefaultStorage => 'デフォルトのストレージにリセット';
 
   @override
   String legacyDownloadsNotice(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count downloads are in an old custom folder that can no longer be opened. Re-download them or dismiss this notice.',
-      one:
-          '1 download is in an old custom folder that can no longer be opened. Re-download it or dismiss this notice.',
+      other: '$count件のダウンロードが、開けなくなった古いカスタムフォルダ内にあります。再ダウンロードするか、この通知を閉じてください。',
+      one: '1件のダウンロードが、開けなくなった古いカスタムフォルダ内にあります。再ダウンロードするか、この通知を閉じてください。',
     );
     return '$_temp0';
   }
 
   @override
-  String get redownload => 'Re-download';
+  String get redownload => '再ダウンロード';
 
   @override
-  String get redownloadStarted => 'Re-downloading';
+  String get redownloadStarted => '再ダウンロード中';
 
   @override
-  String get dismiss => 'Dismiss';
+  String get dismiss => '閉じる';
 
   @override
-  String get tipsAndHiddenFeatures => 'Tips & Hidden Features';
+  String get tipsAndHiddenFeatures => 'ヒントと隠し機能';
 
   @override
-  String get tipsSubtitle => 'Get the most out of Absorb';
+  String get tipsSubtitle => 'Absorbを最大限に活用しましょう';
 
   @override
-  String get adminTitle => 'Server Admin';
+  String get adminTitle => 'サーバー管理';
 
   @override
-  String get adminTasksTitle => 'Server activity';
+  String get adminTasksTitle => 'サーバーアクティビティ';
 
   @override
   String adminTasksRunning(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count tasks running',
-      one: '1 task running',
+      other: '$count件のタスクを実行中',
+      one: '1件のタスクを実行中',
     );
     return '$_temp0';
   }
 
   @override
-  String get adminTasksRecent => 'Recent server activity';
+  String get adminTasksRecent => '最近のサーバーアクティビティ';
 
   @override
-  String get adminTasksEmpty => 'No server tasks are running';
+  String get adminTasksEmpty => '実行中のサーバータスクはありません';
 
   @override
   String adminTaskScanSummary(int added, int updated, int missing) {
-    return '$added added - $updated updated - $missing missing';
+    return '$added件追加 - $updated件更新 - $missing件不明';
   }
 
   @override
-  String get adminServer => 'Server';
+  String get adminServer => 'サーバー';
 
   @override
-  String get adminVersion => 'Version';
+  String get adminVersion => 'バージョン';
 
   @override
-  String get adminUsers => 'Users';
+  String get adminUsers => 'ユーザー';
 
   @override
-  String get adminOnline => 'Online';
+  String get adminOnline => 'オンライン';
 
   @override
-  String get adminBackup => 'Backup';
+  String get adminBackup => 'バックアップ';
 
   @override
-  String get adminPurgeCache => 'Purge Cache';
+  String get adminPurgeCache => 'キャッシュをクリア';
 
   @override
-  String get adminManage => 'Manage';
+  String get adminManage => '管理';
 
   @override
   String adminUsersSubtitle(int userCount, int onlineCount) {
-    return '$userCount accounts - $onlineCount online';
+    return '$userCount件のアカウント - $onlineCount人オンライン';
   }
 
   @override
-  String get adminPodcasts => 'Podcasts';
+  String get adminPodcasts => 'ポッドキャスト';
 
   @override
-  String get adminPodcastsSubtitle => 'Search, add & manage shows';
+  String get adminPodcastsSubtitle => '番組を検索・追加・管理します';
 
   @override
-  String get adminScan => 'Scan';
+  String get adminScan => 'スキャン';
 
   @override
-  String get adminScanning => 'Scanning...';
+  String get adminScanning => 'スキャン中…';
 
   @override
-  String get adminMatchAll => 'Match All';
+  String get adminMatchAll => 'すべてマッチ';
 
   @override
-  String get adminMatching => 'Matching...';
+  String get adminMatching => 'マッチング中…';
 
   @override
-  String get adminMatchAllTitle => 'Match All Items?';
+  String get adminMatchAllTitle => 'すべての項目をマッチしますか？';
 
   @override
   String adminMatchAllContent(String name) {
-    return 'Match metadata for all items in $name? This can take a while.';
+    return '$name内のすべての項目のメタデータをマッチしますか？これには時間がかかる場合があります。';
   }
 
   @override
   String adminScanStarted(String name) {
-    return 'Scan started for $name';
+    return '$nameのスキャンを開始しました';
   }
 
   @override
-  String get adminBackupCreated => 'Backup created';
+  String get adminBackupCreated => 'バックアップを作成しました';
 
   @override
-  String get adminBackupFailed => 'Backup failed';
+  String get adminBackupFailed => 'バックアップに失敗しました';
 
   @override
-  String get adminCachePurged => 'Cache purged';
+  String get adminCachePurged => 'キャッシュをクリアしました';
 
   @override
   String get adminRmab => 'ReadMeABook';
 
   @override
-  String get adminRmabSubtitle => 'Open in app';
+  String get adminRmabSubtitle => 'アプリで開く';
 
   @override
-  String get adminRmabAdd => 'Add ReadMeABook integration';
+  String get adminRmabAdd => 'ReadMeABook連携を追加';
 
   @override
   String get adminRmabUrlTitle => 'ReadMeABook URL';
 
   @override
   String get adminRmabUrlHelp =>
-      'Paste your URL with login token. Generate one in RMAB, Admin, Users.';
+      'ログイントークン付きのURLを貼り付けてください。RMABの「Admin」＞「Users」で生成できます。';
 
   @override
-  String get adminRmabUrlHint => 'https://rmab.example.com/?token=...';
+  String get adminRmabUrlHint => 'https://rmab.example.com/?token=…';
 
   @override
-  String get adminRmabInvalidUrl => 'Enter a valid http(s) URL';
+  String get adminRmabInvalidUrl => '有効なhttp(s) URLを入力してください';
 
   @override
-  String get adminRmabSaved => 'ReadMeABook saved';
+  String get adminRmabSaved => 'ReadMeABookを保存しました';
 
   @override
-  String get adminRmabRemoved => 'ReadMeABook removed';
+  String get adminRmabRemoved => 'ReadMeABookを削除しました';
 
   @override
-  String get adminRmabReload => 'Reload';
+  String get adminRmabReload => '再読み込み';
 
   @override
-  String get adminRmabLoadFailed =>
-      'Couldn\'t load ReadMeABook. Check your URL.';
+  String get adminRmabLoadFailed => 'ReadMeABookを読み込めませんでした。URLを確認してください。';
 
   @override
-  String get adminRmabConnected => 'Connected';
+  String get adminRmabConnected => '接続済み';
 
   @override
-  String get adminRmabAskAdmin => 'Get a login URL from your server admin';
+  String get adminRmabAskAdmin => 'サーバー管理者からログインURLを取得してください';
 
   @override
   String get adminRmabUrlHelpUser =>
-      'Get a login URL from your server admin. They generate one in RMAB > Admin > Users.';
+      'サーバー管理者からログインURLを取得してください。RMAB > Admin > Usersで生成できます。';
 
   @override
   String get adminRmabSettingsInfo =>
-      'ReadMeABook is a self-hosted service for requesting and downloading audiobooks. It must be installed and set up by your server admin.';
+      'ReadMeABookは、オーディオブックのリクエストとダウンロードを行うセルフホスト型サービスです。サーバー管理者によるインストールと設定が必要です。';
 
   @override
-  String get rmabConfigTitle => 'Connect ReadMeABook';
+  String get rmabConfigTitle => 'ReadMeABookを接続';
 
   @override
   String get rmabConfigExplainerAdmin =>
-      'ReadMeABook is a self-hosted service for requesting audiobooks. Generate an API token in RMAB under Admin Dashboard > Settings > API, then paste the server URL and token below. Absorb doesn\'t host or download any content, it just sends requests to your server.';
+      'ReadMeABookは、オーディオブックをリクエストするためのセルフホスト型サービスです。RMABの「Admin Dashboard > Settings > API」でAPIトークンを生成し、以下にサーバーURLとトークンを貼り付けてください。Absorb自体はコンテンツをホストしたりダウンロードしたりせず、サーバーにリクエストを送信するだけです。';
 
   @override
   String get rmabConfigExplainerUser =>
-      'ReadMeABook is a self-hosted service for requesting audiobooks. Ask your server admin for the RMAB URL and an API token. Absorb doesn\'t host or download any content, it just sends requests to your server.';
+      'ReadMeABookは、オーディオブックをリクエストするためのセルフホスト型サービスです。サーバー管理者にRMABのURLとAPIトークンを確認してください。Absorb自体はコンテンツをホストしたりダウンロードしたりせず、サーバーにリクエストを送信するだけです。';
 
   @override
-  String get rmabConfigLearnMore => 'Learn more about ReadMeABook';
+  String get rmabConfigLearnMore => 'ReadMeABookについて詳しく見る';
 
   @override
-  String get rmabConfigBaseUrlLabel => 'RMAB server URL';
+  String get rmabConfigBaseUrlLabel => 'RMABサーバーURL';
 
   @override
   String get rmabConfigBaseUrlHint => 'https://rmab.example.com';
 
   @override
-  String get rmabConfigTokenLabel => 'API token';
+  String get rmabConfigTokenLabel => 'APIトークン';
 
   @override
-  String get rmabConfigTokenHint => 'rmab_...';
+  String get rmabConfigTokenHint => 'rmab_…';
 
   @override
-  String get rmabConfigLegacyUrlLabel => 'Web UI login URL (optional)';
+  String get rmabConfigLegacyUrlLabel => 'Web UIログインURL（任意）';
 
   @override
-  String get rmabConfigLegacyUrlHint => 'https://rmab.example.com/?token=...';
+  String get rmabConfigLegacyUrlHint => 'https://rmab.example.com/?token=…';
 
   @override
   String get rmabConfigLegacyUrlHelp =>
-      'Paste your auto-login URL so \'Open in browser view\' lands you signed in. Leave blank to use a regular login.';
+      '自動ログインURLを貼り付けると、「ブラウザ表示で開く」でログイン済みの状態で開けます。通常のログインを使用する場合は空欄のままにしてください。';
 
   @override
   String get rmabConfigHeadersHelp =>
-      'Extra headers sent with every ReadMeABook request, for reverse proxies like Cloudflare Access.';
+      'Cloudflare Accessなどのリバースプロキシ向けに、すべてのReadMeABookリクエストで送信される追加ヘッダーです。';
 
   @override
-  String get rmabConfigConnect => 'Connect';
+  String get rmabConfigConnect => '接続';
 
   @override
-  String get rmabConfigDisconnect => 'Disconnect';
+  String get rmabConfigDisconnect => '切断';
 
   @override
-  String get rmabConfigOpenWebView => 'Open in browser view';
+  String get rmabConfigOpenWebView => 'ブラウザ表示で開く';
 
   @override
   String rmabConfigConnectedAs(String name) {
-    return 'Connected as $name';
+    return '$nameとして接続中';
   }
 
   @override
-  String get rmabConfigErrorInvalidUrl => 'Enter a valid http(s) URL';
+  String get rmabConfigErrorInvalidUrl => '有効なhttp(s) URLを入力してください';
 
   @override
-  String get rmabConfigErrorMissingToken => 'Enter your API token';
+  String get rmabConfigErrorMissingToken => 'APIトークンを入力してください';
 
   @override
-  String get rmabConfigErrorUnauthorized => 'Token rejected by server';
+  String get rmabConfigErrorUnauthorized => 'トークンがサーバーに拒否されました';
 
   @override
-  String get rmabConfigErrorForbidden =>
-      'This token isn\'t allowed for that action';
+  String get rmabConfigErrorForbidden => 'このトークンではその操作が許可されていません';
 
   @override
-  String get rmabConfigErrorNetwork => 'Couldn\'t reach RMAB. Check the URL.';
+  String get rmabConfigErrorNetwork => 'RMABに接続できませんでした。URLを確認してください。';
 
   @override
-  String get rmabConfigErrorGeneric => 'Couldn\'t connect';
+  String get rmabConfigErrorGeneric => '接続できませんでした';
 
   @override
-  String get rmabConfigSavedSnackbar => 'ReadMeABook connected';
+  String get rmabConfigSavedSnackbar => 'ReadMeABookを接続しました';
 
   @override
-  String get rmabConfigDisconnectedSnackbar => 'ReadMeABook disconnected';
+  String get rmabConfigDisconnectedSnackbar => 'ReadMeABookを切断しました';
 
   @override
-  String get rmabRequestCta => 'Request via ReadMeABook';
+  String get rmabRequestCta => 'ReadMeABookでリクエスト';
 
   @override
-  String get rmabSearchHeader => 'Request via ReadMeABook';
+  String get rmabSearchHeader => 'ReadMeABookでリクエスト';
 
   @override
-  String get rmabSearchHint => 'Search by title or author';
+  String get rmabSearchHint => 'タイトルまたは著者で検索';
 
   @override
-  String get rmabSearchEmpty => 'No matches on your ReadMeABook server';
+  String get rmabSearchEmpty => 'ReadMeABookサーバーに一致する項目がありません';
 
   @override
-  String get rmabSearchError => 'Couldn\'t search ReadMeABook';
+  String get rmabSearchError => 'ReadMeABookを検索できませんでした';
 
   @override
-  String get rmabSearchPrompt => 'Type a title or author to search';
+  String get rmabSearchPrompt => '検索するタイトルまたは著者を入力してください';
 
   @override
-  String get rmabSearchFooterPrompt => 'Looking for something else?';
+  String get rmabSearchFooterPrompt => '他の作品をお探しですか？';
 
   @override
   String rmabSearchFooterCta(String query) {
-    return 'Search ReadMeABook for \"$query\"';
+    return 'ReadMeABookで「$query」を検索';
   }
 
   @override
   String get rmabBookDetailExplainer =>
-      'This request will be sent through your ReadMeABook server. The admin will review and process it. You can track it under My Requests on the ReadMeABook tile.';
+      'このリクエストはReadMeABookサーバー経由で送信されます。管理者が確認して処理します。状況はReadMeABookタイルの「マイリクエスト」から確認できます。';
 
   @override
-  String get rmabBookAlreadyAvailable => 'Already in your library';
+  String get rmabBookAlreadyAvailable => 'すでにライブラリにあります';
 
   @override
-  String get rmabBookAlreadyRequested => 'Already requested';
+  String get rmabBookAlreadyRequested => 'すでにリクエスト済みです';
 
   @override
-  String get rmabRequestSubmitting => 'Submitting…';
+  String get rmabRequestSubmitting => '送信中…';
 
   @override
-  String get rmabRequestSent => 'Request sent';
+  String get rmabRequestSent => 'リクエストを送信しました';
 
   @override
-  String get rmabRequestErrorAlreadyAvailable => 'Already in your library';
+  String get rmabRequestErrorAlreadyAvailable => 'すでにライブラリにあります';
 
   @override
-  String get rmabRequestErrorBeingProcessed => 'Already being processed';
+  String get rmabRequestErrorBeingProcessed => 'すでに処理中です';
 
   @override
-  String get rmabRequestErrorDuplicate => 'You\'ve already requested this';
+  String get rmabRequestErrorDuplicate => 'すでにリクエスト済みです';
 
   @override
-  String get rmabRequestErrorValidation => 'Couldn\'t send the request';
+  String get rmabRequestErrorValidation => 'リクエストを送信できませんでした';
 
   @override
   String get rmabRequestErrorUserNotFound =>
-      'Token user no longer exists. Reconnect ReadMeABook.';
+      'トークンのユーザーが存在しません。ReadMeABookを再接続してください。';
 
   @override
-  String get rmabRequestErrorIgnored => 'This book is on your ignore list';
+  String get rmabRequestErrorIgnored => 'このブックは無視リストに含まれています';
 
   @override
-  String get rmabRequestErrorGeneric => 'Couldn\'t send the request';
+  String get rmabRequestErrorGeneric => 'リクエストを送信できませんでした';
 
   @override
   String get rmabRequestErrorTokenRejected =>
-      'Token rejected by server. Reconnect ReadMeABook.';
+      'トークンがサーバーに拒否されました。ReadMeABookを再接続してください。';
 
   @override
-  String get rmabMyRequestsTab => 'My Requests';
+  String get rmabMyRequestsTab => 'マイリクエスト';
 
   @override
-  String get rmabSetupTab => 'Setup';
+  String get rmabSetupTab => 'セットアップ';
 
   @override
-  String get rmabMyRequestsEmpty => 'You haven\'t requested any books yet';
+  String get rmabMyRequestsEmpty => 'まだリクエストしたブックはありません';
 
   @override
-  String get rmabMyRequestsError => 'Couldn\'t load requests';
+  String get rmabMyRequestsError => 'リクエストを読み込めませんでした';
 
   @override
-  String get rmabMyRequestsRefresh => 'Refresh';
+  String get rmabMyRequestsRefresh => '更新';
 
   @override
-  String get rmabRequestDetailTitle => 'Request details';
+  String get rmabRequestDetailTitle => 'リクエストの詳細';
 
   @override
-  String get rmabRequestDetailStatus => 'Status';
+  String get rmabRequestDetailStatus => 'ステータス';
 
   @override
-  String get rmabRequestDetailRequestedOn => 'Requested on';
+  String get rmabRequestDetailRequestedOn => 'リクエスト日時';
 
   @override
-  String get rmabRequestDetailCompletedOn => 'Completed on';
+  String get rmabRequestDetailCompletedOn => '完了日時';
 
   @override
-  String get rmabRequestDetailProgress => 'Progress';
+  String get rmabRequestDetailProgress => '進捗';
 
   @override
-  String get rmabStatusActive => 'In progress';
+  String get rmabStatusActive => '処理中';
 
   @override
-  String get rmabStatusWaiting => 'Waiting';
+  String get rmabStatusWaiting => '待機中';
 
   @override
-  String get rmabStatusAvailable => 'Available';
+  String get rmabStatusAvailable => '利用可能';
 
   @override
-  String get rmabStatusDownloaded => 'Downloaded';
+  String get rmabStatusDownloaded => 'ダウンロード済み';
 
   @override
-  String get rmabStatusFailed => 'Failed';
+  String get rmabStatusFailed => '失敗';
 
   @override
-  String get rmabStatusCancelled => 'Cancelled';
+  String get rmabStatusCancelled => 'キャンセル済み';
 
   @override
-  String get rmabStatusDenied => 'Denied';
+  String get rmabStatusDenied => '拒否';
 
   @override
-  String get rmabStatusUnknown => 'Unknown';
+  String get rmabStatusUnknown => '不明';
 
   @override
   String narratedBy(String narrator) {
-    return 'Narrated by $narrator';
+    return 'ナレーター: $narrator';
   }
 
   @override
-  String get onAudible => 'on Audible';
+  String get onAudible => 'Audibleで';
 
   @override
   String percentComplete(String percent) {
-    return '$percent% complete';
+    return '$percent%完了';
   }
 
   @override
-  String get absorbing => 'Absorbing...';
+  String get absorbing => 'Absorb中…';
 
   @override
-  String get absorbAgain => 'Absorb Again';
+  String get absorbAgain => 'もう一度Absorb';
 
   @override
   String get absorb => 'Absorb';
 
   @override
-  String get ebookOnlyNoAudio => 'eBook Only - No Audio';
+  String get ebookOnlyNoAudio => '電子書籍のみ - 音声なし';
 
   @override
-  String get absorbAudioNotDownloaded => 'Audio not downloaded';
+  String get absorbAudioNotDownloaded => '音声がダウンロードされていません';
 
   @override
-  String get absorbAudioNotDownloadedEbookOnly =>
-      'Audio not downloaded, ebook only';
+  String get absorbAudioNotDownloadedEbookOnly => '音声がダウンロードされていません（電子書籍のみ）';
 
   @override
-  String get fullyAbsorbed => 'Fully Absorbed';
+  String get fullyAbsorbed => 'Absorb完了';
 
   @override
-  String get fullyAbsorbAction => 'Fully Absorb';
+  String get fullyAbsorbAction => 'Absorb完了にする';
 
   @override
-  String get removeFromAbsorbing => 'Remove from Absorbing';
+  String get removeFromAbsorbing => 'Absorbingから削除';
 
   @override
-  String get addToAbsorbing => 'Add to Absorbing';
+  String get addToAbsorbing => 'Absorbingに追加';
 
   @override
-  String get absorbNext => 'Absorb Next';
+  String get absorbNext => '次にAbsorb';
 
   @override
-  String get absorbNextAdded => 'Up next in Absorbing';
+  String get absorbNextAdded => 'Absorbingの次に追加しました';
 
   @override
-  String get absorbLast => 'Absorb Last';
+  String get absorbLast => '最後にAbsorb';
 
   @override
-  String get absorbNextHint => 'Right after what\'s playing now';
+  String get absorbNextHint => '現在再生中のすぐ後';
 
   @override
-  String get absorbLastHint => 'At the end of the list';
+  String get absorbLastHint => 'リストの最後';
 
   @override
-  String get removedFromAbsorbing => 'Removed from Absorbing';
+  String get removedFromAbsorbing => 'Absorbingから削除しました';
 
   @override
-  String get addedToAbsorbing => 'Added to Absorbing';
+  String get addedToAbsorbing => 'Absorbingに追加しました';
 
   @override
-  String get removeFromContinueListening => 'Remove from Continue Listening';
+  String get removeFromContinueListening => '「聴き続ける」から削除';
 
   @override
-  String get removedFromContinueListening => 'Removed from Continue Listening';
+  String get removedFromContinueListening => '「聴き続ける」から削除しました';
 
   @override
-  String get removeFromContinueReading => 'Remove from Continue Reading';
+  String get removeFromContinueReading => '「読み続ける」から削除';
 
   @override
-  String get removedFromContinueReading => 'Removed from Continue Reading';
+  String get removedFromContinueReading => '「読み続ける」から削除しました';
 
   @override
-  String get sessionAdd => 'Add session';
+  String get sessionAdd => 'セッションを追加';
 
   @override
-  String get sessionStartLabel => 'Started at';
+  String get sessionStartLabel => '開始日時';
 
   @override
-  String get sessionAdded => 'Session added';
+  String get sessionAdded => 'セッションを追加しました';
 
   @override
-  String get sessionAddFailed => 'Could not add the session';
+  String get sessionAddFailed => 'セッションを追加できませんでした';
 
   @override
-  String get removeSeriesFromContinueSeries => 'Remove from Continue Series';
+  String get removeSeriesFromContinueSeries => '「シリーズを続ける」から削除';
 
   @override
-  String get removedSeriesFromContinueSeries => 'Removed from Continue Series';
+  String get removedSeriesFromContinueSeries => '「シリーズを続ける」から削除しました';
 
   @override
-  String get couldNotUpdate => 'Could not update, try again';
+  String get couldNotUpdate => '更新できませんでした。もう一度お試しください';
 
   @override
-  String get addToPlaylist => 'Add to Playlist';
+  String get addToPlaylist => 'プレイリストに追加';
 
   @override
-  String get addToCollection => 'Add to Collection';
+  String get addToCollection => 'コレクションに追加';
 
   @override
-  String get downloadEbook => 'Download eBook';
+  String get downloadEbook => '電子書籍をダウンロード';
 
   @override
-  String get downloadEbookAgain => 'Download eBook Again';
+  String get downloadEbookAgain => '電子書籍を再ダウンロード';
 
   @override
-  String get resetProgress => 'Reset Progress';
+  String get resetProgress => '進捗をリセット';
 
   @override
-  String get lookupLocalMetadata => 'Lookup Local Metadata';
+  String get lookupLocalMetadata => 'ローカルメタデータを検索';
 
   @override
-  String get reLookupLocalMetadata => 'Re-Lookup Local Metadata';
+  String get reLookupLocalMetadata => 'ローカルメタデータを再検索';
 
   @override
-  String get clearLocalMetadata => 'Clear Local Metadata';
+  String get clearLocalMetadata => 'ローカルメタデータをクリア';
 
   @override
-  String get searchOnGoodreads => 'Search on Goodreads';
+  String get searchOnGoodreads => 'Goodreadsで検索';
 
   @override
-  String get editServerDetails => 'Edit Server Details';
+  String get editServerDetails => 'サーバー詳細を編集';
 
   @override
-  String get encodeTab => 'Encode';
+  String get encodeTab => 'エンコード';
 
   @override
-  String get codec => 'Codec';
+  String get codec => 'コーデック';
 
   @override
-  String get bitrate => 'Bitrate';
+  String get bitrate => 'ビットレート';
 
   @override
-  String get channels => 'Channels';
+  String get channels => 'チャンネル';
 
   @override
-  String get mono => 'Mono';
+  String get mono => 'モノラル';
 
   @override
-  String get stereo => 'Stereo';
+  String get stereo => 'ステレオ';
 
   @override
-  String get startM4bEncode => 'Start M4B Encode';
+  String get startM4bEncode => 'M4Bエンコードを開始';
 
   @override
-  String get encodeStarted => 'M4B encode started';
+  String get encodeStarted => 'M4Bエンコードを開始しました';
 
   @override
-  String get encodeFailed => 'Failed to start encode';
+  String get encodeFailed => 'エンコードを開始できませんでした';
 
   @override
-  String get encodeFinished => 'M4B encode finished';
+  String get encodeFinished => 'M4Bエンコードが完了しました';
 
   @override
-  String get currentlyLabel => 'Currently:';
+  String get currentlyLabel => '現在:';
 
   @override
   String encodeOutputPathNote(String path) {
-    return 'Finished M4B will be put into your audiobook folder at: $path/';
+    return '完成したM4Bは次のオーディオブックフォルダに保存されます: $path/';
   }
 
   @override
   String encodeBackupNote(String itemId) {
-    return 'A backup of your original audio files will be stored in: /metadata/cache/items/$itemId/. Make sure to periodically purge items cache.';
+    return '元の音声ファイルのバックアップは /metadata/cache/items/$itemId/ に保存されます。アイテムのキャッシュを定期的に削除してください。';
   }
 
   @override
-  String get encodeTimeNote => 'Encoding can take up to 30 minutes.';
+  String get encodeTimeNote => 'エンコードには最大30分かかる場合があります。';
 
   @override
   String get encodeRescanNote =>
-      'If you have the watcher disabled you will need to re-scan this audiobook afterwards.';
+      'ウォッチャーを無効にしている場合は、後でこのオーディオブックを再スキャンする必要があります。';
 
   @override
-  String get aboutSection => 'About';
+  String get aboutSection => '概要';
 
   @override
   String chaptersCount(int count) {
-    return 'Chapters ($count)';
+    return 'チャプター ($count)';
   }
 
   @override
   String audioTracksCount(int count) {
-    return 'Audio Tracks ($count)';
+    return '音声トラック ($count)';
   }
 
   @override
   String libraryFilesCount(int count) {
-    return 'Library Files ($count)';
+    return 'ライブラリファイル ($count)';
   }
 
   @override
-  String get chapters => 'Chapters';
+  String get chapters => 'チャプター';
 
   @override
-  String get noChaptersBook => 'This book has no chapters';
+  String get noChaptersBook => 'このブックにはチャプターがありません';
 
   @override
-  String get noChaptersPodcast => 'This podcast has no chapters';
+  String get noChaptersPodcast => 'このポッドキャストにはチャプターがありません';
 
   @override
-  String get failedToLoad => 'Failed to load';
+  String get failedToLoad => '読み込みに失敗しました';
 
   @override
   String startedDate(String date) {
-    return 'Started $date';
+    return '$dateに開始';
   }
 
   @override
   String finishedDate(String date) {
-    return 'Finished $date';
+    return '$dateに完了';
   }
 
   @override
   String andCountMore(int count) {
-    return 'and $count more';
+    return '他$count件';
   }
 
   @override
-  String get markAsFullyAbsorbedQuestion => 'Mark as Fully Absorbed?';
+  String get markAsFullyAbsorbedQuestion => 'Absorb完了にしますか？';
 
   @override
   String get markAsFullyAbsorbedContent =>
-      'This will set your progress to 100% and stop playback if this book is playing.';
+      '進捗が100%に設定され、このブックが再生中の場合は再生が停止します。';
 
   @override
-  String get markedAsFinishedNiceWork => 'Marked as finished - nice work!';
+  String get markedAsFinishedNiceWork => '再生済みにしました - お疲れ様でした！';
 
   @override
-  String get failedToUpdateCheckConnection =>
-      'Failed to update - check your connection';
+  String get failedToUpdateCheckConnection => '更新に失敗しました - 接続を確認してください';
 
   @override
-  String get markedFinishedWillSync =>
-      'Marked as finished - will sync when you\'re back online';
+  String get markedFinishedWillSync => '再生済みにしました - オンラインに戻ると同期されます';
 
   @override
-  String get markAsNotFinishedQuestion => 'Mark as Not Finished?';
+  String get markAsNotFinishedQuestion => '未再生にしますか？';
 
   @override
-  String get markAsNotFinishedContent =>
-      'This will clear the finished status and put your position back at the start.';
+  String get markAsNotFinishedContent => '再生済みステータスがクリアされ、再生位置が最初に戻ります。';
 
   @override
-  String get unmark => 'Unmark';
+  String get unmark => '解除';
 
   @override
-  String get markedAsNotFinishedBackAtIt =>
-      'Marked as not finished - back at it!';
+  String get markedAsNotFinishedBackAtIt => '未再生にしました - 引き続きお楽しみください！';
 
   @override
-  String get resetProgressQuestion => 'Reset Progress?';
+  String get resetProgressQuestion => '進捗をリセットしますか？';
 
   @override
-  String get resetProgressListeningAndReading =>
-      'Your listening and reading progress will both go back to 0%.';
+  String get resetProgressListeningAndReading => '再生と読書の進捗がどちらも0%に戻ります。';
 
   @override
-  String get resetProgressListening =>
-      'Your listening progress will go back to 0%.';
+  String get resetProgressListening => '再生の進捗が0%に戻ります。';
 
   @override
-  String get resetProgressReading =>
-      'Your reading progress will go back to 0%.';
+  String get resetProgressReading => '読書の進捗が0%に戻ります。';
 
   @override
-  String get resetProgressMarksUnread =>
-      'The book will also be marked as unread.';
+  String get resetProgressMarksUnread => 'ブックも未読としてマークされます。';
 
   @override
-  String get resetProgressCantUndo => 'This can\'t be undone.';
+  String get resetProgressCantUndo => 'この操作は取り消せません。';
 
   @override
-  String get progressResetFreshStart => 'Progress reset - fresh start!';
+  String get progressResetFreshStart => '進捗をリセットしました - 新たなスタートです！';
 
   @override
-  String get clearLocalMetadataQuestion => 'Clear Local Metadata?';
+  String get clearLocalMetadataQuestion => 'ローカルメタデータをクリアしますか？';
 
   @override
   String get clearLocalMetadataContent =>
-      'This will remove the locally stored metadata and revert to whatever the server has.';
+      'ローカルに保存されたメタデータが削除され、サーバー上のメタデータに戻ります。';
 
   @override
-  String get localMetadataCleared => 'Local metadata cleared';
+  String get localMetadataCleared => 'ローカルメタデータをクリアしました';
 
   @override
-  String get saveEbook => 'Save eBook';
+  String get saveEbook => '電子書籍を保存';
 
   @override
-  String get noEbookFileFound => 'No ebook file found';
+  String get noEbookFileFound => '電子書籍ファイルが見つかりません';
 
   @override
-  String get bookmark => 'Bookmark';
+  String get bookmark => 'ブックマーク';
 
   @override
-  String get bookmarks => 'Bookmarks';
+  String get bookmarks => 'ブックマーク';
 
   @override
   String bookmarksWithCount(int count) {
-    return 'Bookmarks ($count)';
+    return 'ブックマーク ($count)';
   }
 
   @override
-  String get playbackSpeed => 'Playback Speed';
+  String get playbackSpeed => '再生速度';
 
   @override
-  String get noBookmarksYet => 'No bookmarks yet';
+  String get noBookmarksYet => 'ブックマークはまだありません';
 
   @override
-  String get longPressBookmarkHint =>
-      'Long-press the bookmark button to quick save';
+  String get longPressBookmarkHint => 'ブックマークボタンを長押しするとクイック保存できます';
 
   @override
-  String get addBookmark => 'Add Bookmark';
+  String get addBookmark => 'ブックマークを追加';
 
   @override
-  String get editBookmark => 'Edit Bookmark';
+  String get editBookmark => 'ブックマークを編集';
 
   @override
-  String get titleLabel => 'Title';
+  String get titleLabel => 'タイトル';
 
   @override
-  String get noteOptionalLabel => 'Note (optional)';
+  String get noteOptionalLabel => 'メモ（任意）';
 
   @override
-  String get editLayout => 'Edit Layout';
+  String get editLayout => 'レイアウトを編集';
 
   @override
-  String get inMenu => 'In menu';
+  String get inMenu => 'メニュー内';
 
   @override
-  String get bookmarkAdded => 'Bookmark added';
+  String get bookmarkAdded => 'ブックマークを追加しました';
 
   @override
-  String get startPlayingSomethingFirst => 'Start playing something first';
+  String get startPlayingSomethingFirst => '先に何かを再生してください';
 
   @override
-  String get playbackHistory => 'Playback History';
+  String get playbackHistory => '再生履歴';
 
   @override
-  String get historyLocalTab => 'History';
+  String get historyLocalTab => '履歴';
 
   @override
-  String get historyServerTab => 'Sessions';
+  String get historyServerTab => 'セッション';
 
   @override
-  String get historyNoServerSessions => 'No server sessions for this item yet';
+  String get historyNoServerSessions => 'このアイテムのサーバーセッションはまだありません';
 
   @override
-  String get historyServerLoadFailed => 'Could not load server sessions';
+  String get historyServerLoadFailed => 'サーバーセッションを読み込めませんでした';
 
   @override
-  String get clearHistoryTooltip => 'Clear history';
+  String get clearHistoryTooltip => '履歴をクリア';
 
   @override
-  String get tapEventToJump => 'Tap an event to jump to that position';
+  String get tapEventToJump => 'イベントをタップしてその位置にジャンプします';
 
   @override
-  String get noHistoryYet => 'No history yet';
+  String get noHistoryYet => '履歴はまだありません';
 
   @override
   String jumpedToPosition(String position) {
-    return 'Jumped to $position';
+    return '$positionにジャンプしました';
   }
 
   @override
   String booksInSeriesCount(int count) {
-    return '$count books in this series';
+    return 'このシリーズには$count冊のブックがあります';
   }
 
   @override
   String bookNumber(String number) {
-    return 'Book $number';
+    return '第$number巻';
   }
 
   @override
   String downloadRemainingCount(int count) {
-    return 'Download Remaining ($count)';
+    return '残りをダウンロード ($count)';
   }
 
   @override
-  String get downloadAll => 'Download All';
+  String get downloadAll => 'すべてダウンロード';
 
   @override
-  String get markAllNotFinished => 'Mark All Not Finished';
+  String get markAllNotFinished => 'すべて未再生にする';
 
   @override
-  String get markAllFinished => 'Mark All Finished';
+  String get markAllFinished => 'すべて再生済みにする';
 
   @override
-  String get markAllNotFinishedQuestion => 'Mark All Not Finished?';
+  String get markAllNotFinishedQuestion => 'すべて未再生にしますか？';
 
   @override
-  String get fullyAbsorbSeries => 'Fully Absorb Series?';
+  String get fullyAbsorbSeries => 'シリーズをすべてAbsorb完了にしますか？';
 
   @override
-  String get turnAutoDownloadOff => 'Turn Auto-Download Off';
+  String get turnAutoDownloadOff => '自動ダウンロードをオフにする';
 
   @override
-  String get turnAutoDownloadOn => 'Turn Auto-Download On';
+  String get turnAutoDownloadOn => '自動ダウンロードをオンにする';
 
   @override
-  String get autoDownloadThisSeries => 'Auto-Download This Series?';
+  String get autoDownloadThisSeries => 'このシリーズを自動ダウンロードしますか？';
 
   @override
-  String get autoDownloadSeriesContent =>
-      'Automatically download the next books as you listen.';
+  String get autoDownloadSeriesContent => '再生に合わせて次のブックを自動的にダウンロードします。';
 
   @override
-  String get standalone => 'Standalone';
+  String get standalone => '単体';
 
   @override
-  String get episodes => 'Episodes';
+  String get episodes => 'エピソード';
 
   @override
-  String get noEpisodesFound => 'No episodes found';
+  String get noEpisodesFound => 'エピソードが見つかりません';
 
   @override
-  String get markFinished => 'Mark Finished';
+  String get markFinished => '再生済みにする';
 
   @override
-  String get markUnfinished => 'Mark Unfinished';
+  String get markUnfinished => '未再生にする';
 
   @override
-  String get allEpisodes => 'All Episodes';
+  String get allEpisodes => 'すべてのエピソード';
 
   @override
-  String get aboutThisEpisode => 'About This Episode';
+  String get aboutThisEpisode => 'このエピソードについて';
 
   @override
-  String get reversePlayOrder => 'Reverse play order';
+  String get reversePlayOrder => '再生順を逆にする';
 
   @override
   String selectedCount(int count) {
-    return '$count selected';
+    return '$count件選択中';
   }
 
   @override
-  String get selectAll => 'Select All';
+  String get selectAll => 'すべて選択';
 
   @override
-  String get deselectAll => 'Deselect All';
+  String get deselectAll => 'すべて選択解除';
 
   @override
-  String get autoDownloadThisPodcast => 'Auto-Download This Podcast?';
+  String get autoDownloadThisPodcast => 'このポッドキャストを自動ダウンロードしますか？';
 
   @override
-  String get autoDownloadPodcastContent =>
-      'Automatically download the next episodes as you listen.';
+  String get autoDownloadPodcastContent => '再生に合わせて次のエピソードを自動的にダウンロードします。';
 
   @override
-  String get download => 'Download';
+  String get download => 'ダウンロード';
 
   @override
-  String get deleteDownload => 'Delete Download';
+  String get deleteDownload => 'ダウンロードを削除';
 
   @override
-  String get casting => 'Casting';
+  String get casting => 'キャスト中';
 
   @override
-  String get castingTo => 'Casting to';
+  String get castingTo => 'キャスト先';
 
   @override
-  String get editDetails => 'Edit Details';
+  String get editDetails => '詳細を編集';
 
   @override
-  String get quickMatch => 'Quick Match';
+  String get quickMatch => 'クイックマッチ';
 
   @override
-  String get quickMatchNoUpdates => 'No updates necessary';
+  String get quickMatchNoUpdates => '更新は不要です';
 
   @override
-  String get custom => 'Custom';
+  String get custom => 'カスタム';
 
   @override
-  String get authorOptionalLabel => 'Author (optional)';
+  String get authorOptionalLabel => '著者（任意）';
 
   @override
-  String get noResultsFound =>
-      'No results found.\nTry adjusting your search or provider.';
+  String get noResultsFound => '結果が見つかりませんでした。\n検索条件やプロバイダーを変更してみてください。';
 
   @override
-  String get searchForMetadataAbove => 'Search for metadata above';
+  String get searchForMetadataAbove => '上でメタデータを検索';
 
   @override
-  String get applyThisMatch => 'Apply This Match?';
+  String get applyThisMatch => 'この一致を適用しますか？';
 
   @override
-  String get metadataUpdated => 'Metadata updated';
+  String get metadataUpdated => 'メタデータを更新しました';
 
   @override
-  String get failedToUpdateMetadata => 'Failed to update metadata';
+  String get failedToUpdateMetadata => 'メタデータの更新に失敗しました';
 
   @override
-  String get subtitleLabel => 'Subtitle';
+  String get subtitleLabel => 'サブタイトル';
 
   @override
-  String get authorLabel => 'Author';
+  String get authorLabel => '著者';
 
   @override
-  String get narratorLabel => 'Narrator';
+  String get narratorLabel => 'ナレーター';
 
   @override
-  String get seriesLabel => 'Series';
+  String get seriesLabel => 'シリーズ';
 
   @override
-  String get addSeries => 'Add series';
+  String get addSeries => 'シリーズを追加';
 
   @override
-  String get removeSeries => 'Remove series';
+  String get removeSeries => 'シリーズを削除';
 
   @override
-  String get descriptionLabel => 'Description';
+  String get descriptionLabel => '説明';
 
   @override
-  String get publisherLabel => 'Publisher';
+  String get publisherLabel => '出版社';
 
   @override
-  String get yearLabel => 'Year';
+  String get yearLabel => '年';
 
   @override
-  String get genresLabel => 'Genres';
+  String get genresLabel => 'ジャンル';
 
   @override
-  String get tagsLabel => 'Tags';
+  String get tagsLabel => 'タグ';
 
   @override
-  String get commaSeparated => 'Comma separated';
+  String get commaSeparated => 'カンマ区切り';
 
   @override
   String get asinLabel => 'ASIN';
@@ -4731,373 +4622,363 @@ class AppLocalizationsJa extends AppLocalizations {
   String get isbnLabel => 'ISBN';
 
   @override
-  String get coverImage => 'Cover Image';
+  String get coverImage => 'カバー画像';
 
   @override
-  String get coverRemove => 'Remove cover';
+  String get coverRemove => 'カバーを削除';
 
   @override
   String get coverRemoveConfirm =>
-      'Remove this book\'s cover? It will show the generated title card instead.';
+      'このブックのカバーを削除しますか？代わりに自動生成されたタイトルカードが表示されます。';
 
   @override
-  String get coverRemoved => 'Cover removed';
+  String get coverRemoved => 'カバーを削除しました';
 
   @override
-  String get coverRemoveFailed => 'Could not remove the cover';
+  String get coverRemoveFailed => 'カバーを削除できませんでした';
 
   @override
-  String get coverUrlLabel => 'Cover URL';
+  String get coverUrlLabel => 'カバーURL';
 
   @override
-  String get coverUrlHint => 'https://...';
+  String get coverUrlHint => 'https://…';
 
   @override
-  String get localMetadata => 'Local Metadata';
+  String get localMetadata => 'ローカルメタデータ';
 
   @override
-  String get overrideLocalDisplay => 'Override local display';
+  String get overrideLocalDisplay => 'ローカル表示を上書き';
 
   @override
-  String get metadataSavedLocally => 'Metadata saved locally';
+  String get metadataSavedLocally => 'メタデータをローカルに保存しました';
 
   @override
-  String get notes => 'Notes';
+  String get notes => 'メモ';
 
   @override
-  String get newNote => 'New Note';
+  String get newNote => '新規メモ';
 
   @override
-  String get editNote => 'Edit Note';
+  String get editNote => 'メモを編集';
 
   @override
-  String get noNotesYet => 'No notes yet';
+  String get noNotesYet => 'メモはまだありません';
 
   @override
-  String get markdownIsSupported => 'Markdown is supported';
+  String get markdownIsSupported => 'Markdownに対応しています';
 
   @override
   String get markdownMd => 'Markdown (.md)';
 
   @override
-  String get keepsFormattingIntact => 'Keeps formatting intact';
+  String get keepsFormattingIntact => '書式をそのまま保持します';
 
   @override
-  String get plainTextTxt => 'Plain Text (.txt)';
+  String get plainTextTxt => 'プレーンテキスト (.txt)';
 
   @override
-  String get simpleTextNoFormatting => 'Simple text, no formatting';
+  String get simpleTextNoFormatting => 'シンプルなテキスト（書式なし）';
 
   @override
-  String get untitledNote => 'Untitled note';
+  String get untitledNote => '無題のメモ';
 
   @override
-  String get titleHint => 'Title';
+  String get titleHint => 'タイトル';
 
   @override
-  String get noteBodyHint => 'Write your note... (supports markdown)';
+  String get noteBodyHint => 'メモを入力…（Markdown対応）';
 
   @override
-  String get nothingToPreview => 'Nothing to preview';
+  String get nothingToPreview => 'プレビューする内容がありません';
 
   @override
-  String get audioEnhancements => 'Audio Enhancements';
+  String get audioEnhancements => 'オーディオ拡張';
 
   @override
-  String get presets => 'PRESETS';
+  String get presets => 'プリセット';
 
   @override
-  String get equalizer => 'EQUALIZER';
+  String get equalizer => 'イコライザー';
 
   @override
-  String get effects => 'EFFECTS';
+  String get effects => 'エフェクト';
 
   @override
-  String get bassBoost => 'Bass Boost';
+  String get bassBoost => '低音ブースト';
 
   @override
-  String get surround => 'Surround';
+  String get surround => 'サラウンド';
 
   @override
-  String get loudness => 'Loudness';
+  String get loudness => 'ラウドネス';
 
   @override
-  String get pitch => 'Pitch';
+  String get pitch => 'ピッチ';
 
   @override
-  String get monoAudio => 'Mono Audio';
+  String get monoAudio => 'モノラルオーディオ';
 
   @override
-  String get skipSilence => 'Skip Silence';
+  String get skipSilence => '無音部分をスキップ';
 
   @override
-  String get resetAll => 'Reset All';
+  String get resetAll => 'すべてリセット';
 
   @override
-  String get collectionNotFound => 'Collection not found';
+  String get collectionNotFound => 'コレクションが見つかりません';
 
   @override
-  String get deleteCollection => 'Delete Collection';
+  String get deleteCollection => 'コレクションを削除';
 
   @override
-  String get deleteCollectionContent =>
-      'Are you sure you want to delete this collection?';
+  String get deleteCollectionContent => 'このコレクションを削除しますか？';
 
   @override
-  String get deleteCollectionFailed => 'Couldn\'t delete the collection';
+  String get deleteCollectionFailed => 'コレクションを削除できませんでした';
 
   @override
-  String get deletePermissionRequired =>
-      'Delete permission required. Ask the root admin to grant you the delete permission.';
+  String get deletePermissionRequired => '削除権限が必要です。ルート管理者に削除権限の付与を依頼してください。';
 
   @override
-  String get deleteFilesCheckbox => 'Also delete the files on the server';
+  String get deleteFilesCheckbox => 'サーバー上のファイルも削除する';
 
   @override
-  String get deleteFilesCheckedHint =>
-      'The files are deleted from the server for good.';
+  String get deleteFilesCheckedHint => 'ファイルはサーバーから完全に削除されます。';
 
   @override
   String get deleteFilesUncheckedHint =>
-      'The files stay on the server, so the next library scan can add this back.';
+      'ファイルはサーバーに残るため、次回のライブラリスキャンで再び追加される可能性があります。';
 
   @override
-  String get deleteFromServerAction => 'Delete from Server';
+  String get deleteFromServerAction => 'サーバーから削除';
 
   @override
-  String get deleteFromServerTitle => 'Delete from server';
+  String get deleteFromServerTitle => 'サーバーから削除';
 
   @override
   String deleteFromServerContent(String title) {
-    return 'Delete \"$title\" from Audiobookshelf?';
+    return 'Audiobookshelfから「$title」を削除しますか？';
   }
 
   @override
   String deletedFromServer(String title) {
-    return 'Deleted \"$title\"';
+    return '「$title」を削除しました';
   }
 
   @override
-  String get deleteFromServerFailed =>
-      'Couldn\'t delete that. Check the server logs.';
+  String get deleteFromServerFailed => '削除できませんでした。サーバーログを確認してください。';
 
   @override
-  String get playlistNotFound => 'Playlist not found';
+  String get playlistNotFound => 'プレイリストが見つかりません';
 
   @override
-  String get deletePlaylist => 'Delete Playlist';
+  String get deletePlaylist => 'プレイリストを削除';
 
   @override
-  String get deletePlaylistContent =>
-      'Are you sure you want to delete this playlist?';
+  String get deletePlaylistContent => 'このプレイリストを削除しますか？';
 
   @override
-  String get newPlaylist => 'New Playlist';
+  String get newPlaylist => '新規プレイリスト';
 
   @override
-  String get playlistNameHint => 'Playlist name';
+  String get playlistNameHint => 'プレイリスト名';
 
   @override
   String addedToName(String name) {
-    return 'Added to \"$name\"';
+    return '「$name」に追加しました';
   }
 
   @override
-  String get failedToAdd => 'Failed to add';
+  String get failedToAdd => '追加に失敗しました';
 
   @override
-  String get newCollection => 'New Collection';
+  String get newCollection => '新規コレクション';
 
   @override
-  String get collectionNameHint => 'Collection name';
+  String get collectionNameHint => 'コレクション名';
 
   @override
-  String get listsNewCollectionSubtitle => 'Group books into a list you keep';
+  String get listsNewCollectionSubtitle => 'ブックをリストにまとめて保存します';
 
   @override
-  String get listsNewCollectionNeedsBookSubtitle =>
-      'Start it with at least one book';
+  String get listsNewCollectionNeedsBookSubtitle => '1冊以上のブックを追加して開始します';
 
   @override
-  String get listsNewPlaylistSubtitle => 'Line up books to listen to in order';
+  String get listsNewPlaylistSubtitle => '順番に聴くブックを並べます';
 
   @override
-  String get listsAddBooksNow => 'Add books now';
+  String get listsAddBooksNow => '今すぐブックを追加';
 
   @override
-  String get listsPickBooksNext =>
-      'You\'ll pick books next. A collection on this server needs at least one.';
+  String get listsPickBooksNext => '次にブックを選択します。このサーバーのコレクションには1冊以上のブックが必要です。';
 
   @override
-  String get listsCreate => 'Create';
+  String get listsCreate => '作成';
 
   @override
-  String get listsCollectionNeedsBook =>
-      'A collection needs at least one book, so nothing was created.';
+  String get listsCollectionNeedsBook => 'コレクションには1冊以上のブックが必要なため、作成されませんでした。';
 
   @override
-  String get listsCreateFailed => 'Couldn\'t create it';
+  String get listsCreateFailed => '作成できませんでした';
 
   @override
-  String get castToDevice => 'Cast to Device';
+  String get castToDevice => 'デバイスにキャスト';
 
   @override
-  String get settingsGroupCasting => 'Casting';
+  String get settingsGroupCasting => 'キャスト';
 
   @override
-  String get castThroughPhoneLabel => 'Cast through this phone';
+  String get castThroughPhoneLabel => 'このスマートフォン経由でキャスト';
 
   @override
   String get castThroughPhoneSubtitle =>
-      'For a server your cast device can\'t reach on its own. The phone has to stay on the same Wi-Fi while casting';
+      'キャストデバイスが直接接続できないサーバー向けです。キャスト中はスマートフォンを同じWi-Fiに接続したままにする必要があります';
 
   @override
-  String get castNarratedUnavailable =>
-      'A book narrated from its ebook can\'t be cast';
+  String get castNarratedUnavailable => '電子書籍から読み上げているブックはキャストできません';
 
   @override
-  String get searchingForCastDevices => 'Searching for Cast devices...';
+  String get searchingForCastDevices => 'キャストデバイスを検索中…';
 
   @override
-  String get castDevice => 'Cast Device';
+  String get castDevice => 'キャストデバイス';
 
   @override
-  String get stopCasting => 'Stop Casting';
+  String get stopCasting => 'キャストを停止';
 
   @override
-  String get disconnect => 'Disconnect';
+  String get disconnect => '切断';
 
   @override
-  String get audioOutput => 'Audio Output';
+  String get audioOutput => 'オーディオ出力';
 
   @override
-  String get noOutputDevicesFound => 'No output devices found';
+  String get noOutputDevicesFound => '出力デバイスが見つかりません';
 
   @override
-  String get welcomeToAbsorb => 'Welcome to Absorb';
+  String get welcomeToAbsorb => 'Absorbへようこそ';
 
   @override
-  String get welcomeTagline => 'An Audiobookshelf client.';
+  String get welcomeTagline => 'Audiobookshelfクライアント。';
 
   @override
   String get welcomeAbsorbingTitle => 'Absorbing';
 
   @override
   String get welcomeAbsorbingIntro =>
-      'We use \"absorb\" in place of \"play\" and \"listen\". Prefer the classic wording? Switch it in Settings.';
+      '「再生」や「聴く」の代わりに「absorb」という表現を使っています。従来の表現がお好みの場合は、設定から切り替えられます。';
 
   @override
-  String get welcomeAbsorbingTabBullet =>
-      'Absorbing tab - what you\'re currently listening to';
+  String get welcomeAbsorbingTabBullet => 'Absorbingタブ - 現在再生中の項目';
 
   @override
-  String get welcomeAbsorbButtonBullet => 'Absorb button - start playback';
+  String get welcomeAbsorbButtonBullet => 'Absorbボタン - 再生を開始';
 
   @override
-  String get welcomeFullyAbsorbBullet => 'Fully Absorb - mark as finished';
+  String get welcomeFullyAbsorbBullet => 'Fully Absorb - 再生済みにする';
 
   @override
-  String get welcomeGettingAroundTitle => 'Getting around';
+  String get welcomeGettingAroundTitle => '基本操作';
 
   @override
   String get welcomeGettingAroundBody =>
-      'Tap any cover to open its details. Continue Listening cards are different - tap to play right away, press and hold to open details.';
+      'カバーをタップすると詳細が開きます。「視聴を続ける」カードは異なり、タップですぐに再生し、長押しで詳細を開きます。';
 
   @override
-  String get welcomeMakeItYoursTitle => 'Make it yours';
+  String get welcomeMakeItYoursTitle => '自分好みにカスタマイズ';
 
   @override
   String get welcomeMakeItYoursBody =>
-      'Mess around in Settings to tune Absorb to your taste. The Tips & Hidden Features section in there is worth a look.';
+      '設定でAbsorbを自分好みに調整できます。「ヒントと隠し機能」セクションもぜひご覧ください。';
 
   @override
-  String get getStarted => 'Get Started';
+  String get getStarted => 'はじめる';
 
   @override
-  String get showMore => 'Show more';
+  String get showMore => 'もっと見る';
 
   @override
-  String get showLess => 'Show less';
+  String get showLess => '表示を減らす';
 
   @override
-  String get readMore => 'Read more';
+  String get readMore => '続きを読む';
 
   @override
-  String get removeDownloadQuestion => 'Remove download?';
+  String get removeDownloadQuestion => 'ダウンロードを削除しますか？';
 
   @override
-  String get removeDownloadContent => 'This will be removed from your device.';
+  String get removeDownloadContent => 'この項目はデバイスから削除されます。';
 
   @override
   String get removeWhichDownload =>
-      'The audiobook and the ebook are both on this device. Choose what to remove.';
+      'オーディオブックと電子書籍の両方がこのデバイスに保存されています。削除するものを選択してください。';
 
   @override
-  String get downloadRemoved => 'Download removed';
+  String get downloadRemoved => 'ダウンロードを削除しました';
 
   @override
-  String get finished => 'Finished';
+  String get finished => '再生済み';
 
   @override
-  String get saved => 'Downloaded';
+  String get saved => 'ダウンロード済み';
 
   @override
-  String get selectLibrary => 'Select Library';
+  String get selectLibrary => 'ライブラリを選択';
 
   @override
-  String get switchLibraryTooltip => 'Switch library';
+  String get switchLibraryTooltip => 'ライブラリを切り替え';
 
   @override
-  String get refreshTooltip => 'Refresh';
+  String get refreshTooltip => '更新';
 
   @override
-  String get openNowPlayingTooltip => 'Open Now Playing';
+  String get openNowPlayingTooltip => '再生中の画面を開く';
 
   @override
-  String get previousChapterTooltip => 'Previous chapter';
+  String get previousChapterTooltip => '前のチャプター';
 
   @override
-  String get nextChapterTooltip => 'Next chapter';
+  String get nextChapterTooltip => '次のチャプター';
 
   @override
-  String get noBooksFound => 'No books found';
+  String get noBooksFound => 'ブックが見つかりません';
 
   @override
-  String get userFallback => 'User';
+  String get userFallback => 'ユーザー';
 
   @override
-  String get rootAdmin => 'Root Admin';
+  String get rootAdmin => 'ルート管理者';
 
   @override
-  String get admin => 'Admin';
+  String get admin => '管理者';
 
   @override
-  String get serverAdmin => 'Server Admin';
+  String get serverAdmin => 'サーバー管理';
 
   @override
-  String get serverAdminSubtitle => 'Manage users, libraries & server settings';
+  String get serverAdminSubtitle => 'ユーザー、ライブラリ、サーバー設定を管理します';
 
   @override
   String serverUpdateAvailable(String version) {
-    return 'Server update $version available';
+    return 'サーバーアップデート$versionが利用可能です';
   }
 
   @override
-  String get justNow => 'Just now';
+  String get justNow => 'たった今';
 
   @override
   String minutesAgo(int count) {
-    return '${count}m ago';
+    return '$count分前';
   }
 
   @override
   String hoursAgo(int count) {
-    return '${count}h ago';
+    return '$count時間前';
   }
 
   @override
   String daysAgo(int count) {
-    return '${count}d ago';
+    return '$count日前';
   }
 
   @override
@@ -5110,137 +4991,132 @@ class AppLocalizationsJa extends AppLocalizations {
   String get openLibrary => 'Open Library';
 
   @override
-  String get root => 'Root';
+  String get root => 'ルート';
 
   @override
-  String get coverPlayPause => 'Cover play/pause';
+  String get coverPlayPause => 'カバーで再生/一時停止';
 
   @override
-  String get coverPlayPauseOnSubtitle => 'On - tap cover art to play/pause';
+  String get coverPlayPauseOnSubtitle => 'オン - カバーをタップして再生/一時停止します';
 
   @override
-  String get coverPlayPauseOffSubtitle =>
-      'Off - dedicated play/pause button in controls';
+  String get coverPlayPauseOffSubtitle => 'オフ - コントロールの専用ボタンで再生/一時停止します';
 
   @override
-  String get cardBackground => 'Card background';
+  String get cardBackground => 'カード背景';
 
   @override
-  String get cardBackgroundBlurred => 'Blurred';
+  String get cardBackgroundBlurred => 'ぼかし';
 
   @override
-  String get cardBackgroundGradient => 'Gradient';
+  String get cardBackgroundGradient => 'グラデーション';
 
   @override
-  String get cardBackgroundSolid => 'Solid';
+  String get cardBackgroundSolid => '単色';
 
   @override
-  String get cardSwipeStyle => 'Card swipe style';
+  String get cardSwipeStyle => 'カードスワイプスタイル';
 
   @override
-  String get cardSwipeStyleClassic => 'Classic';
+  String get cardSwipeStyleClassic => 'クラシック';
 
   @override
-  String get cardSwipeStyleCarousel => 'Carousel';
+  String get cardSwipeStyleCarousel => 'カルーセル';
 
   @override
-  String get cardSwipeStyleStack => 'Stack';
+  String get cardSwipeStyleStack => 'スタック';
 
   @override
-  String get queueModeMergedSubtitle =>
-      'Playback stops, manual queue, or auto-plays next item';
+  String get queueModeMergedSubtitle => '再生停止、手動再生キュー、または次の項目を自動再生します';
 
   @override
-  String get queueModeSeriesLabel => 'Series';
+  String get queueModeSeriesLabel => 'シリーズ';
 
   @override
-  String get queueModeShowLabel => 'Show';
+  String get queueModeShowLabel => '番組';
 
   @override
-  String get queueModeInfoSeries => 'Series';
+  String get queueModeInfoSeries => 'シリーズ';
 
   @override
   String get queueModeInfoSeriesDesc =>
-      'Automatically plays the next book in a series or the next episode in a podcast show.';
+      'シリーズの次のブック、またはポッドキャスト番組の次のエピソードを自動再生します。';
 
   @override
-  String get resetButtonGridQuestion => 'Reset button grid?';
+  String get resetButtonGridQuestion => 'ボタングリッドをリセットしますか？';
 
   @override
-  String get resetButtonGridContent =>
-      'This will restore the default button layout, order, and toggle settings.';
+  String get resetButtonGridContent => 'デフォルトのボタン配置、順序、切り替え設定に戻ります。';
 
   @override
-  String get reset => 'Reset';
+  String get reset => 'リセット';
 
   @override
-  String get buttonGridReset => 'Button grid reset';
+  String get buttonGridReset => 'ボタングリッドをリセットしました';
 
   @override
-  String get resetButtonGrid => 'Reset button grid';
+  String get resetButtonGrid => 'ボタングリッドをリセット';
 
   @override
-  String get chapterBarrierOnRewind => 'Chapter barrier on rewind';
+  String get chapterBarrierOnRewind => '巻き戻し時のチャプター境界制限';
 
   @override
-  String get chapterBarrierInfoTitle => 'Chapter barrier';
+  String get chapterBarrierInfoTitle => 'チャプター境界';
 
   @override
   String get chapterBarrierInfoContent =>
-      'When skipping back, the playback will snap to the start of the current chapter instead of crossing into the previous one.\n\nDouble-tap the skip back button within 2 seconds to break through the barrier.';
+      '巻き戻し時に前のチャプターへ戻らず、現在のチャプターの先頭で停止します。\n\n2秒以内に巻き戻しボタンを2回タップすると、境界を越えて戻ることができます。';
 
   @override
-  String get chapterBarrierOnRewindOnSubtitle =>
-      'On - rewind snaps to chapter start';
+  String get chapterBarrierOnRewindOnSubtitle => 'オン - 巻き戻しはチャプターの先頭で止まります';
 
   @override
-  String get chapterBarrierOnRewindOffSubtitle =>
-      'Off - rewind crosses chapter boundaries';
+  String get chapterBarrierOnRewindOffSubtitle => 'オフ - 巻き戻しでチャプター境界を越えます';
 
   @override
   String autoRewindOnSubtitleFormat(String min, String max) {
-    return 'On -${min}s to ${max}s based on pause length';
+    return 'オン - 一時停止時間に応じて$min秒〜$max秒巻き戻します';
   }
 
   @override
-  String get rewindOnSessionStart => 'Rewind on session start';
+  String get rewindOnSessionStart => 'セッション開始時に巻き戻す';
 
   @override
   String get rewindOnSessionStartInfoContent =>
-      'Normal auto-rewind triggers when you resume from a pause within an active session. This setting adds a rewind when starting a completely new session - for example after the app was closed, playback was stopped, or you open the app fresh.\n\nWhen enabled, playback rewinds by the full max rewind amount at the start of every new session so you can re-hear where you left off.';
+      '通常の自動巻き戻しは、アクティブなセッション内で一時停止から再開するときに動作します。この設定を有効にすると、アプリを閉じた後や再生を停止した後、またはアプリを新しく開いたときなど、まったく新しいセッションを開始する際にも巻き戻しが行われます。\n\n有効にすると、新しいセッションの開始時に毎回最大巻き戻し時間分だけ巻き戻されるため、前回の続きを聴き直しやすくなります。';
 
   @override
   String rewindOnSessionStartOnSubtitle(String seconds) {
-    return 'On - rewinds ${seconds}s when starting a new session';
+    return 'オン - 新しいセッションの開始時に$seconds秒巻き戻します';
   }
 
   @override
   String rewindActivationDelayValue(String seconds) {
-    return '${seconds}s+';
+    return '$seconds秒以上';
   }
 
   @override
   String rewindRangeValue(String min, String max) {
-    return '${min}s – ${max}s';
+    return '$min秒〜$max秒';
   }
 
   @override
   String rewindSecondsPause(String seconds) {
-    return '${seconds}s pause';
+    return '$seconds秒の一時停止';
   }
 
   @override
   String rewindMinPause(String minutes) {
-    return '$minutes min pause';
+    return '$minutes分の一時停止';
   }
 
   @override
   String rewindHrPause(String hours) {
-    return '$hours hr pause';
+    return '$hours時間の一時停止';
   }
 
   @override
-  String get rewindOneHrPause => '1 hr pause';
+  String get rewindOneHrPause => '1時間の一時停止';
 
   @override
   String speedValue(String speed) {
@@ -5249,35 +5125,34 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String secondsValue(String seconds) {
-    return '${seconds}s';
+    return '$seconds秒';
   }
 
   @override
   String minutesValue(int minutes) {
-    return '$minutes min';
+    return '$minutes分';
   }
 
   @override
-  String get chimeBeforeSleep => 'Chime before sleep';
+  String get chimeBeforeSleep => 'スリープ前のチャイム';
 
   @override
-  String get chimeBeforeSleepOnSubtitle =>
-      'Plays a gentle bell when the timer is about to end';
+  String get chimeBeforeSleepOnSubtitle => 'タイマー終了の直前にやさしいベル音を鳴らします';
 
   @override
-  String get chimeBeforeSleepOffSubtitle => 'No sound warning before sleep';
+  String get chimeBeforeSleepOffSubtitle => 'スリープ前に通知音を鳴らしません';
 
   @override
-  String get windDownDuration => 'Wind-down duration';
+  String get windDownDuration => 'フェードアウト時間';
 
   @override
   String windDownDurationSubtitle(int seconds) {
-    return 'Fade and chime start ${seconds}s before sleep';
+    return 'スリープの$seconds秒前からフェードとチャイムを開始します';
   }
 
   @override
   String fadeVolumeOnSubtitleDynamic(int seconds) {
-    return 'Gradually lowers volume over the last ${seconds}s';
+    return '最後の$seconds秒間で音量を徐々に下げます';
   }
 
   @override
@@ -5290,312 +5165,308 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get endOfChapterShort => 'End of chapter';
+  String get endOfChapterShort => 'チャプター終了時';
 
   @override
-  String get endOfChapterOnSubtitle => 'Stop at the end of the current chapter';
+  String get endOfChapterOnSubtitle => '現在のチャプターの終了時に停止します';
 
   @override
-  String get endOfChapterOffSubtitle => 'Use a timed sleep timer';
+  String get endOfChapterOffSubtitle => '時間指定のスリープタイマーを使用します';
 
   @override
-  String get showExplicitBadge => 'Show explicit badge';
+  String get showExplicitBadge => '露骨な表現バッジを表示';
 
   @override
-  String get showExplicitBadgeOnSubtitle =>
-      'Explicit items show an \"E\" badge';
+  String get showExplicitBadgeOnSubtitle => '露骨な表現を含む項目に「E」バッジを表示します';
 
   @override
-  String get showExplicitBadgeOffSubtitle => 'Off - explicit badge hidden';
+  String get showExplicitBadgeOffSubtitle => 'オフ - 露骨な表現バッジは非表示です';
 
   @override
-  String get showEbookBadge => 'Show ebook badge';
+  String get showEbookBadge => '電子書籍バッジを表示';
 
   @override
-  String get showEbookBadgeOnSubtitle =>
-      'Books with an ebook show a book icon on the cover';
+  String get showEbookBadgeOnSubtitle => '電子書籍があるブックのカバーに本のアイコンを表示します';
 
   @override
-  String get showEbookBadgeOffSubtitle => 'Off - ebook badge hidden';
+  String get showEbookBadgeOffSubtitle => 'オフ - 電子書籍バッジは非表示です';
 
   @override
-  String get libraryFallback => 'Library';
+  String get libraryFallback => 'ライブラリ';
 
   @override
-  String get preReleaseUpdatesInfoTitle => 'Pre-release Updates';
+  String get preReleaseUpdatesInfoTitle => 'プレリリース版アップデート';
 
   @override
   String get preReleaseUpdatesInfoContent =>
-      'When enabled, the update checker will also notify you about alpha and pre-release builds from GitHub. These may be less stable but include the latest features and fixes.';
+      '有効にすると、GitHubのアルファ版やプレリリース版ビルドについてもアップデート通知が届きます。安定性は低い場合がありますが、最新の機能や修正が含まれています。';
 
   @override
-  String get includePreReleases => 'Include pre-releases';
+  String get includePreReleases => 'プレリリース版を含める';
 
   @override
-  String get includePreReleasesOnSubtitle =>
-      'On - checking for alpha & pre-release builds';
+  String get includePreReleasesOnSubtitle => 'オン - アルファ版・プレリリース版を確認します';
 
   @override
-  String get includePreReleasesOffSubtitle => 'Off - stable releases only';
+  String get includePreReleasesOffSubtitle => 'オフ - 安定版のみ確認します';
 
   @override
-  String get setTooltip => 'Set';
+  String get setTooltip => '設定';
 
   @override
-  String get saveAbsorbBackup => 'Save Absorb backup';
+  String get saveAbsorbBackup => 'Absorbバックアップを保存';
 
   @override
-  String get checkForUpdate => 'Check for update';
+  String get checkForUpdate => 'アップデートを確認';
 
   @override
-  String get onLatestVersion => 'You\'re on the latest version';
+  String get onLatestVersion => '最新バージョンをご利用中です';
 
   @override
-  String get updateAvailable => 'Update available';
+  String get updateAvailable => 'アップデートがあります';
 
   @override
-  String get preReleaseAvailable => 'Pre-release available';
+  String get preReleaseAvailable => 'プレリリース版があります';
 
   @override
   String updateDialogContent(String kind, String latest, String current) {
-    return 'A new $kind of Absorb is available: $latest\n\nYou are on $current.';
+    return 'Absorbの新しい$kindが利用可能です: $latest\n\n現在のバージョンは$currentです。';
   }
 
   @override
-  String get updateKindPreRelease => 'pre-release';
+  String get updateKindPreRelease => 'プレリリース版';
 
   @override
-  String get updateKindVersion => 'version';
+  String get updateKindVersion => 'バージョン';
 
   @override
-  String get downloadButton => 'Download';
+  String get downloadButton => 'ダウンロード';
 
   @override
-  String get updateDownloading => 'Downloading update...';
+  String get updateDownloading => 'アップデートをダウンロード中…';
 
   @override
   String get updateInstallPermissionDenied =>
-      'Install permission denied. Enable \"Install unknown apps\" for Absorb in system settings.';
+      'インストールの権限が拒否されました。システム設定でAbsorbの「不明なアプリのインストール」を有効にしてください。';
 
   @override
-  String get updateOpeningInBrowser => 'In-app update failed, opening browser';
+  String get updateOpeningInBrowser => 'アプリ内アップデートに失敗したため、ブラウザで開きます';
 
   @override
-  String get sendToEreader => 'Send to E-Reader';
+  String get sendToEreader => '電子書籍リーダーに送信';
 
   @override
   String sendingToEreader(String device) {
-    return 'Sending to $device...';
+    return '$deviceに送信中…';
   }
 
   @override
   String sendToEreaderSuccess(String device) {
-    return 'Sent to $device';
+    return '$deviceに送信しました';
   }
 
   @override
-  String get sendToEreaderFailed => 'Couldn\'t send the ebook';
+  String get sendToEreaderFailed => '電子書籍を送信できませんでした';
 
   @override
-  String get pickEreaderDevice => 'Pick a device';
+  String get pickEreaderDevice => 'デバイスを選択';
 
   @override
-  String get adminEmail => 'Email';
+  String get adminEmail => 'メール';
 
   @override
-  String get adminEmailSubtitle => 'SMTP and e-reader devices';
+  String get adminEmailSubtitle => 'SMTPと電子書籍リーダー';
 
   @override
   String get smtpSection => 'SMTP';
 
   @override
-  String get smtpSetupGuide => 'Setup guide';
+  String get smtpSetupGuide => 'セットアップガイド';
 
   @override
-  String get smtpHost => 'Host';
+  String get smtpHost => 'ホスト';
 
   @override
-  String get smtpPort => 'Port';
+  String get smtpPort => 'ポート';
 
   @override
-  String get smtpSecure => 'Secure';
+  String get smtpSecure => 'セキュア接続';
 
   @override
-  String get smtpRejectUnauthorized => 'Reject unauthorized TLS';
+  String get smtpRejectUnauthorized => '未認証のTLSを拒否';
 
   @override
-  String get smtpUser => 'Username';
+  String get smtpUser => 'ユーザー名';
 
   @override
-  String get smtpPass => 'Password';
+  String get smtpPass => 'パスワード';
 
   @override
-  String get smtpFromAddress => 'From address';
+  String get smtpFromAddress => '送信元アドレス';
 
   @override
-  String get smtpTestAddress => 'Test address';
+  String get smtpTestAddress => 'テストアドレス';
 
   @override
-  String get smtpSendTest => 'Send test';
+  String get smtpSendTest => 'テストを送信';
 
   @override
-  String get smtpSaveSettings => 'Save';
+  String get smtpSaveSettings => '保存';
 
   @override
-  String get smtpSaved => 'Email settings saved';
+  String get smtpSaved => 'メール設定を保存しました';
 
   @override
-  String get smtpSaveFailed => 'Couldn\'t save email settings';
+  String get smtpSaveFailed => 'メール設定を保存できませんでした';
 
   @override
-  String get smtpTestSent => 'Test email sent';
+  String get smtpTestSent => 'テストメールを送信しました';
 
   @override
-  String get smtpTestFailed => 'Test email failed';
+  String get smtpTestFailed => 'テストメールの送信に失敗しました';
 
   @override
-  String get ereaderDevicesTitle => 'E-Reader devices';
+  String get ereaderDevicesTitle => '電子書籍リーダー端末';
 
   @override
-  String get ereaderDevicesEmpty => 'No devices yet. Add one below.';
+  String get ereaderDevicesEmpty => 'デバイスがまだありません。下から追加してください。';
 
   @override
-  String get addEreaderDevice => 'Add device';
+  String get addEreaderDevice => 'デバイスを追加';
 
   @override
-  String get editEreaderDevice => 'Edit device';
+  String get editEreaderDevice => 'デバイスを編集';
 
   @override
-  String get deleteEreaderDevice => 'Delete';
+  String get deleteEreaderDevice => '削除';
 
   @override
-  String get ereaderDeviceName => 'Name';
+  String get ereaderDeviceName => '名前';
 
   @override
-  String get ereaderDeviceEmail => 'Email';
+  String get ereaderDeviceEmail => 'メールアドレス';
 
   @override
-  String get ereaderAvailability => 'Who can use this device';
+  String get ereaderAvailability => 'このデバイスを使用できるユーザー';
 
   @override
-  String get ereaderAvailAdminOrUp => 'Admins only';
+  String get ereaderAvailAdminOrUp => '管理者のみ';
 
   @override
-  String get ereaderAvailUserOrUp => 'All users';
+  String get ereaderAvailUserOrUp => 'すべてのユーザー';
 
   @override
-  String get ereaderAvailGuestOrUp => 'Everyone';
+  String get ereaderAvailGuestOrUp => '全員';
 
   @override
-  String get ereaderAvailSpecificUsers => 'Specific users';
+  String get ereaderAvailSpecificUsers => '特定のユーザー';
 
   @override
   String ereaderSpecificUsersN(int count) {
-    return 'Specific users ($count)';
+    return '特定のユーザー ($count)';
   }
 
   @override
-  String get ereaderDevicesSaved => 'Devices saved';
+  String get ereaderDevicesSaved => 'デバイスを保存しました';
 
   @override
-  String get ereaderDevicesSaveFailed => 'Couldn\'t save devices';
+  String get ereaderDevicesSaveFailed => 'デバイスを保存できませんでした';
 
   @override
   String libraryCountOne(int count) {
-    return '$count library';
+    return '$count個のライブラリ';
   }
 
   @override
   String libraryCountOther(int count) {
-    return '$count libraries';
+    return '$count個のライブラリ';
   }
 
   @override
   String serverVersionLabel(String version) {
-    return 'Server $version';
+    return 'サーバー$version';
   }
 
   @override
   String appVersionServerSuffix(String version) {
-    return '  ·  Server $version';
+    return '  ·  サーバー$version';
   }
 
   @override
   String backupDateFormat(int month, int day, int year) {
-    return '$month/$day/$year';
+    return '$year/$month/$day';
   }
 
   @override
   String get backupDetailsSeparator => ' · ';
 
   @override
-  String get bookmarksSortedByPositionReversed =>
-      'Sorted by position (reversed)';
+  String get bookmarksSortedByPositionReversed => '位置順 (逆順)';
 
   @override
   String bookmarksJumpShortContent(String title, String position) {
-    return '\"$title\" at $position';
+    return '「$title」($position)';
   }
 
   @override
-  String get deleteBookmarkQuestion => 'Delete bookmark?';
+  String get deleteBookmarkQuestion => 'ブックマークを削除しますか？';
 
   @override
-  String get cardIconsOnlyChip => 'Icons only';
+  String get cardIconsOnlyChip => 'アイコンのみ';
 
   @override
-  String get cardMoreInGridChip => '\"More\" in grid';
+  String get cardMoreInGridChip => 'グリッドに「その他」';
 
   @override
-  String get cardLayoutHidden => 'Hidden';
+  String get cardLayoutHidden => '非表示';
 
   @override
-  String get speed => 'Speed';
+  String get speed => '速度';
 
   @override
-  String get details => 'Details';
+  String get details => '詳細';
 
   @override
-  String get episodeDetailsLabel => 'Episode Details';
+  String get episodeDetailsLabel => 'エピソード詳細';
 
   @override
-  String get bookDetailsLabel => 'Book Details';
+  String get bookDetailsLabel => 'ブック詳細';
 
   @override
   String get equalizerShort => 'EQ';
 
   @override
-  String get equalizerLabel => 'Equalizer';
+  String get equalizerLabel => 'イコライザー';
 
   @override
-  String get cast => 'Cast';
+  String get cast => 'キャスト';
 
   @override
   String castingToDevice(String device) {
-    return 'Casting to $device';
+    return '$deviceにキャスト中';
   }
 
   @override
   String castToDeviceNamed(String device) {
-    return 'Cast to $device';
+    return '$deviceにキャスト';
   }
 
   @override
-  String get historyShort => 'History';
+  String get historyShort => '履歴';
 
   @override
   String atPosition(String position) {
-    return 'at $position';
+    return '$positionの位置';
   }
 
   @override
   String chaptersChip(int count) {
-    return '$count chapters';
+    return '$countチャプター';
   }
 
   @override
   String chapterNumber(int number) {
-    return 'Chapter $number';
+    return 'チャプター$number';
   }
 
   @override
@@ -5604,156 +5475,153 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get fileInfoTitle => 'File info';
+  String get fileInfoTitle => 'ファイル情報';
 
   @override
   String fileInfoFileCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files',
-      one: '1 file',
+      other: '$count件のファイル',
+      one: '1件のファイル',
     );
     return '$_temp0';
   }
 
   @override
-  String get fileInfoNone => 'This book has no file details.';
+  String get fileInfoNone => 'このブックにはファイル詳細がありません。';
 
   @override
-  String get fileInfoAudio => 'Audio';
+  String get fileInfoAudio => 'オーディオ';
 
   @override
-  String get fileInfoEbook => 'Ebook';
+  String get fileInfoEbook => '電子書籍';
 
   @override
-  String get fileInfoOther => 'Other files';
+  String get fileInfoOther => 'その他のファイル';
 
   @override
-  String get fileInfoBookOrbitNote =>
-      'BookOrbit doesn\'t report codec or bitrate.';
+  String get fileInfoBookOrbitNote => 'BookOrbitはコーデックやビットレートを報告しません。';
 
   @override
   String fileInfoChannels(int count) {
-    return '$count channels';
+    return '$countチャンネル';
   }
 
   @override
-  String get fileInfoCover => 'Cover';
+  String get fileInfoCover => 'カバー';
 
   @override
-  String get fileInfoMetadata => 'Metadata';
+  String get fileInfoMetadata => 'メタデータ';
 
   @override
-  String get fileInfoSupplement => 'Extra';
+  String get fileInfoSupplement => '追加ファイル';
 
   @override
-  String get fileInfoPathCopied => 'Path copied';
+  String get fileInfoPathCopied => 'パスをコピーしました';
 
   @override
-  String get resetMayNotHaveSynced =>
-      'Reset may not have synced - check your server';
+  String get resetMayNotHaveSynced => 'リセットが同期されていない可能性があります - サーバーを確認してください';
 
   @override
   String failedToDownloadEbook(int code) {
-    return 'Failed to download ebook ($code)';
+    return '電子書籍のダウンロードに失敗しました ($code)';
   }
 
   @override
-  String get serverReturnedErrorPage =>
-      'Server returned an error page instead of the ebook file';
+  String get serverReturnedErrorPage => 'サーバーが電子書籍ファイルではなくエラーページを返しました';
 
   @override
   String ebookSaved(String filename) {
-    return 'Saved: $filename';
+    return '保存しました: $filename';
   }
 
   @override
   String errorSavingEbook(String error) {
-    return 'Error saving ebook: $error';
+    return '電子書籍の保存中にエラーが発生しました: $error';
   }
 
   @override
   String failedToSaveError(String error) {
-    return 'Failed to save: $error';
+    return '保存に失敗しました: $error';
   }
 
   @override
-  String get adminBackupsLabel => 'Backups';
+  String get adminBackupsLabel => 'バックアップ';
 
   @override
-  String get adminListeningNow => 'Listening Now';
+  String get adminListeningNow => '現在再生中';
 
   @override
-  String get adminLibraries => 'Libraries';
+  String get adminLibraries => 'ライブラリ';
 
   @override
-  String get adminLibraryShows => 'shows';
+  String get adminLibraryShows => '番組';
 
   @override
-  String get adminLibraryBooks => 'books';
+  String get adminLibraryBooks => '冊';
 
   @override
-  String get adminLibraryFolders => 'folders';
+  String get adminLibraryFolders => 'フォルダ';
 
   @override
-  String get adminLibrarySize => 'size';
+  String get adminLibrarySize => 'サイズ';
 
   @override
-  String get adminLibraryDuration => 'duration';
+  String get adminLibraryDuration => '再生時間';
 
   @override
   String adminLibraryIssues(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count missing or invalid items',
-      one: '1 missing or invalid item',
+      other: '$count件の欠落または無効な項目',
+      one: '1件の欠落または無効な項目',
     );
     return '$_temp0';
   }
 
   @override
-  String get adminLibraryReview => 'Review';
+  String get adminLibraryReview => '確認';
 
   @override
-  String get adminMissingTitle => 'Missing Items';
+  String get adminMissingTitle => '欠落している項目';
 
   @override
   String adminMissingSubtitle(String library) {
-    return 'Entries in $library whose files are missing or unreadable';
+    return '$library内でファイルが欠落しているか読み取れない項目';
   }
 
   @override
-  String get adminMissingNone => 'No missing or invalid items';
+  String get adminMissingNone => '欠落または無効な項目はありません';
 
   @override
-  String get adminMissingBadge => 'Missing';
+  String get adminMissingBadge => '欠落';
 
   @override
-  String get adminInvalidBadge => 'Invalid';
+  String get adminInvalidBadge => '無効';
 
   @override
-  String get adminMissingDeleteTitle => 'Remove entry';
+  String get adminMissingDeleteTitle => '項目を削除';
 
   @override
   String adminMissingDeleteOneContent(String title) {
-    return 'Remove \"$title\" from Audiobookshelf?';
+    return 'Audiobookshelfから「$title」を削除しますか？';
   }
 
   @override
   String adminMissingDeleteManyContent(int count) {
-    return 'Remove $count entries from Audiobookshelf?';
+    return 'Audiobookshelfから$count件の項目を削除しますか？';
   }
 
   @override
   String adminMissingDeleteCount(int count) {
-    return 'Delete $count';
+    return '$count件を削除';
   }
 
   @override
   String adminMissingRemovedOne(String title) {
-    return 'Removed $title';
+    return '$titleを削除しました';
   }
 
   @override
@@ -5761,33 +5629,33 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Removed $count entries',
-      one: 'Removed 1 entry',
+      other: '$count件の項目を削除しました',
+      one: '1件の項目を削除しました',
     );
     return '$_temp0';
   }
 
   @override
-  String get adminMissingDeleteFailed => 'Failed to delete entry';
+  String get adminMissingDeleteFailed => '項目の削除に失敗しました';
 
   @override
-  String get adminMatchAction => 'Match';
+  String get adminMatchAction => '一致';
 
   @override
   String adminMatchingStarted(String name) {
-    return 'Matching started for $name';
+    return '$nameの一致検索を開始しました';
   }
 
   @override
-  String get adminMatchFailed => 'Failed';
+  String get adminMatchFailed => '失敗しました';
 
   @override
   String adminScanFailed(String name) {
-    return 'Failed to scan $name';
+    return '$nameのスキャンに失敗しました';
   }
 
   @override
-  String get adminPurgeCacheFailed => 'Failed';
+  String get adminPurgeCacheFailed => '失敗しました';
 
   @override
   String get adminUsersRootBadge => 'root';
@@ -5796,688 +5664,682 @@ class AppLocalizationsJa extends AppLocalizations {
   String get adminUsersAdminBadge => 'admin';
 
   @override
-  String get adminUsersDisabledBadge => 'disabled';
+  String get adminUsersDisabledBadge => '無効';
 
   @override
-  String get adminUsersEditUserTooltip => 'Edit user';
+  String get adminUsersEditUserTooltip => 'ユーザーを編集';
 
   @override
-  String get adminUsersOnlineNow => 'Online now';
+  String get adminUsersOnlineNow => 'オンライン';
 
   @override
   String adminUsersLastSeen(String time) {
-    return 'Last seen $time';
+    return '最終アクセス: $time';
   }
 
   @override
-  String get adminUsersNever => 'Never';
+  String get adminUsersNever => 'なし';
 
   @override
-  String get adminUsersTotal => 'Total';
+  String get adminUsersTotal => '合計';
 
   @override
-  String get adminUsersNoReadingActivity => 'No reading activity';
+  String get adminUsersNoReadingActivity => '読書アクティビティはありません';
 
   @override
-  String get adminUsersLoadingDots => 'Loading...';
+  String get adminUsersLoadingDots => '読み込み中…';
 
   @override
-  String get adminUsersLoadMoreSessions => 'Load more sessions';
+  String get adminUsersLoadMoreSessions => 'さらにセッションを読み込む';
 
   @override
-  String get adminUsersNoRecentSessions => 'No recent sessions';
+  String get adminUsersNoRecentSessions => '最近のセッションはありません';
 
   @override
-  String get adminUsersLibraryProgress => 'Library Progress';
+  String get adminUsersLibraryProgress => 'ライブラリの進捗';
 
   @override
   String adminUsersLoadMoreRemaining(int count) {
-    return 'Load More ($count remaining)';
+    return 'さらに読み込む (残り$count件)';
   }
 
   @override
   String adminUsersMonthsAgo(int count) {
-    return '${count}mo ago';
+    return '$countか月前';
   }
 
   @override
-  String get adminUsersNewUser => 'New User';
+  String get adminUsersNewUser => '新規ユーザー';
 
   @override
-  String get adminUsersEditUser => 'Edit User';
+  String get adminUsersEditUser => 'ユーザーを編集';
 
   @override
-  String get adminUsersUsername => 'Username';
+  String get adminUsersUsername => 'ユーザー名';
 
   @override
-  String get adminUsersEnterUsername => 'Enter username';
+  String get adminUsersEnterUsername => 'ユーザー名を入力';
 
   @override
-  String get adminUsersPassword => 'Password';
+  String get adminUsersPassword => 'パスワード';
 
   @override
-  String get adminUsersNewPassword => 'New Password';
+  String get adminUsersNewPassword => '新しいパスワード';
 
   @override
-  String get adminUsersEnterPassword => 'Enter password';
+  String get adminUsersEnterPassword => 'パスワードを入力';
 
   @override
-  String get adminUsersLeaveBlankToKeep => 'Leave blank to keep current';
+  String get adminUsersLeaveBlankToKeep => '変更しない場合は空欄のままにします';
 
   @override
-  String get adminUsersAccountType => 'Account Type';
+  String get adminUsersAccountType => 'アカウント種別';
 
   @override
-  String get adminUsersTypeGuest => 'Guest';
+  String get adminUsersTypeGuest => 'ゲスト';
 
   @override
-  String get adminUsersTypeUser => 'User';
+  String get adminUsersTypeUser => 'ユーザー';
 
   @override
-  String get adminUsersTypeAdmin => 'Admin';
+  String get adminUsersTypeAdmin => '管理者';
 
   @override
-  String get adminUsersStatus => 'Status';
+  String get adminUsersStatus => 'ステータス';
 
   @override
-  String get adminUsersAccountActive => 'Account Active';
+  String get adminUsersAccountActive => 'アカウント有効';
 
   @override
-  String get adminUsersAccountActiveSub => 'Disabled accounts cannot log in';
+  String get adminUsersAccountActiveSub => '無効なアカウントはログインできません';
 
   @override
-  String get adminUsersLocked => 'Locked';
+  String get adminUsersLocked => 'ロック済み';
 
   @override
-  String get adminUsersLockedSub => 'Prevents password changes';
+  String get adminUsersLockedSub => 'パスワードの変更を禁止します';
 
   @override
-  String get adminUsersPermissions => 'Permissions';
+  String get adminUsersPermissions => '権限';
 
   @override
-  String get adminUsersPermDownload => 'Download';
+  String get adminUsersPermDownload => 'ダウンロード';
 
   @override
-  String get adminUsersPermUpdate => 'Update';
+  String get adminUsersPermUpdate => '更新';
 
   @override
-  String get adminUsersPermUpdateSub => 'Edit metadata and library items';
+  String get adminUsersPermUpdateSub => 'メタデータとライブラリ項目を編集します';
 
   @override
-  String get adminUsersPermDelete => 'Delete';
+  String get adminUsersPermDelete => '削除';
 
   @override
-  String get adminUsersPermUpload => 'Upload';
+  String get adminUsersPermUpload => 'アップロード';
 
   @override
-  String get adminUsersPermExplicit => 'Explicit Content';
+  String get adminUsersPermExplicit => '露骨な表現を含むコンテンツ';
 
   @override
-  String get adminUsersLibraryAccess => 'Library Access';
+  String get adminUsersLibraryAccess => 'ライブラリアクセス';
 
   @override
-  String get adminUsersAccessAllLibraries => 'Access All Libraries';
+  String get adminUsersAccessAllLibraries => 'すべてのライブラリにアクセス';
 
   @override
-  String get adminUsersCreateUser => 'Create User';
+  String get adminUsersCreateUser => 'ユーザーを作成';
 
   @override
-  String get adminUsersSaveChanges => 'Save Changes';
+  String get adminUsersSaveChanges => '変更を保存';
 
   @override
-  String get adminUsersUsernameRequired => 'Username is required';
+  String get adminUsersUsernameRequired => 'ユーザー名は必須です';
 
   @override
   String get adminUsersPickLibrary =>
-      'Pick at least one library, or turn on access to all libraries';
+      '少なくとも1つのライブラリを選択するか、すべてのライブラリへのアクセスを有効にしてください';
 
   @override
-  String get adminUsersPasswordRequired => 'Password is required';
+  String get adminUsersPasswordRequired => 'パスワードは必須です';
 
   @override
-  String get adminUsersUserCreated => 'User created';
+  String get adminUsersUserCreated => 'ユーザーを作成しました';
 
   @override
-  String get adminUsersUserUpdated => 'User updated';
+  String get adminUsersUserUpdated => 'ユーザーを更新しました';
 
   @override
-  String get adminUsersFailedCreate => 'Failed to create user';
+  String get adminUsersFailedCreate => 'ユーザーの作成に失敗しました';
 
   @override
-  String get adminUsersFailedUpdate => 'Failed to update user';
+  String get adminUsersFailedUpdate => 'ユーザーの更新に失敗しました';
 
   @override
-  String get adminUsersThisUser => 'this user';
+  String get adminUsersThisUser => 'このユーザー';
 
   @override
-  String get adminUsersDeleteUserTitle => 'Delete User?';
+  String get adminUsersDeleteUserTitle => 'ユーザーを削除しますか？';
 
   @override
   String adminUsersDeleteUserContent(String name) {
-    return 'Permanently delete $name?';
+    return '$nameを完全に削除しますか？';
   }
 
   @override
   String adminUsersUserDeleted(String name) {
-    return '$name deleted';
+    return '$nameを削除しました';
   }
 
   @override
-  String get adminUsersFailedDelete => 'Failed to delete user';
+  String get adminUsersFailedDelete => 'ユーザーの削除に失敗しました';
 
   @override
-  String get adminUsersUnlinkOpenId => 'Unlink OpenID';
+  String get adminUsersUnlinkOpenId => 'OpenIDの連携を解除';
 
   @override
-  String get adminUsersUnlinkOpenIdTitle => 'Unlink OpenID?';
+  String get adminUsersUnlinkOpenIdTitle => 'OpenIDの連携を解除しますか？';
 
   @override
   String adminUsersUnlinkOpenIdContent(String name) {
-    return 'Remove the OpenID connection for $name? They\'ll need to sign in with OpenID again to re-link.';
+    return '$nameのOpenID接続を削除しますか？再連携するにはOpenIDで再度ログインする必要があります。';
   }
 
   @override
-  String get adminUsersOpenIdUnlinked => 'OpenID unlinked';
+  String get adminUsersOpenIdUnlinked => 'OpenIDの連携を解除しました';
 
   @override
-  String get adminUsersFailedUnlinkOpenId => 'Failed to unlink OpenID';
+  String get adminUsersFailedUnlinkOpenId => 'OpenIDの連携解除に失敗しました';
 
   @override
   String adminUsersByAuthor(String author) {
-    return 'by $author';
+    return '著者: $author';
   }
 
   @override
-  String get adminUsersListened => 'Listened';
+  String get adminUsersListened => '再生時間';
 
   @override
-  String get adminUsersStartedAtPosition => 'Started at position';
+  String get adminUsersStartedAtPosition => '開始位置';
 
   @override
-  String get adminUsersEndedAtPosition => 'Ended at position';
+  String get adminUsersEndedAtPosition => '終了位置';
 
   @override
-  String get adminUsersTotalDuration => 'Total duration';
+  String get adminUsersTotalDuration => '合計時間';
 
   @override
-  String get adminUsersStarted => 'Started';
+  String get adminUsersStarted => '開始日時';
 
   @override
-  String get adminUsersUpdated => 'Updated';
+  String get adminUsersUpdated => '更新日時';
 
   @override
-  String get adminUsersClient => 'Client';
+  String get adminUsersClient => 'クライアント';
 
   @override
-  String get adminUsersDevice => 'Device';
+  String get adminUsersDevice => 'デバイス';
 
   @override
   String get adminUsersOs => 'OS';
 
   @override
-  String get adminUsersPlayMethod => 'Play method';
+  String get adminUsersPlayMethod => '再生方式';
 
   @override
-  String get adminUsersPlayDirect => 'Direct play';
+  String get adminUsersPlayDirect => 'ダイレクト再生';
 
   @override
-  String get adminUsersPlayDirectStream => 'Direct stream';
+  String get adminUsersPlayDirectStream => 'ダイレクトストリーム';
 
   @override
-  String get adminUsersPlayTranscode => 'Transcode';
+  String get adminUsersPlayTranscode => 'トランスコード';
 
   @override
-  String get adminUsersPlayLocal => 'Local';
+  String get adminUsersPlayLocal => 'ローカル';
 
   @override
-  String get adminPodcastsCheckNewEpisodesTitle => 'Check for New Episodes';
+  String get adminPodcastsCheckNewEpisodesTitle => '新しいエピソードを確認';
 
   @override
   String get adminPodcastsCheckNewEpisodesContent =>
-      'This will check RSS feeds for all podcasts and download any new episodes found (if auto-download is enabled).';
+      'すべてのポッドキャストのRSSフィードを確認し、見つかった新しいエピソードをダウンロードします (自動ダウンロードが有効な場合)。';
 
   @override
   String get adminPodcastsCheckNewEpisodesSubtitle =>
-      'Scan RSS feed and download new episodes';
+      'RSSフィードをスキャンして新しいエピソードをダウンロードします';
 
   @override
-  String get adminPodcastsCheck => 'Check';
+  String get adminPodcastsCheck => '確認';
 
   @override
-  String get adminPodcastsCheckingForNew => 'Checking for new episodes…';
+  String get adminPodcastsCheckingForNew => '新しいエピソードを確認中…';
 
   @override
-  String get adminPodcastsCheckingForNewDots => 'Checking for new episodes...';
+  String get adminPodcastsCheckingForNewDots => '新しいエピソードを確認中…';
 
   @override
-  String get adminPodcastsFailedCheckEpisodes => 'Failed to check episodes';
+  String get adminPodcastsFailedCheckEpisodes => 'エピソードの確認に失敗しました';
 
   @override
-  String get adminPodcastsCheckFeedsTooltip => 'Check feeds for new episodes';
+  String get adminPodcastsCheckFeedsTooltip => 'フィードで新しいエピソードを確認';
 
   @override
-  String get adminPodcastsNoPodcastsYet => 'No podcasts yet';
+  String get adminPodcastsNoPodcastsYet => 'ポッドキャストがまだありません';
 
   @override
-  String get adminPodcastsTapPlusHint => 'Tap + to search and add shows';
+  String get adminPodcastsTapPlusHint => '+をタップして番組を検索・追加します';
 
   @override
   String adminPodcastsEpisodesCount(int count) {
-    return '$count episodes';
+    return '$count件のエピソード';
   }
 
   @override
-  String get adminPodcastsAddPodcast => 'Add Podcast';
+  String get adminPodcastsAddPodcast => 'ポッドキャストを追加';
 
   @override
-  String get adminPodcastsCouldNotFindFeed => 'Could not find podcast feed';
+  String get adminPodcastsCouldNotFindFeed => 'ポッドキャストのフィードが見つかりませんでした';
 
   @override
-  String get adminPodcastsSearchHint => 'Search for podcasts…';
+  String get adminPodcastsSearchHint => 'ポッドキャストを検索…';
 
   @override
-  String get adminPodcastsSearchItunesHint => 'Search iTunes...';
+  String get adminPodcastsSearchItunesHint => 'iTunesを検索…';
 
   @override
   String adminPodcastsSearchItunesFor(String query) {
-    return 'Search iTunes for \"$query\"';
+    return 'iTunesで「$query」を検索';
   }
 
   @override
-  String get adminPodcastsNoPodcastsFound => 'No podcasts found';
+  String get adminPodcastsNoPodcastsFound => 'ポッドキャストが見つかりませんでした';
 
   @override
-  String get adminPodcastsRelToday => 'Today';
+  String get adminPodcastsRelToday => '今日';
 
   @override
   String adminPodcastsWeeksAgo(int count) {
-    return '${count}w ago';
+    return '$count週間前';
   }
 
   @override
   String adminPodcastsMonthsAgo(int count) {
-    return '${count}mo ago';
+    return '$countか月前';
   }
 
   @override
   String adminPodcastsYearsAgo(int count) {
-    return '${count}y ago';
+    return '$count年前';
   }
 
   @override
   String adminPodcastsUpdated(String when) {
-    return 'Updated $when';
+    return '$whenに更新';
   }
 
   @override
-  String get adminPodcastsGenreAll => 'All';
+  String get adminPodcastsGenreAll => 'すべて';
 
   @override
-  String get adminPodcastsGenreArts => 'Arts';
+  String get adminPodcastsGenreArts => 'アート';
 
   @override
-  String get adminPodcastsGenreComedy => 'Comedy';
+  String get adminPodcastsGenreComedy => 'コメディ';
 
   @override
-  String get adminPodcastsGenreEducation => 'Education';
+  String get adminPodcastsGenreEducation => '教育';
 
   @override
-  String get adminPodcastsGenreTvFilm => 'TV & Film';
+  String get adminPodcastsGenreTvFilm => 'テレビ／映画';
 
   @override
-  String get adminPodcastsGenreMusic => 'Music';
+  String get adminPodcastsGenreMusic => '音楽';
 
   @override
-  String get adminPodcastsGenreNews => 'News';
+  String get adminPodcastsGenreNews => 'ニュース';
 
   @override
-  String get adminPodcastsGenreReligion => 'Religion';
+  String get adminPodcastsGenreReligion => '宗教';
 
   @override
-  String get adminPodcastsGenreScience => 'Science';
+  String get adminPodcastsGenreScience => '科学';
 
   @override
-  String get adminPodcastsGenreSports => 'Sports';
+  String get adminPodcastsGenreSports => 'スポーツ';
 
   @override
-  String get adminPodcastsGenreTechnology => 'Technology';
+  String get adminPodcastsGenreTechnology => 'テクノロジー';
 
   @override
-  String get adminPodcastsGenreBusiness => 'Business';
+  String get adminPodcastsGenreBusiness => 'ビジネス';
 
   @override
-  String get adminPodcastsGenreFiction => 'Fiction';
+  String get adminPodcastsGenreFiction => 'フィクション';
 
   @override
-  String get adminPodcastsGenreSocietyCulture => 'Society & Culture';
+  String get adminPodcastsGenreSocietyCulture => '社会・文化';
 
   @override
-  String get adminPodcastsGenreHealthFitness => 'Health & Fitness';
+  String get adminPodcastsGenreHealthFitness => '健康・フィットネス';
 
   @override
-  String get adminPodcastsGenreTrueCrime => 'True Crime';
+  String get adminPodcastsGenreTrueCrime => '実録犯罪';
 
   @override
-  String get adminPodcastsGenreHistory => 'History';
+  String get adminPodcastsGenreHistory => '歴史';
 
   @override
-  String get adminPodcastsGenreKidsFamily => 'Kids & Family';
+  String get adminPodcastsGenreKidsFamily => 'キッズ・ファミリー';
 
   @override
-  String get adminPodcastsPodcastFallback => 'Podcast';
+  String get adminPodcastsPodcastFallback => 'ポッドキャスト';
 
   @override
-  String get adminPodcastsEpisodeFallback => 'Episode';
+  String get adminPodcastsEpisodeFallback => 'エピソード';
 
   @override
-  String get adminPodcastsNoFeedFound => 'No feed URL found';
+  String get adminPodcastsNoFeedFound => 'フィードURLが見つかりませんでした';
 
   @override
-  String get adminPodcastsNoFeedAvailable => 'No feed URL available';
+  String get adminPodcastsNoFeedAvailable => '利用可能なフィードURLがありません';
 
   @override
   String adminPodcastsAddedToLibrary(String title) {
-    return '$title added to library';
+    return '$titleをライブラリに追加しました';
   }
 
   @override
   String adminPodcastsFailedToAdd(String title) {
-    return 'Failed to add $title';
+    return '$titleを追加できませんでした';
   }
 
   @override
   String adminPodcastsEpisodesInFeed(int count) {
-    return '$count episodes in feed';
+    return 'フィード内に$count件のエピソード';
   }
 
   @override
   String adminPodcastsMoreEpisodes(int count) {
-    return '+ $count more episodes';
+    return '+ 他$count件のエピソード';
   }
 
   @override
-  String get adminPodcastsAdding => 'Adding…';
+  String get adminPodcastsAdding => '追加中…';
 
   @override
-  String get adminPodcastsAddToLibrary => 'Add to Library';
+  String get adminPodcastsAddToLibrary => 'ライブラリに追加';
 
   @override
-  String get adminPodcastsRemoveShowTitle => 'Remove Show?';
+  String get adminPodcastsRemoveShowTitle => '番組を削除しますか？';
 
   @override
   String adminPodcastsRemoveShowContent(String title) {
-    return 'Remove \"$title\" and all its episodes from the server? This cannot be undone.';
+    return '「$title」とすべてのエピソードをサーバーから削除しますか？この操作は取り消せません。';
   }
 
   @override
   String adminPodcastsRemovedShow(String title) {
-    return 'Removed \"$title\"';
+    return '「$title」を削除しました';
   }
 
   @override
-  String get adminPodcastsFailedRemoveShow => 'Failed to remove show';
+  String get adminPodcastsFailedRemoveShow => '番組を削除できませんでした';
 
   @override
-  String get adminPodcastsRemoveShowTooltip => 'Remove show';
+  String get adminPodcastsRemoveShowTooltip => '番組を削除';
 
   @override
-  String get adminPodcastsSelectMultipleTooltip => 'Select multiple';
+  String get adminPodcastsSelectMultipleTooltip => '複数選択';
 
   @override
   String adminPodcastsDownloadedCount(int count) {
-    return '$count downloaded';
+    return '$count件ダウンロード済み';
   }
 
   @override
-  String get adminPodcastsTabDownloaded => 'Downloaded';
+  String get adminPodcastsTabDownloaded => 'ダウンロード済み';
 
   @override
-  String get adminPodcastsTabFeed => 'Feed';
+  String get adminPodcastsTabFeed => 'フィード';
 
   @override
-  String get adminPodcastsTabSettings => 'Settings';
+  String get adminPodcastsTabSettings => '設定';
 
   @override
   String adminPodcastsDownloadingEpisode(String title) {
-    return 'Downloading \"$title\"';
+    return '「$title」をダウンロード中';
   }
 
   @override
-  String get adminPodcastsFailedDownload => 'Failed to download';
+  String get adminPodcastsFailedDownload => 'ダウンロードに失敗しました';
 
   @override
-  String get adminPodcastsDeleteEpisodeTitle => 'Delete Episode?';
+  String get adminPodcastsDeleteEpisodeTitle => 'エピソードを削除しますか？';
 
   @override
   String adminPodcastsDeleteEpisodeContent(String title) {
-    return 'Delete \"$title\"?';
+    return '「$title」を削除しますか？';
   }
 
   @override
-  String get adminPodcastsDeleted => 'Deleted';
+  String get adminPodcastsDeleted => '削除しました';
 
   @override
-  String get adminPodcastsFailed => 'Failed';
+  String get adminPodcastsFailed => '失敗しました';
 
   @override
-  String get adminPodcastsDeleteEpisodesTitle => 'Delete Episodes?';
+  String get adminPodcastsDeleteEpisodesTitle => 'エピソードを削除しますか？';
 
   @override
   String adminPodcastsDeleteEpisodesContent(int count) {
-    return 'Delete $count episode(s) from the server?';
+    return '$count件のエピソードをサーバーから削除しますか？';
   }
 
   @override
   String adminPodcastsDeletedEpisodes(int count) {
-    return 'Deleted $count episode(s)';
+    return '$count件のエピソードを削除しました';
   }
 
   @override
-  String get adminPodcastsBrowseFeedToDownload => 'Browse feed to download';
+  String get adminPodcastsBrowseFeedToDownload => 'フィードを参照してダウンロード';
 
   @override
-  String get adminPodcastsDownloadingDots => 'Downloading...';
+  String get adminPodcastsDownloadingDots => 'ダウンロード中…';
 
   @override
   String adminPodcastsDeleteEpisodesCount(int count) {
-    return 'Delete $count episode(s)';
+    return '$count件のエピソードを削除';
   }
 
   @override
   String adminPodcastsDownloadingCount(int count) {
-    return 'Downloading $count episode(s)';
+    return '$count件のエピソードをダウンロード中';
   }
 
   @override
   String adminPodcastsDownloadEpisodesCount(int count) {
-    return 'Download $count episode(s)';
+    return '$count件のエピソードをダウンロード';
   }
 
   @override
-  String get adminPodcastsLookForEpisodesAfter => 'Look for episodes after';
+  String get adminPodcastsLookForEpisodesAfter => '次の日付以降のエピソードを検索';
 
   @override
-  String get adminPodcastsSelectDate => 'Select date';
+  String get adminPodcastsSelectDate => '日付を選択';
 
   @override
-  String get adminPodcastsMaxEpisodes => 'Max episodes to download';
+  String get adminPodcastsMaxEpisodes => 'ダウンロードする最大エピソード数';
 
   @override
   String adminPodcastsNoNewEpisodesAfter(String date) {
-    return 'No new episodes found after $date';
+    return '$date以降の新しいエピソードは見つかりませんでした';
   }
 
   @override
   String adminPodcastsFoundNewEpisodes(int count) {
-    return 'Found $count new episode(s) - downloading';
+    return '$count件の新しいエピソードが見つかりました - ダウンロード中';
   }
 
   @override
-  String get adminPodcastsFailedToCheckNew =>
-      'Failed to check for new episodes';
+  String get adminPodcastsFailedToCheckNew => '新しいエピソードの確認に失敗しました';
 
   @override
-  String get adminPodcastsCheckAndDownload => 'Check & Download';
+  String get adminPodcastsCheckAndDownload => '確認してダウンロード';
 
   @override
-  String get adminPodcastsMatchPodcast => 'Match Podcast';
+  String get adminPodcastsMatchPodcast => 'ポッドキャストを照合';
 
   @override
-  String get adminPodcastsMatchPodcastSubtitle =>
-      'Search iTunes to update cover and metadata';
+  String get adminPodcastsMatchPodcastSubtitle => 'iTunesを検索してカバーとメタデータを更新します';
 
   @override
-  String get adminPodcastsAutoDownloadNewEpisodes =>
-      'Auto-Download New Episodes';
+  String get adminPodcastsAutoDownloadNewEpisodes => '新しいエピソードを自動ダウンロード';
 
   @override
   String get adminPodcastsAutoDownloadOnSubtitle =>
-      'Server downloads new episodes automatically';
+      'サーバーが新しいエピソードを自動でダウンロードします';
 
   @override
-  String get adminPodcastsAutoDownloadOffSubtitle =>
-      'New episodes are not auto-downloaded';
+  String get adminPodcastsAutoDownloadOffSubtitle => '新しいエピソードは自動ダウンロードされません';
 
   @override
-  String get adminPodcastsFailedAutoDownloadUpdate =>
-      'Failed to update auto-download setting';
+  String get adminPodcastsFailedAutoDownloadUpdate => '自動ダウンロード設定を更新できませんでした';
 
   @override
-  String get adminPodcastsMaxEpisodesToKeep => 'Max episodes to keep';
+  String get adminPodcastsMaxEpisodesToKeep => '保持する最大エピソード数';
 
   @override
   String get adminPodcastsMaxEpisodesToKeepHelp =>
-      '0 keeps every episode. After a new episode is auto-downloaded, Audiobookshelf removes the oldest episode when the show is over this limit.';
+      '0にするとすべてのエピソードを保持します。新しいエピソードが自動ダウンロードされた際、この上限を超えるとAudiobookshelfが最も古いエピソードを削除します。';
 
   @override
-  String get adminPodcastsNoEpisodeLimit => 'No limit';
+  String get adminPodcastsNoEpisodeLimit => '制限なし';
 
   @override
-  String get adminPodcastsEpisodeLimitInvalid => 'Enter 0 or a whole number';
+  String get adminPodcastsEpisodeLimitInvalid => '0または整数を入力してください';
 
   @override
-  String get adminPodcastsCheckSchedule => 'Check Schedule';
+  String get adminPodcastsCheckSchedule => '確認スケジュール';
 
   @override
-  String get adminPodcastsFrequency => 'Frequency';
+  String get adminPodcastsFrequency => '頻度';
 
   @override
-  String get adminPodcastsFreqHourly => 'Hourly';
+  String get adminPodcastsFreqHourly => '毎時';
 
   @override
-  String get adminPodcastsFreqDaily => 'Daily';
+  String get adminPodcastsFreqDaily => '毎日';
 
   @override
-  String get adminPodcastsFreqWeekly => 'Weekly';
+  String get adminPodcastsFreqWeekly => '毎週';
 
   @override
-  String get adminPodcastsDay => 'Day';
+  String get adminPodcastsDay => '曜日';
 
   @override
-  String get adminPodcastsTime => 'Time';
+  String get adminPodcastsTime => '時刻';
 
   @override
-  String get adminPodcastsDaySun => 'Sun';
+  String get adminPodcastsDaySun => '日';
 
   @override
-  String get adminPodcastsDayMon => 'Mon';
+  String get adminPodcastsDayMon => '月';
 
   @override
-  String get adminPodcastsDayTue => 'Tue';
+  String get adminPodcastsDayTue => '火';
 
   @override
-  String get adminPodcastsDayWed => 'Wed';
+  String get adminPodcastsDayWed => '水';
 
   @override
-  String get adminPodcastsDayThu => 'Thu';
+  String get adminPodcastsDayThu => '木';
 
   @override
-  String get adminPodcastsDayFri => 'Fri';
+  String get adminPodcastsDayFri => '金';
 
   @override
-  String get adminPodcastsDaySat => 'Sat';
+  String get adminPodcastsDaySat => '土';
 
   @override
-  String get adminPodcastsFeedUrl => 'Feed URL';
+  String get adminPodcastsFeedUrl => 'フィードURL';
 
   @override
-  String get adminPodcastsBack => 'Back';
+  String get adminPodcastsBack => '戻る';
 
   @override
-  String get adminPodcastsRootOnly => 'Root Only';
+  String get adminPodcastsRootOnly => 'ルートのみ';
 
   @override
-  String get adminPodcastsDeleting => 'Deleting...';
+  String get adminPodcastsDeleting => '削除中…';
 
   @override
-  String get adminPodcastsDeleteEpisode => 'Delete Episode';
+  String get adminPodcastsDeleteEpisode => 'エピソードを削除';
 
   @override
   String adminPodcastsSeasonChip(String season) {
-    return 'Season $season';
+    return 'シーズン$season';
   }
 
   @override
   String adminPodcastsEpChip(String number) {
-    return 'Ep. $number';
+    return 'Ep.$number';
   }
 
   @override
-  String get adminPodcastsApplyingMatch => 'Applying match...';
+  String get adminPodcastsApplyingMatch => '照合結果を適用中…';
 
   @override
-  String get adminPodcastsNoResults => 'No results';
+  String get adminPodcastsNoResults => '結果がありません';
 
   @override
-  String get adminPodcastsPodcastMatched => 'Podcast matched and updated';
+  String get adminPodcastsPodcastMatched => 'ポッドキャストを照合して更新しました';
 
   @override
-  String get adminPodcastsFailedMatch => 'Failed to match podcast';
+  String get adminPodcastsFailedMatch => 'ポッドキャストを照合できませんでした';
 
   @override
-  String get adminPodcastsSelectAll => 'Select all';
+  String get adminPodcastsSelectAll => 'すべて選択';
 
   @override
-  String get adminPodcastsSelectAllNew => 'New only';
+  String get adminPodcastsSelectAllNew => '新規のみ';
 
   @override
-  String get adminPodcastsSortNewestFirst => 'Newest first';
+  String get adminPodcastsSortNewestFirst => '新しい順';
 
   @override
-  String get adminPodcastsSortOldestFirst => 'Oldest first';
+  String get adminPodcastsSortOldestFirst => '古い順';
 
   @override
-  String get adminPodcastsEditInfo => 'Edit Info';
+  String get adminPodcastsEditInfo => '情報を編集';
 
   @override
-  String get adminPodcastsEditInfoSubtitle =>
-      'Change title, description, cover and more';
+  String get adminPodcastsEditInfoSubtitle => 'タイトル、説明、カバーなどを変更します';
 
   @override
-  String get adminPodcastsEditTitle => 'Edit Podcast';
+  String get adminPodcastsEditTitle => 'ポッドキャストを編集';
 
   @override
-  String get adminPodcastsReleaseDate => 'Release date';
+  String get adminPodcastsReleaseDate => '公開日';
 
   @override
-  String get adminPodcastsExplicit => 'Explicit';
+  String get adminPodcastsExplicit => '露骨な表現';
 
   @override
-  String get adminPodcastsExplicitSubtitle => 'Mark this podcast as explicit';
+  String get adminPodcastsExplicitSubtitle => 'このポッドキャストを露骨な表現ありとしてマークします';
 
   @override
-  String get episodeListEpisodeFallback => 'Episode';
+  String get episodeListEpisodeFallback => 'エピソード';
 
   @override
-  String get episodeListUnknownPodcast => 'Unknown Podcast';
+  String get episodeListUnknownPodcast => '不明なポッドキャスト';
 
   @override
   String episodeListMarkedFinished(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count episodes marked as finished',
-      one: '1 episode marked as finished',
+      other: '$count件のエピソードを再生済みにしました',
+      one: '1件のエピソードを再生済みにしました',
     );
     return '$_temp0';
   }
@@ -6487,51 +6349,50 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count episodes marked as unfinished',
-      one: '1 episode marked as unfinished',
+      other: '$count件のエピソードを未再生にしました',
+      one: '1件のエピソードを未再生にしました',
     );
     return '$_temp0';
   }
 
   @override
-  String get episodeListUnsubscribeFromNewEpisodes =>
-      'Unsubscribe from New Episodes';
+  String get episodeListUnsubscribeFromNewEpisodes => '新着エピソードの購読を解除';
 
   @override
-  String get episodeListSubscribeToNewEpisodes => 'Subscribe to New Episodes';
+  String get episodeListSubscribeToNewEpisodes => '新着エピソードを購読';
 
   @override
-  String get episodeListSubscribeTitle => 'Subscribe to this podcast?';
+  String get episodeListSubscribeTitle => 'このポッドキャストを購読しますか？';
 
   @override
   String get episodeListSubscribeContent =>
-      'New episodes will be automatically downloaded and added to your absorbing queue when they appear on the server.';
+      'サーバーに新しいエピソードが追加されると、自動的にダウンロードされて再生キューに追加されます。';
 
   @override
-  String get episodeListSubscribe => 'Subscribe';
+  String get episodeListSubscribe => '購読';
 
   @override
-  String get episodeListShowFinishedEpisodes => 'Show Finished Episodes';
+  String get episodeListShowFinishedEpisodes => '再生済みのエピソードを表示';
 
   @override
-  String get episodeListHideFinishedEpisodes => 'Hide Finished Episodes';
+  String get episodeListHideFinishedEpisodes => '再生済みのエピソードを非表示';
 
   @override
-  String get episodeListShowSettings => 'Show Settings';
+  String get episodeListShowSettings => '番組の設定';
 
   @override
-  String get episodeListPlaysNewerToOlder => 'Plays newer to older episodes';
+  String get episodeListPlaysNewerToOlder => '新しいエピソードから古いエピソードの順に再生します';
 
   @override
-  String get episodeListPlaysOlderToNewer => 'Plays older to newer episodes';
+  String get episodeListPlaysOlderToNewer => '古いエピソードから新しいエピソードの順に再生します';
 
   @override
   String episodeListEpisodeCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count episodes',
-      one: '1 episode',
+      other: '$count件のエピソード',
+      one: '1件のエピソード',
     );
     return '$_temp0';
   }
@@ -6541,144 +6402,141 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count unfinished',
-      one: '1 unfinished',
+      other: '$count件未再生',
+      one: '1件未再生',
     );
     return '$_temp0';
   }
 
   @override
-  String get episodeListAutoDownloadChip => 'Auto-Download';
+  String get episodeListAutoDownloadChip => '自動ダウンロード';
 
   @override
-  String get episodeListSubscribedChip => 'Subscribed';
+  String get episodeListSubscribedChip => '購読中';
 
   @override
-  String get episodeListExplicitChip => 'Explicit';
+  String get episodeListExplicitChip => '露骨な表現';
 
   @override
-  String get episodeListSortNewest => 'Newest';
+  String get episodeListSortNewest => '新しい順';
 
   @override
-  String get episodeListSortOldest => 'Oldest';
+  String get episodeListSortOldest => '古い順';
 
   @override
-  String get episodeListSortBy => 'Sort episodes';
+  String get episodeListSortBy => 'エピソードを並べ替え';
 
   @override
-  String get episodeListSortPubDate => 'Publish date';
+  String get episodeListSortPubDate => '公開日';
 
   @override
-  String get episodeListSortTitle => 'Title';
+  String get episodeListSortTitle => 'タイトル';
 
   @override
-  String get episodeListSortSeason => 'Season';
+  String get episodeListSortSeason => 'シーズン';
 
   @override
-  String get episodeListSortEpisode => 'Episode number';
+  String get episodeListSortEpisode => 'エピソード番号';
 
   @override
-  String get episodeListSortFileName => 'File name';
+  String get episodeListSortFileName => 'ファイル名';
 
   @override
-  String get episodeListSortReverseHint => 'Tap again to reverse the order';
+  String get episodeListSortReverseHint => 'もう一度タップすると順序を反転します';
 
   @override
   String episodeListAddedToAbsorbing(String title) {
-    return 'Added \"$title\" to Absorbing';
+    return '「$title」をAbsorbingに追加しました';
   }
 
   @override
-  String get episodeDetailEpisodeFallback => 'Episode';
+  String get episodeDetailEpisodeFallback => 'エピソード';
 
   @override
-  String get episodeDetailMarkedNotFinished => 'Marked as not finished';
+  String get episodeDetailMarkedNotFinished => '未再生にしました';
 
   @override
-  String get episodeDetailMarkedFinishedNice => 'Marked as finished - nice!';
+  String get episodeDetailMarkedFinishedNice => '再生済みにしました - いい調子です！';
 
   @override
-  String get episodeDetailMarkAbsorbedContent =>
-      'This will set your progress to 100% for this episode.';
+  String get episodeDetailMarkAbsorbedContent => 'このエピソードの進捗を100%に設定します。';
 
   @override
   String get episodeDetailResetProgressContent =>
-      'This will erase all progress for this episode and set it back to the beginning. This can\'t be undone.';
+      'このエピソードのすべての進捗を削除し、最初に戻します。この操作は取り消せません。';
 
   @override
-  String get episodeDetailToday => 'Today';
+  String get episodeDetailToday => '今日';
 
   @override
-  String get episodeDetailYesterday => 'Yesterday';
+  String get episodeDetailYesterday => '昨日';
 
   @override
   String episodeDetailDaysAgo(int count) {
-    return '${count}d ago';
+    return '$count日前';
   }
 
   @override
   String episodeDetailWeeksAgo(int count) {
-    return '${count}w ago';
+    return '$count週間前';
   }
 
   @override
   String episodeDetailDurationHm(int hours, int minutes) {
-    return '${hours}h ${minutes}m';
+    return '$hours時間$minutes分';
   }
 
   @override
   String episodeDetailDurationM(int minutes) {
-    return '${minutes}m';
+    return '$minutes分';
   }
 
   @override
-  String get episodeDetailResume => 'Resume';
+  String get episodeDetailResume => '再開';
 
   @override
-  String get episodeDetailPlayEpisode => 'Play Episode';
+  String get episodeDetailPlayEpisode => 'エピソードを再生';
 
   @override
   String episodeDetailEpisodeNumber(String number) {
-    return 'Episode $number';
+    return 'エピソード$number';
   }
 
   @override
   String episodeDetailSeasonNumber(String number) {
-    return 'Season $number';
+    return 'シーズン$number';
   }
 
   @override
-  String get editMetadataUpdatedFromMatch => 'Metadata updated from match';
+  String get editMetadataUpdatedFromMatch => '照合結果からメタデータを更新しました';
 
   @override
   String editMetadataConfirmMatch(String title) {
-    return 'This will update the server metadata for this book using:\n\n\"$title\"\n\nAll fields and the cover will be overwritten on the server.';
+    return 'このブックのサーバーメタデータを以下を使用して更新します:\n\n「$title」\n\nサーバー上のすべての項目とカバーが上書きされます。';
   }
 
   @override
   String editMetadataConfirmMatchWithAuthor(String title, String author) {
-    return 'This will update the server metadata for this book using:\n\n\"$title\" by $author\n\nAll fields and the cover will be overwritten on the server.';
+    return 'このブックのサーバーメタデータを以下を使用して更新します:\n\n「$title」（著者: $author）\n\nサーバー上のすべての項目とカバーが上書きされます。';
   }
 
   @override
-  String get seriesBooksFindMissingTitle => 'Find Missing Books';
+  String get seriesBooksFindMissingTitle => '未所蔵のブックを検索';
 
   @override
   String get seriesBooksFindMissingContent =>
-      'This searches Audible to find books in this series that may be missing from your library.\n\nBooks are matched by ASIN first (depending on whether your server has ASINs for its books), then falls back to title matching. Results may not be perfectly accurate.';
+      'Audibleを検索して、このシリーズ内でライブラリにない可能性があるブックを探します。\n\nブックは最初にASINで照合され（サーバーにブックのASINがあるかどうかによります）、見つからない場合はタイトルで照合されます。検索結果は完全に正確ではない場合があります。';
 
   @override
-  String get seriesBooksCouldNotFindOnAudible =>
-      'Could not find this series on Audible';
+  String get seriesBooksCouldNotFindOnAudible => 'このシリーズはAudibleで見つかりませんでした';
 
   @override
   String seriesBooksMarkAllNotFinishedContent(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'This will clear the finished status for all $count books in this series.',
-      one: 'This will clear the finished status for the 1 book in this series.',
+      other: 'このシリーズの全$count冊のブックの再生済みステータスをクリアします。',
+      one: 'このシリーズの1冊のブックの再生済みステータスをクリアします。',
     );
     return '$_temp0';
   }
@@ -6688,243 +6546,241 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'This will mark all $count books in this series as finished.',
-      one: 'This will mark the 1 book in this series as finished.',
+      other: 'このシリーズの全$count冊のブックを再生済みにします。',
+      one: 'このシリーズの1冊のブックを再生済みにします。',
     );
     return '$_temp0';
   }
 
   @override
-  String get seriesBooksUnmarkAll => 'Unmark All';
+  String get seriesBooksUnmarkAll => 'すべて解除';
 
   @override
-  String get seriesBooksShowAllBooks => 'Show all books';
+  String get seriesBooksShowAllBooks => 'すべてのブックを表示';
 
   @override
-  String get seriesBooksGroupBySubSeries => 'Group by sub-series';
+  String get seriesBooksGroupBySubSeries => 'サブシリーズでグループ化';
 
   @override
-  String get seriesBooksLoadingSubSeries => 'Loading sub-series...';
+  String get seriesBooksLoadingSubSeries => 'サブシリーズを読み込み中…';
 
   @override
   String seriesBooksBookCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books',
-      one: '1 book',
+      other: '$count冊',
+      one: '1冊',
     );
     return '$_temp0';
   }
 
   @override
-  String get seriesBooksDone => 'Done';
+  String get seriesBooksDone => '完了';
 
   @override
   String get seriesBooksExplicitBadge => 'E';
 
   @override
-  String get expandedCardStreaming => 'Streaming';
+  String get expandedCardStreaming => 'ストリーミング';
 
   @override
-  String get expandedCardDeviceFallback => 'Device';
+  String get expandedCardDeviceFallback => 'デバイス';
 
   @override
   String bookmarksScreenPositionInBook(String position, String bookTitle) {
-    return '$position in $bookTitle';
+    return '$bookTitleの$position';
   }
 
   @override
-  String get bookmarksScreenClose => 'Close';
+  String get bookmarksScreenClose => '閉じる';
 
   @override
-  String get bookmarksScreenSortNewest => 'Newest';
+  String get bookmarksScreenSortNewest => '新しい順';
 
   @override
-  String get bookmarksScreenSortPosition => 'Position';
+  String get bookmarksScreenSortPosition => '再生位置';
 
   @override
   String statsScreenStreakDays(int count) {
-    return '${count}d';
+    return '$count日';
   }
 
   @override
   String statsScreenSessionCountOne(int count) {
-    return '$count session';
+    return '$countセッション';
   }
 
   @override
   String statsScreenSessionCountOther(int count) {
-    return '$count sessions';
+    return '$countセッション';
   }
 
   @override
-  String get statsScreenDayMon => 'Mon';
+  String get statsScreenDayMon => '月';
 
   @override
-  String get statsScreenDayTue => 'Tue';
+  String get statsScreenDayTue => '火';
 
   @override
-  String get statsScreenDayWed => 'Wed';
+  String get statsScreenDayWed => '水';
 
   @override
-  String get statsScreenDayThu => 'Thu';
+  String get statsScreenDayThu => '木';
 
   @override
-  String get statsScreenDayFri => 'Fri';
+  String get statsScreenDayFri => '金';
 
   @override
-  String get statsScreenDaySat => 'Sat';
+  String get statsScreenDaySat => '土';
 
   @override
-  String get statsScreenDaySun => 'Sun';
+  String get statsScreenDaySun => '日';
 
   @override
   String statsScreenDurationHm(int h, int m) {
-    return '${h}h ${m}m';
+    return '$h時間$m分';
   }
 
   @override
   String statsScreenDurationM(int m) {
-    return '${m}m';
+    return '$m分';
   }
 
   @override
-  String get statsScreenDurationLessThanMin => '<1m';
+  String get statsScreenDurationLessThanMin => '1分未満';
 
   @override
-  String get statsScreenDurationZero => '0m';
+  String get statsScreenDurationZero => '0分';
 
   @override
   String statsScreenDurationShortH(int h) {
-    return '${h}h';
+    return '$h時間';
   }
 
   @override
   String statsScreenDurationShortM(int m) {
-    return '${m}m';
+    return '$m分';
   }
 
   @override
-  String get statsScreenCouldNotLoadItem => 'Could not load item';
+  String get statsScreenCouldNotLoadItem => '項目を読み込めませんでした';
 
   @override
-  String get statsScreenCouldNotFindEpisode => 'Could not find episode';
+  String get statsScreenCouldNotFindEpisode => 'エピソードが見つかりませんでした';
 
   @override
   String statsScreenByAuthor(String author) {
-    return 'by $author';
+    return '著者: $author';
   }
 
   @override
-  String get statsScreenListened => 'Listened';
+  String get statsScreenListened => '再生時間';
 
   @override
-  String get sessionEditTitle => 'Edit session';
+  String get sessionEditTitle => 'セッションを編集';
 
   @override
-  String get sessionDayLabel => 'Day';
+  String get sessionDayLabel => '日付';
 
   @override
-  String get sessionEndPosition => 'Ending position';
+  String get sessionEndPosition => '終了位置';
 
   @override
-  String get sessionEndPositionHint =>
-      'Changing this may also update your current progress.';
+  String get sessionEndPositionHint => 'これを変更すると、現在の進捗も更新される場合があります。';
 
   @override
-  String get statsViewSessions => 'View sessions';
+  String get statsViewSessions => 'セッションを表示';
 
   @override
   String statsSessionsForDate(String date) {
-    return 'Sessions for $date';
+    return '$dateのセッション';
   }
 
   @override
-  String get statsNoSessionsForDate =>
-      'No listening sessions found for this day';
+  String get statsNoSessionsForDate => 'この日の再生セッションは見つかりませんでした';
 
   @override
-  String get statsSearchSessions => 'Search sessions';
+  String get statsSearchSessions => 'セッションを検索';
 
   @override
-  String get statsNoSessionSearchResults => 'No sessions match your search';
+  String get statsNoSessionSearchResults => '検索に一致するセッションがありません';
 
   @override
-  String get statsSessionsLoadFailed => 'Could not load sessions for this day';
+  String get statsSessionsLoadFailed => 'この日のセッションを読み込めませんでした';
 
   @override
-  String get sessionDeleteConfirmTitle => 'Delete session?';
+  String get sessionDeleteConfirmTitle => 'セッションを削除しますか？';
 
   @override
   String get sessionDeleteConfirmBody =>
-      'This removes the session and lowers your listening totals by its time. It cannot be undone.';
+      'このセッションを削除し、その時間分だけ合計再生時間から差し引きます。この操作は取り消せません。';
 
   @override
-  String get sessionSaved => 'Session updated';
+  String get sessionSaved => 'セッションを更新しました';
 
   @override
-  String get sessionDeleted => 'Session deleted';
+  String get sessionDeleted => 'セッションを削除しました';
 
   @override
-  String get sessionSaveFailed => 'Could not save changes';
+  String get sessionSaveFailed => '変更を保存できませんでした';
 
   @override
-  String get sessionDeleteFailed => 'Could not delete this session';
+  String get sessionDeleteFailed => 'このセッションを削除できませんでした';
 
   @override
-  String get statsScreenStartedAtPosition => 'Started at position';
+  String get statsScreenStartedAtPosition => '開始位置';
 
   @override
-  String get statsScreenEndedAtPosition => 'Ended at position';
+  String get statsScreenEndedAtPosition => '終了位置';
 
   @override
-  String get statsScreenTotalDuration => 'Total duration';
+  String get statsScreenTotalDuration => '合計再生時間';
 
   @override
-  String get statsScreenStarted => 'Started';
+  String get statsScreenStarted => '開始日時';
 
   @override
-  String get statsScreenUpdated => 'Updated';
+  String get statsScreenUpdated => '更新日時';
 
   @override
-  String get statsScreenClient => 'Client';
+  String get statsScreenClient => 'クライアント';
 
   @override
-  String get statsScreenDevice => 'Device';
+  String get statsScreenDevice => 'デバイス';
 
   @override
   String get statsScreenOs => 'OS';
 
   @override
-  String get statsScreenPlayMethod => 'Play method';
+  String get statsScreenPlayMethod => '再生方式';
 
   @override
-  String get statsScreenLoading => 'Loading...';
+  String get statsScreenLoading => '読み込み中…';
 
   @override
-  String get statsScreenJumpToStart => 'Jump to start';
+  String get statsScreenJumpToStart => '先頭へ移動';
 
   @override
-  String get statsScreenJumpToEnd => 'Jump to end';
+  String get statsScreenJumpToEnd => '末尾へ移動';
 
   @override
-  String get statsScreenPlayMethodDirect => 'Direct play';
+  String get statsScreenPlayMethodDirect => 'ダイレクト再生';
 
   @override
-  String get statsScreenPlayMethodDirectStream => 'Direct stream';
+  String get statsScreenPlayMethodDirectStream => 'ダイレクトストリーム';
 
   @override
-  String get statsScreenPlayMethodTranscode => 'Transcode';
+  String get statsScreenPlayMethodTranscode => 'トランスコード';
 
   @override
-  String get statsScreenPlayMethodLocal => 'Local';
+  String get statsScreenPlayMethodLocal => 'ローカル';
 
   @override
-  String get statsScreenAmLabel => 'AM';
+  String get statsScreenAmLabel => '午前';
 
   @override
-  String get statsScreenPmLabel => 'PM';
+  String get statsScreenPmLabel => '午後';
 
   @override
   String statsScreenDateAtTime(
@@ -6935,134 +6791,133 @@ class AppLocalizationsJa extends AppLocalizations {
     String minute,
     String ampm,
   ) {
-    return '$month $day, $year at $hour:$minute $ampm';
+    return '$year年$month$day日 $hour:$minute $ampm';
   }
 
   @override
-  String get statsScreenMonthJan => 'Jan';
+  String get statsScreenMonthJan => '1月';
 
   @override
-  String get statsScreenMonthFeb => 'Feb';
+  String get statsScreenMonthFeb => '2月';
 
   @override
-  String get statsScreenMonthMar => 'Mar';
+  String get statsScreenMonthMar => '3月';
 
   @override
-  String get statsScreenMonthApr => 'Apr';
+  String get statsScreenMonthApr => '4月';
 
   @override
-  String get statsScreenMonthMay => 'May';
+  String get statsScreenMonthMay => '5月';
 
   @override
-  String get statsScreenMonthJun => 'Jun';
+  String get statsScreenMonthJun => '6月';
 
   @override
-  String get statsScreenMonthJul => 'Jul';
+  String get statsScreenMonthJul => '7月';
 
   @override
-  String get statsScreenMonthAug => 'Aug';
+  String get statsScreenMonthAug => '8月';
 
   @override
-  String get statsScreenMonthSep => 'Sep';
+  String get statsScreenMonthSep => '9月';
 
   @override
-  String get statsScreenMonthOct => 'Oct';
+  String get statsScreenMonthOct => '10月';
 
   @override
-  String get statsScreenMonthNov => 'Nov';
+  String get statsScreenMonthNov => '11月';
 
   @override
-  String get statsScreenMonthDec => 'Dec';
+  String get statsScreenMonthDec => '12月';
 
   @override
-  String get upcomingReleasesTitle => 'Upcoming Releases';
+  String get upcomingReleasesTitle => '発売予定';
 
   @override
-  String get upcomingReleasesRescanTitle => 'Rescan?';
+  String get upcomingReleasesRescanTitle => '再スキャンしますか？';
 
   @override
   String upcomingReleasesRescanContent(int days) {
-    return 'These results are $days days old. Release dates may have changed - would you like to rescan?';
+    return 'この結果は$days日前のものです。発売日が変更されている可能性があります。再スキャンしますか？';
   }
 
   @override
-  String get upcomingReleasesNotNow => 'Not now';
+  String get upcomingReleasesNotNow => '今はしない';
 
   @override
-  String get upcomingReleasesRescan => 'Rescan';
+  String get upcomingReleasesRescan => '再スキャン';
 
   @override
-  String get upcomingReleasesRescanReleaseDate => 'Rescan Release Date';
+  String get upcomingReleasesRescanReleaseDate => '発売日を再スキャン';
 
   @override
-  String get upcomingReleasesRescanning => 'Rescanning...';
+  String get upcomingReleasesRescanning => '再スキャン中…';
 
   @override
   String upcomingReleasesUpdatedWithDate(String date) {
-    return 'Updated - $date';
+    return '更新: $date';
   }
 
   @override
-  String get upcomingReleasesNoReleaseDateFound => 'No release date found';
+  String get upcomingReleasesNoReleaseDateFound => '発売日が見つかりませんでした';
 
   @override
-  String get upcomingReleasesRescanFailed => 'Rescan failed';
+  String get upcomingReleasesRescanFailed => '再スキャンに失敗しました';
 
   @override
-  String get upcomingReleasesRemoveFromList => 'Remove from list';
+  String get upcomingReleasesRemoveFromList => 'リストから削除';
 
   @override
-  String get upcomingReleasesRemovedFromList => 'Removed from list';
+  String get upcomingReleasesRemovedFromList => 'リストから削除しました';
 
   @override
-  String get upcomingReleasesDateChip => 'Date';
+  String get upcomingReleasesDateChip => '日付';
 
   @override
   String upcomingReleasesCheckingSeries(String name, int processed, int total) {
-    return 'Checking $name... ($processed/$total)';
+    return '$nameを確認中… ($processed/$total)';
   }
 
   @override
-  String get upcomingReleasesLoadingSeries => 'Loading series...';
+  String get upcomingReleasesLoadingSeries => 'シリーズを読み込み中…';
 
   @override
-  String get upcomingReleasesScannedToday => '(scanned today)';
+  String get upcomingReleasesScannedToday => '(本日スキャン済み)';
 
   @override
-  String get upcomingReleasesScannedYesterday => '(scanned yesterday)';
+  String get upcomingReleasesScannedYesterday => '(昨日スキャン済み)';
 
   @override
   String upcomingReleasesScannedDaysAgo(int days) {
-    return '(scanned $days days ago)';
+    return '($days日前にスキャン済み)';
   }
 
   @override
   String upcomingReleasesUpcomingCount(int count) {
-    return '$count upcoming';
+    return '発売予定$count件';
   }
 
   @override
   String upcomingReleasesRecentCount(int count) {
-    return '$count recent';
+    return '最近発売$count件';
   }
 
   @override
-  String get upcomingReleasesNoneFound =>
-      'No upcoming or recent releases found';
+  String get upcomingReleasesNoneFound => '発売予定や最近発売されたブックが見つかりませんでした';
 
   @override
   String upcomingReleasesAcrossSeries(String summary, int count) {
-    return '$summary across $count series';
+    return '$countシリーズ中: $summary';
   }
 
   @override
   String upcomingReleasesCheckedSeries(int count) {
-    return 'Checked $count series on Audible';
+    return 'Audibleで$countシリーズを確認しました';
   }
 
   @override
   String upcomingReleasesDateFormat(String month, int day, int year) {
-    return '$month $day, $year';
+    return '$year年$month$day日';
   }
 
   @override
@@ -7071,52 +6926,51 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get upcomingReleasesBadgeUpcoming => 'UPCOMING';
+  String get upcomingReleasesBadgeUpcoming => '発売予定';
 
   @override
-  String get upcomingReleasesBadgeAdded => 'ADDED';
+  String get upcomingReleasesBadgeAdded => '追加済み';
 
   @override
-  String get upcomingReleasesBadgeMissing => 'MISSING';
+  String get upcomingReleasesBadgeMissing => '未所持';
 
   @override
-  String get upcomingReleasesScanSettingsTitle => 'Scan settings';
+  String get upcomingReleasesScanSettingsTitle => 'スキャン設定';
 
   @override
-  String get upcomingReleasesFinishedAfterTitle =>
-      'Consider a series finished after';
+  String get upcomingReleasesFinishedAfterTitle => 'シリーズ完結とみなす期間';
 
   @override
   String get upcomingReleasesFinishedAfterDesc =>
-      'Series whose last book is older than this are skipped during scans and only re-checked every month or two.';
+      '最終巻がこの期間より古いシリーズはスキャン時にスキップされ、1〜2か月ごとにのみ再確認されます。';
 
   @override
   String upcomingReleasesFinishedAfterYears(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count years',
-      one: '1 year',
+      other: '$count年',
+      one: '1年',
     );
     return '$_temp0';
   }
 
   @override
-  String get upcomingReleasesFinishedAfterNever => 'Never';
+  String get upcomingReleasesFinishedAfterNever => 'しない';
 
   @override
-  String get upcomingReleasesSkippedTitle => 'Skipped series';
+  String get upcomingReleasesSkippedTitle => 'スキップされたシリーズ';
 
   @override
-  String get upcomingReleasesSkippedNone => 'Nothing skipped yet';
+  String get upcomingReleasesSkippedNone => 'スキップされたシリーズはまだありません';
 
   @override
   String upcomingReleasesSkippedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count skipped',
-      one: '1 skipped',
+      other: '$count件スキップ',
+      one: '1件スキップ',
     );
     return '$_temp0';
   }
@@ -7126,105 +6980,103 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Last book $count years ago',
-      one: 'Last book 1 year ago',
-      zero: 'Last book under a year ago',
+      other: '最終巻は$count年前',
+      one: '最終巻は1年前',
+      zero: '最終巻は1年未満前',
     );
     return '$_temp0';
   }
 
   @override
-  String get upcomingReleasesSkippedUnmatched =>
-      'Couldn\'t match this series on Audible';
+  String get upcomingReleasesSkippedUnmatched => 'Audibleでこのシリーズが見つかりませんでした';
 
   @override
-  String get upcomingReleasesSkippedScanNow => 'Scan now';
+  String get upcomingReleasesSkippedScanNow => '今すぐスキャン';
 
   @override
-  String get upcomingReleasesSkippedAlwaysScan => 'Always scan';
+  String get upcomingReleasesSkippedAlwaysScan => '常にスキャン';
 
   @override
-  String get upcomingReleasesSkippedNeverScan => 'Never scan';
+  String get upcomingReleasesSkippedNeverScan => 'スキャンしない';
 
   @override
   String upcomingReleasesSkippedScanFound(String name) {
-    return 'Found new releases in $name';
+    return '$nameで新刊が見つかりました';
   }
 
   @override
   String upcomingReleasesSkippedScanNone(String name) {
-    return 'Nothing new in $name';
+    return '$nameに新刊はありませんでした';
   }
 
   @override
   String get upcomingReleasesSkippedOtherLibrary =>
-      'This list came from a different library. Run a rescan to refresh it.';
+      'このリストは別のライブラリから取得されたものです。更新するには再スキャンを実行してください。';
 
   @override
-  String get upcomingReleasesChipUpcoming => 'Upcoming';
+  String get upcomingReleasesChipUpcoming => '発売予定';
 
   @override
   String upcomingReleasesChipMissing(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count missing',
-      one: '1 missing',
-      zero: 'Missing',
+      other: '$count冊未所持',
+      one: '1冊未所持',
+      zero: '未所持',
     );
     return '$_temp0';
   }
 
   @override
-  String get upcomingReleasesNoMissing => 'No missing books found';
+  String get upcomingReleasesNoMissing => '未所持のブックは見つかりませんでした';
 
   @override
-  String get upcomingReleasesScanSeries => 'Scan series';
+  String get upcomingReleasesScanSeries => 'シリーズをスキャン';
 
   @override
-  String get upcomingReleasesScanUpcomingOption => 'Upcoming releases';
+  String get upcomingReleasesScanUpcomingOption => '発売予定';
 
   @override
-  String get upcomingReleasesScanUpcomingOptionDesc =>
-      'Quick scan for new and upcoming books';
+  String get upcomingReleasesScanUpcomingOptionDesc => '新刊や発売予定のブックを高速スキャンします';
 
   @override
-  String get upcomingReleasesScanDeepOption => 'Deep scan';
+  String get upcomingReleasesScanDeepOption => '詳細スキャン';
 
   @override
   String get upcomingReleasesScanDeepOptionDesc =>
-      'Also finds missing books in every series - takes longer';
+      'すべてのシリーズから未所持のブックも検出します（時間がかかります）';
 
   @override
   String get upcomingReleasesFirstScanNote =>
-      'The first scan checks every series on Audible and can take a few minutes. Later scans get much quicker once your series are sorted.';
+      '初回スキャンではAudible上のすべてのシリーズを確認するため、数分かかる場合があります。シリーズが整理されると、次回以降ははるかに高速になります。';
 
   @override
-  String get upcomingReleasesLastScanReport => 'Last scan report';
+  String get upcomingReleasesLastScanReport => '前回のスキャンレポート';
 
   @override
   String upcomingReleasesReportChecked(int count) {
-    return 'Checked on Audible: $count';
+    return 'Audibleで確認済み: $count';
   }
 
   @override
   String upcomingReleasesReportSkipped(int count) {
-    return 'Skipped: $count';
+    return 'スキップ: $count';
   }
 
   @override
   String upcomingReleasesReportUnmatched(int count) {
-    return 'Couldn\'t match on Audible: $count';
+    return 'Audibleで一致なし: $count';
   }
 
   @override
   String upcomingReleasesReportFailed(int count) {
-    return 'Failed to check: $count';
+    return '確認失敗: $count';
   }
 
   @override
   String upcomingReleasesReportFound(int upcoming, int recent) {
-    return 'Found $upcoming upcoming, $recent recent';
+    return '発売予定$upcoming件、最近発売$recent件が見つかりました';
   }
 
   @override
@@ -7233,126 +7085,121 @@ class AppLocalizationsJa extends AppLocalizations {
     int recent,
     int missing,
   ) {
-    return 'Found $upcoming upcoming, $recent recent, $missing missing';
+    return '発売予定$upcoming件、最近発売$recent件、未所持$missing件が見つかりました';
   }
 
   @override
   String upcomingReleasesReportMore(int count) {
-    return '+$count more';
+    return '他$count件';
   }
 
   @override
-  String get upcomingReleasesBadgeNew => 'NEW';
+  String get upcomingReleasesBadgeNew => '新着';
 
   @override
-  String get upcomingReleasesOpenSeries => 'Open series on Audible';
+  String get upcomingReleasesOpenSeries => 'Audibleでシリーズを開く';
 
   @override
-  String get upcomingReleasesOpenLibrarySeries => 'Open series in library';
+  String get upcomingReleasesOpenLibrarySeries => 'ライブラリでシリーズを開く';
 
   @override
-  String get upcomingReleasesAsinCopied => 'Series ASIN copied';
+  String get upcomingReleasesAsinCopied => 'シリーズASINをコピーしました';
 
   @override
-  String get upcomingReleasesSetSeriesAsin => 'Set series ASIN';
+  String get upcomingReleasesSetSeriesAsin => 'シリーズASINを設定';
 
   @override
   String get upcomingReleasesSetAsinInstructions =>
-      'Find the series on audible.com and copy the page link - the ASIN is the 10-character code starting with B0 (like B08S2YN3YS). Pasting the whole link works too.';
+      'audible.comでシリーズを見つけてページリンクをコピーしてください。ASINはB0で始まる10桁のコード（B08S2YN3YSなど）です。リンク全体を貼り付けることもできます。';
 
   @override
-  String get upcomingReleasesSetAsinHint => 'B0… or audible.com link';
+  String get upcomingReleasesSetAsinHint => 'B0…またはaudible.comのリンク';
 
   @override
-  String get upcomingReleasesSetAsinSave => 'Save';
+  String get upcomingReleasesSetAsinSave => '保存';
 
   @override
-  String get upcomingReleasesSetAsinInvalid => 'No ASIN found in that text';
+  String get upcomingReleasesSetAsinInvalid => 'このテキスト内にASINが見つかりませんでした';
 
   @override
-  String get upcomingReleasesSetAsinSaved => 'Series linked - scanning now';
+  String get upcomingReleasesSetAsinSaved => 'シリーズをリンクしました。スキャンを実行中です';
 
   @override
   String upcomingReleasesRemoveTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Remove $count books',
-      one: 'Remove book',
+      other: '$count冊のブックを削除',
+      one: 'ブックを削除',
     );
     return '$_temp0';
   }
 
   @override
-  String get upcomingReleasesRemoveThisScan => 'Remove from this scan';
+  String get upcomingReleasesRemoveThisScan => '今回のスキャンから削除';
 
   @override
-  String get upcomingReleasesRemoveThisScanDesc =>
-      'Can come back on a future scan';
+  String get upcomingReleasesRemoveThisScanDesc => '今後のスキャンで再び表示される場合があります';
 
   @override
-  String get upcomingReleasesRemoveForever =>
-      'Remove from this and future scans';
+  String get upcomingReleasesRemoveForever => '今回および今後のスキャンから削除';
 
   @override
-  String get upcomingReleasesRemoveForeverDesc =>
-      'Goes to the removed list, restore any time';
+  String get upcomingReleasesRemoveForeverDesc => '削除済みリストに移動し、いつでも復元できます';
 
   @override
-  String get upcomingReleasesRemovedForeverToast =>
-      'Removed - won\'t show on future scans';
+  String get upcomingReleasesRemovedForeverToast => '削除しました。今後のスキャンでは表示されません';
 
   @override
-  String get upcomingReleasesRemovedBooksTitle => 'Removed books';
+  String get upcomingReleasesRemovedBooksTitle => '削除済みのブック';
 
   @override
   String upcomingReleasesRemovedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books',
-      one: '1 book',
+      other: '$count冊',
+      one: '1冊',
     );
     return '$_temp0';
   }
 
   @override
-  String get upcomingReleasesRemovedNone => 'No removed books';
+  String get upcomingReleasesRemovedNone => '削除済みのブックはありません';
 
   @override
-  String get upcomingReleasesRestore => 'Restore';
+  String get upcomingReleasesRestore => '復元';
 
   @override
-  String get upcomingReleasesRestoredToast => 'Restored';
+  String get upcomingReleasesRestoredToast => '復元しました';
 
   @override
-  String get upcomingReleasesRestoredNextScan =>
-      'Restored - it will show after the next scan';
+  String get upcomingReleasesRestoredNextScan => '復元しました。次回のスキャン後に表示されます';
 
   @override
   String upcomingReleasesSelectedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count selected',
-      one: '1 selected',
+      other: '$count件選択中',
+      one: '1件選択中',
     );
     return '$_temp0';
   }
 
   @override
-  String get upcomingReleasesBulkRequest => 'Request';
+  String get upcomingReleasesBulkRequest => 'リクエスト';
 
   @override
-  String get upcomingReleasesBulkRemove => 'Remove';
+  String get upcomingReleasesBulkRemove => '削除';
 
   @override
   String upcomingReleasesBulkRemoved(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count removed',
-      one: '1 removed',
+      other: '$count件削除しました',
+      one: '1件削除しました',
     );
     return '$_temp0';
   }
@@ -7362,15 +7209,15 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count requests sent',
-      one: '1 request sent',
+      other: '$count件のリクエストを送信しました',
+      one: '1件のリクエストを送信しました',
     );
     return '$_temp0';
   }
 
   @override
   String upcomingReleasesBulkRequestSkipped(int count) {
-    return '$count skipped';
+    return '$count件スキップ';
   }
 
   @override
@@ -7378,439 +7225,438 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count series rescanned',
-      one: '1 series rescanned',
+      other: '$countシリーズを再スキャンしました',
+      one: '1シリーズを再スキャンしました',
     );
     return '$_temp0';
   }
 
   @override
   String upcomingReleasesBulkScanFound(int count) {
-    return '$count with new books';
+    return '$count件で新刊が見つかりました';
   }
 
   @override
-  String get seriesExcludeFromScan => 'Exclude from series scan';
+  String get seriesExcludeFromScan => 'シリーズスキャンから除外';
 
   @override
-  String get seriesIncludeInScan => 'Include in series scan';
+  String get seriesIncludeInScan => 'シリーズスキャンに含める';
 
   @override
-  String get homeScreenEpisodeFallback => 'Episode';
+  String get homeScreenEpisodeFallback => 'エピソード';
 
   @override
-  String get libraryScreenUnknownTitle => 'Unknown Title';
+  String get libraryScreenUnknownTitle => 'タイトル不明';
 
   @override
-  String get playlistDetailDefaultName => 'Playlist';
+  String get playlistDetailDefaultName => 'プレイリスト';
 
   @override
   String playlistDetailItemCount(int count) {
-    return '$count items';
+    return '$count件';
   }
 
   @override
-  String get playlistDetailUnfinished => 'Unfinished';
+  String get playlistDetailUnfinished => '未再生';
 
   @override
-  String get playlistDetailRemoveFromPlaylist => 'Remove from playlist';
+  String get playlistDetailRemoveFromPlaylist => 'プレイリストから削除';
 
   @override
-  String get playlistDetailDone => 'Done';
+  String get playlistDetailDone => '完了';
 
   @override
   String playlistDetailItemsMarkedFinished(int count) {
-    return '$count items marked finished';
+    return '$count件を再生済みにしました';
   }
 
   @override
   String playlistDetailItemsMarkedUnfinished(int count) {
-    return '$count items marked unfinished';
+    return '$count件を未再生にしました';
   }
 
   @override
   String playlistDetailItemsRemoved(int count) {
-    return '$count items removed';
+    return '$count件を削除しました';
   }
 
   @override
   String playlistDetailAddedToAbsorbing(String title) {
-    return 'Added \"$title\" to Absorbing';
+    return '「$title」をAbsorbingに追加しました';
   }
 
   @override
-  String get collectionDetailDefaultName => 'Collection';
+  String get collectionDetailDefaultName => 'コレクション';
 
   @override
   String smartScopeBookCount(int count) {
-    return 'Smart Scope · $count books';
+    return 'Smart Scope · $count冊';
   }
 
   @override
-  String get smartScopeNew => 'New Smart Scope';
+  String get smartScopeNew => '新規Smart Scope';
 
   @override
-  String get smartScopeNewSubtitle =>
-      'Save a set of filters as a list that keeps itself up to date';
+  String get smartScopeNewSubtitle => 'フィルターの組み合わせを自動更新されるリストとして保存します';
 
   @override
-  String get smartScopeEditTitle => 'Edit Smart Scope';
+  String get smartScopeEditTitle => 'Smart Scopeを編集';
 
   @override
-  String get smartScopeIcon => 'Icon';
+  String get smartScopeIcon => 'アイコン';
 
   @override
-  String get smartScopePublic => 'Visible to all users';
+  String get smartScopePublic => 'すべてのユーザーに公開';
 
   @override
-  String get smartScopeKobo => 'Sync to Kobo';
+  String get smartScopeKobo => 'Koboと同期';
 
   @override
-  String get smartScopeRules => 'Rules';
+  String get smartScopeRules => 'ルール';
 
   @override
-  String get smartScopeMatchAll => 'Match all';
+  String get smartScopeMatchAll => 'すべてに一致';
 
   @override
-  String get smartScopeMatchAny => 'Match any';
+  String get smartScopeMatchAny => 'いずれかに一致';
 
   @override
-  String get smartScopeAddRule => 'Add rule';
+  String get smartScopeAddRule => 'ルールを追加';
 
   @override
-  String get smartScopeAddGroup => 'Add group';
+  String get smartScopeAddGroup => 'グループを追加';
 
   @override
-  String get smartScopeGroup => 'Group';
+  String get smartScopeGroup => 'グループ';
 
   @override
-  String get smartScopeStartFrom => 'Start from';
+  String get smartScopeStartFrom => 'テンプレートから開始';
 
   @override
-  String get smartScopeFromScratch => 'Build from scratch';
+  String get smartScopeFromScratch => '最初から作成';
 
   @override
-  String get smartScopeTplHasSeries => 'Has a series';
+  String get smartScopeTplHasSeries => 'シリーズあり';
 
   @override
-  String get smartScopeTplRecent => 'Added recently';
+  String get smartScopeTplRecent => '最近追加';
 
   @override
-  String get smartScopeTplPdf => 'PDF only';
+  String get smartScopeTplPdf => 'PDFのみ';
 
   @override
-  String get smartScopeTplNoGenres => 'No genres';
+  String get smartScopeTplNoGenres => 'ジャンルなし';
 
   @override
-  String get smartScopeTplEpub => 'EPUB only';
+  String get smartScopeTplEpub => 'EPUBのみ';
 
   @override
-  String get smartScopeCounting => 'Counting...';
+  String get smartScopeCounting => '集計中…';
 
   @override
-  String get smartScopeSort => 'Default sort';
+  String get smartScopeSort => 'デフォルトの並べ替え';
 
   @override
-  String get smartScopeAddSort => 'Add sort level';
+  String get smartScopeAddSort => '並べ替え条件を追加';
 
   @override
-  String get smartScopeSortNone => 'No sort set, so books sort by title.';
+  String get smartScopeSortNone => '並べ替えが設定されていないため、ブックはタイトル順に並べ替えられます。';
 
   @override
-  String get smartScopeAscending => 'Ascending';
+  String get smartScopeAscending => '昇順';
 
   @override
-  String get smartScopeDescending => 'Descending';
+  String get smartScopeDescending => '降順';
 
   @override
-  String get smartScopeDelete => 'Delete Smart Scope';
+  String get smartScopeDelete => 'Smart Scopeを削除';
 
   @override
-  String get smartScopeSaveFailed => 'Couldn\'t save the Smart Scope';
+  String get smartScopeSaveFailed => 'Smart Scopeを保存できませんでした';
 
   @override
-  String get smartScopeDeleteFailed => 'Couldn\'t delete the Smart Scope';
+  String get smartScopeDeleteFailed => 'Smart Scopeを削除できませんでした';
 
   @override
-  String get smartScopeLoadFailed => 'Couldn\'t load the Smart Scope';
+  String get smartScopeLoadFailed => 'Smart Scopeを読み込めませんでした';
 
   @override
   String get smartScopeUnsupportedRule =>
-      'This rule can only be changed on the BookOrbit web. It\'s kept as it is.';
+      'このルールはBookOrbit Webでのみ変更できます。現在の設定がそのまま維持されます。';
 
   @override
-  String get smartScopeAnd => 'and';
+  String get smartScopeAnd => 'かつ';
 
   @override
-  String get smartScopeDays => 'days';
+  String get smartScopeDays => '日';
 
   @override
-  String get smartScopeWeeks => 'weeks';
+  String get smartScopeWeeks => '週間';
 
   @override
-  String get smartScopeMonths => 'months';
+  String get smartScopeMonths => 'か月';
 
   @override
-  String get smartScopePickDate => 'Pick a date';
+  String get smartScopePickDate => '日付を選択';
 
   @override
-  String get smartScopeAddValue => 'Add a value';
+  String get smartScopeAddValue => '値を追加';
 
   @override
-  String get smartScopeValue => 'Value';
+  String get smartScopeValue => '値';
 
   @override
-  String get smartScopeCustomFields => 'Custom fields';
+  String get smartScopeCustomFields => 'カスタムフィールド';
 
   @override
-  String get smartScopeAnyProvider => 'Any provider';
+  String get smartScopeAnyProvider => 'すべてのプロバイダー';
 
   @override
-  String get smartScopeScoreOutstanding => 'Outstanding';
+  String get smartScopeScoreOutstanding => '最高';
 
   @override
-  String get smartScopeScoreGood => 'Good';
+  String get smartScopeScoreGood => '良い';
 
   @override
-  String get smartScopeScoreFair => 'Fair';
+  String get smartScopeScoreFair => '普通';
 
   @override
-  String get smartScopeScorePoor => 'Poor';
+  String get smartScopeScorePoor => '低い';
 
   @override
   String get smartScopeMb => 'MB';
 
   @override
-  String get smartScopeMaxValues => 'Up to 20 values';
+  String get smartScopeMaxValues => '最大20件まで';
 
   @override
-  String get scopeFieldTitle => 'Title';
+  String get scopeFieldTitle => 'タイトル';
 
   @override
-  String get scopeFieldAuthor => 'Author';
+  String get scopeFieldAuthor => '著者';
 
   @override
-  String get scopeFieldSeries => 'Series';
+  String get scopeFieldSeries => 'シリーズ';
 
   @override
-  String get scopeFieldSeriesIndex => 'Series number';
+  String get scopeFieldSeriesIndex => 'シリーズ番号';
 
   @override
-  String get scopeFieldGenre => 'Genre';
+  String get scopeFieldGenre => 'ジャンル';
 
   @override
-  String get scopeFieldTag => 'Tag';
+  String get scopeFieldTag => 'タグ';
 
   @override
-  String get scopeFieldReadStatus => 'Read status';
+  String get scopeFieldReadStatus => '読書ステータス';
 
   @override
-  String get scopeFieldReadProgress => 'Reading progress';
+  String get scopeFieldReadProgress => '読書進捗';
 
   @override
-  String get scopeFieldRating => 'Your rating';
+  String get scopeFieldRating => '自分の評価';
 
   @override
-  String get scopeFieldFormat => 'Format';
+  String get scopeFieldFormat => 'フォーマット';
 
   @override
-  String get scopeFieldLibrary => 'Library';
+  String get scopeFieldLibrary => 'ライブラリ';
 
   @override
-  String get scopeFieldCollection => 'Collection';
+  String get scopeFieldCollection => 'コレクション';
 
   @override
-  String get scopeFieldPublisher => 'Publisher';
+  String get scopeFieldPublisher => '出版社';
 
   @override
-  String get scopeFieldLanguage => 'Language';
+  String get scopeFieldLanguage => '言語';
 
   @override
-  String get scopeFieldPublishedDate => 'Published date';
+  String get scopeFieldPublishedDate => '出版日';
 
   @override
-  String get scopeFieldPublishedYear => 'Published year';
+  String get scopeFieldPublishedYear => '出版年';
 
   @override
-  String get scopeFieldAddedAt => 'Date added';
+  String get scopeFieldAddedAt => '追加日';
 
   @override
-  String get scopeFieldStartedAt => 'Date started';
+  String get scopeFieldStartedAt => '開始日';
 
   @override
-  String get scopeFieldFinishedAt => 'Date finished';
+  String get scopeFieldFinishedAt => '完了日';
 
   @override
-  String get scopeFieldPageCount => 'Page count';
+  String get scopeFieldPageCount => 'ページ数';
 
   @override
-  String get scopeFieldFileSize => 'File size';
+  String get scopeFieldFileSize => 'ファイルサイズ';
 
   @override
-  String get scopeFieldCommunityRating => 'Community rating';
+  String get scopeFieldCommunityRating => 'コミュニティ評価';
 
   @override
-  String get scopeFieldCommunityRatingCount => 'Community review count';
+  String get scopeFieldCommunityRatingCount => 'コミュニティレビュー数';
 
   @override
-  String get scopeFieldMetadataScore => 'Metadata score';
+  String get scopeFieldMetadataScore => 'メタデータスコア';
 
   @override
   String get scopeFieldIsbn => 'ISBN';
 
   @override
-  String get scopeFieldDescription => 'Description';
+  String get scopeFieldDescription => '説明';
 
   @override
-  String get scopeFieldCover => 'Cover';
+  String get scopeFieldCover => 'カバー';
 
   @override
-  String get scopeFieldAudioCover => 'Audiobook cover';
+  String get scopeFieldAudioCover => 'オーディオブックのカバー';
 
   @override
-  String get scopeFieldFileAvailability => 'File availability';
+  String get scopeFieldFileAvailability => 'ファイルの利用可否';
 
   @override
-  String get scopeFieldLockStatus => 'Lock status';
+  String get scopeFieldLockStatus => 'ロック状態';
 
   @override
-  String get scopeFieldSeriesStatus => 'Series status';
+  String get scopeFieldSeriesStatus => 'シリーズ状態';
 
   @override
-  String get scopeSortUpdatedAt => 'Date updated';
+  String get scopeSortUpdatedAt => '更新日';
 
   @override
-  String get scopeSortLastReadAt => 'Last read';
+  String get scopeSortLastReadAt => '最終読書';
 
   @override
-  String get scopeSortRandom => 'Random';
+  String get scopeSortRandom => 'ランダム';
 
   @override
-  String get scopeOpContains => 'contains';
+  String get scopeOpContains => '次を含む';
 
   @override
-  String get scopeOpNotContains => 'does not contain';
+  String get scopeOpNotContains => '次を含まない';
 
   @override
-  String get scopeOpStartsWith => 'starts with';
+  String get scopeOpStartsWith => '次で始まる';
 
   @override
-  String get scopeOpEndsWith => 'ends with';
+  String get scopeOpEndsWith => '次で終わる';
 
   @override
-  String get scopeOpEq => 'is';
+  String get scopeOpEq => '次と一致';
 
   @override
-  String get scopeOpNotEq => 'is not';
+  String get scopeOpNotEq => '次と一致しない';
 
   @override
-  String get scopeOpIsEmpty => 'is empty';
+  String get scopeOpIsEmpty => '空である';
 
   @override
-  String get scopeOpIsNotEmpty => 'is not empty';
+  String get scopeOpIsNotEmpty => '空ではない';
 
   @override
-  String get scopeOpGt => 'greater than';
+  String get scopeOpGt => '次より大きい';
 
   @override
-  String get scopeOpGte => 'at least';
+  String get scopeOpGte => '次以上';
 
   @override
-  String get scopeOpLt => 'less than';
+  String get scopeOpLt => '次より小さい';
 
   @override
-  String get scopeOpLte => 'at most';
+  String get scopeOpLte => '次以下';
 
   @override
-  String get scopeOpBetween => 'between';
+  String get scopeOpBetween => '次の範囲内';
 
   @override
-  String get scopeOpIncludesAny => 'includes any of';
+  String get scopeOpIncludesAny => '次のいずれかを含む';
 
   @override
-  String get scopeOpIncludesAll => 'includes all of';
+  String get scopeOpIncludesAll => '次のすべてを含む';
 
   @override
-  String get scopeOpExcludesAll => 'excludes all of';
+  String get scopeOpExcludesAll => '次のすべてを含まない';
 
   @override
-  String get scopeOpBefore => 'before';
+  String get scopeOpBefore => '次より前';
 
   @override
-  String get scopeOpAfter => 'after';
+  String get scopeOpAfter => '次より後';
 
   @override
-  String get scopeOpWithinLast => 'within the last';
+  String get scopeOpWithinLast => '直近';
 
   @override
-  String get scopeOpIsMissing => 'is missing';
+  String get scopeOpIsMissing => '不足している';
 
   @override
-  String get scopeOpIsPresent => 'is present';
+  String get scopeOpIsPresent => '存在する';
 
   @override
-  String get scopeOpIsUnread => 'is unread';
+  String get scopeOpIsUnread => '未読である';
 
   @override
-  String get scopeOpIsInProgress => 'is in progress';
+  String get scopeOpIsInProgress => '再生途中である';
 
   @override
-  String get scopeOpIsFinished => 'is finished';
+  String get scopeOpIsFinished => '再生済みである';
 
   @override
-  String get scopeOpIsLocked => 'is locked';
+  String get scopeOpIsLocked => 'ロックされている';
 
   @override
-  String get scopeOpIsUnlocked => 'is unlocked';
+  String get scopeOpIsUnlocked => 'ロックされていない';
 
   @override
-  String get scopeOpIsUpNext => 'is up next';
+  String get scopeOpIsUpNext => '次に再生予定である';
 
   @override
-  String get scopeOpIsTrue => 'is yes';
+  String get scopeOpIsTrue => 'はい';
 
   @override
-  String get scopeOpIsFalse => 'is no';
+  String get scopeOpIsFalse => 'いいえ';
 
   @override
   String smartScopeMatchCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books match',
-      one: '1 book matches',
-      zero: 'No books match',
+      other: '$count冊が一致',
+      one: '1冊が一致',
+      zero: '一致するブックはありません',
     );
     return '$_temp0';
   }
 
   @override
   String smartScopeDeleteConfirm(String name) {
-    return 'Delete \"$name\"? This can\'t be undone.';
+    return '「$name」を削除しますか？この操作は元に戻せません。';
   }
 
   @override
   String collectionDetailBookCount(int count) {
-    return '$count books';
+    return '$count冊';
   }
 
   @override
-  String get collectionDetailDone => 'Done';
+  String get collectionDetailDone => '完了';
 
   @override
   String collectionDetailAddedToAbsorbing(String title) {
-    return 'Added \"$title\" to Absorbing';
+    return '「$title」をAbsorbingに追加しました';
   }
 
   @override
-  String get audibleSeriesNoBooksFound => 'No books found on Audible';
+  String get audibleSeriesNoBooksFound => 'Audibleでブックが見つかりませんでした';
 
   @override
-  String get audibleSeriesFailedToLoad => 'Failed to load series from Audible';
+  String get audibleSeriesFailedToLoad => 'Audibleからシリーズを読み込めませんでした';
 
   @override
   String audibleSeriesSummary(int total, int missing) {
-    return '$total on Audible · $missing missing';
+    return 'Audibleに$total冊 · $missing冊未所持';
   }
 
   @override
@@ -7819,195 +7665,195 @@ class AppLocalizationsJa extends AppLocalizations {
     int missing,
     int upcoming,
   ) {
-    return '$total on Audible · $missing missing · $upcoming upcoming';
+    return 'Audibleに$total冊 · $missing冊未所持 · $upcoming冊発売予定';
   }
 
   @override
   String audibleSeriesFilterMissing(int count) {
-    return 'Missing ($count)';
+    return '未所持 ($count)';
   }
 
   @override
   String audibleSeriesFilterUpcoming(int count) {
-    return 'Upcoming ($count)';
+    return '発売予定 ($count)';
   }
 
   @override
   String audibleSeriesFilterAll(int count) {
-    return 'All ($count)';
+    return 'すべて ($count)';
   }
 
   @override
-  String get audibleSeriesSearching => 'Searching Audible...';
+  String get audibleSeriesSearching => 'Audibleを検索中…';
 
   @override
-  String get audibleSeriesCompleteSeries => 'You have the complete series!';
+  String get audibleSeriesCompleteSeries => 'シリーズをすべて所持しています！';
 
   @override
-  String get audibleSeriesNoUpcoming => 'No upcoming releases found';
+  String get audibleSeriesNoUpcoming => '発売予定のリリースは見つかりませんでした';
 
   @override
-  String get audibleSeriesUpcomingBadge => 'UPCOMING';
+  String get audibleSeriesUpcomingBadge => '発売予定';
 
   @override
-  String get audibleSeriesAbridged => 'Abridged';
+  String get audibleSeriesAbridged => '短縮版';
 
   @override
-  String get audibleSeriesRegionTitle => 'Audible Region';
+  String get audibleSeriesRegionTitle => 'Audibleの地域';
 
   @override
-  String get audibleSeriesOpenOnAudible => 'Open on Audible';
+  String get audibleSeriesOpenOnAudible => 'Audibleで開く';
 
   @override
-  String get audibleSeriesAddToCalendar => 'Add to Calendar';
+  String get audibleSeriesAddToCalendar => 'カレンダーに追加';
 
   @override
-  String get audibleSeriesAddToUpcoming => 'Add to upcoming releases';
+  String get audibleSeriesAddToUpcoming => '発売予定に追加';
 
   @override
-  String get audibleSeriesAddedToUpcoming => 'Added to upcoming releases';
+  String get audibleSeriesAddedToUpcoming => '発売予定に追加しました';
 
   @override
-  String get audibleSeriesAlreadyInUpcoming => 'Already on the upcoming page';
+  String get audibleSeriesAlreadyInUpcoming => 'すでに発売予定ページに追加されています';
 
   @override
-  String get audibleSeriesCouldNotOpenAudible => 'Could not open Audible';
+  String get audibleSeriesCouldNotOpenAudible => 'Audibleを開けませんでした';
 
   @override
-  String get audibleSeriesCouldNotOpenCalendar => 'Could not open calendar';
+  String get audibleSeriesCouldNotOpenCalendar => 'カレンダーを開けませんでした';
 
   @override
   String audibleSeriesCalendarDescription(String seriesName) {
-    return 'New audiobook release in the $seriesName series';
+    return '$seriesNameシリーズの新しいオーディオブックの発売';
   }
 
   @override
-  String get authorBooksGroupBySeries => 'Group by series';
+  String get authorBooksGroupBySeries => 'シリーズでグループ化';
 
   @override
-  String get authorBooksList => 'List';
+  String get authorBooksList => 'リスト';
 
   @override
-  String get authorBooksGrid => 'Grid';
+  String get authorBooksGrid => 'グリッド';
 
   @override
   String authorBooksBookCount(int count) {
-    return '$count books';
+    return '$count冊';
   }
 
   @override
-  String get metadataLookupCover => 'Cover';
+  String get metadataLookupCover => 'カバー';
 
   @override
-  String get metadataLookupChooseFields => 'Choose Fields to Apply';
+  String get metadataLookupChooseFields => '適用する項目を選択';
 
   @override
   String metadataLookupApplyFields(int count) {
-    return 'Apply $count fields';
+    return '$count個の項目を適用';
   }
 
   @override
   String metadataLookupFieldsSavedLocally(int count) {
-    return '$count fields saved locally';
+    return '$count個の項目をローカルに保存しました';
   }
 
   @override
-  String get metadataLookupOverrideLocalDisplay => 'Override local display';
+  String get metadataLookupOverrideLocalDisplay => 'ローカル表示を上書き';
 
   @override
-  String get equalizerPresetFlat => 'Flat';
+  String get equalizerPresetFlat => 'フラット';
 
   @override
-  String get equalizerPresetVoiceBoost => 'Voice Boost';
+  String get equalizerPresetVoiceBoost => 'ボイスブースト';
 
   @override
-  String get equalizerPresetBassBoost => 'Bass Boost';
+  String get equalizerPresetBassBoost => '低音ブースト';
 
   @override
-  String get equalizerPresetTrebleBoost => 'Treble Boost';
+  String get equalizerPresetTrebleBoost => '高音ブースト';
 
   @override
-  String get equalizerPresetPodcast => 'Podcast';
+  String get equalizerPresetPodcast => 'ポッドキャスト';
 
   @override
-  String get equalizerPresetAudiobook => 'Audiobook';
+  String get equalizerPresetAudiobook => 'オーディオブック';
 
   @override
-  String get equalizerPresetReduceNoise => 'Reduce Noise';
+  String get equalizerPresetReduceNoise => 'ノイズ低減';
 
   @override
-  String get equalizerPresetLoudness => 'Loudness';
+  String get equalizerPresetLoudness => 'ラウドネス';
 
   @override
   String equalizerEditingSavedNamed(String title) {
-    return 'Editing saved EQ for \"$title\"';
+    return '「$title」の保存済みEQを編集中';
   }
 
   @override
-  String get equalizerEditingSavedGeneric => 'Editing saved EQ';
+  String get equalizerEditingSavedGeneric => '保存済みEQを編集中';
 
   @override
-  String get equalizerPerBookEq => 'Per-book EQ';
+  String get equalizerPerBookEq => 'ブック別EQ';
 
   @override
-  String get notesDeleteNoteQuestion => 'Delete note?';
+  String get notesDeleteNoteQuestion => 'メモを削除しますか？';
 
   @override
   String notesDeleteNoteContent(String title) {
-    return 'Delete \"$title\"?';
+    return '「$title」を削除しますか？';
   }
 
   @override
-  String get notesExport => 'Export';
+  String get notesExport => 'エクスポート';
 
   @override
-  String get notesNewNote => 'New note';
+  String get notesNewNote => '新規メモ';
 
   @override
-  String get librarySortFilterUpcomingReleases => 'Scan Series';
+  String get librarySortFilterUpcomingReleases => 'シリーズをスキャン';
 
   @override
   String get librarySortFilterMatchAllAuthorsSubtitle =>
-      'Fetch a photo and bio for every author from the metadata provider';
+      'メタデータプロバイダーからすべての著者の写真と経歴を取得します';
 
   @override
   String get librarySortFilterUpcomingReleasesSubtitle =>
-      'Check Audible for upcoming and missing books in your series';
+      'シリーズ内の発売予定や未所持のブックをAudibleで確認します';
 
   @override
   String sleepTimerSheetChaptersLeft(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count chapters left',
-      one: '1 chapter left',
+      other: '残り$countチャプター',
+      one: '残り1チャプター',
     );
     return '$_temp0';
   }
 
   @override
   String sleepTimerSheetAddMinutesChip(int minutes) {
-    return '+${minutes}m';
+    return '+$minutes分';
   }
 
   @override
   String sleepTimerSheetAddChaptersChip(int count) {
-    return '+$count ch';
+    return '+$count章';
   }
 
   @override
   String sleepTimerSheetMinShort(int minutes) {
-    return '${minutes}m';
+    return '$minutes分';
   }
 
   @override
   String sleepTimerSheetSecondsShort(int seconds) {
-    return '${seconds}s';
+    return '$seconds秒';
   }
 
   @override
   String sleepTimerSheetMinSecShort(int minutes, int seconds) {
-    return '${minutes}m ${seconds}s';
+    return '$minutes分$seconds秒';
   }
 
   @override
@@ -8015,15 +7861,15 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count chapters',
-      one: '1 chapter',
+      other: '$countチャプター',
+      one: '1チャプター',
     );
     return '$_temp0';
   }
 
   @override
   String sleepTimerSheetChaptersChip(int count) {
-    return '$count ch';
+    return '$count章';
   }
 
   @override
@@ -8031,75 +7877,74 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Sleep after $count chapters',
-      one: 'Sleep after 1 chapter',
+      other: '$countチャプター後にスリープ',
+      one: '1チャプター後にスリープ',
     );
     return '$_temp0';
   }
 
   @override
-  String get sleepTimerSheetRewindOnSleep => 'Rewind on sleep';
+  String get sleepTimerSheetRewindOnSleep => 'スリープ時に巻き戻し';
 
   @override
-  String get sleepTimerSheetShake => 'Shake';
+  String get sleepTimerSheetShake => 'シェイク';
 
   @override
   String sleepTimerSheetAddsMinutes(int minutes) {
-    return 'Adds $minutes min';
+    return '$minutes分追加します';
   }
 
   @override
-  String get sleepTimerSheetAddsOneChapter => 'Adds 1 chapter';
+  String get sleepTimerSheetAddsOneChapter => '1チャプター追加します';
 
   @override
-  String get sleepTimerSheetResetsToFull => 'Resets to full duration';
+  String get sleepTimerSheetResetsToFull => '設定時間にリセットします';
 
   @override
-  String get sleepTimerSheetTabSpecificChapter => 'Chapter';
+  String get sleepTimerSheetTabSpecificChapter => 'チャプター';
 
   @override
-  String get sleepTimerSheetSpecificNoChapters => 'No chapters available';
+  String get sleepTimerSheetSpecificNoChapters => '利用可能なチャプターがありません';
 
   @override
   String sleepTimerSheetSpecificChapterFallback(int number) {
-    return 'Chapter $number';
+    return 'チャプター$number';
   }
 
   @override
-  String get sleepTimerSheetSpecificPassedShort => 'passed';
+  String get sleepTimerSheetSpecificPassedShort => '経過済み';
 
   @override
-  String get sleepTimerSheetSpecificStart => 'Chapter Start';
+  String get sleepTimerSheetSpecificStart => 'チャプター開始';
 
   @override
-  String get sleepTimerSheetSpecificEnd => 'Chapter End';
+  String get sleepTimerSheetSpecificEnd => 'チャプター終了';
 
   @override
-  String get sleepTimerSheetSpecificEndsAt => 'Sleep timer will end at';
+  String get sleepTimerSheetSpecificEndsAt => 'スリープタイマーの終了時刻';
 
   @override
   String sleepTimerSheetSpecificCountdown(String countdown) {
-    return 'in $countdown';
+    return 'あと$countdown';
   }
 
   @override
-  String get sleepTimerSheetSpecificAlreadyPassed =>
-      'This point has already passed';
+  String get sleepTimerSheetSpecificAlreadyPassed => 'この時点はすでに経過しています';
 
   @override
-  String get sleepTimerSheetSpecificStartButton => 'Start timer';
+  String get sleepTimerSheetSpecificStartButton => 'タイマーを開始';
 
   @override
-  String get sleepTimerSheetSpecificStartButtonPassed => 'Already passed';
+  String get sleepTimerSheetSpecificStartButtonPassed => '経過済み';
 
   @override
-  String get timeAm => 'AM';
+  String get timeAm => '午前';
 
   @override
-  String get timePm => 'PM';
+  String get timePm => '午後';
 
   @override
-  String get collectionPickerCollectionFallback => 'Collection';
+  String get collectionPickerCollectionFallback => 'コレクション';
 
   @override
   String collectionPickerNameWithCount(String name, int count) {
@@ -8107,7 +7952,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get playlistPickerPlaylistFallback => 'Playlist';
+  String get playlistPickerPlaylistFallback => 'プレイリスト';
 
   @override
   String playlistPickerNameWithCount(String name, int count) {
@@ -8115,303 +7960,301 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get cardChaptersPlayFromChapterTitle => 'Play from chapter?';
+  String get cardChaptersPlayFromChapterTitle => 'チャプターから再生しますか？';
 
   @override
   String cardChaptersPlayFromChapterContent(String title) {
-    return 'Start playing from \"$title\"?';
+    return '「$title」から再生を開始しますか？';
   }
 
   @override
-  String get cardChaptersPlay => 'Play';
+  String get cardChaptersPlay => '再生';
 
   @override
-  String get absorbingSharedToday => 'Today';
+  String get absorbingSharedToday => '今日';
 
   @override
-  String get absorbingSharedYesterday => 'Yesterday';
+  String get absorbingSharedYesterday => '昨日';
 
   @override
-  String get absorbingSharedMonday => 'Monday';
+  String get absorbingSharedMonday => '月曜日';
 
   @override
-  String get absorbingSharedTuesday => 'Tuesday';
+  String get absorbingSharedTuesday => '火曜日';
 
   @override
-  String get absorbingSharedWednesday => 'Wednesday';
+  String get absorbingSharedWednesday => '水曜日';
 
   @override
-  String get absorbingSharedThursday => 'Thursday';
+  String get absorbingSharedThursday => '木曜日';
 
   @override
-  String get absorbingSharedFriday => 'Friday';
+  String get absorbingSharedFriday => '金曜日';
 
   @override
-  String get absorbingSharedSaturday => 'Saturday';
+  String get absorbingSharedSaturday => '土曜日';
 
   @override
-  String get absorbingSharedSunday => 'Sunday';
+  String get absorbingSharedSunday => '日曜日';
 
   @override
-  String get absorbingSharedAm => 'AM';
+  String get absorbingSharedAm => '午前';
 
   @override
-  String get absorbingSharedPm => 'PM';
+  String get absorbingSharedPm => '午後';
 
   @override
   String sectionDetailAddedToAbsorbing(String title) {
-    return 'Added \"$title\" to Absorbing';
+    return '「$title」をAbsorbingに追加しました';
   }
 
   @override
-  String get sectionDetailDoneBadge => 'Done';
+  String get sectionDetailDoneBadge => '完了';
 
   @override
-  String get homeCustomizeAddGenreTitle => 'Add Genre Section';
+  String get homeCustomizeAddGenreTitle => 'ジャンルセクションを追加';
 
   @override
-  String get homeCustomizeAddGenreSubtitle =>
-      'Pick a genre to show on your home screen';
+  String get homeCustomizeAddGenreSubtitle => 'ホーム画面に表示するジャンルを選択します';
 
   @override
-  String get homeSectionDoneBadge => 'Done';
+  String get homeSectionDoneBadge => '完了';
 
   @override
-  String get tipsSheetQuickBookmarksTitle => 'Quick Bookmarks';
+  String get tipsSheetQuickBookmarksTitle => 'クイックブックマーク';
 
   @override
   String get tipsSheetQuickBookmarksDesc =>
-      'Long-press the bookmark button on any card to instantly drop a bookmark at your current position without opening the bookmark sheet.';
+      '任意のカードのブックマークボタンを長押しすると、ブックマークシートを開かずに現在の再生位置へ即座にブックマークを作成します。';
 
   @override
-  String get tipsSheetCoverPlayPauseTitle => 'Cover Play/Pause';
+  String get tipsSheetCoverPlayPauseTitle => 'カバーで再生／一時停止';
 
   @override
   String get tipsSheetCoverPlayPauseDesc =>
-      'Tap the cover art on any card to play or pause. Toggle this in Settings under Absorbing Cards. A faint pause icon shows when playing so you know it\'s tappable.';
+      '任意のカードのカバーをタップして再生または一時停止します。この設定は「設定」の「Absorbingカード」から切り替えられます。再生中はタップ可能であることを示す薄い一時停止アイコンが表示されます。';
 
   @override
-  String get tipsSheetFullScreenPlayerTitle => 'Full Screen Player';
+  String get tipsSheetFullScreenPlayerTitle => 'フルスクリーンプレイヤー';
 
   @override
   String get tipsSheetFullScreenPlayerDesc =>
-      'Swipe up on any absorbing card to open the full screen player. Swipe down to dismiss it.';
+      'Absorbingカードを上にスワイプするとフルスクリーンプレイヤーが開きます。下にスワイプすると閉じます。';
 
   @override
-  String get tipsSheetQuickAddAbsorbingTitle => 'Quick Add to Absorbing';
+  String get tipsSheetQuickAddAbsorbingTitle => 'Absorbingへクイック追加';
 
   @override
   String get tipsSheetQuickAddAbsorbingDesc =>
-      'Swipe right on any book in a list sheet (series, author, search results) to instantly add it to your absorbing queue.';
+      'リストシート（シリーズ、著者、検索結果）内のブックを右にスワイプすると、Absorbingの再生キューに即座に追加されます。';
 
   @override
-  String get tipsSheetShakeExtendSleepTitle => 'Shake to Extend Sleep';
+  String get tipsSheetShakeExtendSleepTitle => 'シェイクでスリープ延長';
 
   @override
   String get tipsSheetShakeExtendSleepDesc =>
-      'If you have a sleep timer running and shake your phone, it\'ll add extra minutes. Configure the amount in Settings under Sleep Timer.';
+      'スリープタイマーの作動中にスマートフォンを振ると、残り時間が延長されます。延長時間は「設定」の「スリープタイマー」から変更できます。';
 
   @override
-  String get tipsSheetSeriesNavigationTitle => 'Series Navigation';
+  String get tipsSheetSeriesNavigationTitle => 'シリーズナビゲーション';
 
   @override
   String get tipsSheetSeriesNavigationDesc =>
-      'Tap the series name in any book\'s detail popup to see all books in the series, sorted in reading order with sequence badges on each cover.';
+      'ブックの詳細ポップアップでシリーズ名をタップすると、そのシリーズの全ブックが順番通りに並び、各カバーに連番バッジ付きで表示されます。';
 
   @override
-  String get tipsSheetSwipeBetweenBooksTitle => 'Swipe Between Books';
+  String get tipsSheetSwipeBetweenBooksTitle => 'スワイプでブックを切り替え';
 
   @override
   String get tipsSheetSwipeBetweenBooksDesc =>
-      'Swipe left and right on the Absorbing screen to switch between your in-progress books. With Manual queue mode on, the cards also act as your queue, so the next one auto-plays when the current one finishes.';
+      'Absorbing画面で左右にスワイプすると、再生途中のブックを切り替えられます。手動再生キューモードがオンの場合、カードがそのまま再生キューとして機能し、現在のブックが終わると次のブックが自動再生されます。';
 
   @override
-  String get tipsSheetTapToSeekTitle => 'Tap to Seek';
+  String get tipsSheetTapToSeekTitle => 'タップでシーク';
 
   @override
   String get tipsSheetTapToSeekDesc =>
-      'Tap anywhere on the chapter or book progress bar to jump directly to that position. You can also drag the bars for fine-grained control.';
+      'チャプターまたはブックの進捗バー上の任意の場所をタップすると、その位置へ直接移動します。バーをドラッグして細かく調整することもできます。';
 
   @override
-  String get tipsSheetSpeedAdjustedTimeTitle => 'Speed-Adjusted Time';
+  String get tipsSheetSpeedAdjustedTimeTitle => '再生速度に応じた時間表示';
 
   @override
   String get tipsSheetSpeedAdjustedTimeDesc =>
-      'Every time shown - position, remaining, chapters, bookmarks - adjusts to your playback speed. Listening at 1.5x? The times shown reflect how long they\'ll actually take you.';
+      '再生位置、残り時間、チャプター、ブックマークなど、表示されるすべての時間は再生速度に合わせて調整されます。1.5倍速で聴いている場合、実際に必要な所要時間が表示されます。';
 
   @override
-  String get tipsSheetPlaybackHistoryTitle => 'Playback History';
+  String get tipsSheetPlaybackHistoryTitle => '再生履歴';
 
   @override
   String get tipsSheetPlaybackHistoryDesc =>
-      'Tap the History button on any card to see a timeline of every play, pause, seek, and speed change. Tap any event to jump back to that position.';
+      '任意のカードの履歴ボタンをタップすると、再生、一時停止、シーク、再生速度の変更などのタイムラインが表示されます。任意のイベントをタップすると、その位置に戻ることができます。';
 
   @override
-  String get tipsSheetAutoRewindTitle => 'Auto-Rewind';
+  String get tipsSheetAutoRewindTitle => '自動巻き戻し';
 
   @override
   String get tipsSheetAutoRewindDesc =>
-      'When you resume after a pause, Absorb automatically rewinds a few seconds so you don\'t lose your place. The rewind amount scales with how long you were away. Configure it in Settings.';
+      '一時停止後に再生を再開すると、文脈を見失わないようにAbsorbが自動で数秒巻き戻します。巻き戻し時間は離れていた時間に応じて調整されます。設定から変更できます。';
 
   @override
-  String get tipsSheetSeriesQueueModeTitle => 'Series Queue Mode';
+  String get tipsSheetSeriesQueueModeTitle => 'シリーズ再生キューモード';
 
   @override
   String get tipsSheetSeriesQueueModeDesc =>
-      'When you finish a book that\'s part of a series, Absorb can automatically play the next book. Set queue mode to \"Series\" in Settings.';
+      'シリーズに含まれるブックを聴き終えると、Absorbが次のブックを自動再生できます。「設定」で再生キューモードを「シリーズ」に設定してください。';
 
   @override
-  String get tipsSheetOfflineModeTitle => 'Offline Mode';
+  String get tipsSheetOfflineModeTitle => 'オフラインモード';
 
   @override
   String get tipsSheetOfflineModeDesc =>
-      'Tap the green cloud at the top of the Absorbing screen to go offline. Syncing stops, nothing uses data and only your downloads show. The cloud goes orange while you\'re offline, and tapping it again reconnects. A red cloud means you\'ve been signed out: your downloads still play, and what you listen to syncs once you sign back in. Holding a tab can switch offline mode too, under Tab hold shortcuts in Settings.';
+      'Absorbing画面上部の緑色の雲をタップするとオフラインになります。同期が停止し、データ通信は行われず、ダウンロード済みの項目のみが表示されます。オフライン中は雲がオレンジ色になり、もう一度タップすると再接続します。赤い雲はログアウトされたことを意味します。ダウンロード済みの項目は引き続き再生でき、再ログインすると再生内容が同期されます。「設定」の「タブ長押しショートカット」から、タブの長押しでオフラインモードを切り替えることもできます。';
 
   @override
-  String get tipsSheetUpcomingReleasesTitle => 'Upcoming Releases';
+  String get tipsSheetUpcomingReleasesTitle => '発売予定';
 
   @override
   String get tipsSheetUpcomingReleasesDesc =>
-      'On the Series tab, tap the tab again to open its sort and filter sheet, then choose Upcoming Releases to see new and upcoming books across your series, sorted by release date.';
+      '「シリーズ」タブをもう一度タップして並べ替え・フィルターシートを開き、「発売予定」を選択すると、シリーズ内の新刊や発売予定のブックを発売日順に表示できます。';
 
   @override
-  String get tipsSheetPerBookEqTitle => 'Per-Book Equalizer';
+  String get tipsSheetPerBookEqTitle => 'ブック別イコライザー';
 
   @override
   String get tipsSheetPerBookEqDesc =>
-      'Each book remembers its own equalizer settings. Tweak EQ once for a sci-fi epic and the next time you play it, it sounds the same.';
+      '各ブックは個別のイコライザー設定を記憶します。SF大作に合わせて一度EQを調整すれば、次回再生時も同じ音質で楽しめます。';
 
   @override
-  String get tipsSheetPerBookSpeedTitle => 'Per-Book Speed';
+  String get tipsSheetPerBookSpeedTitle => 'ブック別再生速度';
 
   @override
   String get tipsSheetPerBookSpeedDesc =>
-      'Playback speed is saved per book. Run nonfiction at 1.5x and dramatic fiction at 1.0x without setting it every time.';
+      '再生速度はブックごとに保存されます。ノンフィクションは1.5倍速、ドラマチックな小説は1.0倍速など、毎回設定し直す必要がありません。';
 
   @override
-  String get tipsSheetAutoSleepWindowTitle => 'Auto Sleep Window';
+  String get tipsSheetAutoSleepWindowTitle => '自動スリープ時間帯';
 
   @override
   String get tipsSheetAutoSleepWindowDesc =>
-      'Pick the hours you usually fall asleep and the sleep timer will start itself when you begin listening in that window.';
+      '普段眠りにつく時間帯を指定しておくと、その時間帯に再生を始めた際にスリープタイマーが自動で開始します。';
 
   @override
-  String get tipsSheetSleepFadeChimeTitle => 'Sleep Fade and Chime';
+  String get tipsSheetSleepFadeChimeTitle => 'スリープ時のフェードとチャイム';
 
   @override
   String get tipsSheetSleepFadeChimeDesc =>
-      'When the sleep timer ends, audio gradually fades out and an optional chime plays so it doesn\'t cut off mid-sentence.';
+      'スリープタイマーが終了すると、文章の途中で途切れないよう音声が徐々にフェードアウトし、必要に応じてチャイムが鳴ります。';
 
   @override
-  String get tipsSheetCarModeTitle => 'Car Mode';
+  String get tipsSheetCarModeTitle => 'カーモード';
 
   @override
   String get tipsSheetCarModeDesc =>
-      'Tap the car icon to switch to giant-button mode designed for safer use while driving.';
+      '車のアイコンをタップすると、運転中でも安全に操作できるよう設計された大型ボタンモードに切り替わります。';
 
   @override
-  String get tipsSheetAudibleSeriesTitle => 'Audible Series Discovery';
+  String get tipsSheetAudibleSeriesTitle => 'Audibleシリーズ検索';
 
   @override
   String get tipsSheetAudibleSeriesDesc =>
-      'Open a series and use the overflow menu (the three dots) to pull the full series list from Audible, including missing entries and books you haven\'t started.';
+      'シリーズを開き、オーバーフローメニュー（3点リーダー）からAudibleの完全なシリーズ一覧を取得できます。未所持のブックや未開始のブックも確認できます。';
 
   @override
-  String get tipsSheetTranscribeBookmarkTitle => 'Transcribe Bookmarks';
+  String get tipsSheetTranscribeBookmarkTitle => 'ブックマークの文字起こし';
 
   @override
   String get tipsSheetTranscribeBookmarkDesc =>
-      'Turn the audio at any bookmark into text, fully on your device. Enable it in Settings under Advanced > Transcription and download a model, then tap Transcribe on a bookmark - the text lands in its note, ready to fix up or share.';
+      '任意のブックマーク位置の音声をデバイス上で完全にオフラインでテキスト化します。「設定」＞「詳細設定」＞「文字起こし」から有効にしてモデルをダウンロードし、ブックマーク上の「文字起こし」をタップすると、メモにテキストが保存され、編集や共有が可能になります。';
 
   @override
-  String get tipsSheetFindBetweenFormatsTitle =>
-      'Jump Between Audiobook and Ebook';
+  String get tipsSheetFindBetweenFormatsTitle => 'オーディオブックと電子書籍を切り替え';
 
   @override
   String get tipsSheetFindBetweenFormatsDesc =>
-      'With transcription on and the book downloaded, pause and tap Find position in ebook on the player to open the ebook at the passage you just heard. In the reader, select some text and tap the headphones to start the audiobook right there.';
+      '文字起こしがオンでブックがダウンロード済みの場合、一時停止してプレイヤーの「電子書籍内の位置を探す」をタップすると、今聴いていた箇所から電子書籍を開きます。リーダーでテキストを選択してヘッドフォンアイコンをタップすると、その箇所からオーディオブックを再生できます。';
 
   @override
-  String get tipsSheetShareQuoteTitle => 'Share Quotes';
+  String get tipsSheetShareQuoteTitle => '引用を共有';
 
   @override
   String get tipsSheetShareQuoteDesc =>
-      'Share an ebook highlight or a bookmark note as an image with the quote over the book cover. Look for the share option on highlights and in the bookmark sheet.';
+      '電子書籍のハイライトやブックマークのメモを、ブックカバーの上に引用を重ねた画像として共有します。ハイライトやブックマークシートの共有オプションをお使いください。';
 
   @override
-  String get tipsSheetClipExportTitle => 'Export Audio Clips';
+  String get tipsSheetClipExportTitle => 'オーディオクリップをエクスポート';
 
   @override
   String get tipsSheetClipExportDesc =>
-      'Open a bookmark and tap Export clip to trim and save a short audio snippet of the book, cover art included - great for sharing a favorite scene.';
+      'ブックマークを開いて「クリップをエクスポート」をタップすると、カバー付きでブックの短い音声スニペットを切り出して保存できます。お気に入りのシーンの共有に最適です。';
 
   @override
-  String get tipsSheetAllHighlightsTitle => 'All Highlights in One Place';
+  String get tipsSheetAllHighlightsTitle => 'ハイライトをひとまとめに';
 
   @override
   String get tipsSheetAllHighlightsDesc =>
-      'The All Bookmarks page has a Highlights tab collecting every ebook highlight from every book. Tap one to share it or jump back into the book.';
+      '「すべてのブックマーク」ページには、すべての電子書籍のハイライトをまとめた「ハイライト」タブがあります。タップすると、共有したりブックの該当箇所に戻ったりできます。';
 
   @override
-  String get tipsSheetVolumeKeyPagesTitle => 'Volume-Key Page Turns';
+  String get tipsSheetVolumeKeyPagesTitle => '音量ボタンでページめくり';
 
   @override
   String get tipsSheetVolumeKeyPagesDesc =>
-      'Turn ebook pages with the volume keys. Enable it in the reader\'s settings - normal or mirrored direction, and it can stay on even while audio is playing.';
+      '音量ボタンで電子書籍のページをめくれます。リーダーの設定で有効にでき、通常方向と逆方向のどちらにも対応し、音声の再生中でも有効のままにできます。';
 
   @override
-  String get tipsSheetSettingsSyncTitle => 'Settings Sync';
+  String get tipsSheetSettingsSyncTitle => '設定の同期';
 
   @override
   String get tipsSheetSettingsSyncDesc =>
-      'Keep your settings, per-book speeds and Absorbing order in step across devices through your own WebDAV server. Set it up in Settings under Backup and sync.';
+      'ご自身のWebDAVサーバー経由で、設定やブックごとの再生速度、Absorbingの並び順をデバイス間で同期できます。設定の「バックアップと同期」からセットアップできます。';
 
   @override
-  String get tipsSheetNavLongPressTitle => 'Long-Press the Bottom Tabs';
+  String get tipsSheetNavLongPressTitle => '下部タブの長押し';
 
   @override
   String get tipsSheetNavLongPressDesc =>
-      'Hold the Home tab to switch libraries from any page. Hold the Library tab to jump straight into search.';
+      'ホームタブを長押しすると、どのページからでもライブラリを切り替えられます。ライブラリタブを長押しすると、直接検索画面へ移動します。';
 
   @override
-  String get bookCardUnknownTitle => 'Unknown Title';
+  String get bookCardUnknownTitle => 'タイトル不明';
 
   @override
   String get bookCardExplicitBadge => 'E';
 
   @override
-  String get bookCardDone => 'Done';
+  String get bookCardDone => '完了';
 
   @override
-  String get bookCardSaved => 'Saved';
+  String get bookCardSaved => '保存済み';
 
   @override
-  String get episodeRowEpisode => 'Episode';
+  String get episodeRowEpisode => 'エピソード';
 
   @override
-  String get episodeRowToday => 'Today';
+  String get episodeRowToday => '今日';
 
   @override
-  String get episodeRowYesterday => 'Yesterday';
+  String get episodeRowYesterday => '昨日';
 
   @override
   String episodeRowDaysAgo(int count) {
-    return '${count}d ago';
+    return '$count日前';
   }
 
   @override
   String episodeRowWeeksAgo(int count) {
-    return '${count}w ago';
+    return '$count週間前';
   }
 
   @override
   String episodeRowDurationHm(int hours, int minutes) {
-    return '${hours}h ${minutes}m';
+    return '$hours時間$minutes分';
   }
 
   @override
   String episodeRowDurationM(int minutes) {
-    return '${minutes}m';
+    return '$minutes分';
   }
 
   @override
@@ -8428,10 +8271,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get librarySearchResultsExplicitBadge => 'E';
 
   @override
-  String get librarySearchResultsDone => 'Done';
+  String get librarySearchResultsDone => '完了';
 
   @override
-  String get librarySearchResultsSaved => 'Saved';
+  String get librarySearchResultsSaved => '保存済み';
 
   @override
   String librarySearchResultsSequence(String number) {
@@ -8439,18 +8282,18 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get librarySearchResultsUnknownSeries => 'Unknown Series';
+  String get librarySearchResultsUnknownSeries => 'シリーズ不明';
 
   @override
-  String get librarySearchResultsUnknownEpisode => 'Unknown Episode';
+  String get librarySearchResultsUnknownEpisode => 'エピソード不明';
 
   @override
   String librarySearchResultsBookCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books',
-      one: '1 book',
+      other: '$count冊',
+      one: '1冊',
     );
     return '$_temp0';
   }
@@ -8459,10 +8302,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get libraryGridTilesExplicitBadge => 'E';
 
   @override
-  String get libraryGridTilesDone => 'Done';
+  String get libraryGridTilesDone => '完了';
 
   @override
-  String get libraryGridTilesSaved => 'Saved';
+  String get libraryGridTilesSaved => '保存済み';
 
   @override
   String libraryGridTilesSequence(String number) {
@@ -8470,133 +8313,132 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get libraryGridTilesUnknownSeries => 'Unknown Series';
+  String get libraryGridTilesUnknownSeries => 'シリーズ不明';
 
   @override
-  String get seriesCardUnknownSeries => 'Unknown Series';
+  String get seriesCardUnknownSeries => 'シリーズ不明';
 
   @override
   String seriesCardBookCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books',
-      one: '1 book',
+      other: '$count冊',
+      one: '1冊',
     );
     return '$_temp0';
   }
 
   @override
-  String get cardProgressFineScrubbing => 'Fine Scrubbing';
+  String get cardProgressFineScrubbing => '微調整シーク';
 
   @override
-  String get cardProgressQuarterSpeed => 'Quarter Speed';
+  String get cardProgressQuarterSpeed => '1/4速';
 
   @override
-  String get cardProgressHalfSpeed => 'Half Speed';
+  String get cardProgressHalfSpeed => '1/2速';
 
   @override
   String cardProgressChapterPrefix(String number) {
-    return 'Chapter $number';
+    return 'チャプター$number';
   }
 
   @override
-  String get cardEdgeProgressFineScrubbing => 'Fine Scrubbing';
+  String get cardEdgeProgressFineScrubbing => '微調整シーク';
 
   @override
-  String get cardEdgeProgressQuarterSpeed => 'Quarter Speed';
+  String get cardEdgeProgressQuarterSpeed => '1/4速';
 
   @override
-  String get cardEdgeProgressHalfSpeed => 'Half Speed';
+  String get cardEdgeProgressHalfSpeed => '1/2速';
 
   @override
-  String get authSessionExpired => 'Session expired. Please log in again.';
+  String get authSessionExpired => 'セッションの有効期限が切れました。もう一度ログインしてください。';
 
   @override
   String authCannotReachServer(String url) {
-    return 'Cannot reach server at $url';
+    return '$urlのサーバーに接続できません';
   }
 
   @override
-  String get authInvalidUsernameOrPassword => 'Invalid username or password';
+  String get authInvalidUsernameOrPassword => 'ユーザー名またはパスワードが無効です';
 
   @override
-  String get authInvalidApiKey => 'Invalid API key';
+  String get authInvalidApiKey => 'APIキーが無効です';
 
   @override
-  String get authLoginFailedDetail =>
-      'Login failed - check your server address and credentials';
+  String get authLoginFailedDetail => 'ログインに失敗しました - サーバーアドレスと認証情報を確認してください';
 
   @override
-  String get authUnexpectedServerResponse => 'Unexpected server response';
+  String get authUnexpectedServerResponse => 'サーバーから予期しない応答がありました';
 
   @override
-  String get authSsoUnexpectedResponse => 'SSO returned an unexpected response';
+  String get authSsoUnexpectedResponse => 'SSOから予期しない応答が返されました';
 
   @override
-  String get authSwitchedToLocalServer => 'Switched to local server';
+  String get authSwitchedToLocalServer => 'ローカルサーバーに切り替えました';
 
   @override
-  String get authSwitchedToRemoteServer => 'Switched to remote server';
+  String get authSwitchedToRemoteServer => 'リモートサーバーに切り替えました';
 
   @override
-  String get lpDeletedFinishedDownload => 'Deleted finished download';
+  String get lpDeletedFinishedDownload => '再生済みのダウンロードを削除しました';
 
   @override
   String lpSubscribedPodcastDownloading(String showTitle, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count new episodes downloading',
-      one: '1 new episode downloading',
+      other: '$count件の新しいエピソードをダウンロード中',
+      one: '1件の新しいエピソードをダウンロード中',
     );
     return '$showTitle: $_temp0';
   }
 
   @override
   String lpSubscribedEpisodeAddedStart(String showTitle) {
-    return '$showTitle added to the top of your queue';
+    return '$showTitleを再生キューの先頭に追加しました';
   }
 
   @override
   String lpSubscribedEpisodeAddedSecond(String showTitle) {
-    return '$showTitle added 2nd in your queue';
+    return '$showTitleを再生キューの2番目に追加しました';
   }
 
   @override
   String lpSubscribedEpisodeAddedEnd(String showTitle) {
-    return '$showTitle added to the end of your queue';
+    return '$showTitleを再生キューの末尾に追加しました';
   }
 
   @override
   String lpSubscribedEpisodeDownloaded(String showTitle) {
-    return 'New $showTitle episode downloaded';
+    return '$showTitleの新しいエピソードをダウンロードしました';
   }
 
   @override
-  String get statsWeekStartsOn => 'Week starts on';
+  String get statsWeekStartsOn => '週の開始曜日';
 
   @override
-  String get episodeListNewEpisodePosition => 'New episode position';
+  String get episodeListNewEpisodePosition => '新しいエピソードの追加位置';
 
   @override
-  String get episodeListPositionTop => 'Top of queue';
+  String get episodeListPositionTop => '再生キューの先頭';
 
   @override
-  String get episodeListPositionSecond => 'Second in queue';
+  String get episodeListPositionSecond => '再生キューの2番目';
 
   @override
-  String get episodeListPositionEnd => 'End of queue';
+  String get episodeListPositionEnd => '再生キューの末尾';
 
   @override
-  String get episodeListPositionNone => 'Don\'t add to queue';
+  String get episodeListPositionNone => '再生キューに追加しない';
 
   @override
-  String get episodeListPositionNoneDesc => 'Still notified and downloaded';
+  String get episodeListPositionNoneDesc => '通知とダウンロードは引き続き行われます';
 
   @override
   String sleepRewindUndoNote(int minutes) {
-    return 'Hit play within $minutes minutes and the rewind is undone';
+    return '$minutes分以内に再生を押すと、巻き戻しが取り消されます';
   }
 
   @override
@@ -8604,8 +8446,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Queue: downloading $count items',
-      one: 'Queue: downloading 1 item',
+      other: '再生キュー: $count件をダウンロード中',
+      one: '再生キュー: 1件をダウンロード中',
     );
     return '$_temp0';
   }
@@ -8615,8 +8457,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Downloading $count books',
-      one: 'Downloading 1 book',
+      other: '$count冊のブックをダウンロード中',
+      one: '1冊のブックをダウンロード中',
     );
     return '$_temp0';
   }
@@ -8626,71 +8468,68 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Downloading $count episodes',
-      one: 'Downloading 1 episode',
+      other: '$count件のエピソードをダウンロード中',
+      one: '1件のエピソードをダウンロード中',
     );
     return '$_temp0';
   }
 
   @override
-  String get downloadNotifProgressChannelName => 'Download Progress';
+  String get downloadNotifProgressChannelName => 'ダウンロードの進捗';
 
   @override
-  String get downloadNotifProgressChannelDesc =>
-      'Shows progress during audiobook downloads';
+  String get downloadNotifProgressChannelDesc => 'オーディオブックのダウンロード中に進捗を表示します';
 
   @override
-  String get downloadNotifAlertChannelName => 'Download Alerts';
+  String get downloadNotifAlertChannelName => 'ダウンロード通知';
 
   @override
-  String get downloadNotifAlertChannelDesc =>
-      'Notifications when downloads finish or fail';
+  String get downloadNotifAlertChannelDesc => 'ダウンロードの完了または失敗時に通知します';
 
   @override
-  String get downloadNotifDownloadingTitle => 'Downloading…';
+  String get downloadNotifDownloadingTitle => 'ダウンロード中…';
 
   @override
   String downloadNotifActiveCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count downloads active',
-      one: '1 download active',
+      other: '$count件のダウンロードを実行中',
+      one: '1件のダウンロードを実行中',
     );
     return '$_temp0';
   }
 
   @override
   String downloadNotifSlotTitle(String title) {
-    return 'Downloading: $title';
+    return 'ダウンロード中: $title';
   }
 
   @override
-  String get downloadNotifStartingLabel => 'Starting…';
+  String get downloadNotifStartingLabel => '開始中…';
 
   @override
-  String get downloadNotifCompleteTitle => 'Download Complete';
+  String get downloadNotifCompleteTitle => 'ダウンロード完了';
 
   @override
   String downloadNotifCompleteBody(String title) {
-    return '$title is ready to listen offline';
+    return '$titleをオフラインで再生できるようになりました';
   }
 
   @override
-  String get downloadNotifFailedTitle => 'Download Failed';
+  String get downloadNotifFailedTitle => 'ダウンロード失敗';
 
   @override
-  String get upcomingNotifChannelName => 'Upcoming Release Scan';
+  String get upcomingNotifChannelName => '今後のリリーススキャン';
 
   @override
-  String get upcomingNotifChannelDesc =>
-      'Shows progress while scanning for upcoming releases';
+  String get upcomingNotifChannelDesc => '今後のリリースのスキャン中に進捗を表示します';
 
   @override
-  String get upcomingNotifScanTitle => 'Scanning for upcoming releases';
+  String get upcomingNotifScanTitle => '今後のリリースをスキャン中';
 
   @override
-  String get upcomingNotifStartingScan => 'Starting scan…';
+  String get upcomingNotifStartingScan => 'スキャンを開始中…';
 
   @override
   String upcomingNotifCheckingSeries(
@@ -8698,51 +8537,49 @@ class AppLocalizationsJa extends AppLocalizations {
     int current,
     int total,
   ) {
-    return 'Checking $seriesName… ($current/$total)';
+    return '$seriesNameを確認中… ($current/$total)';
   }
 
   @override
-  String get upcomingNotifFoundTitle => 'Upcoming releases found!';
+  String get upcomingNotifFoundTitle => '今後のリリースが見つかりました！';
 
   @override
   String upcomingNotifFoundBody(int books, int series) {
     String _temp0 = intl.Intl.pluralLogic(
       series,
       locale: localeName,
-      other: '$series series',
-      one: '1 series',
+      other: '$seriesシリーズ',
+      one: '1シリーズ',
     );
-    return '$books upcoming across $_temp0';
+    return '$books件の今後のリリース: $_temp0';
   }
 
   @override
-  String get androidAutoTabContinue => 'Continue';
+  String get androidAutoTabContinue => '続き';
 
   @override
-  String get androidAutoTabLibrary => 'Library';
+  String get androidAutoTabLibrary => 'ライブラリ';
 
   @override
-  String get androidAutoTabDownloads => 'Downloads';
+  String get androidAutoTabDownloads => 'ダウンロード';
 
   @override
-  String get settingsSearchHint => 'Search settings...';
+  String get settingsSearchHint => '設定を検索…';
 
   @override
-  String get settingsSearchNoResults => 'No matching settings';
+  String get settingsSearchNoResults => '一致する設定はありません';
 
   @override
-  String get carConnectAutoplay => 'Start playback when Android Auto connects';
+  String get carConnectAutoplay => 'Android Auto接続時に再生を開始';
 
   @override
-  String get carConnectAutoplayIos => 'Start playback when CarPlay connects';
+  String get carConnectAutoplayIos => 'CarPlay接続時に再生を開始';
 
   @override
-  String get carConnectAutoplayOnSubtitle =>
-      'The last book you were listening to starts by itself when the car connects';
+  String get carConnectAutoplayOnSubtitle => '車に接続すると、最後に聴いていたブックが自動で再生されます';
 
   @override
-  String get carConnectAutoplayOffSubtitle =>
-      'Playback waits for you to press play';
+  String get carConnectAutoplayOffSubtitle => '再生ボタンを押すまで待機します';
 
   @override
   String get sectionCar => 'Android Auto';
@@ -8754,475 +8591,455 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sectionSiri => 'Siri';
 
   @override
-  String get siriUseWithSiri => 'Use with Siri';
+  String get siriUseWithSiri => 'Siriで使用';
 
   @override
-  String get siriStatusOn =>
-      'On. Siri can find and play your books and podcasts by name.';
+  String get siriStatusOn => 'オンです。Siriが名前でブックやポッドキャストを見つけて再生できます。';
 
   @override
-  String get siriStatusAsk =>
-      'Let Siri find and play your books and podcasts by name.';
+  String get siriStatusAsk => 'Siriが名前でブックやポッドキャストを見つけて再生できるようにします。';
 
   @override
-  String get siriStatusOff =>
-      'Siri is turned off for Absorb. Turn it on in iOS Settings.';
+  String get siriStatusOff => 'AbsorbでSiriがオフになっています。iOSの「設定」でオンにしてください。';
 
   @override
-  String get siriAllow => 'Allow';
+  String get siriAllow => '許可';
 
   @override
-  String get siriOpenSettings => 'Open Settings';
+  String get siriOpenSettings => '設定を開く';
 
   @override
-  String get siriThingsToSay => 'Things to say';
+  String get siriThingsToSay => '話しかけ方の例';
 
   @override
   String get siriExamples =>
-      '\"Play [book title] on Absorb\"\n\"Play [series name] on Absorb\"\n\"Play something by [author] on Absorb\"\n\"Play the latest episode of [podcast] on Absorb\"\n\"Resume Absorb\"\n\"Skip back in Absorb\"\n\"Next chapter in Absorb\"\n\"Set a sleep timer in Absorb\"\n\"Add a bookmark in Absorb\"\n\"What am I listening to in Absorb\"';
+      '「Absorbで[ブックタイトル]を再生」\n「Absorbで[シリーズ名]を再生」\n「Absorbで[著者]の作品を再生」\n「Absorbで[ポッドキャスト]の最新エピソードを再生」\n「Absorbを再開」\n「Absorbで巻き戻し」\n「Absorbで次のチャプター」\n「Absorbでスリープタイマーを設定」\n「Absorbでブックマークを追加」\n「Absorbで何を聴いている？」';
 
   @override
   String get siriShortcutsNote =>
-      'Resume, pause, skips, chapters, the sleep timer, bookmarks and what\'s playing work even without this permission. They are also in the Shortcuts app for automations and the Action button.';
+      '再開、一時停止、スキップ、チャプター移動、スリープタイマー、ブックマーク、再生中の確認は、この許可がなくても動作します。オートメーションやアクションボタン用に「ショートカット」アプリでも利用できます。';
 
   @override
-  String get carBookOrder => 'Book order in the car';
+  String get carBookOrder => '車内でのブックの並び順';
 
   @override
-  String get carBookOrderReverse => 'Reverse book order';
+  String get carBookOrderReverse => 'ブックの並び順を逆にする';
 
   @override
-  String get carBookOrderReverseSubtitle => 'Z to A, or oldest added first';
+  String get carBookOrderReverseSubtitle => 'ZからA、または追加が古い順';
 
   @override
-  String get carPodcastOrder => 'Podcast order in the car';
+  String get carPodcastOrder => '車内でのポッドキャストの並び順';
 
   @override
-  String get carEpisodesOldestFirst => 'Oldest episodes first';
+  String get carEpisodesOldestFirst => '古いエピソードから順に';
 
   @override
-  String get carEpisodesOldestFirstSubtitle =>
-      'For shows you listen to from the start';
+  String get carEpisodesOldestFirstSubtitle => '最初から順番に聴く番組向けです';
 
   @override
-  String get androidAutoCatBooks => 'Books';
+  String get androidAutoCatBooks => 'ブック';
 
   @override
-  String get androidAutoCatSeries => 'Series';
+  String get androidAutoCatSeries => 'シリーズ';
 
   @override
-  String get androidAutoCatAuthors => 'Authors';
+  String get androidAutoCatAuthors => '著者';
 
   @override
-  String get androidAutoCatCollections => 'Collections';
+  String get androidAutoCatCollections => 'コレクション';
 
   @override
-  String get androidAutoCatPlaylists => 'Playlists';
+  String get androidAutoCatPlaylists => 'プレイリスト';
 
   @override
-  String get showTipsAgain => 'Show tips again';
+  String get showTipsAgain => 'ヒントをもう一度表示';
 
   @override
-  String get showTipsAgainSubtitle =>
-      'Bring back feature tips you\'ve dismissed';
+  String get showTipsAgainSubtitle => '閉じた機能のヒントを再表示します';
 
   @override
-  String get tipsRestored => 'Tips restored';
+  String get tipsRestored => 'ヒントを復元しました';
 
   @override
-  String get resetSpeedPresets => 'Reset speed presets';
+  String get resetSpeedPresets => '再生速度のプリセットをリセット';
 
   @override
-  String get resetSpeedPresetsSubtitle =>
-      'Restore the default playback speed chips';
+  String get resetSpeedPresetsSubtitle => 'デフォルトの再生速度チップを復元します';
 
   @override
-  String get speedPresetsReset => 'Speed presets reset';
+  String get speedPresetsReset => '再生速度のプリセットをリセットしました';
 
   @override
-  String get editAuthor => 'Edit author';
+  String get editAuthor => '著者を編集';
 
   @override
-  String get authorName => 'Name';
+  String get authorName => '名前';
 
   @override
-  String get authorImage => 'Author image';
+  String get authorImage => '著者の画像';
 
   @override
-  String get authorRemoveImage => 'Remove image';
+  String get authorRemoveImage => '画像を削除';
 
   @override
-  String get authorRemoveImageTitle => 'Remove author image?';
+  String get authorRemoveImageTitle => '著者の画像を削除しますか？';
 
   @override
-  String get authorRemoveImageConfirm =>
-      'This deletes the image on the server.';
+  String get authorRemoveImageConfirm => 'サーバー上の画像が削除されます。';
 
   @override
-  String get authorImageRemoved => 'Image removed';
+  String get authorImageRemoved => '画像を削除しました';
 
   @override
-  String get authorImageFailed => 'Couldn\'t update author image';
+  String get authorImageFailed => '著者の画像を更新できませんでした';
 
   @override
-  String get authorUpdated => 'Author updated';
+  String get authorUpdated => '著者を更新しました';
 
   @override
-  String get authorUpdateFailed => 'Couldn\'t update author';
+  String get authorUpdateFailed => '著者を更新できませんでした';
 
   @override
-  String get authorMatched => 'Author updated from match';
+  String get authorMatched => '一致情報から著者を更新しました';
 
   @override
-  String get authorNoMatchFound => 'No match found';
+  String get authorNoMatchFound => '一致するものが見つかりませんでした';
 
   @override
   String authorMergedInto(String name) {
-    return 'Merged into $name';
+    return '$nameに統合しました';
   }
 
   @override
-  String get authorQuickMatchHint =>
-      'Pull name, ASIN, description and image from Audible for the chosen region.';
+  String get authorQuickMatchHint => '選択した地域のAudibleから名前、ASIN、説明、画像を取得します。';
 
   @override
-  String get region => 'Region';
+  String get region => '地域';
 
   @override
-  String get editTabDetails => 'Details';
+  String get editTabDetails => '詳細';
 
   @override
-  String get editTabCover => 'Cover';
+  String get editTabCover => 'カバー';
 
   @override
-  String get editTabMatch => 'Match';
+  String get editTabMatch => '一致';
 
   @override
-  String get editTabEmbed => 'Embed';
+  String get editTabEmbed => '埋め込み';
 
   @override
-  String get chapterEditorTitle => 'Edit Chapters';
+  String get chapterEditorTitle => 'チャプターを編集';
 
   @override
-  String get chapterNotConnected => 'Not connected to a server';
+  String get chapterNotConnected => 'サーバーに接続されていません';
 
   @override
-  String get chapterErrorFirstNotZero => 'First chapter must start at 0:00';
+  String get chapterErrorFirstNotZero => '最初のチャプターは0:00から開始する必要があります';
 
   @override
-  String get chapterErrorStartAfterPrevious =>
-      'Start must come after the previous chapter';
+  String get chapterErrorStartAfterPrevious => '開始時刻は前のチャプターより後である必要があります';
 
   @override
-  String get chapterErrorStartBeforeEnd => 'Start must be before the book ends';
+  String get chapterErrorStartBeforeEnd => '開始時刻はブックの終了より前である必要があります';
 
   @override
-  String get chapterErrorTitleRequired => 'Title required';
+  String get chapterErrorTitleRequired => 'タイトルは必須です';
 
   @override
-  String get chapterEditStartTitle => 'Edit start time';
+  String get chapterEditStartTitle => '開始時刻を編集';
 
   @override
-  String get chapterTimeHintSeconds => 'Seconds';
+  String get chapterTimeHintSeconds => '秒';
 
   @override
-  String get chapterTimeHintFull => 'HH:MM:SS or seconds';
+  String get chapterTimeHintFull => 'HH:MM:SSまたは秒';
 
   @override
-  String get chapterInvalidTime => 'Invalid time';
+  String get chapterInvalidTime => '無効な時刻です';
 
   @override
-  String get chapterLocked => 'Chapter is locked';
+  String get chapterLocked => 'チャプターがロックされています';
 
   @override
-  String get chapterAllLocked => 'All chapters are locked';
+  String get chapterAllLocked => 'すべてのチャプターがロックされています';
 
   @override
   String chapterTrackTitle(int number) {
-    return 'Track $number';
+    return 'トラック$number';
   }
 
   @override
-  String get chapterNoAudioForPosition => 'No audio for this position';
+  String get chapterNoAudioForPosition => 'この位置には音声がありません';
 
   @override
-  String get chapterCouldNotPlayPreview => 'Could not play preview';
+  String get chapterCouldNotPlayPreview => 'プレビューを再生できませんでした';
 
   @override
   String chapterStartSetTo(String time) {
-    return 'Start set to $time';
+    return '開始時刻を$timeに設定しました';
   }
 
   @override
-  String get chapterAddNumberedTitle => 'Add numbered chapters';
+  String get chapterAddNumberedTitle => '連番のチャプターを追加';
 
   @override
   String chapterNextPreview(String first, String second) {
-    return 'Next: \"$first\", \"$second\", ...';
+    return '次: 「$first」、「$second」、…';
   }
 
   @override
-  String get chapterHowMany => 'How many chapters';
+  String get chapterHowMany => 'チャプター数';
 
   @override
-  String get add => 'Add';
+  String get add => '追加';
 
   @override
-  String get chapterCountRange => 'Enter a count between 1 and 150';
+  String get chapterCountRange => '1から150までの数値を入力してください';
 
   @override
-  String get chapterTitlesUpdated => 'Chapter titles updated';
+  String get chapterTitlesUpdated => 'チャプタータイトルを更新しました';
 
   @override
-  String get chaptersApplied => 'Chapters applied';
+  String get chaptersApplied => 'チャプターを適用しました';
 
   @override
-  String get chapterDiscardTitle => 'Discard changes?';
+  String get chapterDiscardTitle => '変更を破棄しますか？';
 
   @override
-  String get chapterDiscardMessage => 'Revert to the saved chapters.';
+  String get chapterDiscardMessage => '保存済みのチャプターに戻します。';
 
   @override
-  String get chapterRemoveAllTitle => 'Remove all chapters?';
+  String get chapterRemoveAllTitle => 'すべてのチャプターを削除しますか？';
 
   @override
-  String get chapterRemoveAllMessage =>
-      'This removes every chapter from this book.';
+  String get chapterRemoveAllMessage => 'このブックからすべてのチャプターが削除されます。';
 
   @override
-  String get chapterAllRemoved => 'All chapters removed';
+  String get chapterAllRemoved => 'すべてのチャプターを削除しました';
 
   @override
-  String get chapterFixHighlighted => 'Fix the highlighted chapters first';
+  String get chapterFixHighlighted => '強調表示されたチャプターを先に修正してください';
 
   @override
-  String get chaptersUpdated => 'Chapters updated';
+  String get chaptersUpdated => 'チャプターを更新しました';
 
   @override
-  String get chapterReadAlongOnly =>
-      'This book\'s chapters come from its read along ebook and can\'t be edited';
+  String get chapterReadAlongOnly => 'このブックのチャプターは同時朗読用の電子書籍から取得されているため編集できません';
 
   @override
   String get ok => 'OK';
 
   @override
-  String get chapterSaveButton => 'Save chapters';
+  String get chapterSaveButton => 'チャプターを保存';
 
   @override
-  String get chapterAddHint => 'Add chapter (e.g. \"Chapter 01\")';
+  String get chapterAddHint => 'チャプターを追加（例: 「チャプター 01」）';
 
   @override
-  String get chapterAddTooltip => 'Add chapter(s)';
+  String get chapterAddTooltip => 'チャプターを追加';
 
   @override
-  String get chapterRemoveAll => 'Remove All';
+  String get chapterRemoveAll => 'すべて削除';
 
   @override
-  String get chapterShiftTimes => 'Shift Times';
+  String get chapterShiftTimes => '時刻をずらす';
 
   @override
-  String get chapterFromTracks => 'From Tracks';
+  String get chapterFromTracks => 'トラックから作成';
 
   @override
-  String get chapterLookup => 'Lookup';
+  String get chapterLookup => '検索';
 
   @override
-  String get chapterShowSeconds => 'Show seconds';
+  String get chapterShowSeconds => '秒を表示';
 
   @override
   String chapterWindowMinutes(int minutes) {
-    return '$minutes min';
+    return '$minutes分';
   }
 
   @override
-  String get chapterLoopCut => 'Loop the cut';
+  String get chapterLoopCut => 'カット箇所をループ再生';
 
   @override
-  String get chapterFindStart => 'Find the start';
+  String get chapterFindStart => '開始位置を探す';
 
   @override
-  String get chapterFindStartListening => 'Listening around the marker';
+  String get chapterFindStartListening => 'マーカー周辺を聴取中';
 
   @override
-  String get chapterFindStartNone => 'Nothing here sounds like a chapter start';
+  String get chapterFindStartNone => 'チャプターの開始らしい箇所が見つかりません';
 
   @override
-  String get chapterFindStartWider => 'Search wider';
+  String get chapterFindStartWider => '範囲を広げて検索';
 
   @override
   String get chapterFindStartCeiling =>
-      'Searched half an hour around the marker. The start is further off than that, or there\'s no chapter announcement to hear.';
+      'マーカーの前後30分を検索しました。開始位置がそれより離れているか、チャプターのアナウンスがありません。';
 
   @override
-  String get chapterFindStartStrong => 'Sounds like this chapter';
+  String get chapterFindStartStrong => 'このチャプターの可能性があります';
 
   @override
-  String get chapterFindStartMaybe => 'Chapter-like words';
+  String get chapterFindStartMaybe => 'チャプターらしい語句';
 
   @override
   String chapterFindStartGap(String seconds) {
-    return '${seconds}s gap';
+    return '$seconds秒の間隔';
   }
 
   @override
   String chapterFindStartRange(String from, String to) {
-    return 'Searched $from to $to';
+    return '$fromから$toまでを検索しました';
   }
 
   @override
-  String get chapterFindStartNeedsModel =>
-      'Turn on transcription in Settings and download a model first';
+  String get chapterFindStartNeedsModel => '先に設定で文字起こしをオンにしてモデルをダウンロードしてください';
 
   @override
-  String get chapterFindStartUseThis => 'Use this';
+  String get chapterFindStartUseThis => 'これを使用';
 
   @override
   String chapterFindStartTitle(String title) {
-    return 'Title: $title';
+    return 'タイトル: $title';
   }
 
   @override
-  String get chapterShiftBySeconds => 'Shift by (seconds)';
+  String get chapterShiftBySeconds => 'ずらす時間（秒）';
 
   @override
-  String get chapterShiftHint =>
-      'Shifts every unlocked chapter. Use a negative value to move them earlier.';
+  String get chapterShiftHint => 'ロック解除されたすべてのチャプターをずらします。負の値を入力すると開始時刻が早まります。';
 
   @override
-  String get chapterTitleHint => 'Chapter title';
+  String get chapterTitleHint => 'チャプタータイトル';
 
   @override
-  String get chapterStopPreview => 'Stop preview';
+  String get chapterStopPreview => 'プレビューを停止';
 
   @override
-  String get chapterPreviewFromHere => 'Preview from here';
+  String get chapterPreviewFromHere => 'ここからプレビュー';
 
   @override
-  String get chapterScrubHint => 'Drag or nudge to move the start';
+  String get chapterScrubHint => 'ドラッグまたは微調整で開始位置を移動';
 
   @override
   String chapterStartAt(String time) {
-    return 'Start at $time';
+    return '$timeから開始';
   }
 
   @override
-  String get chapterUnlock => 'Unlock';
+  String get chapterUnlock => 'ロック解除';
 
   @override
-  String get chapterLock => 'Lock';
+  String get chapterLock => 'ロック';
 
   @override
-  String get chapterInsertBelow => 'Insert below';
+  String get chapterInsertBelow => '下に挿入';
 
   @override
-  String get chapterFindTitle => 'Find chapters';
+  String get chapterFindTitle => 'チャプターを検索';
 
   @override
-  String get chapterFindSubtitle =>
-      'Looks up chapters from Audible/Audnexus by ASIN.';
+  String get chapterFindSubtitle => 'ASINを使ってAudible/Audnexusからチャプターを検索します。';
 
   @override
-  String get chapterEnterAsin => 'Enter an ASIN';
+  String get chapterEnterAsin => 'ASINを入力';
 
   @override
-  String get chapterLookupFailed => 'Lookup failed - check the ASIN';
+  String get chapterLookupFailed => '検索に失敗しました - ASINを確認してください';
 
   @override
-  String get chapterNoChaptersFound => 'No chapters found for that ASIN';
+  String get chapterNoChaptersFound => 'そのASINのチャプターが見つかりませんでした';
 
   @override
-  String get chapterRemoveBranding => 'Remove Audible branding (intro/outro)';
+  String get chapterRemoveBranding => 'Audibleのブランディング（イントロ/アウトロ）を削除';
 
   @override
   String chapterFoundCount(int count) {
-    return '$count chapters found';
+    return '$count件のチャプターが見つかりました';
   }
 
   @override
   String chapterAudibleVsBook(String audible, String book) {
-    return 'Audible $audible  -  Book $book';
+    return 'Audible: $audible - ブック: $book';
   }
 
   @override
   String get chapterAudibleLonger =>
-      'The Audible version is longer than your file - later chapters may not line up.';
+      'Audible版の方がファイルより長いため、後半のチャプターがずれる可能性があります。';
 
   @override
   String get chapterAudibleShorter =>
-      'The Audible version is shorter than your file - chapters may not line up.';
+      'Audible版の方がファイルより短いため、チャプターがずれる可能性があります。';
 
   @override
-  String get chapterTitlesOnly => 'Titles only';
+  String get chapterTitlesOnly => 'タイトルのみ';
 
   @override
-  String get chapterApplyChapters => 'Apply chapters';
+  String get chapterApplyChapters => 'チャプターを適用';
 
   @override
-  String get coverSearchTitle => 'Search for a cover';
+  String get coverSearchTitle => 'カバーを検索';
 
   @override
-  String get coverSearchRefineHint =>
-      'Refine the title/author to clean up results - this does not change the book.';
+  String get coverSearchRefineHint => 'タイトルや著者を調整して結果を絞り込みます（ブック自体は変更されません）。';
 
   @override
-  String get coverNoneFound => 'No covers found';
+  String get coverNoneFound => 'カバーが見つかりませんでした';
 
   @override
-  String get coverEnterTitleFirst => 'Enter a title first';
+  String get coverEnterTitleFirst => '最初にタイトルを入力してください';
 
   @override
-  String get coverUpdated => 'Cover updated';
+  String get coverUpdated => 'カバーを更新しました';
 
   @override
-  String get coverCouldNotUpdate => 'Could not update cover';
+  String get coverCouldNotUpdate => 'カバーを更新できませんでした';
 
   @override
-  String get coverApply => 'Apply cover';
+  String get coverApply => 'カバーを適用';
 
   @override
-  String get coverUnknownResolution => 'Unknown resolution';
+  String get coverUnknownResolution => '解像度不明';
 
   @override
-  String get embedIntro =>
-      'Embed metadata into audio files including cover image and chapters.';
+  String get embedIntro => 'カバー画像やチャプターなどのメタデータをオーディオファイルに埋め込みます。';
 
   @override
-  String get embedBackupOption => 'Back up audio files first';
+  String get embedBackupOption => 'オーディオファイルを先にバックアップ';
 
   @override
-  String get embedNoteInFolder =>
-      'Metadata will be embedded in the audio tracks inside your audiobook folder.';
+  String get embedNoteInFolder => 'メタデータはオーディオブックフォルダ内のオーディオトラックに埋め込まれます。';
 
   @override
-  String get embedNoteMultiTrack =>
-      'Chapters are not embedded in multi-track audiobooks.';
+  String get embedNoteMultiTrack => 'マルチトラックのオーディオブックにはチャプターは埋め込まれません。';
 
   @override
-  String get embedNoteNavigateAway =>
-      'Once the task is started you can navigate away from this page.';
+  String get embedNoteNavigateAway => 'タスクが開始されたら、このページから移動しても問題ありません。';
 
   @override
-  String get embedStartButton => 'Start Metadata Embed';
+  String get embedStartButton => 'メタデータの埋め込みを開始';
 
   @override
   String embedProgress(String percent) {
-    return 'Embedding $percent%';
+    return '埋め込み中: $percent%';
   }
 
   @override
-  String get embedProgressIndeterminate => 'Embedding...';
+  String get embedProgressIndeterminate => '埋め込み中…';
 
   @override
   String taskProgressKeepsRunning(String percent) {
-    return '$percent% - keeps running if you leave this page';
+    return '$percent% - このページを離れても処理は継続します';
   }
 
   @override
-  String get taskStarting => 'Starting...';
+  String get taskStarting => '開始中…';
 
   @override
-  String get embedBackupNoteIntro =>
-      'A backup of your original audio files will be stored on the server in ';
+  String get embedBackupNoteIntro => '元のオーディオファイルのバックアップはサーバーの';
 
   @override
   String embedBackupNotePath(String itemId) {
@@ -9230,1229 +9047,1209 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get embedBackupNoteOutro =>
-      '. Make sure to periodically purge the items cache.';
+  String get embedBackupNoteOutro => 'に保存されます。アイテムキャッシュを定期的に削除してください。';
 
   @override
-  String get embedDialogTitle => 'Embed metadata';
+  String get embedDialogTitle => 'メタデータを埋め込む';
 
   @override
   String embedConfirmMessage(int count, String backup) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# audio files',
-      one: '# audio file',
+      other: '#個のオーディオファイル',
+      one: '#個のオーディオファイル',
     );
-    return 'Embed metadata into $_temp0? Your audio files will be rewritten$backup.';
+    return '$_temp0にメタデータを埋め込みますか？オーディオファイルが書き換えられます$backup。';
   }
 
   @override
-  String get embedConfirmBackupClause => ' (originals backed up first)';
+  String get embedConfirmBackupClause => '（元のファイルは事前にバックアップされます）';
 
   @override
-  String get embedConfirmAction => 'Embed';
+  String get embedConfirmAction => '埋め込む';
 
   @override
-  String get embedCouldNotStart => 'Could not start embed';
+  String get embedCouldNotStart => '埋め込みを開始できませんでした';
 
   @override
-  String get embedStarted => 'Embed started';
+  String get embedStarted => '埋め込みを開始しました';
 
   @override
-  String get embedComplete => 'Embed complete';
+  String get embedComplete => '埋め込みが完了しました';
 
   @override
-  String get embedFailed => 'Embed failed';
+  String get embedFailed => '埋め込みに失敗しました';
 
   @override
-  String get encodeComplete => 'Encode complete';
+  String get encodeComplete => 'エンコードが完了しました';
 
   @override
-  String get encodeFailedTask => 'Encode failed';
+  String get encodeFailedTask => 'エンコードに失敗しました';
 
   @override
   String encodeProgress(String percent) {
-    return 'Encoding $percent%';
+    return 'エンコード中: $percent%';
   }
 
   @override
-  String get encodeProgressIndeterminate => 'Encoding...';
+  String get encodeProgressIndeterminate => 'エンコード中…';
 
   @override
-  String get adminApiKeys => 'API Keys';
+  String get adminApiKeys => 'APIキー';
 
   @override
-  String get adminApiKeysSubtitle => 'Programmatic access tokens';
+  String get adminApiKeysSubtitle => 'プログラム用のアクセストークン';
 
   @override
-  String get adminApiKeysNewTitle => 'New API Key';
+  String get adminApiKeysNewTitle => '新しいAPIキー';
 
   @override
-  String get adminApiKeysName => 'Name';
+  String get adminApiKeysName => '名前';
 
   @override
-  String get adminApiKeysNameHint => 'e.g. Home Assistant';
+  String get adminApiKeysNameHint => '例: Home Assistant';
 
   @override
-  String get adminApiKeysOwner => 'User';
+  String get adminApiKeysOwner => 'ユーザー';
 
   @override
-  String get adminApiKeysExpiration => 'Expiration';
+  String get adminApiKeysExpiration => '有効期限';
 
   @override
-  String get adminApiKeysActive => 'Active';
+  String get adminApiKeysActive => '有効';
 
   @override
-  String get adminApiKeysActiveSub => 'Key works as soon as it\'s created';
+  String get adminApiKeysActiveSub => '作成後すぐにキーが有効になります';
 
   @override
-  String get adminApiKeysInactive => 'Inactive';
+  String get adminApiKeysInactive => '無効';
 
   @override
-  String get adminApiKeysExpired => 'Expired';
+  String get adminApiKeysExpired => '期限切れ';
 
   @override
-  String get adminApiKeysCreate => 'Create Key';
+  String get adminApiKeysCreate => 'キーを作成';
 
   @override
-  String get adminApiKeysCreated => 'API key created';
+  String get adminApiKeysCreated => 'APIキーを作成しました';
 
   @override
-  String get adminApiKeysTokenLabel => 'Your new API key';
+  String get adminApiKeysTokenLabel => '新しいAPIキー';
 
   @override
-  String get adminApiKeysCopyWarning =>
-      'Copy this key now. For security it won\'t be shown again.';
+  String get adminApiKeysCopyWarning => 'このキーを今すぐコピーしてください。セキュリティ上、再表示されません。';
 
   @override
-  String get adminApiKeysCopy => 'Copy';
+  String get adminApiKeysCopy => 'コピー';
 
   @override
-  String get adminApiKeysCopied => 'Copied to clipboard';
+  String get adminApiKeysCopied => 'クリップボードにコピーしました';
 
   @override
-  String get adminApiKeysDone => 'Done';
+  String get adminApiKeysDone => '完了';
 
   @override
-  String get adminApiKeysDeleteTitle => 'Revoke API key?';
+  String get adminApiKeysDeleteTitle => 'APIキーを取り消しますか？';
 
   @override
-  String get adminApiKeysDeleted => 'API key revoked';
+  String get adminApiKeysDeleted => 'APIキーを取り消しました';
 
   @override
-  String get adminApiKeysRevoke => 'Revoke';
+  String get adminApiKeysRevoke => '失効させる';
 
   @override
-  String get adminApiKeysSetActive => 'Set active';
+  String get adminApiKeysSetActive => '有効にする';
 
   @override
-  String get adminApiKeysSetInactive => 'Set inactive';
+  String get adminApiKeysSetInactive => '無効にする';
 
   @override
-  String get adminApiKeysFailedCreate => 'Couldn\'t create API key';
+  String get adminApiKeysFailedCreate => 'APIキーを作成できませんでした';
 
   @override
-  String get adminApiKeysFailedDelete => 'Couldn\'t revoke API key';
+  String get adminApiKeysFailedDelete => 'APIキーを取り消せませんでした';
 
   @override
-  String get adminApiKeysFailedUpdate => 'Couldn\'t update API key';
+  String get adminApiKeysFailedUpdate => 'APIキーを更新できませんでした';
 
   @override
-  String get adminApiKeysEmpty => 'No API keys yet';
+  String get adminApiKeysEmpty => 'APIキーはまだありません';
 
   @override
-  String get adminApiKeysEmptySub =>
-      'Create one to let apps and scripts reach your server';
+  String get adminApiKeysEmptySub => 'アプリやスクリプトからサーバーにアクセスするにはキーを作成してください';
 
   @override
-  String get adminApiKeysNeverUsed => 'Never used';
+  String get adminApiKeysNeverUsed => '未使用';
 
   @override
-  String get adminApiKeysNeverExpires => 'No expiration';
+  String get adminApiKeysNeverExpires => '無期限';
 
   @override
-  String get adminApiKeysNameRequired => 'Enter a name';
+  String get adminApiKeysNameRequired => '名前を入力してください';
 
   @override
-  String get adminApiKeysUserRequired => 'Pick a user';
+  String get adminApiKeysUserRequired => 'ユーザーを選択してください';
 
   @override
-  String get adminApiKeysExpNever => 'Never';
+  String get adminApiKeysExpNever => '無期限';
 
   @override
-  String get adminApiKeysExp7d => '7 days';
+  String get adminApiKeysExp7d => '7日間';
 
   @override
-  String get adminApiKeysExp30d => '30 days';
+  String get adminApiKeysExp30d => '30日間';
 
   @override
-  String get adminApiKeysExp90d => '90 days';
+  String get adminApiKeysExp90d => '90日間';
 
   @override
-  String get adminApiKeysExp1y => '1 year';
+  String get adminApiKeysExp1y => '1年間';
 
   @override
   String adminApiKeysLastUsed(String time) {
-    return 'Last used $time';
+    return '最終使用: $time';
   }
 
   @override
   String adminApiKeysExpiresOn(String date) {
-    return 'Expires $date';
+    return '有効期限: $date';
   }
 
   @override
   String adminApiKeysDeleteContent(String name) {
-    return 'Revoke \"$name\"? Apps using this key will lose access immediately.';
+    return '「$name」を取り消しますか？このキーを使用しているアプリは即座にアクセスできなくなります。';
   }
 
   @override
-  String get endOfEpisode => 'End of Episode';
+  String get endOfEpisode => 'エピソードの終わり';
 
   @override
-  String get sleepTimerSheetEpisodeSleepStart => 'Sleep at end of episode';
+  String get sleepTimerSheetEpisodeSleepStart => 'エピソードの終わりでスリープ';
 
   @override
-  String get bookmarkListen => 'Listen';
+  String get bookmarkListen => '聴く';
 
   @override
-  String get bookmarkPause => 'Pause';
+  String get bookmarkPause => '一時停止';
 
   @override
-  String get bookmarkPreviewFailed => 'Couldn\'t play this spot.';
+  String get bookmarkPreviewFailed => 'この位置を再生できませんでした。';
 
   @override
-  String get clipExport => 'Export clip';
+  String get clipExport => 'クリップを書き出し';
 
   @override
-  String get clipJumpToStart => 'Jump to start';
+  String get clipJumpToStart => '開始位置へジャンプ';
 
   @override
-  String get clipJumpToEnd => 'Jump to end';
+  String get clipJumpToEnd => '終了位置へジャンプ';
 
   @override
-  String get clipSetStart => 'Set start';
+  String get clipSetStart => '開始位置を設定';
 
   @override
-  String get clipSetEnd => 'Set end';
+  String get clipSetEnd => '終了位置を設定';
 
   @override
-  String get clipInLabel => 'In';
+  String get clipInLabel => '開始';
 
   @override
-  String get clipOutLabel => 'Out';
+  String get clipOutLabel => '終了';
 
   @override
-  String get clipSave => 'Save clip';
+  String get clipSave => 'クリップを保存';
 
   @override
   String clipExportSaved(String filename) {
-    return 'Saved $filename';
+    return '$filenameを保存しました';
   }
 
   @override
-  String get clipExportClamped =>
-      'Clip saved, shortened to the end of this track';
+  String get clipExportClamped => 'クリップを保存しました（このトラックの末尾までに短縮されました）';
 
   @override
-  String get clipExportFailed => 'Couldn\'t export the clip.';
+  String get clipExportFailed => 'クリップを書き出せませんでした。';
 
   @override
-  String get clipDownloadToExport =>
-      'Download this book first to export a clip on iPhone.';
+  String get clipDownloadToExport => 'iPhoneでクリップを書き出すには、まずこのブックをダウンロードしてください。';
 
   @override
-  String get fsPickerTitle => 'Select folder';
+  String get fsPickerTitle => 'フォルダを選択';
 
   @override
-  String get fsServerRoot => 'Server root';
+  String get fsServerRoot => 'サーバールート';
 
   @override
-  String get fsEmptyFolder => 'No subfolders here';
+  String get fsEmptyFolder => 'サブフォルダはありません';
 
   @override
-  String get fsUseThisFolder => 'Use this folder';
+  String get fsUseThisFolder => 'このフォルダを使用';
 
   @override
-  String get adminLibrariesManage => 'Libraries';
+  String get adminLibrariesManage => 'ライブラリ';
 
   @override
-  String get adminLibrariesManageSubtitle => 'Create, edit and reorder';
+  String get adminLibrariesManageSubtitle => '作成、編集、並べ替え';
 
   @override
-  String get adminUploadTitle => 'Upload media';
+  String get adminUploadTitle => 'メディアをアップロード';
 
   @override
-  String get adminUploadSubtitle => 'Add books and podcasts from files';
+  String get adminUploadSubtitle => 'ファイルからブックやポッドキャストを追加します';
 
   @override
-  String get adminUploadNoLibraries =>
-      'Create a library before uploading media.';
+  String get adminUploadNoLibraries => 'メディアをアップロードする前にライブラリを作成してください。';
 
   @override
-  String get adminUploadDestination => 'Destination';
+  String get adminUploadDestination => 'アップロード先';
 
   @override
-  String get adminUploadFolder => 'Library folder';
+  String get adminUploadFolder => 'ライブラリフォルダ';
 
   @override
-  String get adminUploadDetails => 'Item details';
+  String get adminUploadDetails => 'アイテムの詳細';
 
   @override
-  String get adminUploadOptional => 'Optional';
+  String get adminUploadOptional => '任意';
 
   @override
-  String get adminUploadAutoMetadata => 'Auto-fetch metadata';
+  String get adminUploadAutoMetadata => 'メタデータを自動取得';
 
   @override
   String get adminUploadAutoMetadataSubtitle =>
-      'Fill title, author and series from the best match';
+      '最も一致する候補からタイトル、著者、シリーズを自動入力します';
 
   @override
-  String get adminUploadMetadataProvider => 'Metadata provider';
+  String get adminUploadMetadataProvider => 'メタデータプロバイダー';
 
   @override
-  String get adminUploadMetadataSearching => 'Searching for metadata...';
+  String get adminUploadMetadataSearching => 'メタデータを検索中…';
 
   @override
   String get adminUploadMetadataNoResults =>
-      'No metadata match found. You can still upload this item.';
+      '一致するメタデータが見つかりませんでした。このままアップロードできます。';
 
   @override
-  String get adminUploadMetadataFailed =>
-      'Couldn\'t search for metadata. You can still upload this item.';
+  String get adminUploadMetadataFailed => 'メタデータを検索できませんでした。このままアップロードできます。';
 
   @override
-  String get adminUploadDestinationPreview => 'Server destination';
+  String get adminUploadDestinationPreview => 'サーバー上の保存先';
 
   @override
-  String get adminUploadFiles => 'Files';
+  String get adminUploadFiles => 'ファイル';
 
   @override
   String adminUploadSelectedFiles(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files',
-      one: '1 file',
+      other: '$count件のファイル',
+      one: '1件のファイル',
     );
     return '$_temp0';
   }
 
   @override
-  String get adminUploadChooseFiles => 'Choose files';
+  String get adminUploadChooseFiles => 'ファイルを選択';
 
   @override
-  String get adminUploadAddFiles => 'Add files';
+  String get adminUploadAddFiles => 'ファイルを追加';
 
   @override
   String get adminUploadBookFilesHint =>
-      'Choose audio or ebook files. You can also include covers and metadata files.';
+      'オーディオファイルまたは電子書籍ファイルを選択してください。カバーやメタデータファイルも含めることができます。';
 
   @override
   String get adminUploadPodcastFilesHint =>
-      'Choose one or more audio files. You can also include covers and metadata files.';
+      '1つ以上のオーディオファイルを選択してください。カバーやメタデータファイルも含めることができます。';
 
   @override
   String get adminUploadUnsupportedFiles =>
-      'Some selected files are not supported by Audiobookshelf.';
+      '選択されたファイルの一部はAudiobookshelfでサポートされていません。';
 
   @override
-  String get adminUploadFilePickerFailed =>
-      'Couldn\'t open the selected files.';
+  String get adminUploadFilePickerFailed => '選択したファイルを開けませんでした。';
 
   @override
-  String get adminUploadTitleRequired => 'Enter a title';
+  String get adminUploadTitleRequired => 'タイトルを入力してください';
 
   @override
-  String get adminUploadLibraryRequired => 'Choose a library';
+  String get adminUploadLibraryRequired => 'ライブラリを選択してください';
 
   @override
-  String get adminUploadFolderRequired => 'Choose a library folder';
+  String get adminUploadFolderRequired => 'ライブラリフォルダを選択してください';
 
   @override
-  String get adminUploadFilesRequired => 'Choose at least one file';
+  String get adminUploadFilesRequired => 'ファイルを1つ以上選択してください';
 
   @override
   String get adminUploadPodcastFileRequired =>
-      'Choose at least one audio file for this podcast.';
+      'このポッドキャスト用のオーディオファイルを1つ以上選択してください。';
 
   @override
   String get adminUploadBookFileRequired =>
-      'Choose at least one audio or ebook file for this book.';
+      'このブック用のオーディオまたは電子書籍ファイルを1つ以上選択してください。';
 
   @override
   String get adminUploadPathCheckFailed =>
-      'Couldn\'t check the destination folder. Nothing was uploaded.';
+      '保存先フォルダを確認できませんでした。アップロードは行われませんでした。';
 
   @override
-  String get adminUploadDestinationExists =>
-      'That destination folder already exists on the server.';
+  String get adminUploadDestinationExists => 'その保存先フォルダはサーバー上にすでに存在します。';
 
   @override
   String adminUploadDestinationUsedBy(String title) {
-    return 'That destination is already used by \"$title\".';
+    return 'その保存先はすでに「$title」で使用されています。';
   }
 
   @override
-  String get adminUploadAddToExistingTitle => 'Folder already exists';
+  String get adminUploadAddToExistingTitle => 'フォルダはすでに存在します';
 
   @override
   String adminUploadAddToExisting(String title) {
-    return 'That folder belongs to \"$title\". Add the files to it? The server picks them up on its next scan.';
+    return 'そのフォルダは「$title」に属しています。ファイルを追加しますか？次回のスキャン時にサーバーへ取り込まれます。';
   }
 
   @override
   String get adminUploadAddToExistingNoItem =>
-      'That folder already exists on the server. Add the files to it?';
+      'そのフォルダはサーバー上にすでに存在します。ファイルを追加しますか？';
 
   @override
-  String get adminUploadAddToBook => 'Add to an existing book';
+  String get adminUploadAddToBook => '既存のブックに追加';
 
   @override
-  String get adminUploadAddToBookHint => 'Search this library';
+  String get adminUploadAddToBookHint => 'このライブラリを検索';
 
   @override
-  String get adminUploadNoBooksFound => 'No books found';
+  String get adminUploadNoBooksFound => 'ブックが見つかりません';
 
   @override
   String adminUploadAddingTo(String title) {
-    return 'Adding files to \"$title\"';
+    return '「$title」にファイルを追加中';
   }
 
   @override
   String adminUploadAddedTo(String title) {
-    return 'Added files to \"$title\"';
+    return '「$title」にファイルを追加しました';
   }
 
   @override
-  String get adminUploadTargetNoFolder =>
-      'Couldn\'t find that book\'s folder on the server.';
+  String get adminUploadTargetNoFolder => 'サーバー上でそのブックのフォルダが見つかりませんでした。';
 
   @override
   String adminUploadTargetFolderMismatch(String preview, String folder) {
-    return 'The server would put these files in \"$preview\", not in that book\'s folder \"$folder\". Nothing was uploaded.';
+    return 'サーバーはこれらのファイルをブックのフォルダ「$folder」ではなく「$preview」に配置しようとしています。アップロードは行われませんでした。';
   }
 
   @override
-  String get adminUploadUploading => 'Uploading...';
+  String get adminUploadUploading => 'アップロード中…';
 
   @override
   String adminUploadProgress(int percent) {
-    return 'Uploading $percent%';
+    return 'アップロード中: $percent%';
   }
 
   @override
-  String get adminUploadButton => 'Upload';
+  String get adminUploadButton => 'アップロード';
 
   @override
   String adminUploadComplete(String title) {
-    return 'Uploaded \"$title\"';
+    return '「$title」をアップロードしました';
   }
 
   @override
-  String get adminUploadFailed => 'Upload failed';
+  String get adminUploadFailed => 'アップロードに失敗しました';
 
   @override
   String adminUploadFailedReason(String error) {
-    return 'Upload failed: $error';
+    return 'アップロードに失敗しました: $error';
   }
 
   @override
-  String get adminUploadReselectFiles =>
-      'Choose the files again before retrying.';
+  String get adminUploadReselectFiles => '再試行する前にファイルをもう一度選択してください。';
 
   @override
-  String get adminServerSettings => 'Server settings';
+  String get adminServerSettings => 'サーバー設定';
 
   @override
-  String get adminServerSettingsSubtitle => 'Scanner, storage and sorting';
+  String get adminServerSettingsSubtitle => 'スキャナー、ストレージ、並べ替え';
 
   @override
-  String get adminAuthentication => 'Authentication';
+  String get adminAuthentication => '認証';
 
   @override
-  String get adminAuthenticationSubtitle =>
-      'Password and OpenID Connect sign-in';
+  String get adminAuthenticationSubtitle => 'パスワードおよびOpenID Connectログイン';
 
   @override
-  String get adminStats => 'Statistics';
+  String get adminStats => '統計';
 
   @override
-  String get adminStatsSubtitle => 'Library and listening totals';
+  String get adminStatsSubtitle => 'ライブラリと再生の合計';
 
   @override
-  String get adminAllSessions => 'All sessions';
+  String get adminAllSessions => 'すべてのセッション';
 
   @override
-  String get adminAllSessionsSubtitle =>
-      'View and manage all listening sessions';
+  String get adminAllSessionsSubtitle => 'すべての再生セッションを表示・管理します';
 
   @override
-  String get adminSessionsAllUsers => 'All users';
+  String get adminSessionsAllUsers => 'すべてのユーザー';
 
   @override
-  String get adminSessionsEmpty => 'No sessions';
+  String get adminSessionsEmpty => 'セッションはありません';
 
   @override
-  String get statsLibraryTotals => 'Library totals';
+  String get statsLibraryTotals => 'ライブラリ合計';
 
   @override
-  String get statsTotalItems => 'Items';
+  String get statsTotalItems => 'アイテム数';
 
   @override
-  String get statsAudioFiles => 'Audio files';
+  String get statsAudioFiles => 'オーディオファイル';
 
   @override
-  String get statsTotalSize => 'Total size';
+  String get statsTotalSize => '合計サイズ';
 
   @override
-  String get statsBooks => 'Books';
+  String get statsBooks => 'ブック';
 
   @override
-  String get statsPodcasts => 'Podcasts';
+  String get statsPodcasts => 'ポッドキャスト';
 
   @override
-  String get statsBooksSize => 'Books size';
+  String get statsBooksSize => 'ブックのサイズ';
 
   @override
-  String get statsYearReview => 'Year in review';
+  String get statsYearReview => '年間の振り返り';
 
   @override
-  String get statsNoYearData => 'No data for this year';
+  String get statsNoYearData => 'この年のデータはありません';
 
   @override
-  String get statsListeningTime => 'Listening time';
+  String get statsListeningTime => '再生時間';
 
   @override
-  String get statsSessions => 'Sessions';
+  String get statsSessions => 'セッション数';
 
   @override
-  String get statsBooksAdded => 'Books added';
+  String get statsBooksAdded => '追加されたブック';
 
   @override
-  String get statsAuthorsAdded => 'Authors added';
+  String get statsAuthorsAdded => '追加された著者';
 
   @override
-  String get statsTopAuthors => 'Top authors';
+  String get statsTopAuthors => 'トップ著者';
 
   @override
-  String get statsTopNarrators => 'Top narrators';
+  String get statsTopNarrators => 'トップナレーター';
 
   @override
-  String get statsTopGenres => 'Top genres';
+  String get statsTopGenres => 'トップジャンル';
 
   @override
-  String get srvScannerSection => 'Scanner';
+  String get srvScannerSection => 'スキャナー';
 
   @override
-  String get srvFindCovers => 'Find covers';
+  String get srvFindCovers => 'カバーを検索';
 
   @override
-  String get srvCoverProvider => 'Cover provider';
+  String get srvCoverProvider => 'カバープロバイダー';
 
   @override
-  String get srvParseSubtitles => 'Parse subtitles from filename';
+  String get srvParseSubtitles => 'ファイル名からサブタイトルを解析';
 
   @override
-  String get srvPreferMatched => 'Prefer matched metadata';
+  String get srvPreferMatched => '一致したメタデータを優先';
 
   @override
-  String get srvDisableWatcher => 'Disable folder watcher';
+  String get srvDisableWatcher => 'フォルダ監視を無効化';
 
   @override
-  String get srvStorageSection => 'Storage';
+  String get srvStorageSection => 'ストレージ';
 
   @override
-  String get srvStoreCover => 'Store cover with item';
+  String get srvStoreCover => 'カバーをアイテムと一緒に保存';
 
   @override
-  String get srvStoreMetadata => 'Store metadata with item';
+  String get srvStoreMetadata => 'メタデータをアイテムと一緒に保存';
 
   @override
-  String get srvMetadataFormat => 'Metadata file format';
+  String get srvMetadataFormat => 'メタデータファイル形式';
 
   @override
-  String get srvFormatSection => 'Display and format';
+  String get srvFormatSection => '表示と形式';
 
   @override
-  String get srvDateFormat => 'Date format';
+  String get srvDateFormat => '日付形式';
 
   @override
-  String get srvTimeFormat => 'Time format';
+  String get srvTimeFormat => '時刻形式';
 
   @override
-  String get srvLanguage => 'Server language';
+  String get srvLanguage => 'サーバー言語';
 
   @override
-  String get srvChromecast => 'Chromecast support';
+  String get srvChromecast => 'Chromecastサポート';
 
   @override
-  String get srvAllowIframe => 'Allow iframe embedding';
+  String get srvAllowIframe => 'iframeの埋め込みを許可';
 
   @override
-  String get srvSortingSection => 'Sorting';
+  String get srvSortingSection => '並べ替え';
 
   @override
-  String get srvIgnorePrefixes => 'Ignore prefixes when sorting';
+  String get srvIgnorePrefixes => '並べ替え時に接頭辞を無視';
 
   @override
-  String get srvSortingPrefixes => 'Sorting prefixes';
+  String get srvSortingPrefixes => '並べ替え用接頭辞';
 
   @override
-  String get srvAddPrefix => 'Add prefix';
+  String get srvAddPrefix => '接頭辞を追加';
 
   @override
-  String get srvSave => 'Save settings';
+  String get srvSave => '設定を保存';
 
   @override
-  String get srvSavePrefixes => 'Save prefixes';
+  String get srvSavePrefixes => '接頭辞を保存';
 
   @override
-  String get srvSaved => 'Settings saved';
+  String get srvSaved => '設定を保存しました';
 
   @override
-  String get srvSaveFailed => 'Couldn\'t save settings';
+  String get srvSaveFailed => '設定を保存できませんでした';
 
   @override
-  String get srvPrefixesSaved => 'Sorting prefixes updated';
+  String get srvPrefixesSaved => '並べ替え用接頭辞を更新しました';
 
   @override
-  String get authSetLoadFailed => 'Couldn\'t load authentication settings';
+  String get authSetLoadFailed => '認証設定を読み込めませんでした';
 
   @override
-  String get authSetCustomMessage => 'Custom message on login';
+  String get authSetCustomMessage => 'ログイン時のカスタムメッセージ';
 
   @override
-  String get authSetMessage => 'Message';
+  String get authSetMessage => 'メッセージ';
 
   @override
-  String get authSetPasswordAuth => 'Password authentication';
+  String get authSetPasswordAuth => 'パスワード認証';
 
   @override
-  String get authSetOpenId => 'OpenID Connect authentication';
+  String get authSetOpenId => 'OpenID Connect認証';
 
   @override
-  String get authSetGuide => 'Setup guide';
+  String get authSetGuide => 'セットアップガイド';
 
   @override
-  String get authSetIssuerUrl => 'Issuer URL';
+  String get authSetIssuerUrl => '発行者URL';
 
   @override
-  String get authSetAutoPopulate => 'Auto-populate';
+  String get authSetAutoPopulate => '自動入力';
 
   @override
-  String get authSetAuthorizeUrl => 'Authorize URL';
+  String get authSetAuthorizeUrl => '認可URL';
 
   @override
-  String get authSetTokenUrl => 'Token URL';
+  String get authSetTokenUrl => 'トークンURL';
 
   @override
-  String get authSetUserinfoUrl => 'Userinfo URL';
+  String get authSetUserinfoUrl => 'ユーザー情報URL';
 
   @override
   String get authSetJwksUrl => 'JWKS URL';
 
   @override
-  String get authSetLogoutUrl => 'Logout URL';
+  String get authSetLogoutUrl => 'ログアウトURL';
 
   @override
-  String get authSetClientId => 'Client ID';
+  String get authSetClientId => 'クライアントID';
 
   @override
-  String get authSetClientSecret => 'Client secret';
+  String get authSetClientSecret => 'クライアントシークレット';
 
   @override
-  String get authSetSigningAlgorithm => 'Signing algorithm';
+  String get authSetSigningAlgorithm => '署名アルゴリズム';
 
   @override
-  String get authSetRedirectUris => 'Allowed mobile redirect URIs';
+  String get authSetRedirectUris => '許可されたモバイルリダイレクトURI';
 
   @override
   String get authSetRedirectUrisInfo =>
-      'Apps can only return to these addresses after sign-in. Absorb uses absorb://oauth. An asterisk (*) as the only entry allows any address.';
+      'ログイン後、アプリはこれらのアドレスにのみ戻ることができます。Absorbはabsorb://oauthを使用します。アスタリスク(*)のみを指定すると、すべてのアドレスが許可されます。';
 
   @override
-  String get authSetAddRedirectUri => 'Add URI';
+  String get authSetAddRedirectUri => 'URIを追加';
 
   @override
-  String get authSetAddAbsorbRedirect => 'Add absorb://oauth';
+  String get authSetAddAbsorbRedirect => 'absorb://oauthを追加';
 
   @override
-  String get authSetSubfolder => 'Subfolder for redirect URLs';
+  String get authSetSubfolder => 'リダイレクトURLのサブフォルダ';
 
   @override
-  String get authSetSubfolderNone => 'None';
+  String get authSetSubfolderNone => 'なし';
 
   @override
   String get authSetWebRedirectInfo =>
-      'Allow these URLs in your OAuth provider so sign-in can return to the web app:';
+      'ログイン後にWebアプリへ戻れるよう、OAuthプロバイダーで次のURLを許可してください:';
 
   @override
-  String get authSetButtonText => 'Button text';
+  String get authSetButtonText => 'ボタンのテキスト';
 
   @override
-  String get authSetMatchExisting => 'Match existing users by';
+  String get authSetMatchExisting => '既存ユーザーの照合方法';
 
   @override
-  String get authSetMatchNone => 'Do not match';
+  String get authSetMatchNone => '照合しない';
 
   @override
-  String get authSetMatchEmail => 'Email';
+  String get authSetMatchEmail => 'メールアドレス';
 
   @override
-  String get authSetMatchUsername => 'Username';
+  String get authSetMatchUsername => 'ユーザー名';
 
   @override
   String get authSetMatchExistingInfo =>
-      'Used to link existing users. Once linked, users are matched by their unique ID from the provider.';
+      '既存ユーザーをリンクするために使用します。リンク後は、プロバイダーから提供される一意のIDで照合されます。';
 
   @override
-  String get authSetAutoLaunch => 'Auto launch';
+  String get authSetAutoLaunch => '自動起動';
 
   @override
   String get authSetAutoLaunchInfo =>
-      'Open the provider automatically from the web login page. /login?autoLaunch=0 skips it.';
+      'Webログインページからプロバイダーを自動的に開きます。/login?autoLaunch=0でスキップできます。';
 
   @override
-  String get authSetAutoRegister => 'Auto register';
+  String get authSetAutoRegister => '自動登録';
 
   @override
-  String get authSetAutoRegisterInfo =>
-      'Create new users automatically after they sign in';
+  String get authSetAutoRegisterInfo => 'ログイン後に新しいユーザーを自動的に作成します';
 
   @override
   String get authSetClaimsInfo =>
-      'Leave these empty to turn off group and permission assignment. New users then get the User role.';
+      'グループと権限の割り当てをオフにするには、これらを空のままにしてください。その場合、新しいユーザーにはUserロールが付与されます。';
 
   @override
-  String get authSetGroupClaim => 'Group claim';
+  String get authSetGroupClaim => 'グループクレーム';
 
   @override
   String get authSetGroupClaimInfo =>
-      'Claim that lists the user\'s groups, usually groups. Groups named admin, user or guest set the role, and the highest one wins. If no group matches, sign-in is refused.';
+      'ユーザーのグループを一覧表示するクレームです(通常はgroups)。admin、user、guestという名前のグループによってロールが設定され、最も高い権限のものが優先されます。一致するグループがない場合、ログインは拒否されます。';
 
   @override
-  String get authSetPermsClaim => 'Advanced permission claim';
+  String get authSetPermsClaim => '高度な権限クレーム';
 
   @override
   String get authSetPermsClaimInfo =>
-      'Claim with permissions for non-admin users. If the claim is missing, sign-in is refused, and a missing option counts as off. Expected format:';
+      '管理者以外のユーザーの権限を含むクレームです。クレームがない場合、ログインは拒否され、欠落しているオプションはオフとして扱われます。想定される形式:';
 
   @override
   String get authSetRestartNote =>
-      'Restart the server after saving to apply OpenID Connect changes.';
+      'OpenID Connectの変更を適用するには、保存後にサーバーを再起動してください。';
 
   @override
-  String get authSetNoChanges => 'No changes to save';
+  String get authSetNoChanges => '保存する変更はありません';
 
   @override
-  String get authSetNeedOneMethod => 'Turn on at least one sign-in method';
+  String get authSetNeedOneMethod => '少なくとも1つのログイン方法を有効にしてください';
 
   @override
   String authSetFieldRequired(String field) {
-    return '$field is required';
+    return '$fieldは必須です';
   }
 
   @override
   String authSetInvalidRedirectUri(String uri) {
-    return 'Invalid redirect URI: $uri';
+    return '無効なリダイレクトURI: $uri';
   }
 
   @override
-  String get authSetAsteriskAlone =>
-      'An asterisk (*) must be the only redirect URI';
+  String get authSetAsteriskAlone => 'アスタリスク(*)は唯一のリダイレクトURIである必要があります';
 
   @override
   String authSetInvalidClaim(String field) {
-    return '$field is not a valid claim name';
+    return '$fieldは有効なクレーム名ではありません';
   }
 
   @override
   String authSetIssuerFailed(String error) {
-    return 'Couldn\'t read the issuer: $error';
+    return '発行者を読み込めませんでした: $error';
   }
 
   @override
-  String get libNoneYet => 'No libraries yet';
+  String get libNoneYet => 'ライブラリはまだありません';
 
   @override
-  String get libReorderFailed => 'Couldn\'t save the new order';
+  String get libReorderFailed => '新しい順序を保存できませんでした';
 
   @override
-  String get libDeleteTitle => 'Delete library?';
+  String get libDeleteTitle => 'ライブラリを削除しますか？';
 
   @override
-  String get libDeleteBody =>
-      'This permanently removes the library and all of its items from the server.';
+  String get libDeleteBody => 'これにより、ライブラリとすべてのアイテムがサーバーから完全に削除されます。';
 
   @override
-  String get libDeleted => 'Library deleted';
+  String get libDeleted => 'ライブラリを削除しました';
 
   @override
-  String get libDeleteFailed => 'Couldn\'t delete library';
+  String get libDeleteFailed => 'ライブラリを削除できませんでした';
 
   @override
   String libFolderCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count folders',
-      one: '1 folder',
+      other: '$countフォルダ',
+      one: '1フォルダ',
     );
     return '$_temp0';
   }
 
   @override
-  String get libNewTitle => 'New library';
+  String get libNewTitle => '新規ライブラリ';
 
   @override
-  String get libEditTitle => 'Edit library';
+  String get libEditTitle => 'ライブラリを編集';
 
   @override
-  String get libName => 'Library name';
+  String get libName => 'ライブラリ名';
 
   @override
-  String get libMediaType => 'Media type';
+  String get libMediaType => 'メディアの種類';
 
   @override
-  String get libMediaBook => 'Books';
+  String get libMediaBook => 'ブック';
 
   @override
-  String get libMediaPodcast => 'Podcasts';
+  String get libMediaPodcast => 'ポッドキャスト';
 
   @override
-  String get libProvider => 'Metadata provider';
+  String get libProvider => 'メタデータプロバイダー';
 
   @override
-  String get libIcon => 'Icon';
+  String get libIcon => 'アイコン';
 
   @override
-  String get libFolders => 'Folders';
+  String get libFolders => 'フォルダ';
 
   @override
-  String get libAddFolder => 'Add folder';
+  String get libAddFolder => 'フォルダを追加';
 
   @override
-  String get libNoFolders => 'Add at least one folder';
+  String get libNoFolders => 'フォルダを1つ以上追加してください';
 
   @override
-  String get libAdvanced => 'Advanced settings';
+  String get libAdvanced => '詳細設定';
 
   @override
-  String get libCoverShape => 'Cover shape';
+  String get libCoverShape => 'カバーの形状';
 
   @override
-  String get libCoverSquare => 'Square';
+  String get libCoverSquare => '正方形';
 
   @override
-  String get libCoverStandard => 'Standard';
+  String get libCoverStandard => '標準';
 
   @override
-  String get libDisableWatcher => 'Disable folder watcher';
+  String get libDisableWatcher => 'フォルダ監視を無効化';
 
   @override
-  String get libSkipAsin => 'Skip matching books that have an ASIN';
+  String get libSkipAsin => 'ASINを持つブックの照合をスキップ';
 
   @override
-  String get libSkipIsbn => 'Skip matching books that have an ISBN';
+  String get libSkipIsbn => 'ISBNを持つブックの照合をスキップ';
 
   @override
-  String get libHideSingleSeries => 'Hide single-book series';
+  String get libHideSingleSeries => '1冊のみのシリーズを非表示';
 
   @override
-  String get libAudiobooksOnly => 'Audiobooks only';
+  String get libAudiobooksOnly => 'オーディオブックのみ';
 
   @override
-  String get libEpubScripted => 'Allow scripted ePub content';
+  String get libEpubScripted => 'スクリプト付きePubコンテンツを許可';
 
   @override
-  String get libLaterBooksOnly => 'Only show later books in Continue Series';
+  String get libLaterBooksOnly => '「シリーズを続ける」で続刊のみを表示';
 
   @override
-  String get libPodcastRegion => 'Podcast search region';
+  String get libPodcastRegion => 'ポッドキャスト検索地域';
 
   @override
-  String get libMarkPercent => 'Finished at % complete';
+  String get libMarkPercent => '再生済みとする完了率(%)';
 
   @override
-  String get libMarkTime => 'Finished with seconds left';
+  String get libMarkTime => '再生済みとする残り秒数';
 
   @override
-  String get libAutoScan => 'Auto-scan schedule (cron)';
+  String get libAutoScan => '自動スキャンのスケジュール(cron)';
 
   @override
-  String get libCreate => 'Create library';
+  String get libCreate => 'ライブラリを作成';
 
   @override
-  String get libUpdate => 'Save changes';
+  String get libUpdate => '変更を保存';
 
   @override
-  String get libNameRequired => 'Enter a library name';
+  String get libNameRequired => 'ライブラリ名を入力してください';
 
   @override
-  String get libCreated => 'Library created';
+  String get libCreated => 'ライブラリを作成しました';
 
   @override
-  String get libCreateFailed => 'Couldn\'t create library';
+  String get libCreateFailed => 'ライブラリを作成できませんでした';
 
   @override
-  String get libUpdated => 'Library updated';
+  String get libUpdated => 'ライブラリを更新しました';
 
   @override
-  String get libUpdateFailed => 'Couldn\'t update library';
+  String get libUpdateFailed => 'ライブラリを更新できませんでした';
 
   @override
-  String get libRemoveFoldersTitle => 'Remove folders?';
+  String get libRemoveFoldersTitle => 'フォルダを削除しますか？';
 
   @override
   String get libRemoveFoldersBody =>
-      'Removing a folder deletes its items from the library. This can\'t be undone.';
+      'フォルダを削除すると、その中のアイテムもライブラリから削除されます。この操作は取り消せません。';
 
   @override
-  String get readEbook => 'Read';
+  String get readEbook => '読む';
 
   @override
-  String get ebookDownload => 'Download';
+  String get ebookDownload => 'ダウンロード';
 
   @override
-  String get ebookDownloaded => 'Downloaded';
+  String get ebookDownloaded => 'ダウンロード済み';
 
   @override
-  String get ebookSavedOffline => 'Saved for offline reading';
+  String get ebookSavedOffline => 'オフライン読書用に保存しました';
 
   @override
-  String get ebookRemovedOffline => 'Removed from offline';
+  String get ebookRemovedOffline => 'オフラインから削除しました';
 
   @override
-  String get ebookOfflineFailed => 'Couldn\'t download the ebook';
+  String get ebookOfflineFailed => '電子書籍をダウンロードできませんでした';
 
   @override
-  String get ebookSaveToDevice => 'Save to device';
+  String get ebookSaveToDevice => 'デバイスに保存';
 
   @override
-  String get ebookSaveToDeviceTitle => 'Save to device?';
+  String get ebookSaveToDeviceTitle => 'デバイスに保存しますか？';
 
   @override
   String get ebookSaveToDeviceBody =>
-      'This saves a copy of the ebook file somewhere on your device (you pick where). It won\'t make the book available offline in the reader - use Download for that.';
+      '電子書籍ファイルのコピーをデバイスの任意の場所に保存します（保存先は選択できます）。リーダーでオフライン利用できるようになるわけではありません。オフライン利用にはダウンロードを使用してください。';
 
   @override
   String get ebookSaveNarratedBody =>
-      'This EPUB has its narration built in, so the full file is large. Text only saves just the book\'s text and pictures, which is much smaller.';
+      'このEPUBにはナレーションが内蔵されているため、完全なファイルはサイズが大きくなります。テキストのみを選択すると、テキストと画像のみが保存され、サイズが大幅に小さくなります。';
 
   @override
-  String get ebookSaveTextOnly => 'Text only';
+  String get ebookSaveTextOnly => 'テキストのみ';
 
   @override
-  String get ebookSaveWithNarration => 'With narration';
+  String get ebookSaveWithNarration => 'ナレーション付き';
 
   @override
-  String get readerFormatUnsupported =>
-      'This ebook format can\'t be opened in the reader yet';
+  String get readerFormatUnsupported => 'この電子書籍形式はまだリーダーで開けません';
 
   @override
-  String get readerCouldNotOpen =>
-      'This ebook couldn\'t be opened. The file may be damaged.';
+  String get readerCouldNotOpen => 'この電子書籍を開けませんでした。ファイルが破損している可能性があります。';
 
   @override
-  String get moreActions => 'More';
+  String get moreActions => 'その他';
 
   @override
-  String get readerChapters => 'Chapters';
+  String get readerChapters => 'チャプター';
 
   @override
-  String get readerSettings => 'Reader Settings';
+  String get readerSettings => 'リーダー設定';
 
   @override
-  String get readerFontSize => 'Font Size';
+  String get readerFontSize => '文字サイズ';
 
   @override
-  String get readerLineSpacing => 'Line Spacing';
+  String get readerLineSpacing => '行間';
 
   @override
-  String get readerTextAlignment => 'Alignment';
+  String get readerTextAlignment => '配置';
 
   @override
-  String get readerAlignJustified => 'Justified';
+  String get readerAlignJustified => '両端揃え';
 
   @override
-  String get readerAlignLeft => 'Left';
+  String get readerAlignLeft => '左揃え';
 
   @override
-  String get readerSideMargins => 'Side margins';
+  String get readerSideMargins => '左右の余白';
 
   @override
-  String get readerTopBottom => 'Top & bottom';
+  String get readerTopBottom => '上下の余白';
 
   @override
-  String get readerPageLayout => 'Page layout';
+  String get readerPageLayout => 'ページレイアウト';
 
   @override
-  String get readerPinTopBar => 'Keep the title and progress bar on screen';
+  String get readerPinTopBar => 'タイトルと進捗バーを画面に表示したままにする';
 
   @override
   String get readerPinTopBarHint =>
-      'Pins them above the page instead of showing them on tap. The page gets a little shorter so no text is covered.';
+      'タップ時に表示する代わりに、ページ上部に固定します。テキストが隠れないようにページが少し短くなります。';
 
   @override
-  String get readerTopBarProgress => 'Top bar progress';
+  String get readerTopBarProgress => '上部バーの進捗';
 
   @override
-  String get readerTopBarProgressBook => 'Book';
+  String get readerTopBarProgressBook => 'ブック';
 
   @override
-  String get readerTopBarProgressChapter => 'Chapter';
+  String get readerTopBarProgressChapter => 'チャプター';
 
   @override
-  String get readerTopBarProgressBoth => 'Both';
+  String get readerTopBarProgressBoth => '両方';
 
   @override
-  String get readerSectionText => 'Text';
+  String get readerSectionText => 'テキスト';
 
   @override
-  String get readerSectionPage => 'Page';
+  String get readerSectionPage => 'ページ';
 
   @override
-  String get readerSectionTopBar => 'Top bar and screen';
+  String get readerSectionTopBar => '上部バーと画面';
 
   @override
-  String get readerSectionControls => 'Controls';
+  String get readerSectionControls => 'コントロール';
 
   @override
-  String get readerSectionStats => 'Stats';
+  String get readerSectionStats => '統計';
 
   @override
-  String get readerSectionReading => 'Reading';
+  String get readerSectionReading => '読書';
 
   @override
-  String get readerSectionScreen => 'Screen';
+  String get readerSectionScreen => '画面';
 
   @override
-  String get readerParagraphSpacing => 'Paragraph spacing';
+  String get readerParagraphSpacing => '段落の間隔';
 
   @override
-  String get readerParagraphSpacingBook => 'Book\'s own';
+  String get readerParagraphSpacingBook => 'ブックの設定';
 
   @override
-  String get readerTapZones => 'Tap zones';
+  String get readerTapZones => 'タップ領域';
 
   @override
   String get readerTapZonesHint =>
-      'Drag the lines to resize the squares. Tap a square to change what it does, or start from a layout.';
+      '線をドラッグして枠のサイズを変更します。枠をタップして動作を変更するか、レイアウトから選択してください。';
 
   @override
-  String get readerTapZonesCardTop => 'Move to the top';
+  String get readerTapZonesCardTop => '上部に移動';
 
   @override
-  String get readerTapZonesCardBottom => 'Move to the bottom';
+  String get readerTapZonesCardBottom => '下部に移動';
 
   @override
-  String get readerTapZonesCardHide => 'Shrink the card';
+  String get readerTapZonesCardHide => 'カードを縮小';
 
   @override
-  String get readerTapZonesCardShow => 'Show the card';
+  String get readerTapZonesCardShow => 'カードを表示';
 
   @override
-  String get readerTapPrev => 'Previous page';
+  String get readerTapPrev => '前のページ';
 
   @override
-  String get readerTapNext => 'Next page';
+  String get readerTapNext => '次のページ';
 
   @override
-  String get readerTapMenu => 'Show controls';
+  String get readerTapMenu => 'コントロールを表示';
 
   @override
-  String get readerTapNothing => 'Nothing';
+  String get readerTapNothing => 'なし';
 
   @override
-  String get readerTapKeepMenu => 'One square has to show the controls';
+  String get readerTapKeepMenu => '少なくとも1つの枠にコントロール表示を割り当てる必要があります';
 
   @override
-  String get readerHideControls => 'Hide controls after';
+  String get readerHideControls => 'コントロールを非表示にするまでの時間';
 
   @override
-  String get readerHideControlsNever => 'Never';
+  String get readerHideControlsNever => 'しない';
 
   @override
-  String get readerBarNotes => 'Notes and highlights';
+  String get readerBarNotes => 'メモとハイライト';
 
   @override
   String readerHideControlsAfter(int seconds) {
-    return '${seconds}s';
+    return '$seconds秒';
   }
 
   @override
   String get playerDownloadStreamingInstead =>
-      'This download couldn\'t be played, so it\'s streaming from the server. Downloading it again may fix it.';
+      'このダウンロードを再生できなかったため、サーバーからストリーミングしています。再ダウンロードすると解決する場合があります。';
 
   @override
-  String get readerPageTurn => 'Page turn';
+  String get readerPageTurn => 'ページめくり';
 
   @override
-  String get readerPageTurnNone => 'None';
+  String get readerPageTurnNone => 'なし';
 
   @override
-  String get readerPageTurnSlide => 'Slide';
+  String get readerPageTurnSlide => 'スライド';
 
   @override
-  String get readerPageTurnCurl => 'Curl';
+  String get readerPageTurnCurl => 'カール';
 
   @override
-  String get readerPageTurnRipple => 'Ripple';
+  String get readerPageTurnRipple => 'リップル';
 
   @override
-  String get readerScrollMode => 'Scroll mode';
+  String get readerScrollMode => 'スクロールモード';
 
   @override
-  String get readerSentenceMode => 'Sentence mode';
+  String get readerSentenceMode => '文モード';
 
   @override
   String get readerSentenceModeHint =>
-      'One sentence at a time, tap or swipe to move on. Applies to every book.';
+      '1文ずつ表示し、タップまたはスワイプで進みます。すべてのブックに適用されます。';
 
   @override
-  String get readerSentencesAtATime => 'Sentences at a time';
+  String get readerSentencesAtATime => '一度に表示する文数';
 
   @override
-  String get readerSentenceTransition => 'Transition';
+  String get readerSentenceTransition => 'トランジション';
 
   @override
-  String get readerSentenceTransitionFade => 'Fade';
+  String get readerSentenceTransitionFade => 'フェード';
 
   @override
-  String get readerSentenceTransitionBurst => 'Burst';
+  String get readerSentenceTransitionBurst => 'バースト';
 
   @override
-  String get readerSentenceSpeed => 'Speed';
+  String get readerSentenceSpeed => '速度';
 
   @override
-  String get readerSentenceAutoAdvance => 'Auto advance';
+  String get readerSentenceAutoAdvance => '自動進行';
 
   @override
   String readerSentenceWpmValue(int wpm) {
-    return '$wpm words per minute';
+    return '$wpm語/分';
   }
 
   @override
-  String get readerSentencePreparing => 'Preparing sentences';
+  String get readerSentencePreparing => '文を準備中';
 
   @override
-  String get readerSentenceEnd => 'That\'s the end of the book';
+  String get readerSentenceEnd => 'ブックの最後まで到達しました';
 
   @override
-  String get readerScrollModeHint =>
-      'Scroll down through the book instead of turning pages. Applies to every book.';
+  String get readerScrollModeHint => 'ページをめくる代わりに下にスクロールして読みます。すべてのブックに適用されます。';
 
   @override
-  String get readerKeepAwake => 'Keep the screen on';
+  String get readerKeepAwake => '画面をオンのままにする';
 
   @override
   String get readerKeepAwakeHint =>
-      'Stops the screen timing out while you read at your own pace. Auto scroll and read along always keep it on.';
+      '自分のペースで読んでいる間、画面の自動消灯を防ぎます。自動スクロールと同時朗読では常にオンになります。';
 
   @override
-  String get readerLayoutAuto => 'Auto';
+  String get readerLayoutAuto => '自動';
 
   @override
-  String get readerLayoutSingle => 'Single';
+  String get readerLayoutSingle => '1ページ';
 
   @override
-  String get readerLayoutTwoPage => 'Two-page';
+  String get readerLayoutTwoPage => '2ページ';
 
   @override
-  String get readerTheme => 'Theme';
+  String get readerTheme => 'テーマ';
 
   @override
-  String get readerFont => 'Font';
+  String get readerFont => 'フォント';
 
   @override
-  String get readerVolumeNav => 'Volume keys turn pages';
+  String get readerVolumeNav => '音量キーでページをめくる';
 
   @override
-  String get readerVolumeNavOff => 'Off';
+  String get readerVolumeNavOff => 'オフ';
 
   @override
-  String get readerVolumeNavNormal => 'Normal';
+  String get readerVolumeNavNormal => '通常';
 
   @override
-  String get readerVolumeNavMirrored => 'Mirrored';
+  String get readerVolumeNavMirrored => '反転';
 
   @override
-  String get readerAutoScroll => 'Auto scroll';
+  String get readerAutoScroll => '自動スクロール';
 
   @override
   String get readerAutoScrollSubtitle =>
-      'The next page paints over this one from the top down - drag the middle of the screen to change speed, tap to stop';
+      '次のページが上から下に現在のページを上書きします。画面中央をドラッグして速度を変更し、タップで停止します';
 
   @override
-  String get readerAutoScrollStarted => 'Auto scroll started';
+  String get readerAutoScrollStarted => '自動スクロールを開始しました';
 
   @override
-  String get readerAutoScrollPaused => 'Paused - press and hold to stop';
+  String get readerAutoScrollPaused => '一時停止中 - 長押しで停止';
 
   @override
-  String get readerAutoScrollResumed => 'Auto scroll resumed';
+  String get readerAutoScrollResumed => '自動スクロールを再開しました';
 
   @override
-  String get readerAutoScrollStopped => 'Auto scroll off';
+  String get readerAutoScrollStopped => '自動スクロールオフ';
 
   @override
-  String get readerAutoScrollEndOfBook => 'End of book - auto scroll off';
+  String get readerAutoScrollEndOfBook => 'ブックの最後 - 自動スクロールオフ';
 
   @override
-  String get readerMoreControls => 'More controls';
+  String get readerMoreControls => 'その他の操作';
 
   @override
-  String get readerAutoScrollSleep => 'Auto scroll sleep timer';
+  String get readerAutoScrollSleep => '自動スクロールスリープタイマー';
 
   @override
-  String get readerAutoScrollSleepHint =>
-      'Stops the scrolling after a while and lets the screen go dark.';
+  String get readerAutoScrollSleepHint => 'しばらくするとスクロールを停止し、画面を暗くします。';
 
   @override
   String readerAutoScrollSleepMinutes(int minutes) {
-    return '$minutes min';
+    return '$minutes分';
   }
 
   @override
   String readerAutoScrollSleepLeft(int minutes) {
-    return '$minutes min left';
+    return '残り$minutes分';
   }
 
   @override
   String readerAutoScrollSleepIn(int minutes) {
-    return 'Auto scroll stops in $minutes min';
+    return '$minutes分後に自動スクロールを停止';
   }
 
   @override
-  String get readerAutoScrollSleepOff => 'Auto scroll sleep timer off';
+  String get readerAutoScrollSleepOff => '自動スクロールスリープタイマーオフ';
 
   @override
-  String get readerAutoScrollSleepEnded => 'Sleep timer - auto scroll off';
+  String get readerAutoScrollSleepEnded => 'スリープタイマー - 自動スクロールオフ';
 
   @override
-  String get readerDownloadStarted => 'Download started';
+  String get readerDownloadStarted => 'ダウンロードを開始しました';
 
   @override
-  String get detailChaptersJumpTitle => 'Jump to this chapter?';
+  String get detailChaptersJumpTitle => 'このチャプターにジャンプしますか？';
 
   @override
   String detailChaptersJumpContent(String title) {
-    return 'Playback moves to \"$title\".';
+    return '再生位置が「$title」に移動します。';
   }
 
   @override
-  String get detailChaptersJump => 'Jump';
+  String get detailChaptersJump => 'ジャンプ';
 
   @override
   String detailChaptersFinished(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count chapters finished',
-      one: '1 chapter finished',
+      other: '$countチャプター再生済み',
+      one: '1チャプター再生済み',
     );
     return '$_temp0';
   }
@@ -10462,609 +10259,600 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count other listeners',
-      one: '1 other listener',
-      zero: 'No other listeners',
+      other: '他のリスナー$count人',
+      one: '他のリスナー1人',
+      zero: '他のリスナーはいません',
     );
     return '$_temp0';
   }
 
   @override
-  String get seriesUpNext => 'Up next';
+  String get seriesUpNext => '次の項目';
 
   @override
-  String get seriesJumpToUpNext => 'Jump to up next';
+  String get seriesJumpToUpNext => '次の項目へジャンプ';
 
   @override
-  String get seriesStatsFinished => 'Finished';
+  String get seriesStatsFinished => '再生済み';
 
   @override
-  String get seriesStatsListened => 'Listened';
+  String get seriesStatsListened => '再生時間';
 
   @override
-  String get seriesStatsLeft => 'Left';
+  String get seriesStatsLeft => '残り';
 
   @override
   String seriesFinishedOf(int done, int total) {
-    return '$done of $total';
+    return '$done/$total';
   }
 
   @override
-  String get detailSessionsNone => 'No listening sessions yet';
+  String get detailSessionsNone => '再生セッションはまだありません';
 
   @override
   String detailSessionsAll(int count) {
-    return 'All $count sessions';
+    return '全$count件のセッション';
   }
 
   @override
-  String get readerVolumeNavWhilePlaying => 'Even while audio is playing';
+  String get readerVolumeNavWhilePlaying => '音声の再生中でも有効にする';
 
   @override
-  String get readerTranslateWith => 'Translate with';
+  String get readerTranslateWith => '翻訳方法';
 
   @override
-  String get readerTranslateApp => 'App on this device';
+  String get readerTranslateApp => 'このデバイスのアプリ';
 
   @override
-  String get readerTranslateApple => 'Built into iOS';
+  String get readerTranslateApple => 'iOSに内蔵';
 
   @override
-  String get readerTranslateWeb => 'Opens in your browser';
+  String get readerTranslateWeb => 'ブラウザで開く';
 
   @override
-  String get readerTranslateHint =>
-      'Selected text is sent to the translator you pick.';
+  String get readerTranslateHint => '選択したテキストが指定した翻訳ツールに送信されます。';
 
   @override
-  String get readerMoreFonts => 'Download more fonts';
+  String get readerMoreFonts => '他のフォントをダウンロード';
 
   @override
-  String get readerFontRemove => 'Remove download';
+  String get readerFontRemove => 'ダウンロードを削除';
 
   @override
   String readerFontDownloadFailed(String font) {
-    return 'Couldn\'t download $font';
+    return '$fontをダウンロードできませんでした';
   }
 
   @override
-  String get readerAnnotations => 'Annotations';
+  String get readerAnnotations => '注釈';
 
   @override
   String readerHighlights(int count) {
-    return 'Highlights ($count)';
+    return 'ハイライト（$count）';
   }
 
   @override
   String readerBookmarks(int count) {
-    return 'Bookmarks ($count)';
+    return 'ブックマーク ($count)';
   }
 
   @override
-  String get readerNoHighlights => 'No highlights yet';
+  String get readerNoHighlights => 'ハイライトはまだありません';
 
   @override
-  String get readerHistory => 'History';
+  String get readerHistory => '履歴';
 
   @override
-  String get sessionReading => 'Reading';
+  String get sessionReading => '読書';
 
   @override
-  String get readerHistoryEmpty =>
-      'Pages you leave are listed here, so you can always get back to them.';
+  String get readerHistoryEmpty => '離れたページがここに一覧表示され、いつでも戻ることができます。';
 
   @override
-  String get readerHistoryClosed => 'Closed the book';
+  String get readerHistoryClosed => 'ブックを閉じた時点';
 
   @override
-  String get readerHistoryBeforeJump => 'Before a jump';
+  String get readerHistoryBeforeJump => 'ジャンプ前';
 
   @override
-  String get readerHistoryBeforeSync => 'Before matching the audio';
+  String get readerHistoryBeforeSync => '音声との同期前';
 
   @override
-  String get readerLogReading => 'Count reading time in stats';
+  String get readerLogReading => '読書時間を統計に記録';
 
   @override
   String get readerLogReadingHint =>
-      'Logs your time in the reader as a session so it shows in your stats. On Audiobookshelf it counts as listening time.';
+      'リーダーでの滞在時間をセッションとして記録し、統計に表示します。Audiobookshelfでは再生時間としてカウントされます。';
 
   @override
-  String get readerNoBookmarks => 'No bookmarks yet';
+  String get readerNoBookmarks => 'ブックマークはまだありません';
 
   @override
-  String get readerBookmarkDefault => 'Bookmark';
+  String get readerBookmarkDefault => 'ブックマーク';
 
   @override
-  String get readerNoteTitle => 'Note';
+  String get readerNoteTitle => 'メモ';
 
   @override
-  String get readerNoteHint => 'Add a note...';
+  String get readerNoteHint => 'メモを追加…';
 
   @override
-  String get backupAndSync => 'Backup and sync';
+  String get backupAndSync => 'バックアップと同期';
 
   @override
-  String get backupAndSyncSubtitle =>
-      'Save a backup file, or keep settings in step across devices';
+  String get backupAndSyncSubtitle => 'バックアップファイルを保存するか、デバイス間で設定を同期します';
 
   @override
-  String get syncSettingsExperimental => 'Experimental';
+  String get syncSettingsExperimental => '実験的機能';
 
   @override
   String get syncSettingsExperimentalBody =>
-      'Sync is new and still being worked on. If two devices change things while they are apart, one side can lose its changes. Keep a backup file as your safe copy.';
+      '同期は新しく開発中の機能です。2台のデバイスが離れた状態でそれぞれ変更を行うと、片方の変更が失われる場合があります。安全なコピーとしてバックアップファイルを保管してください。';
 
   @override
-  String get syncSettingsNeedServer => 'Need a server?';
+  String get syncSettingsNeedServer => 'サーバーが必要ですか？';
 
   @override
   String get syncSettingsNeedServerSub =>
-      'Any WebDAV server works. Nextcloud is a free self-hosted one.';
+      '任意のWebDAVサーバーが利用できます。Nextcloudは無料のセルフホスト型サーバーです。';
 
   @override
-  String get syncSettingsConnection => 'Connection';
+  String get syncSettingsConnection => '接続';
 
   @override
-  String get syncSettingsConnectionNotSet => 'Not set up yet';
+  String get syncSettingsConnectionNotSet => '未設定';
 
   @override
-  String get syncSettingsBackupFile => 'Backup file';
+  String get syncSettingsBackupFile => 'バックアップファイル';
 
   @override
-  String get syncSettingsBackupFilePlain =>
-      'Save everything to a file you keep.';
+  String get syncSettingsBackupFilePlain => 'すべてのデータをファイルに保存して保管します。';
 
   @override
   String get syncSettingsBackupFileWithSync =>
-      'Save everything to a file you keep. Include login info and restoring it on another phone turns sync on there too.';
+      'すべてのデータをファイルに保存して保管します。ログイン情報を含めると、別のスマートフォンで復元した際にも同期がオンになります。';
 
   @override
-  String get syncSettingsStatusOff => 'Not syncing';
+  String get syncSettingsStatusOff => '同期オフ';
 
   @override
-  String get syncSettingsStatusProblem => 'Could not reach your server';
+  String get syncSettingsStatusProblem => 'サーバーに接続できませんでした';
 
   @override
-  String get syncSettings => 'Sync settings between devices';
+  String get syncSettings => 'デバイス間で設定を同期';
 
   @override
-  String get syncSettingsExtras => 'Also sync';
+  String get syncSettingsExtras => '追加で同期';
 
   @override
-  String get syncSettingsIncludeRmab => 'ReadMeABook settings';
+  String get syncSettingsIncludeRmab => 'ReadMeABook設定';
 
   @override
-  String get syncSettingsIncludeRmabSub =>
-      'Puts your ReadMeABook API token in the synced file';
+  String get syncSettingsIncludeRmabSub => '同期ファイルにReadMeABookのAPIトークンを含めます';
 
   @override
-  String get syncSettingsSubtitle =>
-      'Keep your settings in step through your own WebDAV server';
+  String get syncSettingsSubtitle => '独自のWebDAVサーバーを通じて設定を同期します';
 
   @override
-  String get syncSettingsEnable => 'Sync settings';
+  String get syncSettingsEnable => '設定を同期';
 
   @override
-  String get syncSettingsServerUrl => 'WebDAV folder URL';
+  String get syncSettingsServerUrl => 'WebDAVフォルダURL';
 
   @override
   String get syncSettingsServerUrlHint =>
       'https://cloud.example.com/remote.php/dav/files/you/Absorb';
 
   @override
-  String get syncSettingsUsername => 'Username';
+  String get syncSettingsUsername => 'ユーザー名';
 
   @override
-  String get syncSettingsPassword => 'Password';
+  String get syncSettingsPassword => 'パスワード';
 
   @override
-  String get syncSettingsHeaders => 'Custom headers (optional)';
+  String get syncSettingsHeaders => 'カスタムヘッダー（任意）';
 
   @override
   String get syncSettingsHeadersHint =>
-      'One per line, like CF-Access-Client-Id: abc123';
+      '1行に1つずつ入力（例: CF-Access-Client-Id: abc123）';
 
   @override
-  String get syncSettingsTest => 'Test connection';
+  String get syncSettingsTest => '接続をテスト';
 
   @override
-  String get syncSettingsHoldToUpload => 'Hold to upload now';
+  String get syncSettingsHoldToUpload => '長押しして今すぐアップロード';
 
   @override
-  String get syncSettingsUploadNow => 'Upload now';
+  String get syncSettingsUploadNow => '今すぐアップロード';
 
   @override
-  String get syncSettingsDownloadNow => 'Download now';
+  String get syncSettingsDownloadNow => '今すぐダウンロード';
 
   @override
-  String get syncSettingsOk => 'Connected';
+  String get syncSettingsOk => '接続済み';
 
   @override
-  String get syncSettingsNoRemote => 'Connected - nothing synced yet';
+  String get syncSettingsNoRemote => '接続済み - まだ同期されていません';
 
   @override
-  String get syncSettingsAuthFailed => 'Wrong username or password';
+  String get syncSettingsAuthFailed => 'ユーザー名またはパスワードが間違っています';
 
   @override
-  String get syncSettingsNetworkError => 'Could not reach that address';
+  String get syncSettingsNetworkError => 'そのアドレスに接続できませんでした';
 
   @override
-  String get syncSettingsNotConfigured =>
-      'Fill in the address, username and password first';
+  String get syncSettingsNotConfigured => '先にアドレス、ユーザー名、パスワードを入力してください';
 
   @override
-  String get syncSettingsTooLarge => 'Your settings are too big to sync';
+  String get syncSettingsTooLarge => '設定データが大きすぎて同期できません';
 
   @override
-  String get syncSettingsUploaded => 'Settings uploaded';
+  String get syncSettingsUploaded => '設定をアップロードしました';
 
   @override
-  String get syncSettingsApplied => 'Settings updated from your other device';
+  String get syncSettingsApplied => '別のデバイスから設定を更新しました';
 
   @override
   String syncSettingsAppliedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count settings updated from your other device',
-      one: '1 setting updated from your other device',
+      other: '別のデバイスから$count件の設定を更新しました',
+      one: '別のデバイスから1件の設定を更新しました',
     );
     return '$_temp0';
   }
 
   @override
-  String get syncSettingsUpToDate => 'Already up to date';
+  String get syncSettingsUpToDate => 'すでに最新です';
 
   @override
   String syncSettingsLastSynced(String when) {
-    return 'Last synced $when';
+    return '最終同期: $when';
   }
 
   @override
-  String get syncSettingsNever => 'Not synced yet';
+  String get syncSettingsNever => '未同期';
 
   @override
   String navHoldPickTitle(String tab) {
-    return 'Holding $tab will...';
+    return '$tabを長押しすると…';
   }
 
   @override
-  String get navHoldPickBody =>
-      'Choose what a long press on this tab does. You can change it later in Settings.';
+  String get navHoldPickBody => 'このタブを長押ししたときの動作を選択します。後から設定で変更できます。';
 
   @override
-  String get navHoldSettingTitle => 'Tab hold shortcuts';
+  String get navHoldSettingTitle => 'タブ長押しショートカット';
 
   @override
-  String get navHoldSettingSubtitle => 'What holding each tab does';
+  String get navHoldSettingSubtitle => '各タブを長押ししたときの動作を設定します';
 
   @override
-  String get navHoldAskNextTime => 'Ask next time';
+  String get navHoldAskNextTime => '次回確認する';
 
   @override
-  String get navHoldNothing => 'Nothing';
+  String get navHoldNothing => '何もしない';
 
   @override
-  String get navHoldPlayPause => 'Play / pause';
+  String get navHoldPlayPause => '再生 / 一時停止';
 
   @override
-  String get navHoldOfflineMode => 'Offline mode';
+  String get navHoldOfflineMode => 'オフラインモード';
 
   @override
-  String get navHoldOfflineOn => 'Offline mode on';
+  String get navHoldOfflineOn => 'オフラインモードオン';
 
   @override
-  String get navHoldOfflineOff => 'Offline mode off';
+  String get navHoldOfflineOff => 'オフラインモードオフ';
 
   @override
-  String get navHoldMenu => 'Always show menu';
+  String get navHoldMenu => '常にメニューを表示';
 
   @override
-  String get navHoldStop => 'Stop playback';
+  String get navHoldStop => '再生を停止';
 
   @override
-  String get navHoldRmabSearch => 'ReadMeABook search';
+  String get navHoldRmabSearch => 'ReadMeABook検索';
 
   @override
-  String get navHoldRmabRequests => 'My book requests';
+  String get navHoldRmabRequests => 'マイブックリクエスト';
 
   @override
-  String get navHoldRmabWeb => 'ReadMeABook site';
+  String get navHoldRmabWeb => 'ReadMeABookサイト';
 
   @override
-  String get navHoldAdd => 'Add';
+  String get navHoldAdd => '追加';
 
   @override
-  String get navHoldMoveLeft => 'Move left';
+  String get navHoldMoveLeft => '左へ移動';
 
   @override
-  String get navHoldMoveRight => 'Move right';
+  String get navHoldMoveRight => '右へ移動';
 
   @override
-  String get navHoldRemoveFromMenu => 'Remove from menu';
+  String get navHoldRemoveFromMenu => 'メニューから削除';
 
   @override
-  String get navHoldEditHint => 'Hold an item to move or remove it';
+  String get navHoldEditHint => '項目を長押しして移動または削除します';
 
   @override
-  String get navHoldResetMenu => 'Reset the hold menu items';
+  String get navHoldResetMenu => '長押しメニューの項目をリセット';
 
   @override
-  String get navHoldMenuReset => 'Menu items reset';
+  String get navHoldMenuReset => 'メニュー項目をリセットしました';
 
   @override
-  String get bookStatsAction => 'Listening stats';
+  String get bookStatsAction => '再生統計';
 
   @override
-  String get bookStatsYou => 'You';
+  String get bookStatsYou => 'あなた';
 
   @override
-  String get bookStatsEveryone => 'Everyone';
+  String get bookStatsEveryone => '全員';
 
   @override
-  String get bookStatsListened => 'Time listened';
+  String get bookStatsListened => '再生時間';
 
   @override
-  String get bookStatsSessions => 'Sessions';
+  String get bookStatsSessions => 'セッション';
 
   @override
-  String get bookStatsFirst => 'First listened';
+  String get bookStatsFirst => '初回再生';
 
   @override
-  String get bookStatsLast => 'Last listened';
+  String get bookStatsLast => '最終再生';
 
   @override
-  String get bookStatsListeners => 'People who started it';
+  String get bookStatsListeners => '開始したユーザー';
 
   @override
-  String get bookStatsFinishedCount => 'People who finished it';
+  String get bookStatsFinishedCount => '完了したユーザー';
 
   @override
-  String get bookStatsTotalTime => 'Time listened by everyone';
+  String get bookStatsTotalTime => '全員の合計再生時間';
 
   @override
-  String get bookStatsNobody => 'Nobody has started this yet';
+  String get bookStatsNobody => 'まだ誰も開始していません';
 
   @override
-  String get bookStatsScanning =>
-      'Scanning through sessions, this could take a while...';
+  String get bookStatsScanning => 'セッションをスキャンしています。しばらくかかる場合があります…';
 
   @override
   String bookStatsScanningCount(int done, int total) {
-    return 'Scanning through sessions, $done of $total people...';
+    return 'セッションをスキャン中（$done/$total人）…';
   }
 
   @override
   String bookStatsLastChecked(String when) {
-    return 'Checked $when';
+    return '確認日時: $when';
   }
 
   @override
-  String get activityYourReading => 'Your reading';
+  String get activityYourReading => 'あなたの読書';
 
   @override
-  String get activityYourListening => 'Your listening';
+  String get activityYourListening => 'あなたのリスニング';
 
   @override
   String activityLastRead(String when) {
-    return 'Last read $when';
+    return '最終読書: $when';
   }
 
   @override
   String activityLastListened(String when) {
-    return 'Last listened $when';
+    return '最終再生: $when';
   }
 
   @override
-  String get activityNotStarted => 'Not started';
+  String get activityNotStarted => '未開始';
 
   @override
-  String get activityNoReading => 'No reading sessions yet';
+  String get activityNoReading => '読書セッションはまだありません';
 
   @override
-  String get activityTime => 'Time';
+  String get activityTime => '時間';
 
   @override
-  String get activityAverage => 'Avg';
+  String get activityAverage => '平均';
 
   @override
-  String get activityProgress => 'Progress';
+  String get activityProgress => '進捗';
 
   @override
   String activityReached(String percent) {
-    return '$percent reached';
+    return '$percent到達';
   }
 
   @override
-  String get readingLogTitle => 'Reading log';
+  String get readingLogTitle => '読書ログ';
 
   @override
-  String get readingLogTotalTime => 'Total time';
+  String get readingLogTotalTime => '合計時間';
 
   @override
-  String get readingLogAverageSession => 'Average session';
+  String get readingLogAverageSession => '平均セッション';
 
   @override
-  String get readingLogActiveDays => 'Active days';
+  String get readingLogActiveDays => 'アクティブ日数';
 
   @override
   String readingLogActiveDaysOf(int active, int total) {
-    return '$active of $total';
+    return '$active/$total';
   }
 
   @override
-  String get readingLogPace => 'Pace';
+  String get readingLogPace => 'ペース';
 
   @override
   String readingLogPacePerHour(String percent) {
-    return '$percent%/h';
+    return '$percent%/時間';
   }
 
   @override
-  String get readingLogLastRead => 'Last read';
+  String get readingLogLastRead => '最終読書';
 
   @override
-  String get readingLogStarted => 'Started';
+  String get readingLogStarted => '開始';
 
   @override
-  String get readingLogFinished => 'Finished';
+  String get readingLogFinished => '完了';
 
   @override
-  String get readingLogNotSet => 'Not set';
+  String get readingLogNotSet => '未設定';
 
   @override
   String readingLogLeftMinutes(int m) {
-    return 'About ${m}m to finish';
+    return '完了まで約$m分';
   }
 
   @override
   String readingLogLeftHours(int h) {
-    return 'About ${h}h to finish';
+    return '完了まで約$h時間';
   }
 
   @override
   String readingLogLeftHoursMinutes(int h, int m) {
-    return 'About ${h}h ${m}m to finish';
+    return '完了まで約$h時間$m分';
   }
 
   @override
-  String get readingLogLeftMax => 'Over 99h to finish';
+  String get readingLogLeftMax => '完了まで99時間以上';
 
   @override
   String readingLogUpOnLastWeek(int percent) {
-    return 'Up $percent% on the week before';
+    return '先週より$percent%増加';
   }
 
   @override
   String readingLogDownOnLastWeek(int percent) {
-    return 'Down $percent% on the week before';
+    return '先週より$percent%減少';
   }
 
   @override
-  String get readingLogNewThisWeek => 'New this week';
+  String get readingLogNewThisWeek => '今週から開始';
 
   @override
-  String get readingLogSameAsLastWeek => 'Same as the week before';
+  String get readingLogSameAsLastWeek => '先週と同じ';
 
   @override
-  String get readingLogQuietTwoWeeks => 'Nothing in the last two weeks';
+  String get readingLogQuietTwoWeeks => '直近2週間の記録なし';
 
   @override
-  String get readingLogWhereYouRead => 'Where you read it';
+  String get readingLogWhereYouRead => '読書した環境';
 
   @override
-  String get readingLogSourceIos => 'iOS app';
+  String get readingLogSourceIos => 'iOSアプリ';
 
   @override
-  String get readingLogSourceAndroid => 'Android app';
+  String get readingLogSourceAndroid => 'Androidアプリ';
 
   @override
-  String get readingLogChartTitle => 'Progress over time';
+  String get readingLogChartTitle => '進捗の推移';
 
   @override
-  String get readingLogChartPosition => 'Position reached';
+  String get readingLogChartPosition => '到達位置';
 
   @override
-  String get readingLogChartMinutes => 'Minutes';
+  String get readingLogChartMinutes => '分';
 
   @override
-  String get readingLogRecords => 'Records';
+  String get readingLogRecords => '記録';
 
   @override
-  String get readingLogLongestSession => 'Longest session';
+  String get readingLogLongestSession => '最長セッション';
 
   @override
-  String get readingLogBestDay => 'Best day';
+  String get readingLogBestDay => '最高記録の日';
 
   @override
-  String get readingLogLongestStreak => 'Longest streak';
+  String get readingLogLongestStreak => '最長連続記録';
 
   @override
   String readingLogStreakDays(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count days',
-      one: '1 day',
+      other: '$count日',
+      one: '1日',
     );
     return '$_temp0';
   }
 
   @override
-  String get readingLogJumpedBack => 'Jumped back';
+  String get readingLogJumpedBack => '戻った回数';
 
   @override
   String readingLogJumpedBackTimes(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count times',
-      one: '1 time',
+      other: '$count回',
+      one: '1回',
     );
     return '$_temp0';
   }
 
   @override
-  String get readingLogFirstOpened => 'First opened';
+  String get readingLogFirstOpened => '最初に開いた日時';
 
   @override
-  String get readingLogAttempts => 'Attempts';
+  String get readingLogAttempts => '挑戦回数';
 
   @override
   String readingLogAttempt(int index) {
-    return 'Attempt $index';
+    return '$index回目';
   }
 
   @override
   String readingLogAttemptBegan(int index) {
-    return 'Attempt $index began';
+    return '$index回目開始';
   }
 
   @override
-  String get readingLogOutcomeCompleted => 'Completed';
+  String get readingLogOutcomeCompleted => '完了';
 
   @override
-  String get readingLogOutcomeSkimmed => 'Skimmed';
+  String get readingLogOutcomeSkimmed => '流し読み';
 
   @override
-  String get readingLogOutcomeAbandoned => 'Abandoned';
+  String get readingLogOutcomeAbandoned => '中断';
 
   @override
-  String get readingLogOutcomeInProgress => 'In progress';
+  String get readingLogOutcomeInProgress => '進行中';
 
   @override
   String readingLogSpanRange(String from, String to) {
-    return '$from to $to';
+    return '$from〜$to';
   }
 
   @override
   String readingLogSpanSince(String from) {
-    return 'Since $from';
+    return '$fromから';
   }
 
   @override
   String readingLogSpanEnded(String to) {
-    return 'Ended $to';
+    return '$toに終了';
   }
 
   @override
-  String get readingLogSpanUnknown => 'No dates recorded';
+  String get readingLogSpanUnknown => '日付の記録なし';
 
   @override
   String readingLogSessionCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count sessions',
-      one: '1 session',
+      other: '$countセッション',
+      one: '1セッション',
     );
     return '$_temp0';
   }
 
   @override
   String readingLogShowing(int shown, int total) {
-    return '$shown of $total';
+    return '$shown/$total';
   }
 
   @override
@@ -11072,748 +10860,723 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count days without reading',
-      one: '1 day without reading',
+      other: '$count日読書なし',
+      one: '1日読書なし',
     );
     return '$_temp0';
   }
 
   @override
-  String get readingLogEmpty => 'No sessions recorded yet';
+  String get readingLogEmpty => '記録されたセッションはまだありません';
 
   @override
   String get readingLogEmptyHint =>
-      'Sessions show up here as you read or listen, from any app or device that syncs with BookOrbit.';
+      'BookOrbitと同期しているアプリやデバイスで読書や再生を行うと、セッションがここに表示されます。';
 
   @override
-  String get readingLogNoMatches => 'No sessions in this range';
+  String get readingLogNoMatches => 'この範囲にセッションはありません';
 
   @override
-  String get readingLogAllTime => 'All time';
+  String get readingLogAllTime => '全期間';
 
   @override
-  String get readingLogLast30 => 'Last 30 days';
+  String get readingLogLast30 => '過去30日間';
 
   @override
-  String get readingLogLast90 => 'Last 90 days';
+  String get readingLogLast90 => '過去90日間';
 
   @override
-  String get readingLogThisYear => 'This year';
+  String get readingLogThisYear => '今年';
 
   @override
-  String get readingLogAllFormats => 'All formats';
+  String get readingLogAllFormats => 'すべての形式';
 
   @override
-  String get readingLogSortBy => 'Sort by';
+  String get readingLogSortBy => '並べ替え';
 
   @override
-  String get readingLogSortDay => 'Day';
+  String get readingLogSortDay => '日付';
 
   @override
-  String get readingLogSortLength => 'Length';
+  String get readingLogSortLength => '長さ';
 
   @override
-  String get readingLogSortChange => 'Change';
+  String get readingLogSortChange => '変化量';
 
   @override
-  String get readingLogSortReached => 'Reached';
+  String get readingLogSortReached => '到達位置';
 
   @override
-  String get readingLogNewestFirst => 'Newest first';
+  String get readingLogNewestFirst => '新しい順';
 
   @override
-  String get readingLogOldestFirst => 'Oldest first';
+  String get readingLogOldestFirst => '古い順';
 
   @override
-  String get readingLogMostFirst => 'Most first';
+  String get readingLogMostFirst => '多い順';
 
   @override
-  String get readingLogLeastFirst => 'Least first';
+  String get readingLogLeastFirst => '少ない順';
 
   @override
-  String get readingLogDeleteTitle => 'Delete this session?';
+  String get readingLogDeleteTitle => 'このセッションを削除しますか？';
 
   @override
-  String get readingLogDeleteBody =>
-      'It comes off the book\'s reading log and your stats on BookOrbit.';
+  String get readingLogDeleteBody => 'このブックの読書ログとBookOrbitの統計から削除されます。';
 
   @override
-  String get readingLogDeleteFailed => 'Couldn\'t delete the session';
+  String get readingLogDeleteFailed => 'セッションを削除できませんでした';
 
   @override
-  String get readingLogLoadFailed => 'Couldn\'t load the reading log';
+  String get readingLogLoadFailed => '読書ログを読み込めませんでした';
 
   @override
-  String get navHoldServerScan => 'Server scan';
+  String get navHoldServerScan => 'サーバースキャン';
 
   @override
-  String get navHoldScanAll => 'Scan all libraries';
+  String get navHoldScanAll => 'すべてのライブラリをスキャン';
 
   @override
   String navHoldScanLibrary(String name) {
-    return 'Scan $name';
+    return '$nameをスキャン';
   }
 
   @override
-  String get navHoldScanStarted => 'Scan started';
+  String get navHoldScanStarted => 'スキャンを開始しました';
 
   @override
-  String get navHoldScanFailed => 'Could not start the scan';
+  String get navHoldScanFailed => 'スキャンを開始できませんでした';
 
   @override
-  String get navHoldAdminLogs => 'Server logs';
+  String get navHoldAdminLogs => 'サーバーログ';
 
   @override
   String navHoldAdminPage(String page) {
-    return 'Admin: $page';
+    return '管理: $page';
   }
 
   @override
-  String get navHoldNothingPlaying => 'Nothing to play yet';
+  String get navHoldNothingPlaying => '再生できる項目がまだありません';
 
   @override
-  String get navHoldReadBook => 'Read current book';
+  String get navHoldReadBook => '現在のブックを読む';
 
   @override
-  String get navHoldBookDetails => 'Current book details';
+  String get navHoldBookDetails => '現在のブックの詳細';
 
   @override
-  String get syncSourceTitle => 'Which copy should sync keep?';
+  String get syncSourceTitle => '同期でどちらのコピーを残しますか？';
 
   @override
   String get syncSourceBody =>
-      'This backup turned settings sync on. Use the server\'s last sync, or make this backup the source of truth? Choosing the backup replaces the copy on the server for all your synced devices.';
+      'このバックアップにより設定の同期がオンになりました。サーバーの最新の同期データを使用しますか、それともこのバックアップを優先しますか？バックアップを選択すると、同期済みのすべてのデバイスに対してサーバー上のコピーが置き換えられます。';
 
   @override
-  String get syncSourceUseServer => 'Server\'s last sync';
+  String get syncSourceUseServer => 'サーバーの最新同期データ';
 
   @override
-  String get syncSourceUseBackup => 'This backup';
+  String get syncSourceUseBackup => 'このバックアップ';
 
   @override
   String get syncSettingsWhatTravels =>
-      'Your preferences, per-book speeds, home layout, Absorbing order, notes and ebook highlights travel. Logins, download folders, auto-download switches, reader looks and anything not yet sent to your server stay on this device.';
+      '設定、ブックごとの再生速度、ホームレイアウト、Absorbingの並び順、メモ、電子書籍のハイライトが同期されます。ログイン情報、ダウンロード先フォルダ、自動ダウンロードの切り替え、リーダーの外観、およびサーバーに未送信のデータはこのデバイスに残ります。';
 
   @override
-  String get syncSettingsDownloadWarnTitle =>
-      'Replace this device\'s settings?';
+  String get syncSettingsDownloadWarnTitle => 'このデバイスの設定を置き換えますか？';
 
   @override
-  String get syncSettingsDownloadWarnBody =>
-      'The synced copy will overwrite the settings on this device.';
+  String get syncSettingsDownloadWarnBody => '同期されたコピーによって、このデバイスの設定が上書きされます。';
 
   @override
-  String get syncSettingsDownloadWarnConfirm => 'Replace';
+  String get syncSettingsDownloadWarnConfirm => '置き換える';
 
   @override
-  String get readerCopied => 'Copied to clipboard';
+  String get readerCopied => 'クリップボードにコピーしました';
 
   @override
-  String get dictionaryNotFound => 'No definition found for this word.';
+  String get dictionaryNotFound => 'この単語の定義が見つかりませんでした。';
 
   @override
-  String get dictionaryError =>
-      'Couldn\'t reach the dictionary. Check your connection.';
+  String get dictionaryError => '辞書にアクセスできませんでした。接続を確認してください。';
 
   @override
-  String get dictionaryRetry => 'Retry';
+  String get dictionaryRetry => '再試行';
 
   @override
-  String get dictionarySearchWeb => 'Search the web';
+  String get dictionarySearchWeb => 'Webで検索';
 
   @override
-  String get readerTooltipCopy => 'Copy';
+  String get readerTooltipCopy => 'コピー';
 
   @override
-  String get readerTooltipSearch => 'Search';
+  String get readerTooltipSearch => '検索';
 
   @override
-  String get readerTooltipDefine => 'Define';
+  String get readerTooltipDefine => '辞書で調べる';
 
   @override
-  String get readerTooltipTranslate => 'Translate';
+  String get readerTooltipTranslate => '翻訳';
 
   @override
-  String get readerSearchHint => 'Search this book…';
+  String get readerSearchHint => 'このブックを検索…';
 
   @override
   String readerSearchMatches(int count, String query) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count matches for \"$query\"',
-      one: '$count match for \"$query\"',
+      other: '「$query」に$count件一致',
+      one: '「$query」に$count件一致',
     );
     return '$_temp0';
   }
 
   @override
-  String get readerSearchEmpty => 'Type a word or phrase and tap search.';
+  String get readerSearchEmpty => '単語やフレーズを入力して検索をタップしてください。';
 
   @override
   String readerSearchNoResults(String query) {
-    return 'No matches for \"$query\".';
+    return '「$query」に一致する結果はありません。';
   }
 
   @override
-  String get transcriptionTitle => 'Transcription';
+  String get transcriptionTitle => '文字起こし';
 
   @override
   String get transcriptionAdvancedSubtitle =>
-      'For transcribing bookmarks and finding your spot between audiobook and ebook';
+      'ブックマークの文字起こしや、オーディオブックと電子書籍間での再生・閲覧位置の検索に使用します';
 
   @override
-  String get transcriptionEnable => 'Enable transcription';
+  String get transcriptionEnable => '文字起こしを有効にする';
 
   @override
   String get transcriptionEnableSubtitle =>
-      'Adds Transcribe to bookmarks, Find position in ebook to the player, and Find in audiobook to the reader';
+      'ブックマークに「文字起こし」、プレイヤーに「電子書籍で位置を探す」、リーダーに「オーディオブックで探す」を追加します';
 
   @override
   String get transcriptionDisclaimer =>
-      'Runs entirely on your device, nothing is sent anywhere. It uses extra battery and processing while it works, and only downloaded books can be transcribed.';
+      '処理はすべてデバイス上で完結し、外部にデータが送信されることはありません。実行中はバッテリーと処理能力を多く消費し、ダウンロード済みのブックのみ文字起こしできます。';
 
   @override
-  String get transcriptionNeedModelHint =>
-      'Download a model below to start transcribing.';
+  String get transcriptionNeedModelHint => '文字起こしを開始するには、以下からモデルをダウンロードしてください。';
 
   @override
-  String get transcriptionModelSection => 'Models';
+  String get transcriptionModelSection => 'モデル';
 
   @override
   String get transcriptionModelTiny => 'Tiny';
 
   @override
-  String get transcriptionModelTinyDesc =>
-      'Quickest, less accurate. About 31 MB.';
+  String get transcriptionModelTinyDesc => '最速ですが精度は低めです。約31 MB。';
 
   @override
   String get transcriptionModelBase => 'Base';
 
   @override
-  String get transcriptionModelBaseDesc => 'A good middle ground. About 57 MB.';
+  String get transcriptionModelBaseDesc => '速度と精度のバランスが取れています。約57 MB。';
 
   @override
   String get transcriptionModelSmall => 'Small';
 
   @override
   String get transcriptionModelSmallDesc =>
-      'Slower but most accurate - best on a high-end phone. About 182 MB.';
+      '低速ですが最も高精度です。高性能なスマートフォン向けです。約182 MB。';
 
   @override
   String get transcriptionAutoHint =>
-      'With more than one downloaded, each job picks between them. Books with an ebook get the quickest one, since the exact words come from the ebook anyway. Books without one get the most accurate - except read along, which stays below Small so it can keep up with the narration.';
+      '複数のモデルをダウンロードしている場合、処理ごとに適切なものが選択されます。電子書籍があるブックでは、正確なテキストを電子書籍から取得できるため最速のモデルが使われます。電子書籍がないブックでは最も高精度なモデルが使われますが、同時朗読ではナレーションに追従できるようSmall未満のモデルが使用されます。';
 
   @override
-  String get transcriptionDownload => 'Download';
+  String get transcriptionDownload => 'ダウンロード';
 
   @override
-  String get transcriptionDownloadFailed =>
-      'Download failed. Check your connection and try again.';
+  String get transcriptionDownloadFailed => 'ダウンロードに失敗しました。接続を確認してもう一度お試しください。';
 
   @override
-  String get transcribe => 'Transcribe';
+  String get transcribe => '文字起こし';
 
   @override
-  String get transcribing => 'Transcribing...';
+  String get transcribing => '文字起こし中…';
 
   @override
-  String get transcriptionResultTitle => 'Transcript';
+  String get transcriptionResultTitle => '文字起こし結果';
 
   @override
-  String get transcriptionSaveToNote => 'Save to note';
+  String get transcriptionSaveToNote => 'メモに保存';
 
   @override
-  String get transcriptionSavedToNote => 'Saved to bookmark note';
+  String get transcriptionSavedToNote => 'ブックマークのメモに保存しました';
 
   @override
-  String get transcriptionDisabledHint =>
-      'Turn on bookmark transcription in Settings, under Advanced.';
+  String get transcriptionDisabledHint => '設定の「詳細設定」からブックマークの文字起こしをオンにしてください。';
 
   @override
-  String get transcriptionNoModelDownloaded =>
-      'Download a transcription model in Settings first.';
+  String get transcriptionNoModelDownloaded => '先に設定で文字起こしモデルをダウンロードしてください。';
 
   @override
   String get transcriptionNotDownloadedBook =>
-      'Download this book or connect to your server to transcribe it.';
+      '文字起こしするには、このブックをダウンロードするかサーバーに接続してください。';
 
   @override
   String get transcriptionNoMetadataMsg =>
-      'Can\'t locate this spot in the download. Try re-downloading the book.';
+      'ダウンロードファイル内でこの位置を特定できません。ブックを再ダウンロードしてみてください。';
 
   @override
-  String get transcriptionBusyMsg =>
-      'Already transcribing something. Give it a moment.';
+  String get transcriptionBusyMsg => '別の文字起こしを実行中です。しばらくお待ちください。';
 
   @override
-  String get transcriptionEmptyMsg => 'No speech was found at this spot.';
+  String get transcriptionEmptyMsg => 'この位置に音声は見つかりませんでした。';
 
   @override
-  String get transcriptionFailedMsg =>
-      'Couldn\'t transcribe this spot. Please try again.';
+  String get transcriptionFailedMsg => 'この位置を文字起こしできませんでした。もう一度お試しください。';
 
   @override
-  String get transcriptionPlaySnippet => 'Listen';
+  String get transcriptionPlaySnippet => '聴く';
 
   @override
-  String get transcriptionPauseSnippet => 'Pause';
+  String get transcriptionPauseSnippet => '一時停止';
 
   @override
   String get transcriptionIntroBody =>
-      'This listens to the chosen amount of audio, starting just before the bookmark, and turns it into text on your device. Longer clips take longer, and transcription isn\'t 100% accurate. The text is saved into the bookmark\'s note when it\'s done, ready to fix up or share.';
+      'ブックマークの少し前から指定した長さの音声を聴き取り、デバイス上でテキストに変換します。クリップが長いほど時間がかかり、文字起こしの精度は100%ではありません。完了するとテキストはブックマークのメモに保存され、修正や共有ができます。';
 
   @override
-  String get transcriptionUseEbookText =>
-      'Use the ebook\'s exact text when it can be matched';
+  String get transcriptionUseEbookText => '一致する場合は電子書籍の正確なテキストを使用する';
 
   @override
-  String get lyricsMode => 'Live transcript';
+  String get lyricsMode => 'ライブ文字起こし';
 
   @override
-  String get lyricsListeningAhead => 'Listening ahead...';
+  String get lyricsListeningAhead => '先読み中…';
 
   @override
-  String get lyricsDisplaySection => 'Live transcript';
+  String get lyricsDisplaySection => 'ライブ文字起こし';
 
   @override
-  String get lyricsFontSize => 'Line size';
+  String get lyricsFontSize => '文字サイズ';
 
   @override
-  String get lyricsMaxLines => 'Lines shown';
+  String get lyricsMaxLines => '表示行数';
 
   @override
-  String get lyricsFullCover => 'Use the whole cover';
+  String get lyricsFullCover => 'カバー全体に表示';
 
   @override
   String get lyricsFullCoverHint =>
-      'Shows the transcript in place of the artwork while it runs, fitting as many lines as there is room for.';
+      '実行中はカバー画像の代わりに文字起こしを表示し、画面に収まるだけの行数を表示します。';
 
   @override
   String get lyricsBatteryInfo =>
-      'Live transcript and read along use extra battery and processing while they run. On phones with slower processors, lines can take longer to appear.';
+      'ライブ文字起こしと同時朗読は、実行中にバッテリーと処理能力を多く消費します。プロセッサの性能が低いスマートフォンでは、行が表示されるまでに時間がかかる場合があります。';
 
   @override
-  String get lyricsClearCache => 'Clear transcript cache';
+  String get lyricsClearCache => '文字起こしキャッシュをクリア';
 
   @override
   String lyricsClearCacheHint(String size) {
-    return '$size of saved transcript lines. Cleared books and episodes are transcribed again as you listen.';
+    return '保存された文字起こし行は$sizeです。クリアしたブックやエピソードは、再生時に再度文字起こしされます。';
   }
 
   @override
   String get lyricsClearCacheConfirm =>
-      'Delete the saved transcripts for every book and episode? They rebuild automatically as you listen.';
+      'すべてのブックとエピソードの保存済み文字起こしを削除しますか？再生時に自動的に再作成されます。';
 
   @override
-  String get lyricsCacheCleared => 'Transcript cache cleared';
+  String get lyricsCacheCleared => '文字起こしキャッシュをクリアしました';
 
   @override
   String get lyricsIntroBody =>
-      'This listens a little ahead of the narration and shows each line as it is spoken, transcribed on your phone - nothing leaves the device. After turning it on, hold off on pressing play for a few seconds while it gets ahead. The transcript appears once its head start is ready, and starting paused gives it the smoothest run. It uses extra battery and processing while it runs.';
+      'ナレーションを少し先読みし、デバイス上で文字起こしした各行を音声に合わせて表示します。データは外部に送信されません。オンにした後、先読みが完了するまで数秒待ってから再生を押してください。先読みの準備ができると文字起こしが表示され、一時停止状態から始めると最もスムーズに動作します。実行中はバッテリーと処理能力を多く消費します。';
 
   @override
   String lyricsBuildingLead(String percent) {
-    return 'Getting ahead of the narration... $percent';
+    return 'ナレーションを先読み中… $percent';
   }
 
   @override
   String lyricsCantKeepUp(String speed) {
-    return 'Can\'t transcribe as fast as you\'re listening at $speed';
+    return '$speedの再生速度に文字起こしが追いつけません';
   }
 
   @override
-  String get lyricsTurnOn => 'Turn on';
+  String get lyricsTurnOn => 'オンにする';
 
   @override
-  String get readAlong => 'Read along';
+  String get readAlong => '同時朗読';
 
   @override
-  String get readAlongNeedsPlaying => 'Play this book\'s audiobook first';
+  String get readAlongNeedsPlaying => '先にこのブックのオーディオブックを再生してください';
 
   @override
-  String get narrationListen => 'Listen';
+  String get narrationListen => '聴く';
 
   @override
-  String get narrationPlayFromHere => 'Play from here';
+  String get narrationPlayFromHere => 'ここから再生';
 
   @override
-  String get narrationPreparing => 'Getting the narration ready';
+  String get narrationPreparing => 'ナレーションを準備中';
 
   @override
-  String get narrationNone => 'This ebook has no narration to play';
+  String get narrationNone => 'この電子書籍には再生できるナレーションがありません';
 
   @override
-  String get narrationDownloadTitle => 'Download to listen';
+  String get narrationDownloadTitle => 'ダウンロードして聴く';
 
   @override
   String get narrationDownloadBody =>
-      'This book is an EPUB3 that reads itself aloud. Audiobookshelf can\'t stream its narration, so the audio needs to be downloaded before it plays.';
+      'このブックは音声読み上げ機能付きのEPUB3です。Audiobookshelfではナレーションをストリーミングできないため、再生前に音声をダウンロードする必要があります。';
 
   @override
   String get narrationDownloadStarted =>
-      'Downloading the narration. Tap Absorb when it finishes.';
+      'ナレーションをダウンロード中です。完了したらAbsorbをタップしてください。';
 
   @override
   String get narrationTextBody =>
-      'This book\'s EPUB has its own words for every moment of the audio, so the text is copied straight from the book. Pick how much to add to the bookmark\'s note.';
+      'このブックのEPUBには音声の各箇所に対応するテキストが含まれているため、ブックから直接テキストをコピーします。ブックマークのメモに追加する長さを選択してください。';
 
   @override
-  String get narrationTextLoading => 'Getting the words from the book';
+  String get narrationTextLoading => 'ブックからテキストを取得中';
 
   @override
-  String get downloadToAbsorb => 'Download to Absorb';
+  String get downloadToAbsorb => 'ダウンロードしてAbsorbで再生';
 
   @override
-  String get narrationUpNextTitle => 'Download what\'s up next';
+  String get narrationUpNextTitle => '次に再生する項目をダウンロード';
 
   @override
   String narrationUpNextBody(String title) {
-    return '$title is next in your queue. It\'s an EPUB3 that reads itself aloud, so it needs to be downloaded before it can play.';
+    return '再生キューの次は「$title」です。音声読み上げ機能付きのEPUB3のため、再生前にダウンロードする必要があります。';
   }
 
   @override
   String narrationQueueStopped(String title) {
-    return 'Stopped before $title. Download it to keep going.';
+    return '「$title」の手前で停止しました。続けるにはダウンロードしてください。';
   }
 
   @override
   String get transcriptionNeedsDownload =>
-      'This needs the audio on your phone. Download it now?';
+      'この機能にはデバイス上の音声データが必要です。今すぐダウンロードしますか？';
 
   @override
-  String get transcriptionDownloadStarted =>
-      'Downloading. Turn this on again when it finishes';
+  String get transcriptionDownloadStarted => 'ダウンロード中です。完了したらもう一度オンにしてください';
 
   @override
-  String get readAlongFollow => 'Read along follows';
+  String get readAlongFollow => '同時朗読の追従単位';
 
   @override
-  String get syncReadingListening => 'Keep reading and listening in sync';
+  String get syncReadingListening => '読書と再生の位置を同期する';
 
   @override
   String get syncReadingListeningHint =>
-      'For books with an audiobook and an ebook. When you stop listening, the ebook moves to where you stopped. When you leave the reader, the audiobook moves to your page. Only moves forward.';
+      'オーディオブックと電子書籍の両方があるブック向けです。再生を停止すると電子書籍が停止位置に移動し、リーダーを閉じるとオーディオブックが現在のページに移動します。進む方向にのみ移動します。';
 
   @override
-  String get syncEbookMoved => 'Ebook moved to where you stopped listening';
+  String get syncEbookMoved => '電子書籍を再生停止位置に移動しました';
 
   @override
-  String get syncAudioMoved => 'Audiobook moved to where you stopped reading';
+  String get syncAudioMoved => 'オーディオブックを読書停止位置に移動しました';
 
   @override
-  String get syncAudioOffer => 'Tap to jump to where you stopped reading';
+  String get syncAudioOffer => 'タップして読書停止位置へ移動';
 
   @override
-  String get syncFindingAudio => 'Finding your page in the audiobook';
+  String get syncFindingAudio => 'オーディオブックで現在のページを検索中';
 
   @override
-  String get syncFindingEbook => 'Finding your spot in the ebook';
+  String get syncFindingEbook => '電子書籍で現在の位置を検索中';
 
   @override
-  String get syncFailed => 'Couldn\'t sync your place';
+  String get syncFailed => '位置を同期できませんでした';
 
   @override
-  String get syncAlreadyTogether => 'Already in sync';
+  String get syncAlreadyTogether => 'すでに同期されています';
 
   @override
-  String get syncPosition => 'Sync position';
+  String get syncPosition => '位置を同期';
 
   @override
   String get readAlongFollowHint =>
-      'Word timing is worked out between the transcript\'s timestamps, so it can drift slightly inside a sentence.';
+      '単語のタイミングは文字起こしのタイムスタンプ間から算出されるため、文の中でわずかにずれることがあります。';
 
   @override
-  String get readAlongFollowWord => 'Word';
+  String get readAlongFollowWord => '単語';
 
   @override
-  String get readAlongFollowSentence => 'Sentence';
+  String get readAlongFollowSentence => '文';
 
   @override
-  String get readAlongColor => 'Read along color';
+  String get readAlongColor => '同時朗読の色';
 
   @override
-  String get readAlongLost => 'Can\'t find the narration on the page';
+  String get readAlongLost => 'ページ上でナレーションの位置が見つかりません';
 
   @override
-  String get readAlongBackToNarration => 'Back to narration';
+  String get readAlongBackToNarration => 'ナレーションに戻る';
 
   @override
-  String get findInEbook => 'Find in ebook';
+  String get findInEbook => '電子書籍で探す';
 
   @override
-  String get findInEbookSearching => 'Finding this spot in the ebook...';
+  String get findInEbookSearching => '電子書籍でこの位置を検索中…';
 
   @override
-  String get findInEbookNotFound => 'Couldn\'t find this spot in the ebook.';
+  String get findInEbookNotFound => '電子書籍でこの位置が見つかりませんでした。';
 
   @override
-  String get findInEbookNeedsEpub => 'Find in ebook needs an EPUB ebook.';
+  String get findInEbookNeedsEpub => '電子書籍で探すにはEPUB形式の電子書籍が必要です。';
 
   @override
-  String get findInEbookNoEbook => 'This book doesn\'t have an ebook.';
+  String get findInEbookNoEbook => 'このブックには電子書籍がありません。';
 
   @override
-  String get findInAudiobook => 'Find in audiobook';
+  String get findInAudiobook => 'オーディオブックで探す';
 
   @override
-  String get findInAudiobookSearching =>
-      'Finding this spot in the audiobook...';
+  String get findInAudiobookSearching => 'オーディオブックでこの位置を検索中…';
 
   @override
-  String get findInAudiobookStillSearching =>
-      'Still searching the audio for this spot...';
+  String get findInAudiobookStillSearching => '音声内でこの位置をまだ検索しています…';
 
   @override
   String get findInAudiobookSearchingLong =>
-      'Long chapter, still searching. This can take a minute or two...';
+      '長いチャプターのため検索を続けています。1〜2分かかる場合があります…';
 
   @override
-  String get findInAudiobookNotFound =>
-      'Couldn\'t find this spot in the audiobook.';
+  String get findInAudiobookNotFound => 'オーディオブックでこの位置が見つかりませんでした。';
 
   @override
   String get transcriptionWhisperInfo =>
-      'Transcription is powered by Whisper, an open speech recognition model that listens to the narration and writes out the words - all on this device.';
+      '文字起こしにはオープンな音声認識モデルであるWhisperを使用しており、ナレーションの聴き取りとテキスト化をすべてこのデバイス上で実行します。';
 
   @override
-  String get transcriptionWhisperLearnMore => 'Learn more about Whisper';
+  String get transcriptionWhisperLearnMore => 'Whisperについて詳しく見る';
 
   @override
   String get findInAudiobookIntroBody =>
-      'This listens to the audiobook near where you\'re reading and matches it to this passage, all on your device. It can take up to a minute. If the spot can\'t be matched confidently, nothing moves.';
+      '現在読んでいる箇所の近くのオーディオブックを聴き取り、この文章と照合します（すべてデバイス上で処理されます）。最大1分ほどかかる場合があります。確実に一致する箇所が見つからない場合、再生位置は移動しません。';
 
   @override
-  String get findInAudiobookAfterLabel => 'When the spot is found';
+  String get findInAudiobookAfterLabel => '位置が見つかったときの動作';
 
   @override
-  String get findInAudiobookStay => 'Keep reading';
+  String get findInAudiobookStay => 'そのまま読み続ける';
 
   @override
-  String get findInAudiobookGoPlayer => 'Open the player';
+  String get findInAudiobookGoPlayer => 'プレイヤーを開く';
 
   @override
-  String get findInAudiobookPlaying => 'Playing this passage in the audiobook';
+  String get findInAudiobookPlaying => 'オーディオブックでこの箇所を再生中';
 
   @override
-  String get catchUpAudioAhead =>
-      'The audiobook is further along. Tap to go there.';
+  String get catchUpAudioAhead => 'オーディオブックが先に進んでいます。タップして移動します。';
 
   @override
   String get catchUpPageAhead =>
-      'This page is ahead of the audiobook. Tap to move the audiobook here.';
+      'このページはオーディオブックより先に進んでいます。タップしてオーディオブックをここに移動します。';
 
   @override
-  String get readerShortcutButton => 'Shortcut button';
+  String get readerShortcutButton => 'ショートカットボタン';
 
   @override
-  String get keepScreenOn => 'Keep screen on';
+  String get keepScreenOn => '画面をオンのままにする';
 
   @override
-  String get keepScreenOnActive => 'Screen stays on';
+  String get keepScreenOnActive => '画面はオンのままです';
 
   @override
-  String get keepScreenOnUntilClosed =>
-      'Screen stays on until you close the app';
+  String get keepScreenOnUntilClosed => 'アプリを閉じるまで画面をオンのままにします';
 
   @override
-  String get keepScreenOnOff => 'Screen can turn off again';
+  String get keepScreenOnOff => '画面の自動消灯が再び有効です';
 
   @override
   String get keepScreenOnOffUntilRestart =>
-      'Off until the app restarts. The Settings switch stays on';
+      'アプリを再起動するまでオフになります。設定のスイッチはオンのままです';
 
   @override
-  String get keepScreenOnPlayer => 'Keep the screen on in the player';
+  String get keepScreenOnPlayer => 'プレイヤーで画面をオンのままにする';
 
   @override
-  String get keepScreenOnPlayerSubtitle =>
-      'The screen stays on while the player is open';
+  String get keepScreenOnPlayerSubtitle => 'プレイヤーを開いている間は画面をオンのままにします';
 
   @override
-  String get keepScreenOnCarMode => 'Keep the screen on in car mode';
+  String get keepScreenOnCarMode => 'カーモードで画面をオンのままにする';
 
   @override
-  String get keepScreenOnCarModeSubtitle =>
-      'The screen stays on while car mode is open';
+  String get keepScreenOnCarModeSubtitle => 'カーモードを開いている間は画面をオンのままにします';
 
   @override
-  String get loginServerType => 'Server type';
+  String get loginServerType => 'サーバーの種類';
 
   @override
   String get authBookOrbitDefaultPassword =>
-      'This account still has its default password. Change it in BookOrbit, then sign in again.';
+      'このアカウントはまだ初期パスワードのままです。BookOrbitでパスワードを変更してから、再度ログインしてください。';
 
   @override
   String get authBookOrbitPasswordOff =>
-      'Password sign-in is turned off on this server. Sign in with a magic link or single sign-on.';
+      'このサーバーではパスワードログインが無効になっています。マジックリンクまたはシングルサインオンでログインしてください。';
 
   @override
   String get authServerIsBookOrbit =>
-      'This is a BookOrbit server. Choose BookOrbit above the server address.';
+      'これはBookOrbitサーバーです。サーバーアドレスの上にあるBookOrbitを選択してください。';
 
   @override
   String get authServerIsAudiobookshelf =>
-      'This is an Audiobookshelf server. Choose Audiobookshelf above the server address.';
+      'これはAudiobookshelfサーバーです。サーバーアドレスの上にあるAudiobookshelfを選択してください。';
 
   @override
-  String get castNotAvailableBookOrbit =>
-      'Casting is not available with BookOrbit servers';
+  String get castNotAvailableBookOrbit => 'BookOrbitサーバーではキャストを利用できません';
 
   @override
-  String get loginMagicLink => 'Magic link';
+  String get loginMagicLink => 'マジックリンク';
 
   @override
   String get loginMagicLinkDescription =>
-      'Sign in with a BookOrbit magic link, or paste a password link to set your password.';
+      'BookOrbitのマジックリンクでログインするか、パスワード設定用リンクを貼り付けてパスワードを設定します。';
 
   @override
-  String get collectionPublicTitle => 'Public';
+  String get collectionPublicTitle => '公開';
 
   @override
-  String get collectionPublicSubtitle =>
-      'Everyone on this server can see this collection';
+  String get collectionPublicSubtitle => 'このサーバー上の全員がこのコレクションを閲覧できます';
 
   @override
   String loginSignInWithProvider(String provider) {
-    return 'Sign in with $provider';
+    return '$providerでログイン';
   }
 
   @override
-  String get loginSignInWithSso => 'Sign in with SSO';
+  String get loginSignInWithSso => 'SSOでログイン';
 
   @override
-  String get loginChooseSsoProvider => 'Choose how to sign in';
+  String get loginChooseSsoProvider => 'ログイン方法を選択';
 
   @override
   String get loginRedirectUriBookOrbit =>
-      'Redirect URI: bookorbit://oauth2-callback';
+      'リダイレクトURI: bookorbit://oauth2-callback';
 
   @override
-  String get readStatusTitle => 'Reading status';
+  String get readStatusTitle => '読書ステータス';
 
   @override
-  String get readStatusHint =>
-      'Listening to or reading the book can change this again.';
+  String get readStatusHint => 'ブックを再生したり読んだりすると、このステータスが再び変更される場合があります。';
 
   @override
-  String get readStatusUnread => 'Unread';
+  String get readStatusUnread => '未読';
 
   @override
-  String get readStatusWantToRead => 'Want to read';
+  String get readStatusWantToRead => '読みたい';
 
   @override
-  String get readStatusReading => 'Reading';
+  String get readStatusReading => '読書中';
 
   @override
-  String get readStatusOnHold => 'On hold';
+  String get readStatusOnHold => '保留';
 
   @override
-  String get readStatusRereading => 'Rereading';
+  String get readStatusRereading => '再読中';
 
   @override
-  String get readStatusRead => 'Read';
+  String get readStatusRead => '既読';
 
   @override
-  String get readStatusSkimmed => 'Skimmed';
+  String get readStatusSkimmed => '流し読み';
 
   @override
-  String get readStatusAbandoned => 'Abandoned';
+  String get readStatusAbandoned => '中断';
 
   @override
-  String get personalNoteTitle => 'Your note';
+  String get personalNoteTitle => '自分のメモ';
 
   @override
-  String get personalNoteAdd => 'Add a private note';
+  String get personalNoteAdd => '非公開メモを追加';
 
   @override
-  String get personalNoteHint => 'Only you can see this note.';
+  String get personalNoteHint => 'このメモは自分だけが見ることができます。';
 
   @override
-  String get moreLikeThis => 'More like this';
+  String get moreLikeThis => '似ているブック';
 
   @override
-  String get coverSlotAudiobook => 'Audiobook cover';
+  String get coverSlotAudiobook => 'オーディオブックのカバー';
 
   @override
-  String get coverSlotBook => 'Book cover';
+  String get coverSlotBook => 'ブックのカバー';
 
   @override
-  String get cardButtonFill => 'Button background';
+  String get cardButtonFill => 'ボタンの背景';
 
   @override
-  String get cardButtonFillSubtitle =>
-      'How the buttons on the player card are filled';
+  String get cardButtonFillSubtitle => 'プレイヤーカード上のボタンの塗りつぶしスタイルです';
 
   @override
-  String get cardButtonFillClear => 'Clear';
+  String get cardButtonFillClear => '透明';
 
   @override
-  String get cardButtonFillSubtle => 'Subtle';
+  String get cardButtonFillSubtle => '控えめ';
 
   @override
-  String get cardButtonFillSolid => 'Solid';
+  String get cardButtonFillSolid => '塗りつぶし';
 
   @override
   String get loginBookOrbitPreview =>
-      'BookOrbit support is new. Playback, downloads and browsing work, but some screens may still look or act like Audiobookshelf. Follow the progress on GitHub, and let us know if something seems off.';
+      'BookOrbitのサポートは新しい機能です。再生、ダウンロード、閲覧は動作しますが、一部の画面はAudiobookshelfのような見た目や動作のままの場合があります。GitHubで進捗を確認し、おかしな点があればお知らせください。';
 
   @override
-  String get signedOutTapToSignIn => 'Signed out. Tap to sign in again.';
+  String get signedOutTapToSignIn => 'ログアウトしました。タップして再ログインしてください。';
 
   @override
   String get authSignedOutKeepListening =>
-      'You\'ve been signed out. Downloads still play. Tap the red cloud to sign in again.';
+      'ログアウトされました。ダウンロード済みの項目は引き続き再生できます。再ログインするには赤い雲のアイコンをタップしてください。';
 
   @override
   String signedOutSyncNote(String username, String server) {
-    return 'What you listen to while signed out is kept on this phone and syncs when you sign back in as $username on $server. Any way of signing in to that account works.';
+    return 'ログアウト中に再生した履歴はこのデバイスに保存され、$serverの$usernameとして再ログインしたときに同期されます。そのアカウントへのログイン方法はいずれも使用できます。';
   }
 
   @override
-  String get comicReadingDirection => 'Reading direction';
+  String get comicReadingDirection => '読む方向';
 
   @override
   String comicPageNumber(int page) {
-    return 'Page $page';
+    return '$pageページ';
   }
 
   @override
   String get comicBookmarkRemoveFailed =>
-      'Couldn\'t remove the bookmark from the server. Try again when you\'re online.';
+      'サーバーからブックマークを削除できませんでした。オンラインになってからもう一度お試しください。';
 
   @override
-  String get comicLeftToRight => 'Left to right';
+  String get comicLeftToRight => '左から右';
 
   @override
-  String get comicRightToLeft => 'Right to left (manga)';
+  String get comicRightToLeft => '右から左（マンガ）';
 
   @override
-  String get comicNeedsConnection =>
-      'This comic opens page by page from your server, so it needs a connection.';
+  String get comicNeedsConnection => 'このコミックはサーバーから1ページずつ読み込むため、ネットワーク接続が必要です。';
 
   @override
-  String get comicNoPages => 'No pages found in this comic.';
+  String get comicNoPages => 'このコミックにページが見つかりませんでした。';
 
   @override
-  String get boAdminTitle => 'Server admin';
+  String get boAdminTitle => 'サーバー管理';
 
   @override
-  String get boAdminSubtitle => 'Users and libraries on this BookOrbit server';
+  String get boAdminSubtitle => 'このBookOrbitサーバーのユーザーとライブラリ';
 
   @override
-  String get boAdminUsers => 'Users';
+  String get boAdminUsers => 'ユーザー';
 
   @override
-  String get boAdminLibraries => 'Libraries';
+  String get boAdminLibraries => 'ライブラリ';
 
   @override
   String boAdminUserCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count people',
-      one: '1 person',
+      other: '$count人',
+      one: '1人',
     );
     return '$_temp0';
   }
@@ -11823,851 +11586,828 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count libraries',
-      one: '1 library',
+      other: '$countライブラリ',
+      one: '1ライブラリ',
     );
     return '$_temp0';
   }
 
   @override
-  String get boAdminSaved => 'Saved';
+  String get boAdminSaved => '保存しました';
 
   @override
-  String get boAdminFailed => 'That didn\'t work. Try again.';
+  String get boAdminFailed => '処理に失敗しました。もう一度お試しください。';
 
   @override
-  String get boAdminOffline => 'Couldn\'t reach the server.';
+  String get boAdminOffline => 'サーバーに接続できませんでした。';
 
   @override
-  String get boUsersSearch => 'Search users';
+  String get boUsersSearch => 'ユーザーを検索';
 
   @override
-  String get boUsersNone => 'No users here';
+  String get boUsersNone => 'ユーザーがいません';
 
   @override
-  String get boUsersFilterAll => 'All';
+  String get boUsersFilterAll => 'すべて';
 
   @override
-  String get boUsersFilterAdmins => 'Admins';
+  String get boUsersFilterAdmins => '管理者';
 
   @override
-  String get boUsersFilterActive => 'Active';
+  String get boUsersFilterActive => '有効';
 
   @override
-  String get boUsersFilterInactive => 'Inactive';
+  String get boUsersFilterInactive => '無効';
 
   @override
-  String get boUsersFilterAttention => 'Needs attention';
+  String get boUsersFilterAttention => '要確認';
 
   @override
-  String get boUserBadgeAdmin => 'Admin';
+  String get boUserBadgeAdmin => '管理者';
 
   @override
-  String get boUserBadgeInactive => 'Inactive';
+  String get boUserBadgeInactive => '無効';
 
   @override
-  String get boUserBadgeLocked => 'Locked';
+  String get boUserBadgeLocked => 'ロック済み';
 
   @override
-  String get boUserBadgeNoPassword => 'No password yet';
+  String get boUserBadgeNoPassword => 'パスワード未設定';
 
   @override
   String boUserLastActive(String date) {
-    return 'Last active $date';
+    return '最終アクティブ: $date';
   }
 
   @override
-  String get boUserNeverSignedIn => 'Never signed in';
+  String get boUserNeverSignedIn => '未ログイン';
 
   @override
-  String get boUserNew => 'New user';
+  String get boUserNew => '新規ユーザー';
 
   @override
-  String get boUserCreate => 'Create';
+  String get boUserCreate => '作成';
 
   @override
-  String get boUserUsername => 'Username';
+  String get boUserUsername => 'ユーザー名';
 
   @override
-  String get boUserUsernameHint =>
-      'At least 3 characters. It cannot be changed later.';
+  String get boUserUsernameHint => '3文字以上で入力してください。後から変更できません。';
 
   @override
-  String get boUserName => 'Name';
+  String get boUserName => '名前';
 
   @override
-  String get boUserEmail => 'Email';
+  String get boUserEmail => 'メールアドレス';
 
   @override
-  String get boUserEmailInvalid => 'Enter a valid email address';
+  String get boUserEmailInvalid => '有効なメールアドレスを入力してください';
 
   @override
-  String get boUserActive => 'Active';
+  String get boUserActive => '有効';
 
   @override
-  String get boUserActiveSubtitle => 'Inactive users can\'t sign in';
+  String get boUserActiveSubtitle => '無効なユーザーはログインできません';
 
   @override
-  String get boUserAdmin => 'Administrator';
+  String get boUserAdmin => '管理者';
 
   @override
-  String get boUserAdminSubtitle => 'Full access to everything on the server';
+  String get boUserAdminSubtitle => 'サーバー上のすべての機能にアクセスできます';
 
   @override
-  String get boUserAdminHasAll =>
-      'Administrators have every permission and see every library.';
+  String get boUserAdminHasAll => '管理者はすべての権限を持ち、すべてのライブラリを閲覧できます。';
 
   @override
-  String get boUserPermissions => 'Permissions';
+  String get boUserPermissions => '権限';
 
   @override
-  String get boUserPresetNone => 'None';
+  String get boUserPresetNone => 'なし';
 
   @override
-  String get boUserPresetStandard => 'Standard';
+  String get boUserPresetStandard => '標準';
 
   @override
-  String get boUserPresetEverything => 'Everything';
+  String get boUserPresetEverything => 'すべて';
 
   @override
-  String get boUserLibraries => 'Libraries';
+  String get boUserLibraries => 'ライブラリ';
 
   @override
-  String get boUserLibrariesHint => 'The libraries this person can see.';
+  String get boUserLibrariesHint => 'このユーザーが閲覧できるライブラリです。';
 
   @override
-  String get boUserPasswordLink => 'Send password link';
+  String get boUserPasswordLink => 'パスワードリンクを送信';
 
   @override
-  String get boUserPasswordLinkSubtitle =>
-      'A link to set a new password, valid for 15 minutes';
+  String get boUserPasswordLinkSubtitle => '新しいパスワードを設定するリンク（有効期限15分）';
 
   @override
-  String get boUserExternal =>
-      'Signs in through single sign-on, so the password is managed there.';
+  String get boUserExternal => 'シングルサインオンでログインするため、パスワードはそちらで管理されます。';
 
   @override
-  String get boUserUnlock => 'Unlock account';
+  String get boUserUnlock => 'アカウントのロックを解除';
 
   @override
-  String get boUserUnlocked => 'Account unlocked';
+  String get boUserUnlocked => 'アカウントのロックを解除しました';
 
   @override
-  String get boUserDelete => 'Delete user';
+  String get boUserDelete => 'ユーザーを削除';
 
   @override
   String boUserDeleteTitle(String name) {
-    return 'Delete $name?';
+    return '$nameを削除しますか？';
   }
 
   @override
-  String get boUserDeleteBody =>
-      'Their account and everything they have on this server are removed. This cannot be undone.';
+  String get boUserDeleteBody => 'このアカウントとサーバー上のすべてのデータが削除されます。この操作は取り消せません。';
 
   @override
-  String get boUserDeleted => 'User deleted';
+  String get boUserDeleted => 'ユーザーを削除しました';
 
   @override
-  String get boUserLinkTitle => 'Password link';
+  String get boUserLinkTitle => 'パスワードリンク';
 
   @override
   String boUserLinkBody(String name) {
-    return 'Share this link with $name. It lets them set a password and works for 15 minutes.';
+    return 'このリンクを$nameと共有してください。パスワードの設定に使用でき、15分間有効です。';
   }
 
   @override
-  String get boPasswordRules =>
-      'At least 8 characters, with an uppercase letter, a lowercase letter and a number.';
+  String get boPasswordRules => '大文字、小文字、数字をそれぞれ含む8文字以上で設定してください。';
 
   @override
-  String get boSetPasswordTitle => 'Set your password';
+  String get boSetPasswordTitle => 'パスワードを設定';
 
   @override
-  String get boSetPasswordSubmit => 'Set password and sign in';
+  String get boSetPasswordSubmit => 'パスワードを設定してログイン';
 
   @override
   String boSetPasswordLinkBody(String username, String server) {
-    return 'Choose a password for $username on $server.';
+    return '$serverの$username用のパスワードを設定してください。';
   }
 
   @override
   String boSetPasswordLinkBodyNoName(String server) {
-    return 'Choose a password for your account on $server.';
+    return '$serverのアカウント用のパスワードを設定してください。';
   }
 
   @override
   String get boSetPasswordStartingBody =>
-      'This account still has the password it was created with. Choose a new one to finish signing in.';
+      'このアカウントは作成時の初期パスワードのままです。ログインを完了するには新しいパスワードを設定してください。';
 
   @override
-  String get boSetPasswordTrust =>
-      'Only continue if you trust who sent this link.';
+  String get boSetPasswordTrust => 'このリンクの送信元を信頼できる場合のみ続行してください。';
 
   @override
   String get boPasswordLinkExpired =>
-      'This link has expired or was already used. Ask your server admin for a new one.';
+      'このリンクは有効期限が切れているか、すでに使用されています。サーバー管理者に新しいリンクを依頼してください。';
 
   @override
   String boPasswordSetSignInFailed(String error) {
-    return 'Your password is set, but signing in failed: $error';
+    return 'パスワードは設定されましたが、ログインに失敗しました: $error';
   }
 
   @override
-  String get boChangePasswordSubtitle => 'Update your BookOrbit password';
+  String get boChangePasswordSubtitle => 'BookOrbitのパスワードを更新します';
 
   @override
   String get boPasswordChangeEffect =>
-      'Changing your password signs out your other BookOrbit sessions. This device stays signed in.';
+      'パスワードを変更すると、他のBookOrbitセッションからログアウトされます。このデバイスはログインしたままになります。';
 
   @override
-  String get boPasswordChanged =>
-      'Password changed. Other signed-in devices were signed out.';
+  String get boPasswordChanged => 'パスワードを変更しました。ログイン中の他のデバイスはログアウトされました。';
 
   @override
   String boPasswordShareDescription(String username) {
-    return 'Send this link or have $username scan the QR code to choose a password and sign in to Absorb. It works for 15 minutes.';
+    return 'このリンクを送信するか、$usernameにQRコードをスキャンしてもらってパスワードを設定し、Absorbにログインします。15分間有効です。';
   }
 
   @override
   String boPasswordShareWarning(String username) {
-    return 'Anyone with this link can choose the password for $username until it is used or expires.';
+    return '使用されるか有効期限が切れるまで、このリンクを知っている人は誰でも$usernameのパスワードを設定できます。';
   }
 
   @override
-  String get setupLinkCopyWebLink => 'Copy web link';
+  String get setupLinkCopyWebLink => 'Webリンクをコピー';
 
   @override
-  String get boUserLinkCopy => 'Copy link';
+  String get boUserLinkCopy => 'リンクをコピー';
 
   @override
-  String get boUserLinkCopied => 'Link copied';
+  String get boUserLinkCopied => 'リンクをコピーしました';
 
   @override
-  String get boUserLinkShare => 'Share';
+  String get boUserLinkShare => '共有';
 
   @override
   String get boUserNoLink =>
-      'The user was added, but the server sent no password link. Send one from their page.';
+      'ユーザーは追加されましたが、サーバーからパスワードリンクが送信されませんでした。ユーザーページから送信してください。';
 
   @override
-  String get boPermGroupLibrary => 'Library and books';
+  String get boPermGroupLibrary => 'ライブラリとブック';
 
   @override
-  String get boPermGroupRequests => 'Book requests';
+  String get boPermGroupRequests => 'ブックリクエスト';
 
   @override
-  String get boPermGroupDevices => 'Devices';
+  String get boPermGroupDevices => 'デバイス';
 
   @override
-  String get boPermGroupIntegrations => 'Reading integrations';
+  String get boPermGroupIntegrations => '読書連携';
 
   @override
   String get boPermGroupDock => 'Book Dock';
 
   @override
-  String get boPermGroupEmail => 'Email and notifications';
+  String get boPermGroupEmail => 'メールと通知';
 
   @override
-  String get boPermGroupAdmin => 'Administration';
+  String get boPermGroupAdmin => '管理';
 
   @override
-  String get boPermLibraryDownload => 'Download books';
+  String get boPermLibraryDownload => 'ブックをダウンロード';
 
   @override
-  String get boPermLibraryUpload => 'Upload books';
+  String get boPermLibraryUpload => 'ブックをアップロード';
 
   @override
-  String get boPermLibraryEditMetadata => 'Edit metadata';
+  String get boPermLibraryEditMetadata => 'メタデータを編集';
 
   @override
-  String get boPermLibraryDeleteBooks => 'Delete books';
+  String get boPermLibraryDeleteBooks => 'ブックを削除';
 
   @override
-  String get boPermBookRequestAccess => 'Request books';
+  String get boPermBookRequestAccess => 'ブックをリクエスト';
 
   @override
-  String get boPermBookRequestAutoApprove => 'Requests approved automatically';
+  String get boPermBookRequestAutoApprove => 'リクエストを自動承認';
 
   @override
-  String get boPermBookRequestSelfFulfill =>
-      'Download requested books directly';
+  String get boPermBookRequestSelfFulfill => 'リクエストしたブックを直接ダウンロード';
 
   @override
-  String get boPermManageBookRequests => 'Manage book requests';
+  String get boPermManageBookRequests => 'ブックリクエストを管理';
 
   @override
-  String get boPermKoboSync => 'Kobo sync';
+  String get boPermKoboSync => 'Kobo同期';
 
   @override
-  String get boPermKoreaderSync => 'KOReader sync';
+  String get boPermKoreaderSync => 'KOReader同期';
 
   @override
-  String get boPermOpdsAccess => 'OPDS access';
+  String get boPermOpdsAccess => 'OPDSアクセス';
 
   @override
-  String get boPermHardcoverSync => 'Hardcover sync';
+  String get boPermHardcoverSync => 'Hardcover同期';
 
   @override
-  String get boPermReadwiseSync => 'Readwise sync';
+  String get boPermReadwiseSync => 'Readwise同期';
 
   @override
-  String get boPermStorygraphSync => 'StoryGraph sync';
+  String get boPermStorygraphSync => 'StoryGraph同期';
 
   @override
-  String get boPermBookDockAccess => 'Use the Book Dock';
+  String get boPermBookDockAccess => 'Book Dockを使用';
 
   @override
-  String get boPermManageBookDock => 'Manage the Book Dock';
+  String get boPermManageBookDock => 'Book Dockを管理';
 
   @override
-  String get boPermEmailSend => 'Send books by email';
+  String get boPermEmailSend => 'メールでブックを送信';
 
   @override
-  String get boPermNotificationAccess => 'Notifications';
+  String get boPermNotificationAccess => '通知';
 
   @override
-  String get boPermManageEmail => 'Manage email';
+  String get boPermManageEmail => 'メールを管理';
 
   @override
-  String get boPermManageLibraries => 'Manage libraries';
+  String get boPermManageLibraries => 'ライブラリを管理';
 
   @override
-  String get boPermManageMetadataConfig => 'Metadata settings';
+  String get boPermManageMetadataConfig => 'メタデータ設定';
 
   @override
-  String get boPermManageIcons => 'Manage icons';
+  String get boPermManageIcons => 'アイコンを管理';
 
   @override
-  String get boPermManageUsers => 'Manage users';
+  String get boPermManageUsers => 'ユーザーを管理';
 
   @override
-  String get boPermViewUserActivity => 'View user activity';
+  String get boPermViewUserActivity => 'ユーザーアクティビティを表示';
 
   @override
-  String get boPermViewAuditLog => 'View the audit log';
+  String get boPermViewAuditLog => '監査ログを表示';
 
   @override
-  String get boPermManageAppSettings => 'App settings';
+  String get boPermManageAppSettings => 'アプリ設定';
 
   @override
-  String get boLibsNone => 'No libraries yet';
+  String get boLibsNone => 'ライブラリはまだありません';
 
   @override
   String boLibBookCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books',
-      one: '1 book',
+      other: '$count冊',
+      one: '1冊',
     );
     return '$_temp0';
   }
 
   @override
-  String get boLibScanNow => 'Scan now';
+  String get boLibScanNow => '今すぐスキャン';
 
   @override
-  String get boLibScanStarted => 'Scan started';
+  String get boLibScanStarted => 'スキャンを開始しました';
 
   @override
-  String get boLibScanning => 'Scanning';
+  String get boLibScanning => 'スキャン中';
 
   @override
   String boLibLastScan(String date, int added, int updated, int missing) {
-    return 'Scanned $date: $added added, $updated updated, $missing missing';
+    return '$dateにスキャン: $added件追加、$updated件更新、$missing件不足';
   }
 
   @override
-  String get boLibScanFailed => 'The last scan failed';
+  String get boLibScanFailed => '前回のスキャンに失敗しました';
 
   @override
-  String get boLibNeverScanned => 'Not scanned yet';
+  String get boLibNeverScanned => '未スキャン';
 
   @override
-  String get boLibNew => 'New library';
+  String get boLibNew => '新規ライブラリ';
 
   @override
-  String get boLibName => 'Name';
+  String get boLibName => '名前';
 
   @override
-  String get boLibNeedName => 'Give the library a name';
+  String get boLibNeedName => 'ライブラリ名を入力してください';
 
   @override
-  String get boLibIcon => 'Icon';
+  String get boLibIcon => 'アイコン';
 
   @override
-  String get boLibFolders => 'Folders';
+  String get boLibFolders => 'フォルダ';
 
   @override
-  String get boLibFoldersHint =>
-      'Folders on the server where this library\'s books live.';
+  String get boLibFoldersHint => 'このライブラリのブックが保存されているサーバー上のフォルダです。';
 
   @override
-  String get boLibNeedFolder => 'Add at least one folder';
+  String get boLibNeedFolder => 'フォルダを1つ以上追加してください';
 
   @override
-  String get boLibAddFolder => 'Add folder';
+  String get boLibAddFolder => 'フォルダを追加';
 
   @override
   String boLibFolderFiles(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files',
-      one: '1 file',
+      other: '$count件のファイル',
+      one: '1件のファイル',
     );
     return '$_temp0';
   }
 
   @override
   String boLibFolderInUse(String library) {
-    return 'Already in $library';
+    return '$libraryで使用中';
   }
 
   @override
-  String get boLibFolderUnreadable => 'The server can\'t read this folder';
+  String get boLibFolderUnreadable => 'サーバーがこのフォルダを読み取れません';
 
   @override
-  String get boLibFolderRescan => 'Changing the folders rescans the library.';
+  String get boLibFolderRescan => 'フォルダを変更するとライブラリが再スキャンされます。';
 
   @override
-  String get boLibOrganization => 'Books are stored as';
+  String get boLibOrganization => 'ブックの保存形式';
 
   @override
-  String get boLibPerFolder => 'One book per folder';
+  String get boLibPerFolder => '1フォルダにつき1ブック';
 
   @override
-  String get boLibPerFile => 'One book per file';
+  String get boLibPerFile => '1ファイルにつき1ブック';
 
   @override
-  String get boLibOrganizationFixed =>
-      'This cannot be changed after the library is created.';
+  String get boLibOrganizationFixed => 'ライブラリの作成後は変更できません。';
 
   @override
-  String get boLibWatch => 'Watch for changes';
+  String get boLibWatch => '変更を監視';
 
   @override
-  String get boLibWatchSubtitle =>
-      'Pick up new and changed files as they appear';
+  String get boLibWatchSubtitle => '新規または変更されたファイルを自動的に検出します';
 
   @override
-  String get boLibSchedule => 'Scheduled scan';
+  String get boLibSchedule => '定期スキャン';
 
   @override
-  String get boLibScheduleOff => 'Off';
+  String get boLibScheduleOff => 'オフ';
 
   @override
-  String get boLibScheduleDaily => 'Daily';
+  String get boLibScheduleDaily => '毎日';
 
   @override
-  String get boLibScheduleWeekly => 'Weekly';
+  String get boLibScheduleWeekly => '毎週';
 
   @override
   String boLibScheduleCustom(String cron) {
-    return 'Custom ($cron)';
+    return 'カスタム（$cron）';
   }
 
   @override
-  String get boLibScheduleHint => 'Runs at 3 AM server time.';
+  String get boLibScheduleHint => 'サーバー時刻の午前3時に実行されます。';
 
   @override
-  String get boLibCovers => 'Cover shape';
+  String get boLibCovers => 'カバーの形状';
 
   @override
-  String get boLibCoverBook => 'Book (2:3)';
+  String get boLibCoverBook => 'ブック (2:3)';
 
   @override
-  String get boLibCoverSquare => 'Square (1:1)';
+  String get boLibCoverSquare => '正方形 (1:1)';
 
   @override
-  String get boLibAccess => 'Who can see it';
+  String get boLibAccess => '閲覧権限';
 
   @override
   String get boLibAccessHint =>
-      'Administrators see every library. Others need access here.';
+      '管理者はすべてのライブラリを閲覧できます。その他のユーザーにはここでアクセス権を付与する必要があります。';
 
   @override
-  String get boLibAccessNone => 'Only administrators so far';
+  String get boLibAccessNone => '現在は管理者のみ';
 
   @override
-  String get boLibAccessAdd => 'Add person';
+  String get boLibAccessAdd => 'ユーザーを追加';
 
   @override
-  String get boLibAccessEveryoneHas => 'Everyone already has access';
+  String get boLibAccessEveryoneHas => '全員がすでにアクセス権を持っています';
 
   @override
-  String get boLibLevelViewer => 'Viewer';
+  String get boLibLevelViewer => '閲覧者';
 
   @override
-  String get boLibLevelEditor => 'Editor';
+  String get boLibLevelEditor => '編集者';
 
   @override
-  String get boLibLevelOwner => 'Owner';
+  String get boLibLevelOwner => '所有者';
 
   @override
-  String get boLibAccessRemove => 'Remove access';
+  String get boLibAccessRemove => 'アクセス権を削除';
 
   @override
-  String get boLibDelete => 'Delete library';
+  String get boLibDelete => 'ライブラリを削除';
 
   @override
   String boLibDeleteTitle(String name) {
-    return 'Delete $name?';
+    return '$nameを削除しますか？';
   }
 
   @override
   String get boLibDeleteBody =>
-      'The library is removed from BookOrbit, with its books\' progress and highlights. The files on the server stay where they are.';
+      'ライブラリとブックの進捗・ハイライトがBookOrbitから削除されます。サーバー上のファイルはそのまま残ります。';
 
   @override
-  String get boLibDeleted => 'Library deleted';
+  String get boLibDeleted => 'ライブラリを削除しました';
 
   @override
-  String get boFolderPickTitle => 'Choose a folder';
+  String get boFolderPickTitle => 'フォルダを選択';
 
   @override
-  String get boFolderUseThis => 'Use this folder';
+  String get boFolderUseThis => 'このフォルダを使用';
 
   @override
-  String get boFolderEmpty => 'No folders inside';
+  String get boFolderEmpty => '中にフォルダがありません';
 
   @override
-  String get statsTotalTime => 'TOTAL TIME';
+  String get statsTotalTime => '合計時間';
 
   @override
-  String get statsTotalReadingTime => 'TOTAL READING TIME';
+  String get statsTotalReadingTime => '合計読書時間';
 
   @override
   String statsDaysOfTime(String days) {
-    return 'That\'s $days days';
+    return '合計$days日分';
   }
 
   @override
   String statsHoursOfTime(String hours) {
-    return 'That\'s $hours hours';
+    return '合計$hours時間分';
   }
 
   @override
-  String get statsMediaAll => 'All';
+  String get statsMediaAll => 'すべて';
 
   @override
-  String get statsMediaListening => 'Listening';
+  String get statsMediaListening => 'リスニング';
 
   @override
-  String get statsMediaReading => 'Reading';
+  String get statsMediaReading => '読書';
 
   @override
   String statsZoneMismatch(String server, String phone) {
-    return 'BookOrbit counts your days in $server, but this phone is set to $phone. Time late in the day can land on the wrong day.';
+    return 'BookOrbitは$serverで日数を集計していますが、このデバイスは$phoneに設定されています。深夜の時間帯は別の日として集計されることがあります。';
   }
 
   @override
   String statsZoneUse(String zone) {
-    return 'Use $zone';
+    return '$zoneを使用';
   }
 
   @override
   String statsZoneSaved(String zone) {
-    return 'BookOrbit now uses $zone. Older days can take a few minutes to catch up.';
+    return 'BookOrbitが$zoneを使用するようになりました。過去の日付の反映には数分かかることがあります。';
   }
 
   @override
-  String get statsZoneFailed => 'Couldn\'t change the time zone on BookOrbit';
+  String get statsZoneFailed => 'BookOrbitのタイムゾーンを変更できませんでした';
 
   @override
-  String get statsTimeOfDay => 'Time of day';
+  String get statsTimeOfDay => '時間帯';
 
   @override
   String statsBusiestAround(String time) {
-    return 'Busiest around $time';
+    return '$time頃が最も活発';
   }
 
   @override
-  String get statsFinishedByMonth => 'Books finished by month';
+  String get statsFinishedByMonth => '月別の完了ブック';
 
   @override
   String statsFinishedLast12(int count) {
-    return '$count in the last 12 months';
+    return '過去12か月で$count冊';
   }
 
   @override
-  String get statsWhereTitle => 'Where you listen and read';
+  String get statsWhereTitle => '再生・読書の場所';
 
   @override
-  String get statsLast12Months => 'Last 12 months';
+  String get statsLast12Months => '過去12か月';
 
   @override
-  String get statsHabits => 'Habits';
+  String get statsHabits => '習慣';
 
   @override
-  String get statsTypicalSession => 'Typical session';
+  String get statsTypicalSession => '通常のセッション';
 
   @override
-  String get statsProgressPerSession => 'Progress per session';
+  String get statsProgressPerSession => 'セッションあたりの進捗';
 
   @override
-  String get statsTimeToFinish => 'Time to finish';
+  String get statsTimeToFinish => '完了までの時間';
 
   @override
   String statsDayCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count days',
-      one: '1 day',
+      other: '$count日',
+      one: '1日',
     );
     return '$_temp0';
   }
 
   @override
-  String get statsBooksStarted => 'Books started';
+  String get statsBooksStarted => '開始したブック';
 
   @override
-  String get statsBooksInProgress => 'In progress';
+  String get statsBooksInProgress => '進行中';
 
   @override
-  String get statsAverageProgress => 'Average progress';
+  String get statsAverageProgress => '平均進捗';
 
   @override
-  String get statsTopBooks => 'Top books';
+  String get statsTopBooks => 'よく読んだブック';
 
   @override
-  String get statsYearRead => 'Read';
+  String get statsYearRead => '読書';
 
   @override
   String boNotificationsUnread(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count unread',
-      one: '1 unread',
-      zero: 'Nothing new',
+      other: '$count件の未読',
+      one: '1件の未読',
+      zero: '新着なし',
     );
     return '$_temp0';
   }
 
   @override
-  String get boNotificationsMarkAllRead => 'Mark all read';
+  String get boNotificationsMarkAllRead => 'すべて既読にする';
 
   @override
-  String get boNotificationsClearAll => 'Clear all';
+  String get boNotificationsClearAll => 'すべてクリア';
 
   @override
-  String get boNotificationsClearTitle => 'Clear all notifications?';
+  String get boNotificationsClearTitle => 'すべての通知をクリアしますか？';
 
   @override
-  String get boNotificationsClearBody =>
-      'This removes every notification from your BookOrbit account.';
+  String get boNotificationsClearBody => 'BookOrbitアカウントからすべての通知が削除されます。';
 
   @override
-  String get boNotificationsEmpty => 'No notifications yet';
+  String get boNotificationsEmpty => '通知はまだありません';
 
   @override
-  String get boNotificationsLoadFailed => 'Couldn\'t load notifications';
+  String get boNotificationsLoadFailed => '通知を読み込めませんでした';
 
   @override
-  String get boNotificationsUpdateFailed =>
-      'Couldn\'t update notifications on BookOrbit';
+  String get boNotificationsUpdateFailed => 'BookOrbitの通知を更新できませんでした';
 
   @override
   String boNotificationsOccurrences(int count) {
-    return 'Happened $count times';
+    return '$count回発生';
   }
 
   @override
-  String get boNotificationsSettings => 'Notification settings';
+  String get boNotificationsSettings => '通知設定';
 
   @override
-  String get boNotificationsSettingsIntro =>
-      'Choose which notifications BookOrbit keeps for you.';
+  String get boNotificationsSettingsIntro => 'BookOrbitに保存する通知を選択します。';
 
   @override
-  String get boNotificationsProblemsHint =>
-      'Problems only notifies you when something fails or needs attention.';
+  String get boNotificationsProblemsHint => '「問題」は、エラーが発生したときや注意が必要なときのみ通知します。';
 
   @override
-  String get boNotificationLevelOff => 'Off';
+  String get boNotificationLevelOff => 'オフ';
 
   @override
-  String get boNotificationLevelProblems => 'Problems';
+  String get boNotificationLevelProblems => '問題';
 
   @override
-  String get boNotificationLevelAll => 'All';
+  String get boNotificationLevelAll => 'すべて';
 
   @override
-  String get boNotificationsSaved => 'Notification settings saved';
+  String get boNotificationsSaved => '通知設定を保存しました';
 
   @override
-  String get boNotificationsSaveFailed =>
-      'Couldn\'t save notification settings';
+  String get boNotificationsSaveFailed => '通知設定を保存できませんでした';
 
   @override
-  String get boNotificationGroupLibrary => 'Library';
+  String get boNotificationGroupLibrary => 'ライブラリ';
 
   @override
-  String get boNotificationGroupFiles => 'Files';
+  String get boNotificationGroupFiles => 'ファイル';
 
   @override
-  String get boNotificationGroupIntegrations => 'Integrations';
+  String get boNotificationGroupIntegrations => '連携';
 
   @override
-  String get boNotificationGroupPersonal => 'Personal';
+  String get boNotificationGroupPersonal => '個人';
 
   @override
-  String get boNotifyScanning => 'Library scanning';
+  String get boNotifyScanning => 'ライブラリスキャン';
 
   @override
   String get boNotifyScanningDesc =>
-      'When a library scan finishes, fails, or finds missing books.';
+      'ライブラリスキャンが完了、失敗、または見つからないブックを検出したときに通知します。';
 
   @override
-  String get boNotifyMetadata => 'Metadata fetching';
+  String get boNotifyMetadata => 'メタデータの取得';
 
   @override
-  String get boNotifyMetadataDesc =>
-      'When metadata lookups for your books finish or fail.';
+  String get boNotifyMetadataDesc => 'ブックのメタデータ検索が完了または失敗したときに通知します。';
 
   @override
-  String get boNotifyAuthorEnrichment => 'Author details';
+  String get boNotifyAuthorEnrichment => '著者の詳細';
 
   @override
-  String get boNotifyAuthorEnrichmentDesc =>
-      'When author biographies and photos finish downloading.';
+  String get boNotifyAuthorEnrichmentDesc => '著者の略歴と写真のダウンロードが完了したときに通知します。';
 
   @override
-  String get boNotifyFileWriteBack => 'Saving to files';
+  String get boNotifyFileWriteBack => 'ファイルへの保存';
 
   @override
-  String get boNotifyFileWriteBackDesc =>
-      'When edited details are saved into the book files on disk.';
+  String get boNotifyFileWriteBackDesc => '編集した詳細がディスク上のブックファイルに保存されたときに通知します。';
 
   @override
-  String get boNotifyFileRename => 'File renaming';
+  String get boNotifyFileRename => 'ファイル名の変更';
 
   @override
-  String get boNotifyFileRenameDesc =>
-      'When a book file is renamed to match your naming pattern.';
+  String get boNotifyFileRenameDesc => 'ブックファイルが命名パターンに合わせてリネームされたときに通知します。';
 
   @override
-  String get boNotifyBulkRename => 'Bulk renaming';
+  String get boNotifyBulkRename => '一括リネーム';
 
   @override
   String get boNotifyBulkRenameDesc =>
-      'When renaming many books, or moving books between libraries, finishes or fails.';
+      '複数のブックのリネームやライブラリ間の移動が完了または失敗したときに通知します。';
 
   @override
-  String get boNotifyMigration => 'Imports';
+  String get boNotifyMigration => 'インポート';
 
   @override
-  String get boNotifyMigrationDesc =>
-      'When an import from another library app finishes or fails.';
+  String get boNotifyMigrationDesc => '他のライブラリアプリからのインポートが完了または失敗したときに通知します。';
 
   @override
   String get boNotifyBookDock => 'Book Dock';
 
   @override
   String get boNotifyBookDockDesc =>
-      'When Book Dock finishes adding books or runs into problems.';
+      'Book Dockがブックの追加を完了したとき、または問題が発生したときに通知します。';
 
   @override
-  String get boNotifyBookRequests => 'Book requests';
+  String get boNotifyBookRequests => 'ブックリクエスト';
 
   @override
   String get boNotifyBookRequestsDesc =>
-      'When a book request is submitted or decided, or the book becomes available.';
+      'ブックのリクエストが送信・決定されたとき、またはブックが利用可能になったときに通知します。';
 
   @override
-  String get boNotifyEmail => 'Email delivery';
+  String get boNotifyEmail => 'メール配信';
 
   @override
-  String get boNotifyEmailDesc =>
-      'When sending a book by email works or fails.';
+  String get boNotifyEmailDesc => 'メールでのブック送信が成功または失敗したときに通知します。';
 
   @override
-  String get boNotifyAchievements => 'Achievements';
+  String get boNotifyAchievements => '実績';
 
   @override
-  String get boNotifyAchievementsDesc => 'When you unlock a new achievement.';
+  String get boNotifyAchievementsDesc => '新しい実績を解除したときに通知します。';
 
   @override
-  String get achievementsTitle => 'Achievements';
+  String get achievementsTitle => '実績';
 
   @override
   String achievementsEarnedSummary(int earned, int total) {
-    return '$earned of $total earned';
+    return '$total件中$earned件獲得';
   }
 
   @override
-  String get achievementsFilterAll => 'All';
+  String get achievementsFilterAll => 'すべて';
 
   @override
-  String get achievementsFilterEarned => 'Earned';
+  String get achievementsFilterEarned => '獲得済み';
 
   @override
-  String get achievementsFilterInProgress => 'In progress';
+  String get achievementsFilterInProgress => '進行中';
 
   @override
-  String get achievementsFilterLocked => 'Locked';
+  String get achievementsFilterLocked => '未獲得';
 
   @override
-  String get achievementsCategoryReading => 'Reading';
+  String get achievementsCategoryReading => '読書';
 
   @override
-  String get achievementsCategoryLibrary => 'Library';
+  String get achievementsCategoryLibrary => 'ライブラリ';
 
   @override
-  String get achievementsCategoryExploration => 'Exploration';
+  String get achievementsCategoryExploration => '探索';
 
   @override
-  String get achievementsCategoryDedication => 'Dedication';
+  String get achievementsCategoryDedication => '継続';
 
   @override
-  String get achievementsCategoryDevices => 'Devices';
+  String get achievementsCategoryDevices => 'デバイス';
 
   @override
-  String get achievementsRarityCommon => 'Common';
+  String get achievementsRarityCommon => 'コモン';
 
   @override
-  String get achievementsRarityRare => 'Rare';
+  String get achievementsRarityRare => 'レア';
 
   @override
-  String get achievementsRarityEpic => 'Epic';
+  String get achievementsRarityEpic => 'エピック';
 
   @override
-  String get achievementsRarityLegendary => 'Legendary';
+  String get achievementsRarityLegendary => 'レジェンダリー';
 
   @override
-  String get achievementsLoadFailed => 'Couldn\'t load achievements';
+  String get achievementsLoadFailed => '実績を読み込めませんでした';
 
   @override
-  String get achievementsNoneMatch => 'No achievements match this filter';
+  String get achievementsNoneMatch => 'このフィルターに一致する実績はありません';
 
   @override
-  String get achievementsSecretName => 'Secret achievement';
+  String get achievementsSecretName => 'シークレット実績';
 
   @override
-  String get achievementsSecretHint => 'Keep reading to reveal this one.';
+  String get achievementsSecretHint => '読み続けてこの実績を明らかにしましょう。';
 
   @override
   String achievementsEarnedOn(String date) {
-    return 'Earned $date';
+    return '$dateに獲得';
   }
 
   @override
   String achievementsWhileReading(String title) {
-    return 'While reading $title';
+    return '「$title」の読書中';
   }
 
   @override
   String achievementsTierOf(int earned, int total) {
-    return 'Tier $earned of $total';
+    return 'ティア$earned / $total';
   }
 
   @override
-  String get achievementsTiers => 'Tiers';
+  String get achievementsTiers => 'ティア';
 
   @override
-  String get achievementsAllTiers => 'Every tier earned';
+  String get achievementsAllTiers => 'すべてのティアを獲得済み';
 
   @override
   String achievementsProgress(String current, String threshold) {
@@ -12676,54 +12416,54 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String achievementsProgressBooks(String current, String threshold) {
-    return '$current / $threshold books';
+    return '$current / $threshold冊';
   }
 
   @override
   String achievementsProgressPages(String current, String threshold) {
-    return '$current / $threshold pages';
+    return '$current / $thresholdページ';
   }
 
   @override
   String achievementsProgressHours(String current, String threshold) {
-    return '$current / $threshold hours';
+    return '$current / $threshold時間';
   }
 
   @override
   String achievementsProgressAnnotations(String current, String threshold) {
-    return '$current / $threshold highlights and notes';
+    return '$current / $threshold件のハイライトとメモ';
   }
 
   @override
   String achievementsProgressRatings(String current, String threshold) {
-    return '$current / $threshold ratings';
+    return '$current / $threshold件の評価';
   }
 
   @override
   String achievementsProgressGenres(String current, String threshold) {
-    return '$current / $threshold genres';
+    return '$current / $thresholdジャンル';
   }
 
   @override
   String achievementsProgressLanguages(String current, String threshold) {
-    return '$current / $threshold languages';
+    return '$current / $threshold言語';
   }
 
   @override
   String achievementsProgressDays(String current, String threshold) {
-    return '$current / $threshold days';
+    return '$current / $threshold日';
   }
 
   @override
-  String get achievementsHowToGetIt => 'How to get it';
+  String get achievementsHowToGetIt => '獲得方法';
 
   @override
   String achievementsHintReadingPace(int count, int days) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'You read $count hours in the last $days days.',
-      one: 'You read 1 hour in the last $days days.',
+      other: '過去$days日間で$count時間読書しました。',
+      one: '過去$days日間で1時間読書しました。',
     );
     return '$_temp0';
   }
@@ -12733,8 +12473,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'About $count days at this pace.',
-      one: 'About 1 day at this pace.',
+      other: 'このペースであと約$count日です。',
+      one: 'このペースであと約1日です。',
     );
     return '$_temp0';
   }
@@ -12744,8 +12484,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'About $count weeks at this pace.',
-      one: 'About 1 week at this pace.',
+      other: 'このペースであと約$count週間です。',
+      one: 'このペースであと約1週間です。',
     );
     return '$_temp0';
   }
@@ -12755,8 +12495,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'About $count months at this pace.',
-      one: 'About 1 month at this pace.',
+      other: 'このペースであと約$countか月です。',
+      one: 'このペースであと約1か月です。',
     );
     return '$_temp0';
   }
@@ -12766,8 +12506,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books from the ${decade}s are waiting on your shelves.',
-      one: '1 book from the ${decade}s is waiting on your shelves.',
+      other: '$decade年代のブックが$count冊本棚で待っています。',
+      one: '$decade年代のブックが1冊本棚で待っています。',
     );
     return '$_temp0';
   }
@@ -12777,32 +12517,32 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books from the ${century}s are waiting on your shelves.',
-      one: '1 book from the ${century}s is waiting on your shelves.',
+      other: '$century年代のブックが$count冊本棚で待っています。',
+      one: '$century年代のブックが1冊本棚で待っています。',
     );
     return '$_temp0';
   }
 
   @override
   String achievementsHintStalled(String title, String percent, String date) {
-    return '$title is $percent read and was started on $date.';
+    return '「$title」は$percentまで読み進んでおり、$dateに開始しました。';
   }
 
   @override
   String achievementsHintStalledNoProgress(String title, String date) {
-    return '$title was started on $date.';
+    return '「$title」は$dateに開始しました。';
   }
 
   @override
-  String get achievementsHintUntitledBook => 'A book in progress';
+  String get achievementsHintUntitledBook => '読書中のブック';
 
   @override
   String achievementsHintNearlyFinished(int count, String percent) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books in progress are past $percent.',
-      one: '1 book in progress is past $percent.',
+      other: '読書中の$count冊が$percentを超えています。',
+      one: '読書中の1冊が$percentを超えています。',
     );
     return '$_temp0';
   }
@@ -12812,8 +12552,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books you finished have no rating yet.',
-      one: '1 book you finished has no rating yet.',
+      other: '読了した$count冊にまだ評価がありません。',
+      one: '読了した1冊にまだ評価がありません。',
     );
     return '$_temp0';
   }
@@ -12823,8 +12563,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books under $pages pages are waiting on your shelves.',
-      one: '1 book under $pages pages is waiting on your shelves.',
+      other: '$pagesページ未満のブックが$count冊本棚で待っています。',
+      one: '$pagesページ未満のブックが1冊本棚で待っています。',
     );
     return '$_temp0';
   }
@@ -12834,8 +12574,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count are already in progress.',
-      one: '1 is already in progress.',
+      other: '$count冊はすでに読書中です。',
+      one: '1冊はすでに読書中です。',
     );
     return '$_temp0';
   }
@@ -12845,9 +12585,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count books of $pages pages or more are waiting on your shelves.',
-      one: '1 book of $pages pages or more is waiting on your shelves.',
+      other: '$pagesページ以上のブックが$count冊本棚で待っています。',
+      one: '$pagesページ以上のブックが1冊本棚で待っています。',
     );
     return '$_temp0';
   }
@@ -12857,15 +12596,15 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books published before $year are waiting on your shelves.',
-      one: '1 book published before $year is waiting on your shelves.',
+      other: '$year年より前に出版されたブックが$count冊本棚で待っています。',
+      one: '$year年より前に出版されたブックが1冊本棚で待っています。',
     );
     return '$_temp0';
   }
 
   @override
   String achievementsHintAuthorUnread(String author, int finished, int count) {
-    return '$author: $finished finished, $count more on your shelves.';
+    return '$author: $finished冊読了、本棚にあと$count冊。';
   }
 
   @override
@@ -12873,8 +12612,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books in $language are waiting on your shelves.',
-      one: '1 book in $language is waiting on your shelves.',
+      other: '$languageのブックが$count冊本棚で待っています。',
+      one: '$languageのブックが1冊本棚で待っています。',
     );
     return '$_temp0';
   }
@@ -12884,8 +12623,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'You have read in $count months of $year so far.',
-      one: 'You have read in 1 month of $year so far.',
+      other: '$year年はこれまでに$countか月読書しました。',
+      one: '$year年はこれまでに1か月読書しました。',
     );
     return '$_temp0';
   }
@@ -12895,20 +12634,20 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$months are left.',
-      one: '$months is left.',
+      other: '残りは$monthsです。',
+      one: '残りは$monthsです。',
     );
     return '$_temp0';
   }
 
   @override
   String achievementsHintNoLongBook(String pages) {
-    return 'No book on your shelves has $pages pages or more yet.';
+    return '本棚に$pagesページ以上のブックはまだありません。';
   }
 
   @override
   String achievementsHintNothingBefore(String year) {
-    return 'Nothing on your shelves was published before $year.';
+    return '本棚に$year年より前に出版されたブックはありません。';
   }
 
   @override
@@ -12916,8 +12655,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Your shelves span only $count decades so far.',
-      one: 'Your shelves span only 1 decade so far.',
+      other: '本棚の蔵書はまだ$countつの年代のみです。',
+      one: '本棚の蔵書はまだ1つの年代のみです。',
     );
     return '$_temp0';
   }
@@ -12927,183 +12666,172 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Your shelves span only $count centuries so far.',
-      one: 'Your shelves span only 1 century so far.',
+      other: '本棚の蔵書はまだ$count世紀分のみです。',
+      one: '本棚の蔵書はまだ1世紀分のみです。',
     );
     return '$_temp0';
   }
 
   @override
   String achievementsHintMissedMonth(String month, String year) {
-    return 'You did not read in $month, so $year is out of reach. The count starts again in January.';
+    return '$monthに読書しなかったため、$year年の達成はできなくなりました。カウントは1月に再開されます。';
   }
 
   @override
-  String get achievementsSwitch => 'Achievements';
+  String get achievementsSwitch => '実績';
 
   @override
   String get achievementsSwitchSubtitle =>
-      'Track achievements on BookOrbit. Turning this off hides them here and on the web.';
+      'BookOrbitで実績を記録します。オフにすると、このアプリとWebの両方で非表示になります。';
 
   @override
-  String get achievementsTurnedOn => 'Achievements turned on';
+  String get achievementsTurnedOn => '実績をオンにしました';
 
   @override
-  String get achievementsTurnedOff => 'Achievements turned off';
+  String get achievementsTurnedOff => '実績をオフにしました';
 
   @override
-  String get achievementsSwitchFailed =>
-      'Couldn\'t change achievements on BookOrbit';
+  String get achievementsSwitchFailed => 'BookOrbitで実績の設定を変更できませんでした';
 
   @override
-  String get boLibraryVisibilityTitle => 'Library visibility';
+  String get boLibraryVisibilityTitle => 'ライブラリの表示設定';
 
   @override
   String get boLibraryVisibilityIntro =>
-      'Hide a library from any of these places. It stays in the library list, search and its own page. This is saved on your account, so the web app follows it too.';
+      'これらの場所からライブラリを非表示にします。ライブラリ一覧、検索、専用ページには残ります。この設定はアカウントに保存されるため、Webアプリにも反映されます。';
 
   @override
-  String get boLibraryVisibilityShelves => 'Shelves';
+  String get boLibraryVisibilityShelves => '本棚';
 
   @override
   String get boLibraryVisibilityShelvesDesc =>
-      'Continue Reading, Continue Listening, Up Next in Series and Discover Something New.';
+      '「続きを読む」「聴き続ける」「シリーズの次巻」「新しい発見」に表示されます。';
 
   @override
-  String get boLibraryVisibilitySeries => 'Series';
+  String get boLibraryVisibilitySeries => 'シリーズ';
 
   @override
   String get boLibraryVisibilitySeriesDesc =>
-      'The Series page. A series split across libraries keeps the books from libraries still shown.';
+      'シリーズページに表示されます。複数のライブラリにまたがるシリーズでは、表示中のライブラリのブックのみが残ります。';
 
   @override
-  String get boLibraryVisibilityStats => 'Stats';
+  String get boLibraryVisibilityStats => '統計';
 
   @override
   String get boLibraryVisibilityStatsDesc =>
-      'Stats, reading history and Year in Review. Reading is still recorded, so showing the library again brings its numbers back.';
+      '統計、読書履歴、年間の振り返りに表示されます。読書記録自体は保持されるため、ライブラリを再表示すると数値も戻ります。';
 
   @override
-  String get boLibraryVisibilitySaveFailed =>
-      'Couldn\'t save library visibility';
+  String get boLibraryVisibilitySaveFailed => 'ライブラリの表示設定を保存できませんでした';
 
   @override
-  String get readAlongPaused => 'Paused';
+  String get readAlongPaused => '一時停止中';
 
   @override
-  String get readAlongPausedHint =>
-      'It keeps its place and starts again once resumed.';
+  String get readAlongPausedHint => '現在の位置を保持し、再開すると続きから開始します。';
 
   @override
-  String get readAlongPause => 'Pause';
+  String get readAlongPause => '一時停止';
 
   @override
-  String get readAlongResume => 'Resume';
+  String get readAlongResume => '再開';
 
   @override
   String boQuickMatchStillRunning(int count) {
-    return 'Still matching on the server ($count)';
+    return 'サーバーでマッチング中（$count）';
   }
 
   @override
-  String get boQuickMatchBusy =>
-      'The server already has too many matches waiting. Try again once some finish.';
+  String get boQuickMatchBusy => 'サーバーで待機中のマッチングが多すぎます。いくつか完了してからやり直してください。';
 
   @override
-  String get boNotifyStoryGuides => 'Story guides';
+  String get boNotifyStoryGuides => 'ストーリーガイド';
 
   @override
-  String get boNotifyStoryGuidesDesc =>
-      'When a story guide you started building is ready or fails.';
+  String get boNotifyStoryGuidesDesc => '作成を開始したストーリーガイドの準備が完了または失敗したときに通知します。';
 
   @override
-  String get boNotifyBulkActions => 'Bulk actions';
+  String get boNotifyBulkActions => '一括操作';
 
   @override
   String get boNotifyBulkActionsDesc =>
-      'When a bulk action you started finishes after you left it, stops, or is cut short by a restart.';
+      '開始した一括操作が、画面を離れた後に完了したとき、停止したとき、または再起動により中断されたときに通知します。';
 
   @override
-  String get boNotifyReadAlong => 'Read alongs';
+  String get boNotifyReadAlong => '同時朗読';
 
   @override
   String get boNotifyReadAlongDesc =>
-      'When a read along you started is ready, needs a look, or fails.';
+      '開始した同時朗読の準備が完了したとき、確認が必要なとき、または失敗したときに通知します。';
 
   @override
-  String get readAlongCreate => 'Create read along';
+  String get readAlongCreate => '同時朗読を作成';
 
   @override
-  String get readAlongLoadFailed =>
-      'Couldn\'t check whether a read along can be made for this book.';
+  String get readAlongLoadFailed => 'このブックで同時朗読を作成できるか確認できませんでした。';
 
   @override
-  String get readAlongCheckAgain => 'Check again';
+  String get readAlongCheckAgain => '再確認';
 
   @override
-  String get readAlongWhyWorkerOffline =>
-      'BookOrbit\'s read along worker is offline right now.';
+  String get readAlongWhyWorkerOffline => 'BookOrbitの同時朗読ワーカーは現在オフラインです。';
 
   @override
   String get readAlongWhyWorkerOutdated =>
-      'BookOrbit\'s read along worker needs an update to work with this server.';
+      'BookOrbitの同時朗読ワーカーをこのサーバーで使うにはアップデートが必要です。';
 
   @override
   String get readAlongWhyFilesMissing =>
-      'Restore this book\'s missing files to make a read along.';
+      '同時朗読を作成するには、このブックの不足しているファイルを復元してください。';
 
   @override
-  String get readAlongWhyNoEpub =>
-      'Add a plain EPUB to this book to make a read along.';
+  String get readAlongWhyNoEpub => '同時朗読を作成するには、このブックに通常のEPUBを追加してください。';
 
   @override
   String get readAlongWhyNoEpubHasOne =>
-      'This book already has a read along and no plain EPUB to make another from.';
+      'このブックにはすでに同時朗読があり、新しく作成するための通常のEPUBがありません。';
 
   @override
   String get readAlongWhyTooManyTracks =>
-      'This audiobook has more files than a read along can be made from.';
+      'このオーディオブックのファイル数が、同時朗読を作成できる上限を超えています。';
 
   @override
   String get readAlongWhyEpubNotAllowed =>
-      'This library doesn\'t take EPUB files, so a read along can\'t be added.';
+      'このライブラリではEPUBファイルが許可されていないため、同時朗読を追加できません。';
 
   @override
   String get readAlongWhyNotMounted =>
-      'BookOrbit\'s read along worker can\'t reach this library\'s folder.';
+      'BookOrbitの同時朗読ワーカーがこのライブラリのフォルダにアクセスできません。';
 
   @override
-  String get readAlongWhyRunning =>
-      'A read along is already being made for this book.';
+  String get readAlongWhyRunning => 'このブックの同時朗読はすでに作成中です。';
 
   @override
-  String get readAlongWhyUnknown =>
-      'A read along can\'t be made for this book right now.';
+  String get readAlongWhyUnknown => '現在、このブックの同時朗読を作成できません。';
 
   @override
-  String get readAlongSheetTitle => 'Create a read along';
+  String get readAlongSheetTitle => '同時朗読を作成';
 
   @override
   String get readAlongSheetIntro =>
-      'BookOrbit matches the narration to the ebook text and adds an EPUB that highlights along with the audio.';
+      'BookOrbitがナレーションと電子書籍のテキストを照合し、音声に合わせてハイライトされるEPUBを追加します。';
 
   @override
-  String get readAlongEbook => 'Ebook';
+  String get readAlongEbook => '電子書籍';
 
   @override
-  String get readAlongEbookHint =>
-      'Pick the plain EPUB that matches the narration.';
+  String get readAlongEbookHint => 'ナレーションに一致する通常のEPUBを選択してください。';
 
   @override
-  String get readAlongAudio => 'Audiobook';
+  String get readAlongAudio => 'オーディオブック';
 
   @override
   String readAlongTracks(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count tracks',
-      one: '1 track',
+      other: '$countトラック',
+      one: '1トラック',
     );
     return '$_temp0';
   }
@@ -13113,15 +12841,15 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'This book already has $count read alongs',
-      one: 'This book already has a read along',
+      other: 'このブックにはすでに$count件の同時朗読があります',
+      one: 'このブックにはすでに同時朗読があります',
     );
     return '$_temp0';
   }
 
   @override
   String readAlongReplace(String name) {
-    return 'Replace $name';
+    return '$nameを置き換える';
   }
 
   @override
@@ -13129,278 +12857,271 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Keep all of them',
-      one: 'Keep both',
+      other: 'すべて残す',
+      one: '両方残す',
     );
     return '$_temp0';
   }
 
   @override
-  String get readAlongKeepHint =>
-      'The new read along is added as another file.';
+  String get readAlongKeepHint => '新しい同時朗読は別のファイルとして追加されます。';
 
   @override
   String get readAlongReplaceHint =>
-      'The old file is only replaced once the new one passes its checks, and reading spots carry over.';
+      '古いファイルは新しいファイルがチェックに合格した後にのみ置き換えられ、読書位置も引き継がれます。';
 
   @override
   String get readAlongReplaceNotAllowed =>
-      'Replacing a read along needs permission to delete books, so the new one is added as another file.';
+      '同時朗読を置き換えるにはブックを削除する権限が必要なため、新しいファイルとして追加されます。';
 
   @override
-  String get readAlongMadeByBookOrbit => 'Made by BookOrbit';
+  String get readAlongMadeByBookOrbit => 'BookOrbitで作成';
 
   @override
-  String get readAlongImported => 'Imported';
+  String get readAlongImported => 'インポート済み';
 
   @override
-  String get readAlongLanguage => 'Narration language';
+  String get readAlongLanguage => 'ナレーションの言語';
 
   @override
-  String get readAlongPickLanguage => 'Choose a language';
+  String get readAlongPickLanguage => '言語を選択';
 
   @override
   String readAlongLanguageUnsupported(String language) {
-    return 'The speech model doesn\'t know this book\'s language ($language).';
+    return '音声モデルはこのブックの言語（$language）に対応していません。';
   }
 
   @override
-  String get readAlongLanguageFromBook => 'From this book\'s details.';
+  String get readAlongLanguageFromBook => 'このブックの詳細から取得しました。';
 
   @override
-  String get readAlongLanguageIsDefault => 'Your default language.';
+  String get readAlongLanguageIsDefault => 'デフォルトの言語です。';
 
   @override
-  String get readAlongLanguageSaved => 'Saved as your default language.';
+  String get readAlongLanguageSaved => 'デフォルトの言語として保存しました。';
 
   @override
-  String get readAlongSetDefault => 'Set as default';
+  String get readAlongSetDefault => 'デフォルトに設定';
 
   @override
-  String get readAlongDefaultFailed => 'Couldn\'t save your default language.';
+  String get readAlongDefaultFailed => 'デフォルトの言語を保存できませんでした。';
 
   @override
-  String get readAlongHighlighting => 'Highlighting';
+  String get readAlongHighlighting => 'ハイライト';
 
   @override
-  String get readAlongSentence => 'Sentence';
+  String get readAlongSentence => '文';
 
   @override
-  String get readAlongSentenceHint =>
-      'Highlights one sentence at a time. Recommended.';
+  String get readAlongSentenceHint => '1文ずつハイライトします。推奨設定です。';
 
   @override
-  String get readAlongWord => 'Word';
+  String get readAlongWord => '単語';
 
   @override
   String get readAlongWordHint =>
-      'Highlights each word. Takes longer and makes a bigger file. Still experimental.';
+      '単語ごとにハイライトします。処理時間が長くなり、ファイルサイズも大きくなります。実験的な機能です。';
 
   @override
   String readAlongEstimatedSize(String size) {
-    return 'Estimated size: $size';
+    return '推定サイズ: $size';
   }
 
   @override
   String get readAlongBackgroundNote =>
-      'Runs on the server, so you can close this. Long audiobooks can take hours, and the first run for a language downloads its speech model.';
+      'サーバー上で実行されるため、この画面を閉じても問題ありません。長いオーディオブックでは数時間かかる場合があり、その言語での初回実行時には音声モデルがダウンロードされます。';
 
   @override
   String readAlongLowDisk(String needed, String free) {
-    return 'Low disk space: this needs about $needed of working space on the worker, which has $free free.';
+    return 'ディスク容量不足: ワーカーに約$neededの作業領域が必要ですが、空き容量は$freeです。';
   }
 
   @override
-  String get readAlongStart => 'Start';
+  String get readAlongStart => '開始';
 
   @override
-  String get readAlongStartFailed =>
-      'The read along couldn\'t be started. Try again.';
+  String get readAlongStartFailed => '同時朗読を開始できませんでした。やり直してください。';
 
   @override
-  String get readAlongStartInvalid =>
-      'Some of the picked files are no longer on this book. Check them and try again.';
+  String get readAlongStartInvalid => '選択したファイルの一部がこのブックに存在しません。確認してやり直してください。';
 
   @override
   String get readAlongStartOffline =>
-      'BookOrbit\'s read along worker is offline. Try again later.';
+      'BookOrbitの同時朗読ワーカーはオフラインです。後でもう一度お試しください。';
 
   @override
-  String get readAlongNotAllowed => 'You don\'t have permission to do that.';
+  String get readAlongNotAllowed => 'その操作を行う権限がありません。';
 
   @override
-  String get readAlongGone => 'This read along job is gone.';
+  String get readAlongGone => 'この同時朗読ジョブは存在しません。';
 
   @override
-  String get readAlongMovedOn =>
-      'This job had already moved on. It now shows where it is.';
+  String get readAlongMovedOn => 'このジョブはすでに次の段階に進んでいます。現在の状態を表示しています。';
 
   @override
-  String get readAlongActionFailed => 'That didn\'t go through. Try again.';
+  String get readAlongActionFailed => '処理が完了しませんでした。やり直してください。';
 
   @override
   String readAlongStartedBy(String name) {
-    return 'Started by $name';
+    return '$nameが開始';
   }
 
   @override
-  String get readAlongStartedByOther => 'Started by another user';
+  String get readAlongStartedByOther => '別のユーザーが開始';
 
   @override
-  String get readAlongWaiting => 'Waiting to start';
+  String get readAlongWaiting => '開始待機中';
 
   @override
-  String get readAlongNextInLine => 'Next in line';
+  String get readAlongNextInLine => '次の順番';
 
   @override
   String readAlongJobsAhead(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count jobs ahead',
-      one: '1 job ahead',
+      other: '前に$count件のジョブ',
+      one: '前に1件のジョブ',
     );
     return '$_temp0';
   }
 
   @override
-  String get readAlongStopping => 'Stopping';
+  String get readAlongStopping => '停止中';
 
   @override
-  String get readAlongStoppingHint =>
-      'Finishing the current step, then it stops. Nothing will be added to this book.';
+  String get readAlongStoppingHint => '現在のステップを完了してから停止します。このブックには何も追加されません。';
 
   @override
-  String get readAlongStagePreparingAudio => 'Preparing the audio';
+  String get readAlongStagePreparingAudio => '音声を準備中';
 
   @override
-  String get readAlongStageDownloadingModel => 'Downloading the speech model';
+  String get readAlongStageDownloadingModel => '音声モデルをダウンロード中';
 
   @override
-  String get readAlongStageListening => 'Listening to the narration';
+  String get readAlongStageListening => 'ナレーションを解析中';
 
   @override
-  String get readAlongStageMarkingUp => 'Marking up the ebook text';
+  String get readAlongStageMarkingUp => '電子書籍のテキストをマークアップ中';
 
   @override
-  String get readAlongStageAligning => 'Matching the text to the narration';
+  String get readAlongStageAligning => 'テキストとナレーションを照合中';
 
   @override
-  String get readAlongStageChecking => 'Checking the result';
+  String get readAlongStageChecking => '結果を確認中';
 
   @override
-  String get readAlongStagePublishing => 'Adding the read along to this book';
+  String get readAlongStagePublishing => '同時朗読をこのブックに追加中';
 
   @override
-  String get readAlongStageWorking => 'Working';
+  String get readAlongStageWorking => '処理中';
 
   @override
   String readAlongFileOf(int current, int total) {
-    return 'File $current of $total';
+    return 'ファイル$current / $total';
   }
 
   @override
   String readAlongTrackOf(int current, int total) {
-    return 'Track $current of $total';
+    return 'トラック$current / $total';
   }
 
   @override
   String readAlongChapterOf(int current, int total) {
-    return 'Chapter $current of $total';
+    return 'チャプター $current / $total';
   }
 
   @override
   String readAlongStepOf(int current, int total) {
-    return 'Step $current of $total';
+    return 'ステップ$current / $total';
   }
 
   @override
-  String get readAlongFirstRun => 'First run for this language';
+  String get readAlongFirstRun => 'この言語での初回実行';
 
   @override
-  String get readAlongJustStarted => 'Just started';
+  String get readAlongJustStarted => '開始したばかり';
 
   @override
   String readAlongRunningFor(String duration) {
-    return 'Running for $duration';
+    return '実行時間: $duration';
   }
 
   @override
-  String get readAlongStepAudio => 'Audio';
+  String get readAlongStepAudio => '音声';
 
   @override
-  String get readAlongStepSpeech => 'Speech';
+  String get readAlongStepSpeech => '音声認識';
 
   @override
-  String get readAlongStepText => 'Text';
+  String get readAlongStepText => 'テキスト';
 
   @override
-  String get readAlongStepAlign => 'Align';
+  String get readAlongStepAlign => '照合';
 
   @override
-  String get readAlongStepCheck => 'Check';
+  String get readAlongStepCheck => '確認';
 
   @override
-  String get readAlongStepAdd => 'Add';
+  String get readAlongStepAdd => '追加';
 
   @override
-  String get readAlongReviewTitle => 'Ready for review';
+  String get readAlongReviewTitle => '確認の準備ができました';
 
   @override
   String readAlongReviewMatched(String percent) {
-    return '$percent of the text matched the narration. Check it before adding it to the book.';
+    return 'テキストの$percentがナレーションと一致しました。ブックに追加する前に確認してください。';
   }
 
   @override
-  String get readAlongReviewPlain => 'Check it before adding it to the book.';
+  String get readAlongReviewPlain => 'ブックに追加する前に確認してください。';
 
   @override
   String get readAlongReviewWeb =>
-      'To leave chapters out and match again, open this book in BookOrbit on the web.';
+      'チャプターを除外して再照合するには、Web版のBookOrbitでこのブックを開いてください。';
 
   @override
   String readAlongReviewExpires(String date) {
-    return 'Thrown away on its own on $date unless you review it.';
+    return '確認しない場合、$dateに自動的に破棄されます。';
   }
 
   @override
-  String get readAlongAddAnyway => 'Add it anyway';
+  String get readAlongAddAnyway => 'このまま追加';
 
   @override
-  String get readAlongDiscard => 'Discard';
+  String get readAlongDiscard => '破棄';
 
   @override
-  String get readAlongDiscardPrompt => 'Discard this read along?';
+  String get readAlongDiscardPrompt => 'この同時朗読を破棄しますか？';
 
   @override
-  String get readAlongKeepIt => 'Keep it';
+  String get readAlongKeepIt => '残す';
 
   @override
-  String get readAlongReady => 'Read along ready';
+  String get readAlongReady => '同時朗読の準備完了';
 
   @override
-  String get readAlongReadyWarnings => 'Read along ready, with warnings';
+  String get readAlongReadyWarnings => '同時朗読の準備完了（警告あり）';
 
   @override
-  String get readAlongAdded => 'Added to this book as a new EPUB.';
+  String get readAlongAdded => '新しいEPUBとしてこのブックに追加しました。';
 
   @override
-  String get readAlongReplaced =>
-      'Replaced the old read along. Reading spots carry over.';
+  String get readAlongReplaced => '古い同時朗読を置き換えました。読書位置は引き継がれます。';
 
   @override
   String readAlongMatchedSentences(String matched, String total) {
-    return '$matched of $total sentences matched the narration';
+    return '$total文中$matched文がナレーションと一致';
   }
 
   @override
   String readAlongAudioUsed(String percent) {
-    return '$percent of the audio used';
+    return '音声の$percentを使用';
   }
 
   @override
   String readAlongOutside(String chapters) {
-    return 'Not in the narration, so left without audio: $chapters.';
+    return 'ナレーションに含まれないため音声なしのままにしたチャプター: $chapters。';
   }
 
   @override
@@ -13408,386 +13129,367 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count more chapters',
-      one: '1 more chapter',
+      other: '他$countチャプター',
+      one: '他1チャプター',
     );
     return '$_temp0';
   }
 
   @override
-  String get readAlongWarnUnaligned =>
-      'One or more audio tracks couldn\'t be matched.';
+  String get readAlongWarnUnaligned => '1つ以上の音声トラックを一致させることができませんでした。';
 
   @override
-  String get readAlongWarnUnmatched =>
-      'A noticeable amount of the ebook text wasn\'t matched to the narration.';
+  String get readAlongWarnUnmatched => '電子書籍のテキストのかなりの部分がナレーションと一致しませんでした。';
 
   @override
-  String get readAlongWarnInterpolated =>
-      'Some text timing was estimated between confident matches.';
+  String get readAlongWarnInterpolated => '一部のテキストのタイミングは、確実な一致箇所の間から推定されました。';
 
   @override
-  String get readAlongWarnDropped =>
-      'Some ebook text was left out of the highlighting.';
+  String get readAlongWarnDropped => '一部の電子書籍テキストはハイライトから除外されました。';
 
   @override
-  String get readAlongFailed => 'Read along failed';
+  String get readAlongFailed => '同時朗読の作成に失敗しました';
 
   @override
-  String get readAlongCancelled => 'Read along cancelled';
+  String get readAlongCancelled => '同時朗読をキャンセルしました';
 
   @override
-  String get readAlongDiscarded => 'Read along thrown away';
+  String get readAlongDiscarded => '同時朗読を破棄しました';
 
   @override
-  String get readAlongNothingAdded => 'Nothing was added to this book.';
+  String get readAlongNothingAdded => 'このブックには何も追加されませんでした。';
 
   @override
-  String get readAlongExpired =>
-      'It wasn\'t reviewed within 14 days, so nothing was added to this book.';
+  String get readAlongExpired => '14日以内に確認されなかったため、このブックには何も追加されませんでした。';
 
   @override
   String readAlongRetryUntil(String date) {
-    return 'Retry picks up from the last finished step until $date.';
+    return '$dateまでは、最後に完了した手順から再試行できます。';
   }
 
   @override
-  String get readAlongStartOver => 'Start over';
+  String get readAlongStartOver => 'やり直す';
 
   @override
-  String get readAlongCancel => 'Cancel read along';
+  String get readAlongCancel => '同時朗読をキャンセル';
 
   @override
-  String get readAlongCancelPrompt => 'Cancel this read along?';
+  String get readAlongCancelPrompt => 'この同時朗読をキャンセルしますか？';
 
   @override
-  String get readAlongKeepRunning => 'Keep running';
+  String get readAlongKeepRunning => '実行を続ける';
 
   @override
-  String get readAlongErrorWorkerOffline =>
-      'BookOrbit couldn\'t reach its read along worker.';
+  String get readAlongErrorWorkerOffline => 'BookOrbitが同時朗読ワーカーに接続できませんでした。';
 
   @override
-  String get readAlongErrorWorkerCrashed =>
-      'The read along worker stopped unexpectedly.';
+  String get readAlongErrorWorkerCrashed => '同時朗読ワーカーが予期せず停止しました。';
 
   @override
-  String get readAlongErrorSourceMissing => 'A picked file is no longer there.';
+  String get readAlongErrorSourceMissing => '選択したファイルが見つかりません。';
 
   @override
-  String get readAlongErrorSourceChanged =>
-      'A picked file changed after the job started.';
+  String get readAlongErrorSourceChanged => 'ジョブの開始後に選択したファイルが変更されました。';
 
   @override
-  String get readAlongErrorInvalidSource =>
-      'The EPUB or audiobook couldn\'t be read.';
+  String get readAlongErrorInvalidSource => 'EPUBまたはオーディオブックを読み取れませんでした。';
 
   @override
-  String get readAlongErrorLanguage =>
-      'The speech model doesn\'t know the picked language.';
+  String get readAlongErrorLanguage => '音声モデルが選択された言語に対応していません。';
 
   @override
-  String get readAlongErrorStorage =>
-      'There isn\'t enough free disk space on the worker to finish.';
+  String get readAlongErrorStorage => 'ワーカーに完了するための十分な空きディスク容量がありません。';
 
   @override
-  String get readAlongErrorAudio => 'The audiobook couldn\'t be prepared.';
+  String get readAlongErrorAudio => 'オーディオブックを準備できませんでした。';
 
   @override
-  String get readAlongErrorModel => 'The speech model couldn\'t be downloaded.';
+  String get readAlongErrorModel => '音声モデルをダウンロードできませんでした。';
 
   @override
-  String get readAlongErrorListening =>
-      'Speech recognition failed while listening to the narration.';
+  String get readAlongErrorListening => 'ナレーションの音声認識中にエラーが発生しました。';
 
   @override
-  String get readAlongErrorMarkup =>
-      'The ebook text couldn\'t be prepared for matching.';
+  String get readAlongErrorMarkup => '一致処理のために電子書籍のテキストを準備できませんでした。';
 
   @override
-  String get readAlongErrorAlignment =>
-      'The text couldn\'t be matched to the narration.';
+  String get readAlongErrorAlignment => 'テキストをナレーションと一致させることができませんでした。';
 
   @override
-  String get readAlongErrorOutput => 'The new EPUB failed its checks.';
+  String get readAlongErrorOutput => '新しいEPUBの検証に失敗しました。';
 
   @override
-  String get readAlongErrorPublish =>
-      'The new EPUB couldn\'t be added to this book.';
+  String get readAlongErrorPublish => '新しいEPUBをこのブックに追加できませんでした。';
 
   @override
-  String get readAlongErrorDiscarded => 'It was thrown away at review.';
+  String get readAlongErrorDiscarded => '確認時に破棄されました。';
 
   @override
-  String get readAlongErrorCancelled => 'It was cancelled.';
+  String get readAlongErrorCancelled => 'キャンセルされました。';
 
   @override
-  String get readAlongErrorUnknown =>
-      'Something went wrong while making the read along.';
+  String get readAlongErrorUnknown => '同時朗読の作成中に問題が発生しました。';
 
   @override
-  String get fileInfoNoAudiobook => 'No audiobook yet';
+  String get fileInfoNoAudiobook => 'オーディオブックはまだありません';
 
   @override
-  String get fileInfoNoEbook => 'No e-book yet';
+  String get fileInfoNoEbook => '電子書籍はまだありません';
 
   @override
-  String get fileInfoRequestedBySomeone => 'Requested by someone else';
+  String get fileInfoRequestedBySomeone => '他のユーザーによるリクエスト';
 
   @override
-  String get fileInfoOwnedSeparately => 'In your library as a separate book';
+  String get fileInfoOwnedSeparately => '別のブックとしてライブラリにあります';
 
   @override
-  String get fileInfoCopyPath => 'Copy path';
+  String get fileInfoCopyPath => 'パスをコピー';
 
   @override
-  String get fileInfoDeleteTitle => 'Delete file?';
+  String get fileInfoDeleteTitle => 'ファイルを削除しますか？';
 
   @override
   String fileInfoDeletePrompt(String name) {
-    return '\"$name\" will be deleted from the server. This can\'t be undone.';
+    return '「$name」をサーバーから削除します。この操作は元に戻せません。';
   }
 
   @override
   String get fileInfoDeleteLast =>
-      'It\'s the book\'s last audio or e-book file, so the book will show as missing.';
+      'このブックの最後の音声ファイルまたは電子書籍ファイルであるため、ブックは「見つかりません」と表示されます。';
 
   @override
-  String get fileInfoDeleteNotAllowed =>
-      'You don\'t have permission to delete files';
+  String get fileInfoDeleteNotAllowed => 'ファイルを削除する権限がありません';
 
   @override
-  String get chapterSourceEmbedded => 'Read from the audio files';
+  String get chapterSourceEmbedded => '音声ファイルから読み取り';
 
   @override
-  String get chapterSourceTracks => 'One chapter per audio file, not saved';
+  String get chapterSourceTracks => '音声ファイルごとに1チャプター（未保存）';
 
   @override
-  String get chapterSourceProvider => 'From fetched metadata';
+  String get chapterSourceProvider => '取得したメタデータから';
 
   @override
-  String get chapterSourceMigration => 'Imported from Audiobookshelf';
+  String get chapterSourceMigration => 'Audiobookshelfからインポート';
 
   @override
-  String get chapterSourceManual => 'Edited in BookOrbit';
+  String get chapterSourceManual => 'BookOrbitで編集';
 
   @override
   String chapterSourceManualBy(String name) {
-    return 'Edited by $name';
+    return '$nameが編集';
   }
 
   @override
-  String get chapterSourceNone => 'No chapters yet';
+  String get chapterSourceNone => 'チャプターはまだありません';
 
   @override
-  String get chapterProtected => 'Protected from rescans';
+  String get chapterProtected => '再スキャンから保護中';
 
   @override
-  String get chapterNotProtected => 'A rescan can replace these';
+  String get chapterNotProtected => '再スキャンで置き換えられる場合があります';
 
   @override
-  String get chapterProtectOnSave => 'Protect from rescans';
+  String get chapterProtectOnSave => '再スキャンから保護';
 
   @override
-  String get chapterGetFrom => 'Get Chapters From';
+  String get chapterGetFrom => 'チャプターの取得元';
 
   @override
-  String get chapterFromFiles => 'The audio files';
+  String get chapterFromFiles => '音声ファイル';
 
   @override
-  String get chapterFromEbookToc => 'The e-book\'s contents';
+  String get chapterFromEbookToc => '電子書籍の目次';
 
   @override
-  String get chapterFromReadAlong => 'The read along';
+  String get chapterFromReadAlong => '同時朗読';
 
   @override
-  String get chapterFromHistory => 'Earlier versions';
+  String get chapterFromHistory => '以前のバージョン';
 
   @override
-  String get chapterHistoryTitle => 'Earlier versions';
+  String get chapterHistoryTitle => '以前のバージョン';
 
   @override
-  String get chapterHistoryEmpty => 'Saved versions show up here.';
+  String get chapterHistoryEmpty => '保存されたバージョンがここに表示されます。';
 
   @override
   String chapterHistoryBy(String source, String name) {
-    return '$source by $name';
+    return '$source（$name）';
   }
 
   @override
-  String get chapterReadingFiles => 'Reading the audio files...';
+  String get chapterReadingFiles => '音声ファイルを読み込んでいます…';
 
   @override
-  String get chapterRevertToFiles => 'Revert to Files';
+  String get chapterRevertToFiles => 'ファイルの内容に戻す';
 
   @override
-  String get chapterRevertTitle => 'Go back to the chapters in the files?';
+  String get chapterRevertTitle => 'ファイル内のチャプターに戻しますか？';
 
   @override
   String get chapterRevertMessage =>
-      'BookOrbit reads the chapters in the audio files again and stops protecting them from rescans. Unsaved edits are lost. The current list stays in the earlier versions.';
+      'BookOrbitが音声ファイル内のチャプターを再度読み込み、再スキャンからの保護を解除します。未保存の編集は失われます。現在のリストは以前のバージョンに残ります。';
 
   @override
-  String get chapterReverted => 'Chapters set back to the audio files';
+  String get chapterReverted => 'チャプターを音声ファイルの内容に戻しました';
 
   @override
-  String get chapterWriteFiles => 'Write to Files';
+  String get chapterWriteFiles => 'ファイルに書き込む';
 
   @override
-  String get chapterWriteTitle => 'Write the chapters into the audio files?';
+  String get chapterWriteTitle => '音声ファイルにチャプターを書き込みますか？';
 
   @override
   String chapterWriteMessage(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'This rewrites the book\'s $count audio files with these chapters.',
-      one: 'This rewrites the book\'s audio file with these chapters.',
+      other: 'このブックの$count個の音声ファイルにこれらのチャプターを上書きします。',
+      one: 'このブックの音声ファイルにこれらのチャプターを上書きします。',
     );
-    return '$_temp0 The audio itself is copied unchanged. Phones that already downloaded the book keep their copy until it\'s downloaded again.';
+    return '$_temp0音声自体は変更されずにコピーされます。すでにブックをダウンロード済みのデバイスでは、再ダウンロードするまで元のコピーが保持されます。';
   }
 
   @override
-  String get chapterWriteConfirm => 'Write';
+  String get chapterWriteConfirm => '書き込む';
 
   @override
-  String get chapterWriting => 'Writing the chapters into the audio files...';
+  String get chapterWriting => '音声ファイルにチャプターを書き込んでいます…';
 
   @override
   String chapterWritten(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Chapters written into all $count audio files',
-      one: 'Chapters written into the audio file',
+      other: '全$count個の音声ファイルにチャプターを書き込みました',
+      one: '音声ファイルにチャプターを書き込みました',
     );
     return '$_temp0';
   }
 
   @override
   String chapterWrittenPartly(int written, int total) {
-    return 'Chapters written into $written of $total files. The rest were left as they were.';
+    return '$total個中$written個のファイルにチャプターを書き込みました。残りのファイルは変更されませんでした。';
   }
 
   @override
-  String get chapterStaleTitle => 'These chapters changed';
+  String get chapterStaleTitle => 'チャプターが変更されました';
 
   @override
   String get chapterStaleMessage =>
-      'Someone else saved these chapters after you opened them. Reload to see their version. Your edits stay until you do.';
+      '開いた後に他のユーザーがこれらのチャプターを保存しました。最新のバージョンを確認するには再読み込みしてください。再読み込みするまで、あなたの編集は保持されます。';
 
   @override
-  String get chapterReload => 'Reload';
+  String get chapterReload => '再読み込み';
 
   @override
-  String get chapterKeepEditing => 'Keep editing';
+  String get chapterKeepEditing => '編集を続ける';
 
   @override
-  String get matchExplicitYes => 'Marked explicit';
+  String get matchExplicitYes => '露骨な表現あり';
 
   @override
-  String get matchExplicitNo => 'Not explicit';
+  String get matchExplicitNo => '露骨な表現なし';
 
   @override
-  String get matchAbridgedYes => 'Abridged';
+  String get matchAbridgedYes => '短縮版';
 
   @override
-  String get matchAbridgedNo => 'Unabridged';
+  String get matchAbridgedNo => '完全版';
 
   @override
   String boQuickMatchBody(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'these $count books',
-      one: 'this book',
+      other: 'これら$count冊のブック',
+      one: 'このブック',
     );
-    return 'BookOrbit looks up $_temp0 and fills in what it finds, following its metadata settings.';
+    return 'BookOrbitがメタデータ設定に従って$_temp0を検索し、見つかった情報を入力します。';
   }
 
   @override
-  String get boQuickMatchIgnoreCache => 'Ask every source again';
+  String get boQuickMatchIgnoreCache => 'すべてのソースに再問い合わせ';
 
   @override
   String get boQuickMatchIgnoreCacheHint =>
-      'Skips saved answers. Slower, and uses more of each source\'s request limit.';
+      '保存された回答をスキップします。処理に時間がかかり、各ソースのリクエスト上限をより多く消費します。';
 
   @override
   String boAdminServerCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count mail servers',
-      one: '1 mail server',
-      zero: 'None yet',
+      other: '$count件のメールサーバー',
+      one: '1件のメールサーバー',
+      zero: 'まだありません',
     );
     return '$_temp0';
   }
 
   @override
-  String get boEmailTitle => 'Send by email';
+  String get boEmailTitle => 'メールで送信';
 
   @override
-  String get boEmailSubtitle =>
-      'Devices, mail servers and templates for sending books';
+  String get boEmailSubtitle => 'ブックを送信するためのデバイス、メールサーバー、テンプレート';
 
   @override
-  String get boEmailTabDevices => 'Devices';
+  String get boEmailTabDevices => 'デバイス';
 
   @override
-  String get boEmailTabServers => 'Mail servers';
+  String get boEmailTabServers => 'メールサーバー';
 
   @override
-  String get boEmailTabTemplates => 'Templates';
+  String get boEmailTabTemplates => 'テンプレート';
 
   @override
-  String get boEmailTabHistory => 'History';
+  String get boEmailTabHistory => '履歴';
 
   @override
-  String get boEmailName => 'Name';
+  String get boEmailName => '名前';
 
   @override
   String boEmailDeleteTitle(String name) {
-    return 'Delete $name?';
+    return '$nameを削除しますか？';
   }
 
   @override
-  String get boEmailMakeDefault => 'Make default';
+  String get boEmailMakeDefault => 'デフォルトに設定';
 
   @override
-  String get boEmailBadgeDefault => 'Default';
+  String get boEmailBadgeDefault => 'デフォルト';
 
   @override
-  String get boEmailBadgeShared => 'Shared';
+  String get boEmailBadgeShared => '共有';
 
   @override
-  String get boEmailBadgeSystem => 'Password resets';
+  String get boEmailBadgeSystem => 'パスワードリセット';
 
   @override
-  String get boEmailBadgeBuiltIn => 'Built in';
+  String get boEmailBadgeBuiltIn => '組み込み';
 
   @override
   String get boEmailDevicesEmpty =>
-      'No devices yet. Add your e-reader\'s email address to send it books.';
+      'デバイスはまだありません。電子書籍リーダーのメールアドレスを追加するとブックを送信できます。';
 
   @override
-  String get boEmailAddDevice => 'Add device';
+  String get boEmailAddDevice => 'デバイスを追加';
 
   @override
-  String get boEmailNewDevice => 'New device';
+  String get boEmailNewDevice => '新しいデバイス';
 
   @override
-  String get boEmailDeviceNameHint => 'My Kindle';
+  String get boEmailDeviceNameHint => 'マイKindle';
 
   @override
-  String get boEmailDeviceAddress => 'Email address';
+  String get boEmailDeviceAddress => 'メールアドレス';
 
   @override
-  String get boEmailDeviceType => 'Device';
+  String get boEmailDeviceType => 'デバイス';
 
   @override
-  String get boEmailDeviceNone => 'Person or inbox';
+  String get boEmailDeviceNone => '個人または受信トレイ';
 
   @override
   String get boEmailDeviceKindle => 'Kindle';
@@ -13796,1510 +13498,1469 @@ class AppLocalizationsJa extends AppLocalizations {
   String get boEmailDeviceKobo => 'Kobo';
 
   @override
-  String get boEmailDeviceOther => 'Other e-reader';
+  String get boEmailDeviceOther => 'その他の電子書籍リーダー';
 
   @override
   String get boEmailKindleHint =>
-      'Kindle gets the subject \"convert\" and only takes EPUB and PDF by email.';
+      'Kindleでは件名に「convert」が使用され、メールで送信できるのはEPUBとPDFのみです。';
 
   @override
   String boEmailKindleApprove(String address) {
-    return 'Kindle drops mail from addresses it doesn\'t know. In Amazon\'s Personal Document Settings, add $address to the approved list.';
+    return 'Kindleは不明なアドレスからのメールを破棄します。Amazonのパーソナル・ドキュメント設定で、$addressを承認済みリストに追加してください。';
   }
 
   @override
   String get boEmailKindleApproveNoServer =>
-      'Add a mail server first to see the address Kindle needs to approve.';
+      'Kindleで承認が必要なアドレスを確認するには、先にメールサーバーを追加してください。';
 
   @override
-  String get boEmailFormat => 'Format';
+  String get boEmailFormat => '形式';
 
   @override
-  String get boEmailFormatPrimary => 'Book\'s main file';
+  String get boEmailFormatPrimary => 'ブックのメインファイル';
 
   @override
-  String get boEmailFormatHint =>
-      'A book without this format gets its main file.';
+  String get boEmailFormatHint => 'この形式がないブックにはメインファイルが使用されます。';
 
   @override
-  String get boEmailReadAlong => 'Read along books';
+  String get boEmailReadAlong => '同時朗読ブック';
 
   @override
-  String get boEmailReadAlongAuto => 'Automatic';
+  String get boEmailReadAlongAuto => '自動';
 
   @override
   String get boEmailReadAlongAutoHint =>
-      'Text only when a copy can be made, otherwise the original.';
+      'テキストのみのコピーを作成できる場合はテキストのみ、それ以外は元のファイルを送信します。';
 
   @override
-  String get boEmailReadAlongText => 'Text only';
+  String get boEmailReadAlongText => 'テキストのみ';
 
   @override
-  String get boEmailReadAlongTextHint =>
-      'Narration removed. Small enough for email.';
+  String get boEmailReadAlongTextHint => 'ナレーションを削除します。メール送信に十分な小さいサイズになります。';
 
   @override
-  String get boEmailReadAlongOriginal => 'With narration';
+  String get boEmailReadAlongOriginal => 'ナレーション付き';
 
   @override
   String get boEmailReadAlongOriginalHint =>
-      'Keeps the narration. Often 100 MB or more, over most mail servers\' limits.';
+      'ナレーションを保持します。100MB以上になることが多く、ほとんどのメールサーバーの上限を超えます。';
 
   @override
-  String get boEmailTemplate => 'Template';
+  String get boEmailTemplate => 'テンプレート';
 
   @override
-  String get boEmailTemplateYourDefault => 'Your default';
+  String get boEmailTemplateYourDefault => '自分のデフォルト';
 
   @override
-  String get boEmailTemplateKindleHint =>
-      'Kindle never shows the message, so it skips the template.';
+  String get boEmailTemplateKindleHint => 'Kindleでは本文が表示されないため、テンプレートは使用されません。';
 
   @override
-  String get boEmailDefaultDevice => 'Default device';
+  String get boEmailDefaultDevice => 'デフォルトのデバイス';
 
   @override
-  String get boEmailDefaultDeviceHint => 'Picked first when you send a book.';
+  String get boEmailDefaultDeviceHint => 'ブックを送信するときに最初に選択されます。';
 
   @override
-  String get boEmailSendTest => 'Send a test email';
+  String get boEmailSendTest => 'テストメールを送信';
 
   @override
-  String get boEmailTestSubject => 'Test email from Absorb';
+  String get boEmailTestSubject => 'Absorbからのテストメール';
 
   @override
   String boEmailTestBody(String name) {
-    return 'This is a test from Absorb. If you can read it, books sent to $name will arrive here too.';
+    return 'これはAbsorbからのテストメールです。このメールを読めていれば、$nameに送信したブックもここに届きます。';
   }
 
   @override
   String boEmailTestSent(String name) {
-    return 'Test email sent to $name';
+    return '$nameにテストメールを送信しました';
   }
 
   @override
   String boEmailTestFailed(String error) {
-    return 'The test email didn\'t go out: $error';
+    return 'テストメールを送信できませんでした: $error';
   }
 
   @override
-  String get boEmailDeleteDevice => 'Delete device';
+  String get boEmailDeleteDevice => 'デバイスを削除';
 
   @override
-  String get boEmailDeleteDeviceBody => 'Its send history stays.';
+  String get boEmailDeleteDeviceBody => '送信履歴は残ります。';
 
   @override
-  String get boEmailDeviceRequired => 'Enter a name and an email address';
+  String get boEmailDeviceRequired => '名前とメールアドレスを入力してください';
 
   @override
-  String get boEmailLastSendFailed => 'Last send failed';
+  String get boEmailLastSendFailed => '前回の送信に失敗';
 
   @override
-  String get boEmailGroups => 'Groups';
+  String get boEmailGroups => 'グループ';
 
   @override
-  String get boEmailGroupsHint => 'Send to several devices at once.';
+  String get boEmailGroupsHint => '複数のデバイスに一度に送信します。';
 
   @override
-  String get boEmailNewGroup => 'New group';
+  String get boEmailNewGroup => '新しいグループ';
 
   @override
-  String get boEmailGroupNameHint => 'Book club';
+  String get boEmailGroupNameHint => '読書会';
 
   @override
-  String get boEmailGroupMembers => 'Devices in this group';
+  String get boEmailGroupMembers => 'このグループのデバイス';
 
   @override
-  String get boEmailGroupMembersEmpty => 'Add a device first.';
+  String get boEmailGroupMembersEmpty => '先にデバイスを追加してください。';
 
   @override
   String boEmailGroupMemberCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count devices',
-      one: '1 device',
-      zero: 'No devices',
+      other: '$count台のデバイス',
+      one: '1台のデバイス',
+      zero: 'デバイスなし',
     );
     return '$_temp0';
   }
 
   @override
-  String get boEmailDeleteGroup => 'Delete group';
+  String get boEmailDeleteGroup => 'グループを削除';
 
   @override
-  String get boEmailDeleteGroupBody => 'The devices in it stay.';
+  String get boEmailDeleteGroupBody => 'グループ内のデバイスは残ります。';
 
   @override
-  String get boEmailGroupRequired => 'Enter a group name';
+  String get boEmailGroupRequired => 'グループ名を入力してください';
 
   @override
   String get boEmailServersEmptyManage =>
-      'No mail servers yet. Add one to start sending books.';
+      'メールサーバーはまだありません。ブックの送信を開始するには追加してください。';
 
   @override
-  String get boEmailServersEmpty =>
-      'No mail servers yet. Ask an admin to add one.';
+  String get boEmailServersEmpty => 'メールサーバーはまだありません。管理者に追加を依頼してください。';
 
   @override
-  String get boEmailAddServer => 'Add mail server';
+  String get boEmailAddServer => 'メールサーバーを追加';
 
   @override
-  String get boEmailNewServer => 'New mail server';
+  String get boEmailNewServer => '新しいメールサーバー';
 
   @override
-  String get boEmailServerPresetOther => 'Other';
+  String get boEmailServerPresetOther => 'その他';
 
   @override
   String get boEmailServerPresetHint =>
-      'A preset fills in the host, port and security. You can still change them.';
+      'プリセットを使用するとホスト、ポート、セキュリティが自動入力されます。後から変更することもできます。';
 
   @override
-  String get boEmailServerHost => 'Host';
+  String get boEmailServerHost => 'ホスト';
 
   @override
-  String get boEmailServerPort => 'Port';
+  String get boEmailServerPort => 'ポート';
 
   @override
-  String get boEmailServerSecurity => 'Security';
+  String get boEmailServerSecurity => 'セキュリティ';
 
   @override
-  String get boEmailServerSecurityNone => 'None';
+  String get boEmailServerSecurityNone => 'なし';
 
   @override
   String get boEmailServerSecurityHint =>
-      'STARTTLS on port 587, SSL/TLS on 465.';
+      'ポート587ではSTARTTLS、465ではSSL/TLSを使用します。';
 
   @override
-  String get boEmailServerNeedsPassword => 'Signs in with a password';
+  String get boEmailServerNeedsPassword => 'パスワードでログイン';
 
   @override
-  String get boEmailServerUsername => 'Username';
+  String get boEmailServerUsername => 'ユーザー名';
 
   @override
-  String get boEmailServerPassword => 'Password';
+  String get boEmailServerPassword => 'パスワード';
 
   @override
-  String get boEmailServerAppPassword => 'App password';
+  String get boEmailServerAppPassword => 'アプリパスワード';
 
   @override
-  String get boEmailServerPasswordKeep => 'Saved. Type to replace it';
+  String get boEmailServerPasswordKeep => '保存済み（変更する場合は入力）';
 
   @override
   String get boEmailServerAppPasswordHint =>
-      'Gmail and iCloud need an app password, not your account password.';
+      'GmailやiCloudでは、アカウントのパスワードではなくアプリパスワードが必要です。';
 
   @override
-  String get boEmailServerFromName => 'From name';
+  String get boEmailServerFromName => '送信者名';
 
   @override
-  String get boEmailServerFromAddress => 'From address';
+  String get boEmailServerFromAddress => '送信元アドレス';
 
   @override
-  String get boEmailServerFromAddressHint =>
-      'Kindle owners need to approve this address.';
+  String get boEmailServerFromAddressHint => 'Kindleの所有者はこのアドレスを承認する必要があります。';
 
   @override
-  String get boEmailServerShare => 'Share with everyone';
+  String get boEmailServerShare => '全員と共有';
 
   @override
   String get boEmailServerShareHint =>
-      'Other people can send books through this server without seeing the password.';
+      '他のユーザーはパスワードを見ることなく、このサーバー経由でブックを送信できます。';
 
   @override
-  String get boEmailServerSystem => 'Send password resets and sign-in links';
+  String get boEmailServerSystem => 'パスワードリセットとログインリンクを送信';
 
   @override
-  String get boEmailServerSystemHint =>
-      'The server BookOrbit uses for its own mail.';
+  String get boEmailServerSystemHint => 'BookOrbitがシステムメールの送信に使用するサーバーです。';
 
   @override
-  String get boEmailServerVerifyTls => 'Check the server\'s certificate';
+  String get boEmailServerVerifyTls => 'サーバー証明書を確認';
 
   @override
   String get boEmailServerVerifyTlsHint =>
-      'Turn this off only for a server on your own network with a self-signed certificate.';
+      '自己署名証明書を使用する自宅ネットワーク上のサーバーの場合のみオフにしてください。';
 
   @override
-  String get boEmailServerTest => 'Test connection';
+  String get boEmailServerTest => '接続をテスト';
 
   @override
-  String get boEmailServerTestSaveFirst => 'Save first, then test';
+  String get boEmailServerTestSaveFirst => '先に保存してからテストしてください';
 
   @override
-  String get boEmailServerTestOk => 'Connected';
+  String get boEmailServerTestOk => '接続しました';
 
   @override
   String boEmailServerTestFailed(String error) {
-    return 'Can\'t connect: $error';
+    return '接続できません: $error';
   }
 
   @override
-  String get boEmailServerDelete => 'Delete mail server';
+  String get boEmailServerDelete => 'メールサーバーを削除';
 
   @override
-  String get boEmailServerDeleteBody => 'Everyone it\'s shared with loses it.';
+  String get boEmailServerDeleteBody => '共有している全員が利用できなくなります。';
 
   @override
-  String get boEmailServerSystemFirst =>
-      'Turn off password resets on this server before deleting it.';
+  String get boEmailServerSystemFirst => '削除する前に、このサーバーのパスワードリセットをオフにしてください。';
 
   @override
-  String get boEmailServerRequired => 'Enter a name and a host';
+  String get boEmailServerRequired => '名前とホストを入力してください';
 
   @override
-  String get boEmailServerNotYours =>
-      'Someone else added this server. Only they can change it.';
+  String get boEmailServerNotYours => '他のユーザーが追加したサーバーです。追加した本人のみが変更できます。';
 
   @override
-  String get boEmailTemplatesEmpty => 'No templates yet.';
+  String get boEmailTemplatesEmpty => 'テンプレートはまだありません。';
 
   @override
-  String get boEmailNewTemplate => 'New template';
+  String get boEmailNewTemplate => '新しいテンプレート';
 
   @override
-  String get boEmailTemplateSubject => 'Subject';
+  String get boEmailTemplateSubject => '件名';
 
   @override
-  String get boEmailTemplateMessage => 'Message';
+  String get boEmailTemplateMessage => '本文';
 
   @override
-  String get boEmailTemplateInsert => 'Insert';
+  String get boEmailTemplateInsert => '挿入';
 
   @override
   String get boEmailTemplateInsertHint =>
-      'Goes in where the cursor is. Details a book doesn\'t have print nothing.';
+      'カーソル位置に挿入されます。ブックに該当する情報がない場合は空欄になります。';
 
   @override
-  String get boEmailVarBook => 'Book';
+  String get boEmailVarBook => 'ブック';
 
   @override
-  String get boEmailVarFile => 'File';
+  String get boEmailVarFile => 'ファイル';
 
   @override
-  String get boEmailVarOther => 'Other';
+  String get boEmailVarOther => 'その他';
 
   @override
-  String get boEmailTemplatePreview => 'Preview';
+  String get boEmailTemplatePreview => 'プレビュー';
 
   @override
   String get boEmailTemplatePreviewNone =>
-      'Send a book once to preview a template with it.';
+      'ブックを1回送信すると、そのブックでテンプレートをプレビューできます。';
 
   @override
   String boEmailTemplateAttached(String name) {
-    return 'Attached: $name';
+    return '添付: $name';
   }
 
   @override
-  String get boEmailTemplateBuiltIn => 'Built in. Only an admin can change it.';
+  String get boEmailTemplateBuiltIn => '組み込みテンプレートです。管理者のみが変更できます。';
 
   @override
   String get boEmailTemplateKindleNote =>
-      'Kindle never shows a template. It always gets the subject \"convert\".';
+      'Kindleではテンプレートは表示されません。件名には常に「convert」が使用されます。';
 
   @override
-  String get boEmailTemplateDelete => 'Delete template';
+  String get boEmailTemplateDelete => 'テンプレートを削除';
 
   @override
   String get boEmailTemplateDeleteBody =>
-      'Devices that use it go back to your default template.';
+      'このテンプレートを使用しているデバイスは、デフォルトテンプレートに戻ります。';
 
   @override
-  String get boEmailTemplateRequired => 'Enter a name and a subject';
+  String get boEmailTemplateRequired => '名前と件名を入力してください';
 
   @override
-  String get boEmailHistoryEmpty => 'Nothing sent yet.';
+  String get boEmailHistoryEmpty => '送信履歴はまだありません。';
 
   @override
-  String get boEmailHistoryAll => 'All';
+  String get boEmailHistoryAll => 'すべて';
 
   @override
-  String get boEmailHistoryEveryone => 'Everyone';
+  String get boEmailHistoryEveryone => '全員';
 
   @override
-  String get boEmailStatusSent => 'Sent';
+  String get boEmailStatusSent => '送信済み';
 
   @override
-  String get boEmailStatusSending => 'Sending';
+  String get boEmailStatusSending => '送信中';
 
   @override
   String boEmailStatusRetrying(int attempt) {
-    return 'Trying again ($attempt)';
+    return '再試行中（$attempt）';
   }
 
   @override
-  String get boEmailStatusFailed => 'Failed';
+  String get boEmailStatusFailed => '失敗';
 
   @override
   String boEmailTo(String name) {
-    return 'To $name';
+    return '$name宛て';
   }
 
   @override
-  String get boEmailResend => 'Send again';
+  String get boEmailResend => '再送信';
 
   @override
-  String get boEmailResent => 'Sending again';
+  String get boEmailResent => '再送信中';
 
   @override
-  String get boEmailForget => 'Remove from history';
+  String get boEmailForget => '履歴から削除';
 
   @override
-  String get boEmailLoadMore => 'Load more';
+  String get boEmailLoadMore => 'さらに読み込む';
 
   @override
-  String get boEmailUnknownBook => 'Deleted book';
+  String get boEmailUnknownBook => '削除されたブック';
 
   @override
-  String get boEmailSendNoServer =>
-      'No mail server is set up on this server yet.';
+  String get boEmailSendNoServer => 'このサーバーにはまだメールサーバーが設定されていません。';
 
   @override
-  String get boEmailSendAskAdmin => 'Ask an admin to add one.';
+  String get boEmailSendAskAdmin => '管理者に追加を依頼してください。';
 
   @override
-  String get boEmailSendNoDevices => 'Add a device to send this book to.';
+  String get boEmailSendNoDevices => 'このブックの送信先デバイスを追加してください。';
 
   @override
-  String get boEmailSendOptions => 'Options';
+  String get boEmailSendOptions => 'オプション';
 
   @override
-  String get boEmailSendFormatEach => 'Each device\'s own';
+  String get boEmailSendFormatEach => '各デバイスの設定';
 
   @override
-  String get boEmailSendServer => 'Mail server';
+  String get boEmailSendServer => 'メールサーバー';
 
   @override
-  String get boEmailSendButton => 'Send';
+  String get boEmailSendButton => '送信';
 
   @override
   String boEmailSendGets(String format, String size) {
-    return 'Gets $format · $size';
+    return '$format · $sizeを受信';
   }
 
   @override
   String boEmailSendMissing(String format, String got) {
-    return 'No $format, gets the $got';
+    return '$formatがないため$gotを受信';
   }
 
   @override
   String boEmailSendKindleRejects(String format) {
-    return 'Kindle doesn\'t take $format by email';
+    return 'Kindleはメールでの$format受信に対応していません';
   }
 
   @override
   String boEmailSendOverKindle(String size) {
-    return '$size, over Kindle\'s 50 MB limit';
+    return '$size（Kindleの上限50MBを超過）';
   }
 
   @override
   String boEmailSendOverGmail(String size) {
-    return '$size, over Gmail\'s 25 MB limit';
+    return '$size（Gmailの上限25MBを超過）';
   }
 
   @override
-  String get boEmailSendTextOnly =>
-      'Gets the text only EPUB, narration left out';
+  String get boEmailSendTextOnly => 'テキストのみのEPUBを受信（ナレーション除外）';
 
   @override
   String boEmailSendNarrated(String size) {
-    return 'Gets the narrated copy · $size';
+    return 'ナレーション付きコピーを受信 · $size';
   }
 
   @override
   String boEmailSendHanding(String server) {
-    return 'Sending through $server';
+    return '$server経由で送信中';
   }
 
   @override
   String boEmailSendAccepted(String server) {
-    return 'Sent through $server';
+    return '$server経由で送信済み';
   }
 
   @override
   String boEmailSendFailedLine(String error) {
-    return 'Didn\'t send: $error';
+    return '送信できませんでした: $error';
   }
 
   @override
-  String get boEmailSendStillGoing =>
-      'Still sending. You\'ll get a notification when it\'s done.';
+  String get boEmailSendStillGoing => '送信を続けています。完了すると通知が届きます。';
 
   @override
   String get boEmailKindleOriginal =>
-      'A Kindle can\'t take the narrated copy. Set it to text only.';
+      'Kindleはナレーション付きコピーを受信できません。テキストのみに設定してください。';
 
   @override
-  String get boEmailNoCopy => 'Couldn\'t make a copy without the narration.';
+  String get boEmailNoCopy => 'ナレーションなしのコピーを作成できませんでした。';
 
   @override
-  String get boForgotLink => 'Forgot password?';
+  String get boForgotLink => 'パスワードをお忘れですか？';
 
   @override
-  String get boForgotTitle => 'Reset your password';
+  String get boForgotTitle => 'パスワードをリセット';
 
   @override
   String get boForgotBody =>
-      'Enter the email on your account and the server will send you a link to choose a new password.';
+      'アカウントに登録されているメールアドレスを入力すると、新しいパスワードを設定するためのリンクがサーバーから送信されます。';
 
   @override
-  String get boForgotSend => 'Send link';
+  String get boForgotSend => 'リンクを送信';
 
   @override
   String get boForgotSent =>
-      'If that email is on an account, a link is on its way. Open it to choose a new password, then sign in here.';
+      'そのメールアドレスがアカウントに登録されている場合、リンクが送信されます。リンクを開いて新しいパスワードを設定してから、ここでログインしてください。';
 
   @override
   String get boForgotNotSetUp =>
-      'This server isn\'t set up to send email. Ask whoever runs it for a password link.';
+      'このサーバーはメール送信が設定されていません。サーバーの管理者にパスワードリンクを依頼してください。';
 
   @override
-  String get boForgotTooMany => 'Too many tries. Wait a while and try again.';
+  String get boForgotTooMany => '試行回数が多すぎます。しばらく待ってからもう一度お試しください。';
 
   @override
-  String get boActivityTitle => 'Reading activity';
+  String get boActivityTitle => '読書アクティビティ';
 
   @override
-  String get boActivityPrivate => 'Keeps their reading activity private';
+  String get boActivityPrivate => '読書アクティビティを非公開にしています';
 
   @override
-  String get boActivitySharesSummary =>
-      'Shares a summary. They can see when you view it.';
+  String get boActivitySharesSummary => '概要を共有しています。あなたが閲覧すると相手に表示されます。';
 
   @override
-  String get boActivitySharesDetails =>
-      'Shares details, including books. They can see when you view it.';
+  String get boActivitySharesDetails => 'ブックを含む詳細を共有しています。あなたが閲覧すると相手に表示されます。';
 
   @override
-  String get boActivityNotice => 'This person can see that you viewed this.';
+  String get boActivityNotice => 'あなたがこれを閲覧したことがこのユーザーに表示されます。';
 
   @override
-  String get boActivityNowPrivate =>
-      'This person isn\'t sharing their reading activity anymore.';
+  String get boActivityNowPrivate => 'このユーザーは読書アクティビティの共有を停止しました。';
 
   @override
-  String get boActivityLoadFailed => 'Couldn\'t load reading activity.';
+  String get boActivityLoadFailed => '読書アクティビティを読み込めませんでした。';
 
   @override
-  String get boActivityEmpty => 'No reading in this period';
+  String get boActivityEmpty => 'この期間の読書記録はありません';
 
   @override
-  String get boActivityReadingTime => 'Reading time';
+  String get boActivityReadingTime => '読書時間';
 
   @override
-  String get boActivitySessions => 'Sessions';
+  String get boActivitySessions => 'セッション';
 
   @override
-  String get boActivityActiveDays => 'Active days';
+  String get boActivityActiveDays => 'アクティブ日数';
 
   @override
-  String get boActivityStarted => 'Books started';
+  String get boActivityStarted => '開始したブック';
 
   @override
-  String get boActivityFinished => 'Books finished';
+  String get boActivityFinished => '読み終えたブック';
 
   @override
-  String get boActivityTrend => 'Daily reading';
+  String get boActivityTrend => '日別の読書';
 
   @override
-  String get boActivitySources => 'Read on';
+  String get boActivitySources => '使用した環境';
 
   @override
-  String get boActivityFormats => 'Formats';
+  String get boActivityFormats => '形式';
 
   @override
-  String get boActivityGenres => 'Genres';
+  String get boActivityGenres => 'ジャンル';
 
   @override
-  String get boActivityTopBooks => 'Most read';
+  String get boActivityTopBooks => 'よく読んだブック';
 
   @override
-  String get boActivityRecentBooks => 'Recently read';
+  String get boActivityRecentBooks => '最近読んだブック';
 
   @override
-  String get boActivityTopAuthors => 'Top authors';
+  String get boActivityTopAuthors => 'トップ著者';
 
   @override
-  String get boActivityTopGenres => 'Top genres';
+  String get boActivityTopGenres => 'トップジャンル';
 
   @override
-  String get boActivityTopSeries => 'Top series';
+  String get boActivityTopSeries => 'よく読むシリーズ';
 
   @override
-  String get boActivityTopNarrators => 'Top narrators';
+  String get boActivityTopNarrators => 'トップナレーター';
 
   @override
-  String get boActivityUntitled => 'Untitled book';
+  String get boActivityUntitled => 'タイトル未設定のブック';
 
   @override
-  String get boActivitySourceWeb => 'Web reader';
+  String get boActivitySourceWeb => 'Webリーダー';
 
   @override
-  String get boActivitySourceIos => 'iOS app';
+  String get boActivitySourceIos => 'iOSアプリ';
 
   @override
   String get boActivitySourceWatch => 'Apple Watch';
 
   @override
-  String get boActivitySourceAndroid => 'Android app';
+  String get boActivitySourceAndroid => 'Androidアプリ';
 
   @override
-  String get boActivitySourceManual => 'Manual';
+  String get boActivitySourceManual => '手動';
 
   @override
-  String get boActivitySourceUnknown => 'Unknown';
+  String get boActivitySourceUnknown => '不明';
 
   @override
-  String get boActivityGenreSciFi => 'Science fiction';
+  String get boActivityGenreSciFi => 'SF';
 
   @override
-  String get boActivityGenreFantasy => 'Fantasy';
+  String get boActivityGenreFantasy => 'ファンタジー';
 
   @override
-  String get boActivityGenreMystery => 'Mystery and thriller';
+  String get boActivityGenreMystery => 'ミステリー・スリラー';
 
   @override
-  String get boActivityGenreRomance => 'Romance';
+  String get boActivityGenreRomance => 'ロマンス';
 
   @override
-  String get boActivityGenreHorror => 'Horror';
+  String get boActivityGenreHorror => 'ホラー';
 
   @override
-  String get boActivityGenreHistory => 'History and biography';
+  String get boActivityGenreHistory => '歴史・伝記';
 
   @override
-  String get boActivityGenreScience => 'Science and technology';
+  String get boActivityGenreScience => '科学・テクノロジー';
 
   @override
-  String get boActivityGenreBusiness => 'Business and economics';
+  String get boActivityGenreBusiness => 'ビジネス・経済';
 
   @override
-  String get boActivityGenreSelf => 'Self-development';
+  String get boActivityGenreSelf => '自己啓発';
 
   @override
-  String get boActivityGenreSociety => 'Society and culture';
+  String get boActivityGenreSociety => '社会・文化';
 
   @override
-  String get boActivityGenreChildren => 'Children and young adult';
+  String get boActivityGenreChildren => '児童書・ヤングアダルト';
 
   @override
-  String get boActivityGenreComics => 'Comics and graphic novels';
+  String get boActivityGenreComics => 'コミック・グラフィックノベル';
 
   @override
-  String get boActivityGenrePoetry => 'Poetry';
+  String get boActivityGenrePoetry => '詩';
 
   @override
-  String get boActivityGenreOther => 'Other';
+  String get boActivityGenreOther => 'その他';
 
   @override
   String boActivityDays(int count) {
-    return '$count days';
+    return '$count日';
   }
 
   @override
   String boActivityMinutes(int count) {
-    return '$count min';
+    return '$count分';
   }
 
   @override
   String boActivityHours(double count) {
-    return '$count h';
+    return '$count時間';
   }
 
   @override
-  String get loginBoKeyOrLink => 'API key or magic link';
+  String get loginBoKeyOrLink => 'APIキーまたはマジックリンク';
 
   @override
   String get loginBoKeyOrLinkDescription =>
-      'Sign in with an API key from BookOrbit, a magic link, or paste a password link to set your password.';
+      'BookOrbitのAPIキーやマジックリンクでログインするか、パスワードリンクを貼り付けてパスワードを設定します。';
 
   @override
-  String get boPermLibraryMergeBooks => 'Merge and link books';
+  String get boPermLibraryMergeBooks => 'ブックの統合とリンク';
 
   @override
-  String get boPermLibraryGenerateReadAloud => 'Generate read-aloud books';
+  String get boPermLibraryGenerateReadAloud => '同時朗読ブックの生成';
 
   @override
-  String get boPermApiKeys => 'Create API keys';
+  String get boPermApiKeys => 'APIキーの作成';
 
   @override
-  String get boAdminApiKeysSubtitle =>
-      'Allow keys on this server and cap how long they last';
+  String get boAdminApiKeysSubtitle => 'このサーバーでキーを許可し、有効期限の上限を設定します';
 
   @override
-  String get boAccountApiKeysSubtitle =>
-      'Keys that sign in without your password';
+  String get boAccountApiKeysSubtitle => 'パスワードなしでログインできるキーです';
 
   @override
-  String get boAccountKeySession => 'Signed in with an API key';
+  String get boAccountKeySession => 'APIキーでログイン中';
 
   @override
   String get boAccountKeySessionSubtitle =>
-      'Changing your password or keys asks for a password sign-in first';
+      'パスワードやキーを変更するには、先にパスワードでのログインが必要です';
 
   @override
-  String get boAccountKeyReadOnly =>
-      'This key is read only, so nothing you do is saved to the server';
+  String get boAccountKeyReadOnly => 'このキーは読み取り専用のため、操作内容はサーバーに保存されません';
 
   @override
-  String get boUserApiKeysSubtitle =>
-      'Issue a key that signs this person in to Absorb, or revoke theirs';
+  String get boUserApiKeysSubtitle => 'このユーザーがAbsorbにログインするためのキーを発行、または失効させます';
 
   @override
-  String get boApiKeysTitle => 'API keys';
+  String get boApiKeysTitle => 'APIキー';
 
   @override
   String boApiKeysForUser(String name) {
-    return 'API keys for $name';
+    return '$nameのAPIキー';
   }
 
   @override
   String get boApiKeysIntro =>
-      'A key signs in without your password, for a script or another Absorb. It can do no more than you can, and you can narrow it further.';
+      'キーを使うと、スクリプトや別のAbsorbからパスワードなしでログインできます。キーの権限はあなたの権限を超えず、さらに制限することもできます。';
 
   @override
   String boApiKeysIntroAdmin(String name) {
-    return 'A key signs $name in without their password. It can do no more than they can, and runs as them.';
+    return 'キーを使うと、$nameがパスワードなしでログインできます。キーの権限はそのユーザーの権限を超えず、そのユーザーとして実行されます。';
   }
 
   @override
-  String get boApiKeysDisabled => 'API keys are turned off on this server';
+  String get boApiKeysDisabled => 'このサーバーではAPIキーが無効になっています';
 
   @override
   String get boApiKeysNoPermission =>
-      'Your account is not allowed to create API keys. An administrator can grant that, or issue one for you.';
+      'お使いのアカウントにはAPIキーを作成する権限がありません。管理者が権限を付与するか、代わりにキーを発行できます。';
 
   @override
   String boApiKeysLimit(int count) {
-    return 'A person can have $count active keys at most. Revoke one to make room.';
+    return '1人あたり有効なキーは最大$count個までです。新しく作成するにはいずれかを失効させてください。';
   }
 
   @override
-  String get boApiKeysEmpty => 'No API keys yet';
+  String get boApiKeysEmpty => 'APIキーはまだありません';
 
   @override
-  String get boApiKeyCreate => 'New key';
+  String get boApiKeyCreate => '新しいキー';
 
   @override
-  String get boApiKeyIssue => 'Issue a key';
+  String get boApiKeyIssue => 'キーを発行';
 
   @override
   String boApiKeyIssueFor(String name) {
-    return 'Issue a key for $name';
+    return '$nameのキーを発行';
   }
 
   @override
-  String get boApiKeyCreateHint =>
-      'The key is shown once, right after it is made.';
+  String get boApiKeyCreateHint => 'キーは作成直後に一度だけ表示されます。';
 
   @override
-  String get boApiKeyName => 'Name';
+  String get boApiKeyName => '名前';
 
   @override
-  String get boApiKeyNameHint => 'What is this key for?';
+  String get boApiKeyNameHint => 'このキーの用途は？';
 
   @override
-  String get boApiKeyAccess => 'Access';
+  String get boApiKeyAccess => 'アクセス権';
 
   @override
-  String get boApiKeyAccessRead => 'Read';
+  String get boApiKeyAccessRead => '読み取り';
 
   @override
-  String get boApiKeyAccessWrite => 'Read and write';
+  String get boApiKeyAccessWrite => '読み取りと書き込み';
 
   @override
   String get boApiKeyAccessReadHint =>
-      'Can look things up but change nothing. Absorb cannot save progress with a read key.';
+      '閲覧のみ可能で変更はできません。読み取り専用キーではAbsorbは進捗を保存できません。';
 
   @override
-  String get boApiKeyAccessWriteHint =>
-      'What Absorb needs to save progress, bookmarks and settings.';
+  String get boApiKeyAccessWriteHint => 'Absorbが進捗、ブックマーク、設定を保存するために必要です。';
 
   @override
-  String get boApiKeyExpires => 'Expires';
+  String get boApiKeyExpires => '有効期限';
 
   @override
-  String get boApiKeyExpiryNever => 'Never';
+  String get boApiKeyExpiryNever => '無期限';
 
   @override
   String boApiKeyExpiryDays(int count) {
-    return '$count days';
+    return '$count日';
   }
 
   @override
   String boApiKeyExpiryCapped(int count) {
-    return 'This server caps keys at $count days.';
+    return 'このサーバーではキーの有効期限が最大$count日に制限されています。';
   }
 
   @override
-  String get boApiKeyAdmin => 'Administrator access';
+  String get boApiKeyAdmin => '管理者アクセス';
 
   @override
-  String get boApiKeyAdminHint =>
-      'The key can do everything an administrator can. It cannot be limited to libraries.';
+  String get boApiKeyAdminHint => '管理者と同じすべての操作が可能になります。ライブラリ単位の制限はできません。';
 
   @override
-  String get boApiKeyPermissions => 'Permissions';
+  String get boApiKeyPermissions => '権限';
 
   @override
   String get boApiKeyPermissionsHint =>
-      'Pick what the key may use. With none, it can still read the libraries and personal data.';
+      'キーに許可する操作を選択します。何も選択しない場合でも、ライブラリと個人データの読み取りは可能です。';
 
   @override
-  String get boApiKeyAdminHasAll =>
-      'An administrator key has every permission.';
+  String get boApiKeyAdminHasAll => '管理者キーにはすべての権限が付与されます。';
 
   @override
-  String get boApiKeyNoGrantable =>
-      'The account has no permissions a key could carry.';
+  String get boApiKeyNoGrantable => 'このアカウントにはキーに付与できる権限がありません。';
 
   @override
-  String get boApiKeyLibraries => 'Libraries';
+  String get boApiKeyLibraries => 'ライブラリ';
 
   @override
-  String get boApiKeyAllLibraries => 'All libraries';
+  String get boApiKeyAllLibraries => 'すべてのライブラリ';
 
   @override
-  String get boApiKeyRename => 'Rename';
+  String get boApiKeyRename => '名前を変更';
 
   @override
-  String get boApiKeyRegenerate => 'Regenerate';
+  String get boApiKeyRegenerate => '再生成';
 
   @override
-  String get boApiKeyRegenerateTitle => 'Regenerate this key?';
+  String get boApiKeyRegenerateTitle => 'このキーを再生成しますか？';
 
   @override
   String boApiKeyRegenerateBody(String name) {
-    return '\"$name\" gets a new secret and the old one stops working at once. Anything using the old one has to be updated.';
+    return '「$name」に新しいシークレットが発行され、古いものは即座に無効になります。古いキーを使用している環境はすべて更新する必要があります。';
   }
 
   @override
-  String get boApiKeyRevoke => 'Revoke';
+  String get boApiKeyRevoke => '失効させる';
 
   @override
-  String get boApiKeyRevokeTitle => 'Revoke this key?';
+  String get boApiKeyRevokeTitle => 'このキーを失効させますか？';
 
   @override
   String boApiKeyRevokeBody(String name) {
-    return '\"$name\" stops working at once. Anything signed in with it is signed out.';
+    return '「$name」は即座に使用できなくなり、このキーでログインしているデバイスはすべてログアウトされます。';
   }
 
   @override
-  String get boApiKeyRevoked => 'Key revoked';
+  String get boApiKeyRevoked => 'キーを失効させました';
 
   @override
-  String get boApiKeyRevokeAll => 'Revoke all';
+  String get boApiKeyRevokeAll => 'すべて失効させる';
 
   @override
-  String get boApiKeyRevokeAllTitle => 'Revoke every key?';
+  String get boApiKeyRevokeAllTitle => 'すべてのキーを失効させますか？';
 
   @override
   String boApiKeyRevokeAllBody(int count) {
-    return '$count keys stop working at once. Anything signed in with them is signed out.';
+    return '$count個のキーが即座に使用できなくなり、これらのキーでログインしているデバイスはすべてログアウトされます。';
   }
 
   @override
   String boApiKeyRevokedCount(int count) {
-    return '$count keys revoked';
+    return '$count個のキーを失効させました';
   }
 
   @override
   String boApiKeyRevokedOn(String date) {
-    return 'Revoked $date';
+    return '$dateに失効';
   }
 
   @override
   String boApiKeyExpiredOn(String date) {
-    return 'Expired $date';
+    return '$dateに期限切れ';
   }
 
   @override
   String boApiKeyExpiresSoon(String date) {
-    return 'Expires soon, on $date';
+    return 'まもなく期限切れ（$date）';
   }
 
   @override
   String boApiKeyExpiresOn(String date) {
-    return 'Expires $date';
+    return '有効期限: $date';
   }
 
   @override
-  String get boApiKeyNeverExpires => 'Never expires';
+  String get boApiKeyNeverExpires => '無期限';
 
   @override
-  String get boApiKeyNeverUsed => 'Never used';
+  String get boApiKeyNeverUsed => '未使用';
 
   @override
   String boApiKeyLastUsed(String date) {
-    return 'Last used $date';
+    return '最終使用: $date';
   }
 
   @override
   String boApiKeyLastUsedFrom(String date, String ip) {
-    return 'Last used $date from $ip';
+    return '最終使用: $date（$ip）';
   }
 
   @override
   String boApiKeyLibrariesOnly(String names) {
-    return 'Only $names';
+    return '$namesのみ';
   }
 
   @override
   String boApiKeyIssuedBy(String name) {
-    return 'Issued by $name';
+    return '発行者: $name';
   }
 
   @override
-  String get boApiKeyAdminBadge => 'Admin';
+  String get boApiKeyAdminBadge => '管理者';
 
   @override
-  String get boApiKeyExpiringBadge => 'Expiring';
+  String get boApiKeyExpiringBadge => '間もなく期限切れ';
 
   @override
-  String get boApiKeyExpiredBadge => 'Expired';
+  String get boApiKeyExpiredBadge => '期限切れ';
 
   @override
-  String get boApiKeyRevokedBadge => 'Revoked';
+  String get boApiKeyRevokedBadge => '失効済み';
 
   @override
-  String get boApiKeyRevealHint =>
-      'Copy it now or send it to the other device. It is not shown again.';
+  String get boApiKeyRevealHint => '今すぐコピーするか、別のデバイスに送信してください。再表示はできません。';
 
   @override
-  String get boApiKeyCopy => 'Copy key';
+  String get boApiKeyCopy => 'キーをコピー';
 
   @override
-  String get boApiKeyCopied => 'Key copied';
+  String get boApiKeyCopied => 'キーをコピーしました';
 
   @override
-  String get boApiKeySignInElsewhere => 'Sign in on another device';
+  String get boApiKeySignInElsewhere => '別のデバイスでログイン';
 
   @override
-  String get boApiKeyRevealWarning =>
-      'This is the only time the key is shown. If it is lost, regenerate it.';
+  String get boApiKeyRevealWarning => 'キーが表示されるのはこの一度きりです。紛失した場合は再生成してください。';
 
   @override
   String boApiKeyShareDescription(String username) {
-    return 'Open this link or scan the QR code on the other device to sign in to Absorb as $username with this key.';
+    return '別のデバイスでこのリンクを開くかQRコードをスキャンすると、このキーを使って$usernameとしてAbsorbにログインできます。';
   }
 
   @override
   String boApiKeyShareWarning(String name) {
-    return 'Anyone with this link can use the key \"$name\" until it is revoked.';
+    return 'このリンクを知っている人は誰でも、失効するまでキー「$name」を使用できます。';
   }
 
   @override
-  String get boApiKeyErrorExpiryCap =>
-      'That lifetime is longer than this server allows';
+  String get boApiKeyErrorExpiryCap => '指定された有効期間はサーバーの上限を超えています';
 
   @override
-  String get boApiKeyErrorOwner =>
-      'This account cannot hold keys right now: it is suspended or not allowed to create them';
+  String get boApiKeyErrorOwner => 'このアカウントは現在キーを保持できません: 停止されているか、作成権限がありません';
 
   @override
-  String get boApiKeyErrorAdminLibraries =>
-      'An administrator key cannot be limited to libraries';
+  String get boApiKeyErrorAdminLibraries => '管理者キーはライブラリごとに制限できません';
 
   @override
-  String get boApiKeyErrorScope => 'The key asked for more than its owner has';
+  String get boApiKeyErrorScope => 'キーが所有者の権限を超える範囲を要求しました';
 
   @override
-  String get boApiKeyErrorKeySession =>
-      'Keys cannot be managed from a session that signed in with a key';
+  String get boApiKeyErrorKeySession => 'キーでログインしたセッションからはキーを管理できません';
 
   @override
-  String get boPasswordSessionTitle => 'Sign in to continue';
+  String get boPasswordSessionTitle => '続行するにはログイン';
 
   @override
   String get boPasswordSessionBody =>
-      'BookOrbit doesn\'t let an API key do this. Sign in once and Absorb keeps it for next time.';
+      'BookOrbitではAPIキーでこの操作を行えません。一度ログインすると、次回以降のためにAbsorbが保持します。';
 
   @override
-  String get boPasswordSessionSignIn => 'Sign in';
+  String get boPasswordSessionSignIn => 'ログイン';
 
   @override
   String boPasswordSessionWith(String provider) {
-    return 'Sign in with $provider';
+    return '$providerでログイン';
   }
 
   @override
-  String get boPasswordSessionWrongPassword => 'That password didn\'t work';
+  String get boPasswordSessionWrongPassword => 'パスワードが正しくありません';
 
   @override
-  String get boPasswordSessionOtherAccount => 'That\'s a different account';
+  String get boPasswordSessionOtherAccount => '別のアカウントです';
 
   @override
-  String get boPasswordSessionFailed => 'Couldn\'t sign in';
+  String get boPasswordSessionFailed => 'ログインできませんでした';
 
   @override
   String get boPasswordSessionNoMethods =>
-      'This server has no password or single sign-on to sign in with';
+      'このサーバーにはログインできるパスワードまたはシングルサインオンが設定されていません';
 
   @override
-  String get boPasswordSessionUsed => 'Using your password sign-in';
+  String get boPasswordSessionUsed => 'パスワードでのログインを使用中';
 
   @override
   String boPasswordSessionUsedWith(String provider) {
-    return 'Using your $provider sign-in';
+    return '$providerでのログインを使用中';
   }
 
   @override
-  String get boPasswordSessionNeeded => 'This needs a password sign-in';
+  String get boPasswordSessionNeeded => 'パスワードでのログインが必要です';
 
   @override
-  String get coverNotSavedYet => 'Tap Save to use this cover';
+  String get coverNotSavedYet => 'このカバーを使用するには「保存」をタップします';
 
   @override
-  String get boApiKeySettingsSaved => 'API key settings saved';
+  String get boApiKeySettingsSaved => 'APIキー設定を保存しました';
 
   @override
-  String get boApiKeySettingsIntro => 'These apply to every key on the server.';
+  String get boApiKeySettingsIntro => 'これらの設定はサーバー上のすべてのキーに適用されます。';
 
   @override
-  String get boApiKeySettingsEnabled => 'Allow API keys';
+  String get boApiKeySettingsEnabled => 'APIキーを許可';
 
   @override
   String get boApiKeySettingsEnabledHint =>
-      'Off turns every key away without revoking any, and stops new ones being made';
+      'オフにすると、既存のキーを失効させずにすべてのキーを無効化し、新規作成も停止します';
 
   @override
-  String get boApiKeySettingsMaxLifetime => 'Longest lifetime';
+  String get boApiKeySettingsMaxLifetime => '最長有効期間';
 
   @override
   String get boApiKeySettingsMaxLifetimeHint =>
-      'New and regenerated keys cannot last longer than this. Existing keys keep their expiry.';
+      '新規作成および再生成されたキーはこの期間を超えられません。既存のキーの有効期限はそのまま維持されます。';
 
   @override
-  String get boApiKeySettingsNoLimit => 'No limit';
+  String get boApiKeySettingsNoLimit => '制限なし';
 
   @override
-  String get boApiKeySettingsCustom => 'Other';
+  String get boApiKeySettingsCustom => 'その他';
 
   @override
-  String get boApiKeySettingsCustomDays => 'Days';
+  String get boApiKeySettingsCustomDays => '日数';
 
   @override
   String boApiKeySettingsCustomRange(int max) {
-    return 'Between 1 and $max days';
+    return '1〜$max日';
   }
 
   @override
-  String get boUserKeyLink => 'Sign-in link with an API key';
+  String get boUserKeyLink => 'APIキー付きログインリンク';
 
   @override
   String get boUserKeyLinkSubtitle =>
-      'Makes a key with everything this person has and shows a QR code that signs them in to Absorb';
+      'このユーザーが持つすべての権限を含むキーを作成し、AbsorbにログインするためのQRコードを表示します';
 
   @override
-  String get boApiKeyLinkName => 'Absorb sign-in';
+  String get boApiKeyLinkName => 'Absorbログイン';
 
   @override
   String boApiKeyLinkFor(String name) {
-    return 'Sign-in link for $name';
+    return '$nameのログインリンク';
   }
 
   @override
-  String get tvSignInTitle => 'Sign in from your phone';
+  String get tvSignInTitle => 'スマートフォンからログイン';
 
   @override
-  String get tvSignInStep1 => 'Point your phone\'s camera at this code';
+  String get tvSignInStep1 => 'スマートフォンのカメラをこのコードに向けます';
 
   @override
-  String get tvSignInStep2 => 'Tap Open in Absorb, then Sign in TV';
+  String get tvSignInStep2 => '「Absorbで開く」をタップし、「テレビにログイン」をタップします';
 
   @override
   String get tvSignInNeedsPhone =>
-      'Absorb on your phone needs to be signed in, on the same Wi-Fi as this TV.';
+      'スマートフォン版のAbsorbでログインしており、このテレビと同じWi-Fiに接続している必要があります。';
 
   @override
-  String get tvSignInHere => 'Sign in on the TV instead';
+  String get tvSignInHere => '代わりにテレビでログイン';
 
   @override
   String get tvSignInNoNetwork =>
-      'This TV isn\'t on a network. Connect it to Wi-Fi to sign in from your phone.';
+      'このテレビはネットワークに接続されていません。スマートフォンからログインするにはWi-Fiに接続してください。';
 
   @override
-  String get tvSignInRetry => 'Try again';
+  String get tvSignInRetry => '再試行';
 
   @override
-  String get tvHomeEmpty =>
-      'Nothing to continue yet. Find something in Library or Search, and it shows up here.';
+  String get tvHomeEmpty => '続きから再生する項目はまだありません。ライブラリまたは検索で見つけると、ここに表示されます。';
 
   @override
-  String get signInTvTitle => 'Sign in your TV';
+  String get signInTvTitle => 'TVにログイン';
 
   @override
   String get signInTvKeyNote =>
-      'The TV gets its own API key named Absorb TV. You can remove it later under API Keys.';
+      'TVにはAbsorb TVという名前の専用APIキーが発行されます。後からAPIキー設定で削除できます。';
 
   @override
   String get signInTvPasswordNote =>
-      'Type your password to sign the TV in. It goes straight to the TV and isn\'t kept on this phone.';
+      'TVにログインするにはパスワードを入力してください。パスワードはTVに直接送信され、このデバイスには保存されません。';
 
   @override
-  String get signInTvButton => 'Sign in TV';
+  String get signInTvButton => 'TVにログイン';
 
   @override
-  String get signInTvDone => 'Your TV is signed in';
+  String get signInTvDone => 'TVにログインしました';
 
   @override
-  String get signInTvNotSignedIn =>
-      'Sign in on this phone first, then scan the code on the TV again.';
+  String get signInTvNotSignedIn => '先にこのデバイスでログインしてから、TVのコードをもう一度スキャンしてください。';
 
   @override
-  String get signInTvRefused =>
-      'The TV turned this down. Scan the code on the TV again.';
+  String get signInTvRefused => 'TVがリクエストを拒否しました。TVのコードをもう一度スキャンしてください。';
 
   @override
-  String get signInTvBusy => 'The TV is already signing in';
+  String get signInTvBusy => 'TVはすでにログイン処理中です';
 
   @override
-  String get signInTvNoAnswer => 'The TV didn\'t answer';
+  String get signInTvNoAnswer => 'TVから応答がありませんでした';
 
   @override
   String get signInTvUnreachable =>
-      'Can\'t reach the TV. Check that this phone is on the same Wi-Fi.';
+      'TVに接続できません。このデバイスが同じWi-Fiに接続されているか確認してください。';
 
   @override
-  String get signInTvFailed => 'The TV couldn\'t sign in';
+  String get signInTvFailed => 'TVでログインできませんでした';
 
   @override
-  String get signInTvKeyFailed => 'Couldn\'t make a key for the TV';
+  String get signInTvKeyFailed => 'TV用のキーを作成できませんでした';
 
   @override
   String get signInTvKeyName => 'Absorb TV';
 
   @override
   String signInTvAs(String server, String username) {
-    return '$server as $username';
+    return '$server（$username）';
   }
 
   @override
-  String get tvHome => 'Home';
+  String get tvHome => 'ホーム';
 
   @override
-  String get tvLibrary => 'Library';
+  String get tvLibrary => 'ライブラリ';
 
   @override
-  String get tvSearch => 'Search';
+  String get tvSearch => '検索';
 
   @override
-  String get tvLibraries => 'Libraries';
+  String get tvLibraries => 'ライブラリ';
 
   @override
-  String get tvSortAdded => 'Recently added';
+  String get tvSortAdded => '最近の追加';
 
   @override
-  String get tvSortTitle => 'Title';
+  String get tvSortTitle => 'タイトル';
 
   @override
-  String get tvSortAuthor => 'Author';
+  String get tvSortAuthor => '著者';
 
   @override
-  String get tvSortListened => 'Recently listened';
+  String get tvSortListened => '最近の再生';
 
   @override
-  String get tvNothingHere => 'Nothing here';
+  String get tvNothingHere => '何もありません';
 
   @override
-  String get tvSearchHint => 'Search this library';
+  String get tvSearchHint => 'このライブラリを検索';
 
   @override
-  String get tvPlay => 'Play';
+  String get tvPlay => '再生';
 
   @override
-  String get tvContinue => 'Continue';
+  String get tvContinue => '続きから再生';
 
   @override
-  String get tvNoAudio => 'No audio';
+  String get tvNoAudio => '音声なし';
 
   @override
-  String get tvSignedInAs => 'Signed in';
+  String get tvSignedInAs => 'ログイン済み';
 
   @override
-  String get tvSignOut => 'Sign out';
+  String get tvSignOut => 'ログアウト';
 
   @override
   String tvBookCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books',
-      one: '1 book',
+      other: '$count冊',
+      one: '1冊',
     );
     return '$_temp0';
   }
 
   @override
-  String get tvNowPlayingHint => 'Hold OK to open';
+  String get tvNowPlayingHint => '決定ボタン長押しで開く';
 
   @override
-  String get tvStartOver => 'Start over';
+  String get tvStartOver => '最初から再生';
 
   @override
-  String get tvFinished => 'Finished';
+  String get tvFinished => '再生済み';
 
   @override
   String tvNarratedBy(String name) {
-    return 'Narrated by $name';
+    return 'ナレーター: $name';
   }
 
   @override
   String tvTimeLeft(String time) {
-    return '$time left';
+    return '残り$time';
   }
 
   @override
-  String get tvNightMode => 'Night mode';
+  String get tvNightMode => 'ナイトモード';
 
   @override
-  String get tvAccounts => 'Accounts';
+  String get tvAccounts => 'アカウント';
 
   @override
-  String get tvLayoutHint =>
-      'Hold OK to pick a button up, move it with up and down, then press OK to put it down';
+  String get tvLayoutHint => '決定ボタンを長押ししてボタンをつかみ、上下で移動してから決定ボタンを押して配置します';
 
   @override
-  String get tvRead => 'Read';
+  String get tvRead => '読む';
 
   @override
-  String get tvRefreshed => 'Up to date with the server';
+  String get tvRefreshed => 'サーバーと同期済みです';
 
   @override
-  String get tvStop => 'Stop';
+  String get tvStop => '停止';
 
   @override
   String tvSignOutQuestion(String name) {
-    return 'Sign $name out on this TV?';
+    return 'このTVから$nameをログアウトしますか？';
   }
 
   @override
-  String get tvBooks => 'Books';
+  String get tvBooks => 'ブック';
 
   @override
-  String get tvLists => 'Lists';
+  String get tvLists => 'リスト';
 
   @override
-  String get tvMoreInSeries => 'More in series';
+  String get tvMoreInSeries => '同じシリーズのブック';
 
   @override
-  String get tvPlayback => 'Playback';
+  String get tvPlayback => '再生';
 
   @override
   String tvSkipBack(int seconds) {
-    return 'Back ${seconds}s';
+    return '$seconds秒戻す';
   }
 
   @override
   String tvSkipForward(int seconds) {
-    return 'Forward ${seconds}s';
+    return '$seconds秒送る';
   }
 
   @override
-  String get tvSleep => 'Sleep';
+  String get tvSleep => 'スリープ';
 
   @override
-  String get tvRewindOff => 'No rewind on resume';
+  String get tvRewindOff => '再開時に巻き戻さない';
 
   @override
-  String get tvAutoSleepOn => 'Auto sleep timer on';
+  String get tvAutoSleepOn => '自動スリープタイマー: オン';
 
   @override
-  String get tvAutoSleepOff => 'Auto sleep timer off';
+  String get tvAutoSleepOff => '自動スリープタイマー: オフ';
 
   @override
-  String get tvAutoNightOff => 'No night mode with sleep timer';
+  String get tvAutoNightOff => 'スリープタイマー連動ナイトモード: オフ';
 
   @override
-  String get tvAutoNightHint =>
-      'With a sleep timer running, night mode comes on once the remote has been still this long.';
+  String get tvAutoNightHint => 'スリープタイマーの動作中、リモコンをこの時間操作しないとナイトモードになります。';
 
   @override
   String tvDefaultSpeed(String speed) {
-    return 'Speed ${speed}x for new books';
+    return '新しいブックの再生速度: ${speed}x';
   }
 
   @override
   String tvRewindOnResume(int seconds) {
-    return 'Rewind ${seconds}s on resume';
+    return '再開時に$seconds秒巻き戻し';
   }
 
   @override
   String tvSleepDefault(int minutes) {
-    return 'Sleep timer $minutes min';
+    return 'スリープタイマー: $minutes分';
   }
 
   @override
   String tvAutoSleepFrom(String time) {
-    return 'From $time';
+    return '開始: $time';
   }
 
   @override
   String tvAutoSleepUntil(String time) {
-    return 'Until $time';
+    return '終了: $time';
   }
 
   @override
   String tvAutoNightAfter(int minutes) {
-    return 'Night mode after $minutes min';
+    return '$minutes分後にナイトモード';
   }
 
   @override
-  String get tvLoginTitle => 'Sign in on this TV';
+  String get tvLoginTitle => 'このTVでログイン';
 
   @override
-  String get tvLoginServerHint => 'Server address, like 192.168.1.10:13378';
+  String get tvLoginServerHint => 'サーバーアドレス（例: 192.168.1.10:13378）';
 
   @override
-  String get tvLoginUsername => 'Username';
+  String get tvLoginUsername => 'ユーザー名';
 
   @override
-  String get tvLoginFillIn => 'Enter the server address and your username';
+  String get tvLoginFillIn => 'サーバーアドレスとユーザー名を入力してください';
 
   @override
   String tvPodcastCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count podcasts',
-      one: '1 podcast',
+      other: '$count件のポッドキャスト',
+      one: '1件のポッドキャスト',
     );
     return '$_temp0';
   }
 
   @override
-  String get tvPodcastDetails => 'Podcast Details';
+  String get tvPodcastDetails => 'ポッドキャストの詳細';
 
   @override
-  String get settingsGroupSpeed => 'Speed';
+  String get settingsGroupSpeed => '再生速度';
 
   @override
-  String get settingsGroupSkipping => 'Skipping';
+  String get settingsGroupSkipping => 'スキップ';
 
   @override
-  String get settingsGroupRewind => 'Rewind on resume';
+  String get settingsGroupRewind => '再開時の巻き戻し';
 
   @override
   String playbackSummary(String speed, int back, int forward) {
-    return '${speed}x, skip back ${back}s, forward ${forward}s';
+    return '${speed}x、$back秒巻き戻し、$forward秒早送り';
   }
 
   @override
-  String get settingsGroupApp => 'App';
+  String get settingsGroupApp => 'アプリ';
 
   @override
-  String get settingsGroupLook => 'Look';
+  String get settingsGroupLook => '外観';
 
   @override
-  String get settingsGroupColor => 'Color';
+  String get settingsGroupColor => 'カラー';
 
   @override
-  String get settingsGroupCoversAndText => 'Covers and text';
+  String get settingsGroupCoversAndText => 'カバーとテキスト';
 
   @override
-  String get settingsGroupGoals => 'Goals';
+  String get settingsGroupGoals => '目標';
 
   @override
-  String get settingsGroupCharts => 'Charts';
+  String get settingsGroupCharts => 'グラフ';
 
   @override
-  String get settingsGroupPlayer => 'Player';
+  String get settingsGroupPlayer => 'プレイヤー';
 
   @override
-  String get settingsGroupQueue => 'Queue';
+  String get settingsGroupQueue => '再生キュー';
 
   @override
-  String get settingsGroupLockScreen => 'Notification and lock screen';
+  String get settingsGroupLockScreen => '通知とロック画面';
 
   @override
-  String get settingsGroupSorting => 'Sorting';
+  String get settingsGroupSorting => '並べ替え';
 
   @override
-  String get settingsGroupSleepTriggers => 'Shake and buttons';
+  String get settingsGroupSleepTriggers => 'シェイクとボタン';
 
   @override
-  String get settingsGroupSleepEnd => 'When the timer ends';
+  String get settingsGroupSleepEnd => 'タイマー終了時';
 
   @override
-  String get settingsGroupSleepSchedule => 'Schedule';
+  String get settingsGroupSleepSchedule => 'スケジュール';
 
   @override
-  String get settingsGroupDownloading => 'Downloading';
+  String get settingsGroupDownloading => 'ダウンロード';
 
   @override
-  String get settingsGroupAutoDownloads => 'Automatic downloads';
+  String get settingsGroupAutoDownloads => '自動ダウンロード';
 
   @override
-  String get settingsGroupStorage => 'Storage';
+  String get settingsGroupStorage => 'ストレージ';
 
   @override
-  String get settingsGroupBrowsing => 'Browsing';
+  String get settingsGroupBrowsing => 'ブラウズ';
 
   @override
-  String get settingsGroupBadges => 'Badges and buttons';
+  String get settingsGroupBadges => 'バッジとボタン';
 
   @override
-  String get settingsGroupLibraries => 'Libraries';
+  String get settingsGroupLibraries => 'ライブラリ';
 
   @override
-  String get settingsGroupHelp => 'Help';
+  String get settingsGroupHelp => 'ヘルプ';
 
   @override
-  String get settingsGroupContact => 'Get in touch';
+  String get settingsGroupContact => 'お問い合わせ';
 
   @override
-  String get settingsGroupLogs => 'Logs';
+  String get settingsGroupLogs => 'ログ';
 
   @override
-  String get settingsGroupConnection => 'Connection';
+  String get settingsGroupConnection => '接続';
 
   @override
-  String get settingsGroupTools => 'Tools';
+  String get settingsGroupTools => 'ツール';
 
   @override
-  String get trueCoverColorsLabel => 'True cover colors';
+  String get trueCoverColorsLabel => 'カバー本来の色';
 
   @override
-  String get trueCoverColorsSubtitle =>
-      'Keep each book\'s color close to its cover instead of softening it';
+  String get trueCoverColorsSubtitle => '色を和らげず、各ブックのカバーに近い色を使用します';
 
   @override
-  String get sectionGeneral => 'General';
+  String get sectionGeneral => '一般';
 
   @override
-  String get settingsGroupGlow => 'Glow';
+  String get settingsGroupGlow => 'グロー';
 
   @override
-  String get glowStrengthLabel => 'Glow strength';
+  String get glowStrengthLabel => 'グローの強さ';
 
   @override
-  String get appColorLabel => 'App color';
+  String get appColorLabel => 'アプリのカラー';
 
   @override
-  String get appColorSoftCover => 'Soft cover';
+  String get appColorSoftCover => 'ソフトカバー';
 
   @override
-  String get appColorTrueCover => 'True cover';
+  String get appColorTrueCover => 'トゥルーカバー';
 
   @override
-  String get appColorMine => 'My color';
+  String get appColorMine => 'マイカラー';
 
   @override
-  String get appColorSoftCoverDescription =>
-      'Follows the cover of the playing book, toned down';
+  String get appColorSoftCoverDescription => '再生中のブックのカバーに合わせた落ち着いた色にします';
 
   @override
-  String get appColorTrueCoverDescription =>
-      'Follows the cover of the playing book, close to its real color';
+  String get appColorTrueCoverDescription => '再生中のブックのカバー本来の色に近い色にします';
 
   @override
-  String get appColorMineDescription =>
-      'One color you pick, whatever is playing';
+  String get appColorMineDescription => '再生中のブックに関係なく、選んだ1色を使用します';
 
   @override
-  String get bookDockJoinTitle => 'New book or one you have?';
+  String get bookDockJoinTitle => '新しいブックですか、既存のブックですか？';
 
   @override
   String get bookDockJoinHint =>
-      'Adding to a book you have puts this file in that book\'s folder as another format.';
+      '既存のブックに追加すると、このファイルは別フォーマットとしてそのブックのフォルダに配置されます。';
 
   @override
-  String get bookDockJoinNewBook => 'Add as a new book';
+  String get bookDockJoinNewBook => '新しいブックとして追加';
 
   @override
-  String get bookDockJoinSameIsbn => 'Same ISBN';
+  String get bookDockJoinSameIsbn => '同じISBN';
 
   @override
-  String get bookDockJoinSameTitle => 'Same title and author';
+  String get bookDockJoinSameTitle => '同じタイトルと著者';
 
   @override
-  String get bookDockJoinLooksSame => 'Looks like the same book';
+  String get bookDockJoinLooksSame => '同じブックの可能性があります';
 
   @override
   String bookDockJoinSearch(String library) {
-    return 'Search $library';
+    return '$libraryを検索';
   }
 
   @override
-  String get bookDockJoinSearchFailed => 'Couldn\'t search this library';
+  String get bookDockJoinSearchFailed => 'このライブラリを検索できませんでした';
 
   @override
-  String get bookDockJoinNoMatch => 'No books match';
+  String get bookDockJoinNoMatch => '一致するブックがありません';
 
   @override
   String bookDockJoined(String title) {
-    return 'Added to $title as another format';
+    return '$titleに別フォーマットとして追加しました';
   }
 
   @override
-  String get breqHoldForReview => 'Hold for review';
+  String get breqHoldForReview => '確認のため保留';
 
   @override
-  String get breqHoldForReviewHint =>
-      'Wait for you to check it instead of going straight to the library';
+  String get breqHoldForReviewHint => '直接ライブラリに追加せず、確認待ちにします';
 
   @override
-  String get breqGrabbedHeld => 'Download started. It will wait for your check';
+  String get breqGrabbedHeld => 'ダウンロードを開始しました。確認待ちになります';
 
   @override
-  String get boSettingsSaved => 'Settings saved';
+  String get boSettingsSaved => '設定を保存しました';
 
   @override
-  String get boDestinationNone => 'None';
+  String get boDestinationNone => 'なし';
 
   @override
-  String get boDestinationPick => 'Pick a library';
+  String get boDestinationPick => 'ライブラリを選択';
 
   @override
-  String get boReqSettingsTitle => 'Request settings';
+  String get boReqSettingsTitle => 'リクエスト設定';
 
   @override
-  String get boReqSettingsSubtitle =>
-      'Downloading, checking and where requests go';
+  String get boReqSettingsSubtitle => 'ダウンロード、確認、リクエストの保存先';
 
   @override
-  String get boReqAutoSection => 'Downloading without asking';
+  String get boReqAutoSection => '確認なしでダウンロード';
 
   @override
-  String get boReqAutoGrab => 'Download without asking';
+  String get boReqAutoGrab => '確認なしでダウンロード';
 
   @override
   String get boReqAutoGrabHint =>
-      'An approved request goes to the best release BookOrbit finds, with nobody picking it';
+      '承認されたリクエストは、手動で選択しなくてもBookOrbitが見つけた最適なリリースを自動でダウンロードします';
 
   @override
   String boReqAutoGrabScore(int score) {
-    return 'Lowest score to download: $score';
+    return 'ダウンロードする最低スコア: $score';
   }
 
   @override
-  String get boReqAutoRetry => 'Try the next release when one fails';
+  String get boReqAutoRetry => '失敗時に次のリリースを試す';
 
   @override
   String boReqAttempts(int count) {
-    return 'Tries for each request: $count';
+    return '各リクエストの試行回数: $count';
   }
 
   @override
-  String get boReqSearchSection => 'Looking again';
+  String get boReqSearchSection => '再検索';
 
   @override
-  String get boReqAutoSearch => 'Keep looking when nothing is found';
+  String get boReqAutoSearch => '見つからない場合は検索を続ける';
 
   @override
-  String get boReqAutoSearchHint =>
-      'Only does anything with Download without asking turned on';
+  String get boReqAutoSearchHint => '「確認なしでダウンロード」がオンの場合のみ機能します';
 
   @override
   String boReqSearchInterval(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
       locale: localeName,
-      other: '$hours hours',
-      one: 'hour',
+      other: '$hours時間ごとに再検索',
+      one: '1時間ごとに再検索',
     );
-    return 'Look again every $_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -15307,159 +14968,152 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '$days days',
-      one: '1 day',
+      other: '$days日後に検索を停止',
+      one: '1日後に検索を停止',
     );
-    return 'Stop looking after $_temp0';
+    return '$_temp0';
   }
 
   @override
-  String get boReqVerifySection => 'Checking a download';
+  String get boReqVerifySection => 'ダウンロードの確認';
 
   @override
-  String get boReqVerify => 'Check downloads against the request';
+  String get boReqVerify => 'ダウンロード内容とリクエストを照合';
 
   @override
-  String get boReqVerifyHint =>
-      'A poor match waits in Book Dock instead of going to the library';
+  String get boReqVerifyHint => '一致度が低い場合はライブラリに追加されず、Book Dockで待機します';
 
   @override
   String boReqVerifyThreshold(int percent) {
-    return 'Match needed to add it: $percent%';
+    return '追加に必要な一致度: $percent%';
   }
 
   @override
-  String get boReqFormatsSection => 'A download with several formats';
+  String get boReqFormatsSection => '複数フォーマットのダウンロード';
 
   @override
-  String get boReqFormatsAll => 'Keep every format';
+  String get boReqFormatsAll => 'すべてのフォーマットを保持';
 
   @override
-  String get boReqFormatsPreferred => 'Keep only the preferred format';
+  String get boReqFormatsPreferred => '優先フォーマットのみ保持';
 
   @override
-  String get boReqDestSection => 'Where requests go';
+  String get boReqDestSection => 'リクエストの保存先';
 
   @override
-  String get boReqDestHint => 'Used when nobody picks a library for a request';
+  String get boReqDestHint => 'リクエストにライブラリが指定されていない場合に使用します';
 
   @override
-  String get boReqDestEbooks => 'E-books';
+  String get boReqDestEbooks => '電子書籍';
 
   @override
-  String get boReqDestAudiobooks => 'Audiobooks';
+  String get boReqDestAudiobooks => 'オーディオブック';
 
   @override
-  String get boReqProfilesNote =>
-      'Release profiles are set on the BookOrbit web page.';
+  String get boReqProfilesNote => 'リリースプロファイルはBookOrbitのWebページで設定します。';
 
   @override
-  String get boDockSettingsTitle => 'Book Dock settings';
+  String get boDockSettingsTitle => 'Book Dock設定';
 
   @override
-  String get boDockSettingsSubtitle =>
-      'What happens to a file when it lands in Book Dock';
+  String get boDockSettingsSubtitle => 'Book Dockにファイルが届いたときの処理';
 
   @override
-  String get boDockPaused => 'Pause Book Dock';
+  String get boDockPaused => 'Book Dockを一時停止';
 
   @override
-  String get boDockPausedHint =>
-      'Stops taking in and adding files until you turn this off';
+  String get boDockPausedHint => 'オフにするまでファイルの取り込みと追加を停止します';
 
   @override
-  String get boDockFolder => 'Folder on the server';
+  String get boDockFolder => 'サーバー上のフォルダ';
 
   @override
-  String get boDockLookUp => 'Look up details online';
+  String get boDockLookUp => 'オンラインで詳細を検索';
 
   @override
-  String get boDockLookUpHint =>
-      'Searches for a file\'s details when it arrives';
+  String get boDockLookUpHint => 'ファイルの到着時に詳細情報を検索します';
 
   @override
-  String get boDockAutoSection => 'Adding to a library without asking';
+  String get boDockAutoSection => '確認なしでライブラリに追加';
 
   @override
-  String get boDockAutoFile => 'Add good matches without asking';
+  String get boDockAutoFile => '一致度の高いファイルを確認なしで追加';
 
   @override
-  String get boDockAutoFileHint =>
-      'Off, every file waits in Book Dock until you add it';
+  String get boDockAutoFileHint => 'オフの場合、すべてのファイルは追加するまでBook Dockで待機します';
 
   @override
   String boDockAutoThreshold(int percent) {
-    return 'Match needed: $percent%';
+    return '必要な一致度: $percent%';
   }
 
   @override
-  String get boDockAutoLibrary => 'Library for files with no destination';
+  String get boDockAutoLibrary => '保存先がないファイルのライブラリ';
 
   @override
-  String get boDockAutoLibraryNone => 'None, they wait for you';
+  String get boDockAutoLibraryNone => 'なし（確認待ちにする）';
 
   @override
-  String get boDockModeSection => 'Details to use';
+  String get boDockModeSection => '使用する詳細情報';
 
   @override
-  String get boDockModeSafe =>
-      'Found details first, the file\'s own for the rest';
+  String get boDockModeSafe => '見つかった詳細を優先し、不足分はファイルの情報を使用';
 
   @override
-  String get boDockModeFound => 'Only details found online';
+  String get boDockModeFound => 'オンラインで見つかった詳細のみ';
 
   @override
-  String get boDockModeFile => 'Only the file\'s own details';
+  String get boDockModeFile => 'ファイル自身の詳細のみ';
 
   @override
-  String get boDockModeFileHint => 'Adds every ready file, whatever its match';
+  String get boDockModeFileHint => '一致度にかかわらず、準備のできたファイルをすべて追加します';
 
   @override
-  String get boDockUnsortedSection => 'Files with no library';
+  String get boDockUnsortedSection => 'ライブラリ未指定のファイル';
 
   @override
-  String get boDockAutoJoin => 'Add to a matching book';
+  String get boDockAutoJoin => '一致するブックに追加';
 
   @override
   String get boDockAutoJoinHint =>
-      'Only when they share an ISBN, ASIN or provider id. Title and author alone never count.';
+      'ISBN、ASIN、またはプロバイダーIDが一致する場合のみ対象になります。タイトルと著者だけでは一致とみなしません。';
 
   @override
-  String get boDockKeepOriginal => 'Keep the original file';
+  String get boDockKeepOriginal => '元のファイルを保持';
 
   @override
   String get boDockKeepOriginalHint =>
-      'Leaves the file in Book Dock\'s folder, for a download client that is still sharing it';
+      'ダウンロードクライアントが共有を続けられるよう、Book Dockのフォルダにファイルを残します';
 
   @override
-  String get upcomingReleasesBulkRescanDates => 'Rescan dates';
+  String get upcomingReleasesBulkRescanDates => '日付を再スキャン';
 
   @override
   String upcomingReleasesBulkDatesChecked(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count dates checked',
-      one: '1 date checked',
+      other: '$count件の日付を確認',
+      one: '1件の日付を確認',
     );
     return '$_temp0';
   }
 
   @override
   String upcomingReleasesBulkDatesFailed(int count) {
-    return '$count failed';
+    return '$count件が失敗';
   }
 
   @override
-  String get audibleSeriesBulkAddUpcoming => 'Add to upcoming';
+  String get audibleSeriesBulkAddUpcoming => 'リリース予定に追加';
 
   @override
   String audibleSeriesBulkAdded(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count added to upcoming releases',
-      one: '1 added to upcoming releases',
+      other: '$count件をリリース予定に追加しました',
+      one: '1件をリリース予定に追加しました',
     );
     return '$_temp0';
   }
