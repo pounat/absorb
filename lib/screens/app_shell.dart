@@ -34,6 +34,7 @@ import 'admin_screen.dart';
 import 'admin_api_keys_screen.dart';
 import 'admin_rmab_screen.dart';
 import 'book_requests_screen.dart';
+import 'car_mode_screen.dart';
 import '../widgets/rmab_config_sheet.dart'
     show showRmabConfigSheet, kRmabBaseUrlKey, kRmabApiTokenKey, kRmabLegacyUrlKey;
 import '../widgets/rmab_search_results_sheet.dart';
@@ -1016,8 +1017,10 @@ class _AppShellState extends State<AppShell>
     // see it: audio started from the reader (Find in audiobook with "Keep
     // reading", volume-key play) must not pop the full player underneath it.
     if (context.read<LibraryProvider>().readerQuiet) return;
+    // Car mode is a route above this shell too, and is its own player.
+    if (CarModeScreen.open > 0) return;
     final enabled = await PlayerSettings.getFullScreenPlayer();
-    if (!enabled) return;
+    if (!enabled || CarModeScreen.open > 0) return;
     await _openExpandedPlayer();
   }
 
