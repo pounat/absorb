@@ -165,6 +165,7 @@ class BackupService {
       'findInAudiobookAfter': await PlayerSettings.getFindInAudiobookAfter(),
       'readAlongColor': await PlayerSettings.getReadAlongColor(),
       'readAlongMode': await PlayerSettings.getReadAlongMode(),
+      'readAlongStyle': await PlayerSettings.getReadAlongStyle(),
       'lyricsFontSize': await PlayerSettings.getLyricsFontSize(),
       'lyricsMaxLines': await PlayerSettings.getLyricsMaxLines(),
       'lyricsFullCover': await PlayerSettings.getLyricsFullCover(),
@@ -739,6 +740,7 @@ class BackupService {
     if (s['findInAudiobookAfter'] is String) await PlayerSettings.setFindInAudiobookAfter(s['findInAudiobookAfter'] as String);
     if (s['readAlongColor'] is int) await PlayerSettings.setReadAlongColor(s['readAlongColor'] as int);
     if (s['readAlongMode'] is String) await PlayerSettings.setReadAlongMode(s['readAlongMode'] as String);
+    if (s['readAlongStyle'] is String) await PlayerSettings.setReadAlongStyle(s['readAlongStyle'] as String);
     if (s['lyricsFontSize'] is num) await PlayerSettings.setLyricsFontSize((s['lyricsFontSize'] as num).toDouble());
     if (s['lyricsMaxLines'] is int) await PlayerSettings.setLyricsMaxLines(s['lyricsMaxLines'] as int);
     if (s['lyricsFullCover'] is bool) await PlayerSettings.setLyricsFullCover(s['lyricsFullCover'] as bool);

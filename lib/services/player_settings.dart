@@ -353,6 +353,18 @@ class PlayerSettings {
     await prefs.setString('readAlongMode', value);
   }
 
+  /// How the words read along is on are lit: 'classic' colors them, and 'ink'
+  /// (Disappearing Ink) writes them onto a blank page and fades them behind.
+  /// Anything else that was once saved here counts as classic.
+  static Future<String> getReadAlongStyle() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('readAlongStyle') == 'ink' ? 'ink' : 'classic';
+  }
+  static Future<void> setReadAlongStyle(String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('readAlongStyle', value);
+  }
+
   /// How far ahead of your ears the playhead runs, in milliseconds, so the
   /// transcript can be held back to match. Bluetooth adds a couple of hundred
   /// milliseconds that the phone's own speaker doesn't, so the two are
@@ -1469,6 +1481,10 @@ class PlayerSettings {
 
   static Future<double> getEreaderAutoScrollWpm() => _get('ereaderAutoScrollWpm', 250.0);
   static Future<void> setEreaderAutoScrollWpm(double value) => _set('ereaderAutoScrollWpm', value);
+  /// What auto scroll looks like on a paged book: 'blind' rolls the next page
+  /// down over this one, 'ink' is Disappearing Ink at the reading speed.
+  static Future<String> getEreaderAutoScrollLook() => _get('ereaderAutoScrollLook', 'blind');
+  static Future<void> setEreaderAutoScrollLook(String value) => _set('ereaderAutoScrollLook', value);
   static Future<int> getEreaderAutoScrollSleepMinutes() => _get('ereaderAutoScrollSleepMinutes', 30);
   static Future<void> setEreaderAutoScrollSleepMinutes(int value) => _set('ereaderAutoScrollSleepMinutes', value);
 

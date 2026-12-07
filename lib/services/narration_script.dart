@@ -1,13 +1,18 @@
+import 'ink_script.dart';
 import 'read_along_script.dart';
 
 /// JavaScript for read along on a narrated EPUB: the sentence the narration
 /// is on gets lit by its element id, and the reader is told whether it is on
 /// the page in view so it can turn. Installed as `window.__absorbMO`.
-String narrationBootstrap(int argb, {bool eink = false}) {
-  return '(function() {'
+String narrationBootstrap(int argb,
+    {bool eink = false, String style = 'classic', int bgArgb = 0xFFFFFFFF}) {
+  return '${inkBootstrap(bgArgb)}'
+      '(function() {'
       'var MO = window.__absorbMO = window.__absorbMO || {};'
       "MO.color = '${cssHex(argb)}';"
       "MO.eink = ${eink ? 'true' : 'false'};"
+      "MO.look = '${style == 'ink' ? 'ink' : 'classic'}';"
+      "MO.ink = MO.look === 'ink';"
       '$_body'
       '})();';
 }
@@ -20,8 +25,33 @@ const String _body = r'''
       return '.absorb-mo-on { text-decoration: underline;' +
         ' text-decoration-thickness: 2px; text-underline-offset: 3px; }';
     }
+    // Disappearing Ink colors nothing: the page is shown through a mask.
+    if (MO.inking()) return '';
     return '.absorb-mo-on, .absorb-mo-on * { color: ' + MO.color + ' !important;' +
       ' transition: color 180ms ease; }';
+  };
+
+  // Whether Disappearing Ink is the look and the page can show it: it needs
+  // pages and the auto scroll blind. Otherwise the sentence is
+  // colored the classic way.
+  MO.inking = function() {
+    try { return MO.ink && !MO.eink && !!window.__absorbInk && __absorbInk.start(); }
+    catch (e) { return false; }
+  };
+
+  // The spot the writing has reached: the end of the sentence.
+  MO.endRect = function(el) { return __absorbInk.tail(el); };
+
+  MO.setStyle = function(style) {
+    if (MO.look === style) return;
+    MO.look = style;
+    MO.ink = style === 'ink';
+    if (!MO.ink) { try { if (window.__absorbInk) __absorbInk.stop(); } catch (e) {} }
+    var vs = MO.views();
+    for (var i = 0; i < vs.length; i++) {
+      var doc = vs[i].contents && vs[i].contents.document;
+      if (doc && doc.getElementById('absorbNarrationStyle')) MO.style(doc);
+    }
   };
 
   MO.style = function(doc) {
@@ -114,7 +144,9 @@ const String _body = r'''
   // the bottom of a scroll), 'before' or 'after' when it is on the page next
   // to it, 'far-before' or 'far-after' when it is further along the section,
   // 'missing' when its section isn't loaded.
-  MO.show = function(href, id) {
+  // Disappearing Ink is also told how far through the sentence the voice is
+  // ([frac]) and which sentence is read next, which it starts to show early.
+  MO.show = function(href, id, frac, nextHref, nextId) {
     var el = MO.find(href, id);
     if (!el) { MO.clear(); return 'missing'; }
     if (MO.cur !== el) {
@@ -122,6 +154,17 @@ const String _body = r'''
       MO.style(el.ownerDocument);
       el.classList.add('absorb-mo-on');
       MO.cur = el;
+    }
+    // The whole sentence is written at once. Ending on the page in view, or
+    // on the next one where the blind shows it, it is on screen.
+    if (MO.inking()) {
+      var er = MO.endRect(el);
+      if (er && __absorbInk.see(el.ownerDocument, er) >= 0) {
+        if (typeof frac === 'number') __absorbInk.voice(frac);
+        var nel = nextId ? MO.find(nextHref, nextId) : null;
+        __absorbInk.coming(nel ? nel.ownerDocument : null, nel ? MO.endRect(nel) : null);
+        return 'on';
+      }
     }
     var vis = MO.visible(el);
     if (vis.low) return 'low';
@@ -152,10 +195,13 @@ const String _body = r'''
       var r = doc.createRange();
       r.setStart(node, off);
       r.setEnd(node, Math.min(node.textContent.length, off + 1));
-      var vis = MO.visibleRect(doc, r.getBoundingClientRect());
+      var hr = r.getBoundingClientRect();
+      var vis = MO.visibleRect(doc, hr);
       out.visible = vis.v;
       out.dir = vis.dir;
       out.low = !!vis.low;
+      // A voice on the next page is on the blind, so there is no turn to ask for.
+      if (!vis.v && MO.inking() && __absorbInk.see(doc, hr, true) >= 0) { out.visible = true; out.dir = 0; }
     } catch (e) {}
     return JSON.stringify(out);
   };

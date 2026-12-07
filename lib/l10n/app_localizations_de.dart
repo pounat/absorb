@@ -10533,6 +10533,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get readerAutoScrollStarted => 'Automatischer Bildlauf gestartet';
 
   @override
+  String get readerAutoScrollLook => 'Auto scroll look';
+
+  @override
+  String get readerAutoScrollLookHint =>
+      'Rolling blind paints the next page over this one from the top down. Disappearing Ink writes the page in at your reading speed and fades it out behind.';
+
+  @override
+  String get readerAutoScrollLookBlind => 'Rolling blind';
+
+  @override
   String get readerAutoScrollPaused =>
       'Pausiert - Drücke und halte um zu stoppen';
 
@@ -11686,6 +11696,19 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get readAlongFollowSentence => 'Sentence';
+
+  @override
+  String get readAlongStyle => 'Highlight style';
+
+  @override
+  String get readAlongStyleHint =>
+      'Classic colors the words as they are read. Disappearing Ink writes them onto the page as they are read and fades them out behind';
+
+  @override
+  String get readAlongStyleClassic => 'Classic';
+
+  @override
+  String get readAlongStyleInk => 'Disappearing Ink';
 
   @override
   String get readAlongColor => 'Read along color';

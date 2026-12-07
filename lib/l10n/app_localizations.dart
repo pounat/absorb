@@ -17927,6 +17927,24 @@ abstract class AppLocalizations {
   /// **'Auto scroll started'**
   String get readerAutoScrollStarted;
 
+  /// No description provided for @readerAutoScrollLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto scroll look'**
+  String get readerAutoScrollLook;
+
+  /// No description provided for @readerAutoScrollLookHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Rolling blind paints the next page over this one from the top down. Disappearing Ink writes the page in at your reading speed and fades it out behind.'**
+  String get readerAutoScrollLookHint;
+
+  /// No description provided for @readerAutoScrollLookBlind.
+  ///
+  /// In en, this message translates to:
+  /// **'Rolling blind'**
+  String get readerAutoScrollLookBlind;
+
   /// No description provided for @readerAutoScrollPaused.
   ///
   /// In en, this message translates to:
@@ -19828,6 +19846,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sentence'**
   String get readAlongFollowSentence;
+
+  /// No description provided for @readAlongStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight style'**
+  String get readAlongStyle;
+
+  /// No description provided for @readAlongStyleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic colors the words as they are read. Disappearing Ink writes them onto the page as they are read and fades them out behind'**
+  String get readAlongStyleHint;
+
+  /// No description provided for @readAlongStyleClassic.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get readAlongStyleClassic;
+
+  /// No description provided for @readAlongStyleInk.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappearing Ink'**
+  String get readAlongStyleInk;
 
   /// No description provided for @readAlongColor.
   ///

@@ -46,6 +46,7 @@ import '../services/translate_service.dart';
 import '../services/sync_point_store.dart';
 import '../services/transcript_line_store.dart';
 import '../services/transcription_service.dart';
+import '../services/ink_script.dart';
 import '../services/volume_key_service.dart';
 import '../utils/chapter_title_match.dart';
 import '../utils/percent_escapes.dart';
@@ -273,6 +274,25 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   double _readAlongLineLastWord = 0;
   int _readAlongColor = PlayerSettings.defaultReadAlongColor;
   String _readAlongMode = 'word';
+  String _readAlongStyle = 'classic';
+  // What Disappearing Ink was last told: whether the page shows whole.
+  bool? _inkResting;
+  int _inkRestTick = 0;
+  // The page says Disappearing Ink is drawing it (it can't in scroll mode).
+  bool _inkOn = false;
+
+  /// Disappearing Ink writes the pages in its own time, so the reader can't
+  /// turn them. After a jump from the menu the page is theirs again until the
+  /// narration is back on screen.
+  bool get _inkHoldsPage => _readAlongOn && _inkOn && !_readAlongBrowsing;
+  bool _inkHeld = false;
+
+  void _syncInkHold() {
+    final held = _inkHoldsPage;
+    if (held == _inkHeld) return;
+    _inkHeld = held;
+    _volumeNav.refresh();
+  }
   // Words in the sentence as the page spells it, and as the transcript line
   // does - the two can differ, so word positions are scaled between them.
   int _readAlongPageWords = 0;
@@ -390,6 +410,10 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   // script turns that into how fast the next page paints over this one from
   // the chapter's words per page.
   bool _autoScroll = false;
+  // 'blind' rolls the next page down over this one, 'ink' is Disappearing
+  // Ink at the reading speed. [_autoScrollInk] is the run in progress.
+  String _autoScrollLook = 'blind';
+  bool _autoScrollInk = false;
   double _autoScrollWpm = 250;
   Timer? _speedSaveTimer;
   bool _autoScrollPaused = false;
@@ -540,7 +564,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   // showing the next page, and a turn underneath it leaves that page unread.
   late final EreaderVolumeNav _volumeNav = EreaderVolumeNav(
     onPrev: () {
-      if (_autoScroll) return;
+      if (_autoScroll || _inkHoldsPage) return;
       if (_sentenceMode) {
         _sentenceStep(false);
         return;
@@ -549,7 +573,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       _turnPage(false);
     },
     onNext: () {
-      if (_autoScroll) return;
+      if (_autoScroll || _inkHoldsPage) return;
       if (_sentenceMode) {
         _sentenceStep(true);
         return;
@@ -557,12 +581,13 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       _userMoved('volume key');
       _turnPage(true);
     },
+    pagesHeld: () => _inkHoldsPage,
   );
 
   /// Arrow and page keys on desktop: the same path as a volume key, so read
   /// along knows the reader moved on purpose and doesn't pull the page back.
   void _keyTurn(bool forward) {
-    if (_autoScroll) return;
+    if (_autoScroll || _inkHoldsPage) return;
     if (_sentenceMode) {
       _sentenceStep(forward);
       return;
@@ -1029,7 +1054,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
           if (!mounted || !_readerActive) return;
           await _epubController?.display(cfi: cfi);
           // The live page moved under the blind; re-seat it on the page after.
-          if (_autoScroll) await _epubController?.autoScrollResync();
+          if (_autoScroll) await _autoScrollResyncJs();
           if (resumeReadAlong) await _resumeReadAlong();
         });
       } else if (resumeReadAlong) {
@@ -1174,6 +1199,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _volumeNavWhilePlaying = await PlayerSettings.getEreaderVolumeNavWhilePlaying();
     _translateWith = await PlayerSettings.getEreaderTranslateWith();
     _translators = await TranslateService.available();
+    _autoScrollLook = await PlayerSettings.getEreaderAutoScrollLook();
     _autoScrollWpm = (await PlayerSettings.getEreaderAutoScrollWpm())
         .clamp(_autoScrollMin, _autoScrollMax)
         .toDouble();
@@ -1567,7 +1593,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     await ScopedPrefs.setBool(_kPinTop, on);
     if (_autoScroll) {
       Future.delayed(const Duration(milliseconds: 500), () async {
-        if (mounted && _autoScroll) await _epubController?.autoScrollResync();
+        if (mounted && _autoScroll) await _autoScrollResyncJs();
       });
     }
   }
@@ -1594,7 +1620,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _stopReadAlong();
     _speedToast?.dismiss();
     _autoScrollSleepTimer?.cancel();
-    if (_autoScroll) _epubController?.autoScrollStop();
+    if (_autoScroll) unawaited(_autoScrollStopJs());
     ScreenWake.hold('reader', false);
     _quietLib.setReaderQuiet(false);
     WidgetsBinding.instance.removeObserver(this);
@@ -1718,6 +1744,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   }
 
   void _commitReaderTap(String action) {
+    if (action != 'menu' && _inkHoldsPage) return;
     if (action == 'prev') {
       _userMoved('tap');
       _turnByUser(false);
@@ -1872,7 +1899,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _curlPointer = e.pointer;
     _lastPointerAt = e.localPosition + _curlInset.topLeft;
     _lastPointerTime = DateTime.now();
-    _curlDownAt = _curlOn && !_curling && _selectionText == null ? e.localPosition : null;
+    _curlDownAt = _curlOn && !_curling && _selectionText == null && !_inkHoldsPage ? e.localPosition : null;
     _curlDownTime = DateTime.now();
     _curlDragForward = null;
     _curlDragDecision = null;
@@ -3010,6 +3037,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
           child: Text(title, style: tt.labelLarge?.copyWith(color: cs.primary, fontWeight: FontWeight.w600)),
         );
     var sheetRaMode = LyricsService.instance.readAlongMode;
+    var sheetRaStyle = LyricsService.instance.readAlongStyle;
     var sheetRaColor = LyricsService.instance.readAlongColor;
     showAdaptiveActionMenu(
       context: context,
@@ -3610,6 +3638,26 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                     ),
                     const SizedBox(height: 12),
                   ],
+                  // E-ink underlines the sentence whatever the look.
+                  if (!PlayerSettings.einkMode) ...[
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final (value, label) in [
+                        ('classic', l.readAlongStyleClassic),
+                        ('ink', l.readAlongStyleInk),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          showCheckmark: false,
+                          selected: (sheetRaStyle == 'ink') == (value == 'ink'),
+                          onSelected: (_) async {
+                            setSheetState(() => sheetRaStyle = value);
+                            await PlayerSettings.setReadAlongStyle(value);
+                            await LyricsService.instance.reloadDisplayPrefs();
+                          },
+                        ),
+                    ]),
+                    const SizedBox(height: 12),
+                  ],
                   Wrap(spacing: 10, runSpacing: 10, children: [
                     for (final c in PlayerSettings.readAlongPalette)
                       RemoteTap(radius: 999, 
@@ -3753,6 +3801,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       handlerName: 'absorbAutoScrollEnded',
       callback: (args) {
         if (!mounted || !_autoScroll) return;
+        _autoScrollInk = false;
         final atEnd = args.isNotEmpty && args[0]?.toString() == 'end';
         _speedToast?.dismiss();
         _speedToast = null;
@@ -3789,11 +3838,11 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
         // no way to clear them without also interrupting the scroll.
         if (_showControls) {
           _toggleControls();
-          _epubController?.autoScrollPause(_autoScrollPaused);
+          unawaited(_autoScrollPauseJs(_autoScrollPaused));
           return;
         }
         setState(() => _autoScrollPaused = !_autoScrollPaused);
-        _epubController?.autoScrollPause(_autoScrollPaused);
+        unawaited(_autoScrollPauseJs(_autoScrollPaused));
         final l = AppLocalizations.of(context)!;
         showOverlayToast(
           context,
@@ -3824,7 +3873,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
 
   void _pauseAutoScroll(bool paused) {
     setState(() => _autoScrollPaused = paused);
-    _epubController?.autoScrollPause(paused);
+    unawaited(_autoScrollPauseJs(paused));
     final l = AppLocalizations.of(context)!;
     showOverlayToast(
       context,
@@ -3833,10 +3882,87 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     );
   }
 
+  /// Starts auto scroll in the page: Disappearing Ink when that is the look
+  /// chosen and the page can show it, the rolling blind (or the glide, in
+  /// scroll mode) otherwise.
+  Future<bool> _autoScrollStartJs() async {
+    final c = _epubController;
+    if (c == null) return false;
+    _autoScrollInk = false;
+    final wc = c.webViewController;
+    if (_autoScrollLook == 'ink' && !PlayerSettings.einkMode && !_scroll && wc != null) {
+      try {
+        await wc.evaluateJavascript(source: inkBootstrap(_resolvePalette(context).bgColor.toARGB32()));
+        final on = await wc.evaluateJavascript(
+            source: 'window.__absorbInk && __absorbInk.paceStart($_autoScrollWpm) ? "on" : "off"');
+        if (on == 'on') {
+          _autoScrollInk = true;
+          return true;
+        }
+        debugPrint('[AutoScroll] this page can\'t show Disappearing Ink - using the blind');
+      } catch (e) {
+        debugPrint('[AutoScroll] Disappearing Ink did not start: $e');
+      }
+    }
+    return c.autoScrollStart(wpm: _autoScrollWpm, eink: PlayerSettings.einkMode);
+  }
+
+  Future<void> _autoScrollInkJs(String call) async {
+    try {
+      await _epubController?.webViewController
+          ?.evaluateJavascript(source: 'window.__absorbInk && __absorbInk.$call');
+    } catch (e) {
+      debugPrint('[AutoScroll] $call not sent: $e');
+    }
+  }
+
+  Future<void> _autoScrollStopJs() async {
+    if (_autoScrollInk) {
+      _autoScrollInk = false;
+      await _autoScrollInkJs('stop()');
+      return;
+    }
+    await _epubController?.autoScrollStop();
+  }
+
+  Future<void> _autoScrollPauseJs(bool paused) async {
+    if (_autoScrollInk) {
+      await _autoScrollInkJs('pacePause($paused)');
+      return;
+    }
+    await _epubController?.autoScrollPause(paused);
+  }
+
+  Future<void> _autoScrollResyncJs() async {
+    if (_autoScrollInk) {
+      await _autoScrollInkJs('paceResync()');
+      return;
+    }
+    await _epubController?.autoScrollResync();
+  }
+
+  Future<void> _setAutoScrollLook(String look) async {
+    if (look == _autoScrollLook) return;
+    setState(() => _autoScrollLook = look);
+    await PlayerSettings.setEreaderAutoScrollLook(look);
+    // A run in progress starts over with the new look.
+    if (!_autoScroll || !mounted) return;
+    await _autoScrollStopJs();
+    if (!mounted) return;
+    final started = await _autoScrollStartJs();
+    if (!mounted || started) return;
+    _cancelAutoScrollSleep();
+    setState(() {
+      _autoScroll = false;
+      _autoScrollPaused = false;
+    });
+    _syncScreenWake();
+  }
+
   Future<void> _toggleAutoScroll() async {
     if (!_autoScroll && _sentenceMode) await _updateSentenceMode(false);
     if (_autoScroll) {
-      await _epubController?.autoScrollStop();
+      await _autoScrollStopJs();
       _cancelAutoScrollSleep();
       if (!mounted) return;
       setState(() {
@@ -3851,8 +3977,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     // The blind can't start before the book is displayed. Flagging auto
     // scroll on regardless left the reader with its taps swallowed and no
     // bars to reach this button again.
-    final started =
-        await _epubController?.autoScrollStart(wpm: _autoScrollWpm, eink: PlayerSettings.einkMode) ?? false;
+    final started = await _autoScrollStartJs();
     if (!mounted || !started) return;
     _screenWakeHeldOff = false;
     ScreenWake.hold('reader', true);
@@ -5530,8 +5655,55 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     }
   }
 
-  String _narrationBootstrapSource() =>
-      narrationBootstrap(LyricsService.instance.readAlongColor, eink: PlayerSettings.einkMode);
+  // Disappearing Ink starts to show the sentence after the one being read.
+  OverlayClip? _inkClip;
+  OverlayClip? _inkClipNext;
+
+  OverlayClip? _clipAfter(MediaOverlay n, OverlayClip clip) {
+    if (identical(clip, _inkClip)) return _inkClipNext;
+    _inkClip = clip;
+    _inkClipNext = null;
+    final i = n.clips.indexOf(clip);
+    for (var k = i + 1; i >= 0 && k < n.clips.length && k <= i + 4; k++) {
+      if (n.clips[k].fragment != null) {
+        _inkClipNext = n.clips[k];
+        break;
+      }
+    }
+    return _inkClipNext;
+  }
+
+  String _narrationBootstrapSource() => narrationBootstrap(LyricsService.instance.readAlongColor,
+      eink: PlayerSettings.einkMode,
+      style: LyricsService.instance.readAlongStyle,
+      bgArgb: _resolvePalette(context).bgColor.toARGB32());
+
+  /// Disappearing Ink hides what hasn't been read yet, so the page shows
+  /// whole while the reader is browsing somewhere else in the book. A pause
+  /// leaves the page as it is, written as far as the voice got. Said again
+  /// a couple of times a second, for a page that was loaded afresh, and to
+  /// hear back whether the look is running.
+  void _syncInkRest() {
+    if (LyricsService.instance.readAlongStyle != 'ink') {
+      _inkOn = false;
+      _syncInkHold();
+      return;
+    }
+    _syncInkHold();
+    final rest = _readAlongBrowsing;
+    if (rest == _inkResting && ++_inkRestTick % 5 != 0) return;
+    _inkResting = rest;
+    try {
+      _epubController?.webViewController
+          ?.evaluateJavascript(
+              source: 'window.__absorbInk ? (__absorbInk.rest($rest), __absorbInk.on ? "on" : "off") : "off"')
+          .then((on) {
+        if (!mounted) return;
+        _inkOn = _readAlongOn && on == 'on';
+        _syncInkHold();
+      }).catchError((_) => null);
+    } catch (_) {}
+  }
 
   /// Read along from the narration's own timings. A book that isn't playing
   /// starts at the first sentence on the page in view.
@@ -5550,7 +5722,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       }
     }
     if (_autoScroll) {
-      await _epubController?.autoScrollStop();
+      await _autoScrollStopJs();
       if (mounted) {
         setState(() {
           _autoScroll = false;
@@ -5565,6 +5737,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
         ?.evaluateJavascript(source: _narrationBootstrapSource());
     _narrationWentTo = null;
     _readAlongColor = LyricsService.instance.readAlongColor;
+    _readAlongStyle = LyricsService.instance.readAlongStyle;
     if (mounted) {
       setState(() {
         _readAlongOn = true;
@@ -5590,6 +5763,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       _stopReadAlong();
       return;
     }
+    _syncInkRest();
     final svc = LyricsService.instance;
     if (++_narrationRouteTick % 33 == 0) unawaited(svc.refreshRoute());
     // The playhead runs ahead of what headphones are playing, so the clip is
@@ -5613,18 +5787,34 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     if (wc == null) return;
     _narrationTickBusy = true;
     try {
+      // After a skip the new place is written in afresh, not joined up with
+      // where the writing was.
+      if (seeked && _inkOn) {
+        await wc.evaluateJavascript(source: 'window.__absorbInk && __absorbInk.jump()');
+      }
       if (LyricsService.instance.readAlongColor != _readAlongColor) {
         _readAlongColor = LyricsService.instance.readAlongColor;
         await wc.evaluateJavascript(
             source: 'window.__absorbMO && __absorbMO.setColor("${cssHex(_readAlongColor)}")');
       }
-      var where = await wc.evaluateJavascript(
-          source: 'window.__absorbMO ? __absorbMO.show(${jsonEncode(clip.textHref)}, ${jsonEncode(id)}) : ""');
+      if (LyricsService.instance.readAlongStyle != _readAlongStyle) {
+        _readAlongStyle = LyricsService.instance.readAlongStyle;
+        await wc.evaluateJavascript(
+            source: 'window.__absorbMO && __absorbMO.setStyle(${jsonEncode(_readAlongStyle)})');
+      }
+      var inkArgs = '';
+      if (_readAlongStyle == 'ink') {
+        final span = clip.end - clip.begin;
+        final frac = span > 0 ? ((heard - n.startOf(clip)) / span).clamp(0.0, 1.0) : 1.0;
+        final next = _clipAfter(n, clip);
+        inkArgs = ', ${frac.toStringAsFixed(3)}, ${jsonEncode(next?.textHref)}, ${jsonEncode(next?.fragment)}';
+      }
+      final show = 'window.__absorbMO ? __absorbMO.show(${jsonEncode(clip.textHref)}, ${jsonEncode(id)}$inkArgs) : ""';
+      var where = await wc.evaluateJavascript(source: show);
       if (where == '' || where == null) {
         // A layout change remounts the page and its script goes with it.
         await wc.evaluateJavascript(source: _narrationBootstrapSource());
-        where = await wc.evaluateJavascript(
-            source: 'window.__absorbMO ? __absorbMO.show(${jsonEncode(clip.textHref)}, ${jsonEncode(id)}) : ""');
+        where = await wc.evaluateJavascript(source: show);
       }
       if (where is String && where != _narrationWhere && mounted) {
         setState(() => _narrationWhere = where as String);
@@ -5666,7 +5856,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
         }
         _narrationTurnAt = now;
         _readAlongTurnPending = now;
-        unawaited(_turnPage(where == 'after', fresh: true));
+        _followTurn(where == 'after');
       } else if (where == 'missing' && !identical(_narrationWentTo, clip)) {
         _narrationWentTo = clip;
         _narrationTurnAt = now;
@@ -5689,7 +5879,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
             await wc.evaluateJavascript(
                 source: 'window.__absorbMO && __absorbMO.reveal(${jsonEncode(clip.textHref)}, ${jsonEncode(id)})');
           } else {
-            unawaited(_turnPage(true, fresh: true));
+            _followTurn(true);
           }
         }
       }
@@ -5813,7 +6003,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     // Read along turns the pages itself, so the blind can't run at the same
     // time - one of them has to own the page.
     if (_autoScroll) {
-      await _epubController?.autoScrollStop();
+      await _autoScrollStopJs();
       if (mounted) setState(() {
         _autoScroll = false;
         _autoScrollPaused = false;
@@ -5848,6 +6038,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     LyricsService.instance.readerOwns = true;
     _readAlongColor = LyricsService.instance.readAlongColor;
     _readAlongMode = LyricsService.instance.readAlongMode;
+    _readAlongStyle = LyricsService.instance.readAlongStyle;
     _readAlongLastPos = player.position.inMilliseconds / 1000.0;
     final wc = _epubController?.webViewController;
     await wc?.evaluateJavascript(source: _readAlongBootstrapSource());
@@ -5878,6 +6069,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     final p = _resolvePalette(context);
     return readAlongBootstrap(_readAlongColor,
         eink: PlayerSettings.einkMode,
+        style: _readAlongStyle,
         fgArgb: p.fgColor.toARGB32(),
         bgArgb: p.bgColor.toARGB32());
   }
@@ -6210,7 +6402,14 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       _epubController?.webViewController
           ?.evaluateJavascript(source: 'window.__absorbRA && __absorbRA.stop()')
           .catchError((_) => null);
+      // The narration path has no stop of its own to end Disappearing Ink.
+      _epubController?.webViewController
+          ?.evaluateJavascript(source: 'window.__absorbInk && __absorbInk.stop()')
+          .catchError((_) => null);
     } catch (_) {}
+    _inkResting = null;
+    _inkOn = false;
+    _syncInkHold();
     _readAlongLineStart = null;
     _readAlongPageWords = 0;
     _readAlongLineWords = 0;
@@ -6253,6 +6452,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       _stopReadAlong();
       return;
     }
+    _syncInkRest();
     final svc = LyricsService.instance;
     // Changing the color or word/sentence tracking in settings applies without
     // leaving the reader.
@@ -6265,6 +6465,13 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     if (svc.readAlongMode != _readAlongMode) {
       _readAlongMode = svc.readAlongMode;
       _readAlongLineStart = null;
+    }
+    if (svc.readAlongStyle != _readAlongStyle) {
+      _readAlongStyle = svc.readAlongStyle;
+      // The page drops what it has lit, so the sentence is found again.
+      _readAlongLineStart = null;
+      _epubController?.webViewController?.evaluateJavascript(
+          source: 'window.__absorbRA && __absorbRA.setStyle(${jsonEncode(_readAlongStyle)})');
     }
     // Same runway gate as the live transcript: painting before it is banked
     // means the first stall leaves the page stuck on a stale sentence.
@@ -6537,6 +6744,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     if (_readAlongBrowsing) return;
     debugPrint('[ReadAlong] browsing ($how) - not following the narration');
     if (mounted) setState(() => _readAlongBrowsing = true);
+    _syncInkRest();
   }
 
   /// Following picks back up once the narration has stayed on screen for a
@@ -6603,6 +6811,28 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   /// forward, so a turn backwards is refused unless a seek or a fresh start
   /// re-anchored things - otherwise a sentence found earlier on the page and
   /// a word on the next page take turns dragging the spread back and forth.
+  /// A page turn read along asks for. Disappearing Ink writes the new page
+  /// in itself, so there the page just changes, with no slide or curl.
+  void _followTurn(bool forward) {
+    final wc = _epubController?.webViewController;
+    if (wc == null || LyricsService.instance.readAlongStyle != 'ink') {
+      unawaited(_turnPage(forward, fresh: true));
+      return;
+    }
+    // The page itself says whether the look is drawing it, so a turn that
+    // comes just after read along restarted can't play the slide by mistake.
+    final step = forward ? 'next' : 'prev';
+    wc
+        .evaluateJavascript(
+            source: '(function(){ try { if (window.__absorbInk && __absorbInk.on) '
+                '{ rendition.$step(); return "ink"; } } catch (e) {} return "no"; })()')
+        .then((r) {
+      if (r != 'ink' && mounted) unawaited(_turnPage(forward, fresh: true));
+    }).catchError((_) {
+      if (mounted) unawaited(_turnPage(forward, fresh: true));
+    });
+  }
+
   void _readAlongTurn(Object? cfi, Object? dir, {required String why}) {
     if (dir is! num || dir == 0) return;
     if (_readAlongBrowsing) {
@@ -6642,7 +6872,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     // position jump silently did nothing on some devices, and a target more
     // than a page away simply takes another step on the next tick.
     debugPrint('[ReadAlong] turning ${back ? 'back' : 'forward'}: $why');
-    unawaited(_turnPage(!back, fresh: true));
+    _followTurn(!back);
   }
 
   /// Find the line's text in the rendered pages and move the follow-coloring
@@ -7473,7 +7703,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                   _ptrDownX = null;
                   _ptrDownY = null;
                   if (_curlDragUp(e)) return;
-                  if (!_scroll && dx > 16 && dx > dy) _userMoved('swipe');
+                  if (!_scroll && dx > 16 && dx > dy && !_inkHoldsPage) _userMoved('swipe');
                   if (dx > 16 || dy > 16 || w <= 0) return;
                   final h = cons.maxHeight;
                   _readerTapAt(e.localPosition.dx / w, h > 0 ? e.localPosition.dy / h : 0.5, 'flutterPtr');
@@ -7555,6 +7785,31 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // E-ink and scroll mode keep the look they have.
+                  if (!PlayerSettings.einkMode && !_scroll) ...[
+                    Text(l.readerAutoScrollLook,
+                        style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text(l.readerAutoScrollLookHint,
+                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                    const SizedBox(height: 12),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final (value, label) in [
+                        ('blind', l.readerAutoScrollLookBlind),
+                        ('ink', l.readAlongStyleInk),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          showCheckmark: false,
+                          selected: (_autoScrollLook == 'ink') == (value == 'ink'),
+                          onSelected: (_) async {
+                            await _setAutoScrollLook(value);
+                            if (ctx.mounted) setSheet(() {});
+                          },
+                        ),
+                    ]),
+                    const SizedBox(height: 20),
+                  ],
                   Text(l.readerAutoScrollSleep,
                       style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
@@ -8455,6 +8710,8 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                 _touchDownY = null;
                 _touchDownAt = null;
                 if (dx > 0.05 || dy > 0.05) {
+                  // Disappearing Ink holds the page: a swipe moved nothing.
+                  if (_inkHoldsPage) return;
                   // A swipe turns the page on Android, and a drag scrolls it
                   // in scroll mode.
                   if (_scroll ? dy > 0.05 : dx > dy) {

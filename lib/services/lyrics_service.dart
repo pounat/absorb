@@ -125,6 +125,7 @@ class LyricsService extends ChangeNotifier {
   /// and whether tracking follows single words or whole sentences.
   int readAlongColor = PlayerSettings.defaultReadAlongColor;
   String readAlongMode = 'word';
+  String readAlongStyle = 'classic';
   int _wordIndex = -1;
   int _probeTick = 0;
   double? _rate;
@@ -287,6 +288,7 @@ class LyricsService extends ChangeNotifier {
     fullCover = await PlayerSettings.getLyricsFullCover();
     readAlongColor = await PlayerSettings.getReadAlongColor();
     readAlongMode = await PlayerSettings.getReadAlongMode();
+    readAlongStyle = await PlayerSettings.getReadAlongStyle();
     notifyListeners();
   }
 
