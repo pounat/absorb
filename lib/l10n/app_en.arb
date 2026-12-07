@@ -2190,6 +2190,22 @@
   "removeFromContinueReading": "Remove from Continue Reading",
   "removedFromContinueReading": "Removed from Continue Reading",
   "sessionAdd": "Add session",
+  "sessionListenedFor": "Listened {duration}",
+  "@sessionListenedFor": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionReadFor": "Read {duration}",
+  "@sessionReadFor": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "sessionStartLabel": "Started at",
   "sessionAdded": "Session added",
   "sessionAddFailed": "Could not add the session",

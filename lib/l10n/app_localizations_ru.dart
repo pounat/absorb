@@ -4327,6 +4327,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sessionAdd => 'Add session';
 
   @override
+  String sessionListenedFor(String duration) {
+    return 'Listened $duration';
+  }
+
+  @override
+  String sessionReadFor(String duration) {
+    return 'Read $duration';
+  }
+
+  @override
   String get sessionStartLabel => 'Started at';
 
   @override

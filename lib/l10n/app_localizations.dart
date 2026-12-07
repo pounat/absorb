@@ -7596,6 +7596,18 @@ abstract class AppLocalizations {
   /// **'Add session'**
   String get sessionAdd;
 
+  /// No description provided for @sessionListenedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Listened {duration}'**
+  String sessionListenedFor(String duration);
+
+  /// No description provided for @sessionReadFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Read {duration}'**
+  String sessionReadFor(String duration);
+
   /// No description provided for @sessionStartLabel.
   ///
   /// In en, this message translates to:

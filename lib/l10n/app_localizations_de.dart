@@ -4348,6 +4348,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sessionAdd => 'Sitzung hinzufügen';
 
   @override
+  String sessionListenedFor(String duration) {
+    return 'Listened $duration';
+  }
+
+  @override
+  String sessionReadFor(String duration) {
+    return 'Read $duration';
+  }
+
+  @override
   String get sessionStartLabel => 'Begonnen am';
 
   @override

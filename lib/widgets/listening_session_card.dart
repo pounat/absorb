@@ -41,12 +41,7 @@ class ListeningSessionCard extends StatelessWidget {
             (session['updatedAt'] as num).toInt(),
           )
         : null;
-    final deviceInfo =
-        session['deviceInfo'] as Map<String, dynamic>? ?? const {};
-    final clientName =
-        deviceInfo['clientName'] as String? ??
-        deviceInfo['deviceName'] as String? ??
-        '';
+    final clientName = clientNameOf(session);
     final isAbsorb = absorbClientOf(clientName) != null;
     final isReading = session['mediaPlayer'] == ApiService.readingMediaPlayer;
 
@@ -128,7 +123,7 @@ class ListeningSessionCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      _formatDuration(duration, l),
+                      formatDuration(duration, l),
                       style: tt.labelMedium?.copyWith(
                         color: cs.onSurface.withValues(alpha: 0.85),
                         fontWeight: FontWeight.w700,
@@ -155,6 +150,26 @@ class ListeningSessionCard extends StatelessWidget {
     );
   }
 
+  /// The app or device a session came from, empty when the server didn't say.
+  static String clientNameOf(Map<String, dynamic> session) {
+    final deviceInfo = session['deviceInfo'] as Map<String, dynamic>? ?? const {};
+    return deviceInfo['clientName'] as String? ?? deviceInfo['deviceName'] as String? ?? '';
+  }
+
+  /// The icon for where a session came from, sized and colored by the
+  /// [IconTheme] around it.
+  static Widget clientMark(Map<String, dynamic> session) {
+    if (session['mediaPlayer'] == ApiService.readingMediaPlayer) {
+      return const Icon(Icons.menu_book_rounded);
+    }
+    final clientName = clientNameOf(session);
+    return Builder(builder: (context) {
+      final theme = IconTheme.of(context);
+      return absorbClientIcon(clientName, size: theme.size ?? 15, color: theme.color) ??
+          Icon(_clientIcon(clientName));
+    });
+  }
+
   static IconData _clientIcon(String clientName) {
     final lower = clientName.toLowerCase();
     if (lower.contains('audiobookshelf') || lower.contains('abs')) {
@@ -173,7 +188,7 @@ class ListeningSessionCard extends StatelessWidget {
     return Icons.devices_rounded;
   }
 
-  static String _formatDuration(double seconds, AppLocalizations l) {
+  static String formatDuration(double seconds, AppLocalizations l) {
     final hours = (seconds / 3600).floor();
     final minutes = ((seconds % 3600) / 60).floor();
     if (hours > 0) return l.statsScreenDurationHm(hours, minutes);
