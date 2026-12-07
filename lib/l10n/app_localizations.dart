@@ -2970,6 +2970,36 @@ abstract class AppLocalizations {
   /// **'Show where each chapter ends on the book progress bar'**
   String get bookBarChapterMarksSubtitle;
 
+  /// No description provided for @chapterButtonsOnBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter buttons on the chapter bar'**
+  String get chapterButtonsOnBar;
+
+  /// No description provided for @chapterButtonsOnBarSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put previous and next chapter at the ends of the chapter bar'**
+  String get chapterButtonsOnBarSubtitle;
+
+  /// No description provided for @chapterButtonsOnBarHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Make room for the skip buttons'**
+  String get chapterButtonsOnBarHint;
+
+  /// No description provided for @chapterButtonsOnBarHintSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The chapter buttons can sit at the ends of the chapter bar instead'**
+  String get chapterButtonsOnBarHintSubtitle;
+
+  /// No description provided for @chapterButtonsOnBarHintAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Move them'**
+  String get chapterButtonsOnBarHintAction;
+
   /// No description provided for @speedAdjustedTime.
   ///
   /// In en, this message translates to:

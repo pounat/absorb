@@ -273,6 +273,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _mp3IndexSeeking = false;
   bool _speedAdjustedTime = true;
   bool _bookBarChapterMarks = false;
+  bool _chapterButtonsOnBar = false;
   int _forwardSkip = 30;
   int _backSkip = 10;
   bool _skipChapterBarrier = true;
@@ -1316,6 +1317,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final coverSize = await PlayerSettings.getCoverSize();
     final cardButtonFill = await PlayerSettings.getCardButtonFill();
     final bookBarChapterMarks = await PlayerSettings.getBookBarChapterMarks();
+    final chapterButtonsOnBar = await PlayerSettings.getChapterButtonsOnBar();
     final flatBackground = await PlayerSettings.getFlatBackground();
     final showAudibleRating = await PlayerSettings.getShowAudibleRating();
     final showSubtitles = await PlayerSettings.getShowSubtitles();
@@ -1495,6 +1497,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       _coverSize = coverSize;
       _cardButtonFill = cardButtonFill;
       _bookBarChapterMarks = bookBarChapterMarks;
+      _chapterButtonsOnBar = chapterButtonsOnBar;
       _coverPlayButton = coverPlay;
       _cardBackground = cardBg;
       _cardSwipeStyle = cardSwipeStyle;
@@ -3485,6 +3488,15 @@ class SettingsScreenState extends State<SettingsScreen> {
             } : null,
           ),
           SettingsSwitchTile(
+            title: l.chapterButtonsOnBar,
+            subtitle: l.chapterButtonsOnBarSubtitle,
+            value: _chapterButtonsOnBar,
+            onChanged: _loaded ? (v) {
+              setState(() => _chapterButtonsOnBar = v);
+              PlayerSettings.setChapterButtonsOnBar(v);
+            } : null,
+          ),
+          SettingsSwitchTile(
             title: l.speedAdjustedTime,
             subtitle: _speedAdjustedTime ? l.speedAdjustedTimeOnSubtitle : l.speedAdjustedTimeOffSubtitle,
             value: _speedAdjustedTime,
@@ -5306,6 +5318,19 @@ class SettingsScreenState extends State<SettingsScreen> {
                 : null,
           ),
           if (_longSkipButtons) ...[
+            if (_loaded && !_chapterButtonsOnBar)
+              SettingsTile(
+                icon: Icons.lightbulb_outline_rounded,
+                title: l.chapterButtonsOnBarHint,
+                subtitle: l.chapterButtonsOnBarHintSubtitle,
+                trailing: FilledButton.tonal(
+                  onPressed: () {
+                    setState(() => _chapterButtonsOnBar = true);
+                    PlayerSettings.setChapterButtonsOnBar(true);
+                  },
+                  child: Text(l.chapterButtonsOnBarHintAction),
+                ),
+              ),
             SettingsSliderTile(
               title: l.longSkipBack,
               value: l.minutesValue(_longBackSkip ~/ 60),

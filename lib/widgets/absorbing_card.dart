@@ -196,6 +196,7 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
   bool _iconsOnly = false;
   bool _moreInline = false;
   bool _rectangleCovers = false;
+  bool _chapterButtonsOnBar = false;
   bool _coverPlayButton = false;
   // TVs get the plain cover color: the blurred cover is too much for their
   // graphics to move smoothly.
@@ -489,6 +490,9 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
     PlayerSettings.getCardBackground().then((v) {
       if (AppPlatform.isTv) return;
       if (mounted && v != _cardBackground) setState(() => _cardBackground = v);
+    });
+    PlayerSettings.getChapterButtonsOnBar().then((v) {
+      if (mounted && v != _chapterButtonsOnBar) setState(() => _chapterButtonsOnBar = v);
     });
     _loadSavedSpeed();
   }
@@ -1466,9 +1470,23 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
                   ),
               );
 
+          final chapterStepsOnBar = _chapterButtonsOnBar &&
+              !desktopPresentation &&
+              !AppPlatform.isTv &&
+              (_chapters.isNotEmpty || (_isActive && widget.player.chapters.isNotEmpty));
+          final canStepChapter = _isCastingThis || _isActive;
+          Widget chapterStep(bool next) => CardChapterStepButton(
+                next: next,
+                onTap: !canStepChapter
+                    ? null
+                    : _isCastingThis
+                        ? (next ? cast.skipToNextChapter : cast.skipToPreviousChapter)
+                        : (next ? widget.player.skipToNextChapter : widget.player.skipToPreviousChapter),
+              );
+
           final scrubberBar = Padding(
                   padding: EdgeInsets.symmetric(horizontal: 20 * (1 - edgeG)),
-                  child: CardDualProgressBar(grow: alignG, edgeAlign: edgeG, grownInset: grownInset, player: widget.player, accent: accent, isActive: _isActive, staticProgress: (_isPodcastEpisode && _chapters.isEmpty) ? 0.0 : progress, staticDuration: (_isPodcastEpisode && _chapters.isEmpty) ? widget.player.totalDuration : _effectiveDuration, chapters: _chapters, showBookBar: false, showChapterBar: true, chapterName: (_isPodcastEpisode && _chapters.isEmpty) ? (widget.player.currentEpisodeTitle ?? widget.player.currentTitle ?? _title) : (_episodeId != null && !_isActive ? (_recentEpisode?['title'] as String? ?? _title) : (_chapters.isEmpty ? _title : _chapterName(chapterIdx))), chapterIndex: chapterIdx, totalChapters: totalChapters, itemId: _itemId, compact: compact, libraryId: _resolveLibraryId()),
+                  child: CardDualProgressBar(chapterLeading: chapterStepsOnBar ? chapterStep(false) : null, chapterTrailing: chapterStepsOnBar ? chapterStep(true) : null, grow: alignG, edgeAlign: edgeG, grownInset: grownInset, player: widget.player, accent: accent, isActive: _isActive, staticProgress: (_isPodcastEpisode && _chapters.isEmpty) ? 0.0 : progress, staticDuration: (_isPodcastEpisode && _chapters.isEmpty) ? widget.player.totalDuration : _effectiveDuration, chapters: _chapters, showBookBar: false, showChapterBar: true, chapterName: (_isPodcastEpisode && _chapters.isEmpty) ? (widget.player.currentEpisodeTitle ?? widget.player.currentTitle ?? _title) : (_episodeId != null && !_isActive ? (_recentEpisode?['title'] as String? ?? _title) : (_chapters.isEmpty ? _title : _chapterName(chapterIdx))), chapterIndex: chapterIdx, totalChapters: totalChapters, itemId: _itemId, compact: compact, libraryId: _resolveLibraryId()),
                 );
 
           final controlsRow = Padding(
@@ -1484,6 +1502,7 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
                     libraryId: _resolveLibraryId(),
                     playFocusNode: _tvPlayFocus,
                     grow: growG,
+                    showChapterButtons: !chapterStepsOnBar,
                   ),
                 );
 

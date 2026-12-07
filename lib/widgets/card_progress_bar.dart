@@ -37,7 +37,10 @@ class CardDualProgressBar extends StatefulWidget {
   /// How far the bar's sides have moved out to [grownInset], [grow] if unset.
   final double? edgeAlign;
   final double grownInset;
-  const CardDualProgressBar({super.key, required this.player, required this.accent, required this.isActive, required this.staticProgress, required this.staticDuration, required this.chapters, this.showBookBar = true, this.showChapterBar = true, this.chapterName, this.chapterIndex = 0, this.totalChapters = 0, this.itemId, this.compact = false, this.showBookPercentage = false, this.showCenterPercent = false, this.libraryId, this.grow = 0, this.edgeAlign, this.grownInset = 24});
+  /// Buttons at either end of the chapter bar, as tall as the bar.
+  final Widget? chapterLeading;
+  final Widget? chapterTrailing;
+  const CardDualProgressBar({super.key, required this.player, required this.accent, required this.isActive, required this.staticProgress, required this.staticDuration, required this.chapters, this.showBookBar = true, this.showChapterBar = true, this.chapterName, this.chapterIndex = 0, this.totalChapters = 0, this.itemId, this.compact = false, this.showBookPercentage = false, this.showCenterPercent = false, this.libraryId, this.grow = 0, this.edgeAlign, this.grownInset = 24, this.chapterLeading, this.chapterTrailing});
   @override State<CardDualProgressBar> createState() => _CardDualProgressBarState();
 }
 
@@ -468,7 +471,9 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
             // Chapter bar
             if (widget.showChapterBar) ...[
             // ── Chapter pill-scrubber ──
-            SizedBox(height: (widget.compact ? 22 : 30) + 8 * widget.grow, child: LayoutBuilder(builder: (_, cons) {
+            SizedBox(height: (widget.compact ? 22 : 30) + 8 * widget.grow, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (widget.chapterLeading != null) ...[widget.chapterLeading!, const SizedBox(width: 5)],
+              Expanded(child: LayoutBuilder(builder: (_, cons) {
               final w = cons.maxWidth;
               final p = _chapterDragValue ?? chapterProgress;
               final isDragging = _chapterDragValue != null;
@@ -518,7 +523,9 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
                   ),
                 ),
               );
-            })),
+              })),
+              if (widget.chapterTrailing != null) ...[const SizedBox(width: 5), widget.chapterTrailing!],
+            ])),
             // Time labels below pill — update during drag
             Padding(padding: EdgeInsets.only(top: widget.compact ? 1 : 3), child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -1025,6 +1025,12 @@ class PlayerSettings {
   static Future<void> setBookBarChapterMarks(bool value) =>
       _set('bookBarChapterMarks', value, notify: true);
 
+  /// Whether the previous and next chapter buttons sit at the ends of the
+  /// chapter bar instead of in the row of skip buttons.
+  static Future<bool> getChapterButtonsOnBar() => _get('chapterButtonsOnBar', false);
+  static Future<void> setChapterButtonsOnBar(bool value) =>
+      _set('chapterButtonsOnBar', value, notify: true);
+
   static Future<bool> getSpeedAdjustedTime() => _get('speedAdjustedTime', true);
   static Future<void> setSpeedAdjustedTime(bool value) =>
       _set('speedAdjustedTime', value, notify: true);

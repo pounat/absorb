@@ -1603,6 +1603,23 @@ class AppLocalizationsPl extends AppLocalizations {
       'Show where each chapter ends on the book progress bar';
 
   @override
+  String get chapterButtonsOnBar => 'Chapter buttons on the chapter bar';
+
+  @override
+  String get chapterButtonsOnBarSubtitle =>
+      'Put previous and next chapter at the ends of the chapter bar';
+
+  @override
+  String get chapterButtonsOnBarHint => 'Make room for the skip buttons';
+
+  @override
+  String get chapterButtonsOnBarHintSubtitle =>
+      'The chapter buttons can sit at the ends of the chapter bar instead';
+
+  @override
+  String get chapterButtonsOnBarHintAction => 'Move them';
+
+  @override
   String get speedAdjustedTime => 'Czas dostosowany do prędkości';
 
   @override

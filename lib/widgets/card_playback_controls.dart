@@ -1,11 +1,57 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import 'glass_look.dart';
 import '../services/audio_player_service.dart';
 import '../services/chromecast_service.dart';
 import 'card_buttons.dart';
 import 'expressive.dart';
+
+/// A previous or next chapter button for the end of the chapter bar: as tall
+/// as the bar, round on the outside and tight on the side facing it, so the
+/// three read as one group.
+class CardChapterStepButton extends StatelessWidget {
+  final bool next;
+  final VoidCallback? onTap;
+
+  const CardChapterStepButton({super.key, required this.next, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return LayoutBuilder(builder: (context, constraints) {
+      final height = constraints.maxHeight.isFinite ? constraints.maxHeight : 30.0;
+      final outer = Radius.circular(height / 2);
+      const inner = Radius.circular(7);
+      return Semantics(
+        button: true,
+        label: next
+            ? AppLocalizations.of(context)!.nextChapterTooltip
+            : AppLocalizations.of(context)!.previousChapterTooltip,
+        child: Pressable(
+          onTap: onTap,
+          child: Container(
+            width: height * 1.5,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: CardTones.fillOf(context) ?? cs.onSurface.withValues(alpha: 0.08),
+              borderRadius: BorderRadiusDirectional.horizontal(
+                start: next ? inner : outer,
+                end: next ? outer : inner,
+              ).resolve(Directionality.of(context)),
+            ),
+            child: Icon(
+              next ? Icons.skip_next_rounded : Icons.skip_previous_rounded,
+              size: height * 0.74,
+              color: onTap != null ? cs.onSurfaceVariant : cs.onSurface.withValues(alpha: 0.24),
+            ),
+          ),
+        ),
+      );
+    });
+  }
+}
 
 // ─── PLAYBACK CONTROLS (card version) ───────────────────────
 
@@ -23,7 +69,9 @@ class CardPlaybackControls extends StatefulWidget {
   /// 0 as the card, rising to 1 as it grows into the full player, where the
   /// buttons get bigger to use the wider row.
   final double grow;
-  const CardPlaybackControls({super.key, required this.player, required this.accent, required this.isActive, required this.isStarting, required this.onStart, this.itemId, this.showPlayButton = false, this.playButtonSize = 65, this.libraryId, this.playFocusNode, this.grow = 0});
+  /// Off when the chapter buttons sit at the ends of the chapter bar instead.
+  final bool showChapterButtons;
+  const CardPlaybackControls({super.key, required this.player, required this.accent, required this.isActive, required this.isStarting, required this.onStart, this.itemId, this.showPlayButton = false, this.playButtonSize = 65, this.libraryId, this.playFocusNode, this.grow = 0, this.showChapterButtons = true});
   @override State<CardPlaybackControls> createState() => _CardPlaybackControlsState();
 }
 
@@ -76,7 +124,12 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
   // With the play circle plus the long pair the row holds seven controls, so
   // everything steps down a notch to keep it airy. The six-control cover-play
   // row keeps the regular sizes.
-  bool get _sevenControls => _longSkip && widget.showPlayButton;
+  bool get _sevenControls => _longSkip && widget.showPlayButton && widget.showChapterButtons;
+
+  // Without the chapter buttons at its ends the row is spread evenly, or the
+  // skips would sit out at the card's edges.
+  MainAxisAlignment get _spread =>
+      widget.showChapterButtons ? MainAxisAlignment.spaceBetween : MainAxisAlignment.spaceEvenly;
 
   /// The optional bigger jump (GH #242): same rotate glyph as the custom
   /// short-skip fallback but smaller, with a minutes label so the two pairs
@@ -116,8 +169,9 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
       final chBox = _sevenControls ? 46.0 : 52.0;
       final skBox = _sevenControls ? 54.0 : 60.0;
       final play = !widget.showPlayButton ? 0.0 : (_sevenControls ? 56.0 : widget.playButtonSize);
-      final buttons = 2 * chBox + 2 * skBox + play + (_longSkip ? 96.0 : 0.0);
-      final count = 4 + (widget.showPlayButton ? 1 : 0) + (_longSkip ? 2 : 0);
+      final chapterButtons = widget.showChapterButtons ? 2 : 0;
+      final buttons = chapterButtons * chBox + 2 * skBox + play + (_longSkip ? 96.0 : 0.0);
+      final count = 2 + chapterButtons + (widget.showPlayButton ? 1 : 0) + (_longSkip ? 2 : 0);
       const leastGap = 16.0;
       final most = (width - leastGap * (count - 1)) / buttons;
       final scale = math.min(1 + 0.25 * widget.grow, most);
@@ -180,8 +234,9 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
     final skBox = _sevenControls ? 54.0 : 60.0;
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      mainAxisAlignment: _spread,
       children: [
+        if (widget.showChapterButtons)
         Flexible(child: Pressable(focusCircle: true, 
           onTap: cast.skipToPreviousChapter,
           child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
@@ -208,6 +263,7 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
             onTap: () => cast.skipForward(_longForwardSkip),
             child: ExpressiveControlBox(soft: true, width: 48, height: skBox, child: Center(child: _longSkipIcon(_longForwardSkip, true))),
           )),
+        if (widget.showChapterButtons)
         Flexible(child: Pressable(focusCircle: true, 
           onTap: cast.skipToNextChapter,
           child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
@@ -228,8 +284,9 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
     final skBox = _sevenControls ? 54.0 : 60.0;
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      mainAxisAlignment: _spread,
       children: [
+        if (widget.showChapterButtons)
         Flexible(child: Pressable(focusCircle: true, 
           onTap: widget.isActive ? widget.player.skipToPreviousChapter : null,
           child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
@@ -257,6 +314,7 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
             onTap: widget.isActive ? () => widget.player.skipForward(_longForwardSkip) : null,
             child: ExpressiveControlBox(soft: true, width: 48, height: skBox, child: Center(child: _longSkipIcon(_longForwardSkip, true, active: widget.isActive))),
           )),
+        if (widget.showChapterButtons)
         Flexible(child: Pressable(focusCircle: true, 
           onTap: widget.isActive ? widget.player.skipToNextChapter : null,
           child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
