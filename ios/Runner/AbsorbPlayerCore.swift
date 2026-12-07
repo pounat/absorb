@@ -477,13 +477,9 @@ final class AbsorbPlayerCore: NSObject, AbsorbPlayerCoreProtocol, @unchecked Sen
 
   // MARK: - MPNowPlayingInfoCenter
 
-  /// Publish Now Playing the way the Flutter side does (audio_service), so
-  /// the lock screen and CarPlay look the same whichever side is driving:
-  /// the user's Now playing text for the chapter at the engine's position,
-  /// the chapter's length and position in chapter progress mode, and both
-  /// divided by the speed with a reported rate of 1. This used to publish one
-  /// stashed text with the whole book's length, which stayed on the lock
-  /// screen and CarPlay through every chapter after a press woke the app.
+  /// Publish Now Playing the way audio_service does, so the lock screen and
+  /// CarPlay match whichever side is driving: the user's text for the current
+  /// chapter, chapter progress mode, and times divided by the speed.
   private func updateNowPlayingInfo(rate: Double) {
     guard _currentItemId != nil else { return }
     let defaults = UserDefaults(suiteName: Self.appGroup)

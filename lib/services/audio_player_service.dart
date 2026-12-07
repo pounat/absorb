@@ -1968,8 +1968,7 @@ class AudioPlayerService extends ChangeNotifier {
   /// Both lines of the media controls for each chapter of the current item,
   /// as [title, subtitle] pairs, for the iOS native player core: it plays
   /// through chapter changes while Flutter is suspended and has no layout of
-  /// its own. The moving pieces (percent, time left) are worked out from the
-  /// chapter's start, or from now for the chapter playing.
+  /// its own.
   List<List<String>> nowPlayingLinesByChapter() {
     final posSec = position.inMilliseconds / 1000.0;
     return [
@@ -2677,10 +2676,7 @@ class AudioPlayerService extends ChangeNotifier {
       narrator: _currentNarrator,
       series: _currentSeries,
     );
-    // The same length and position the media item and playback state carry:
-    // the chapter's in chapter progress mode, both divided by the speed.
-    // Sending the whole book here put its full length back on the lock
-    // screen, and audio_service only rewrote it once its own copy changed.
+    // Match the media item's length and position, not the whole book's.
     final timing = _nowPlayingTiming(elapsed, duration);
     try {
       await _eqChannelForDiag.invokeMethod('primeNowPlaying', {
