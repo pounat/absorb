@@ -7123,6 +7123,7 @@
   "readAlongWhyTooManyTracks": "This audiobook has more files than a read along can be made from.",
   "readAlongWhyEpubNotAllowed": "This library doesn't take EPUB files, so a read along can't be added.",
   "readAlongWhyNotMounted": "BookOrbit's read along worker can't reach this library's folder.",
+  "readAlongWhyReadOnly": "This library is read only, so BookOrbit can't add a read along to it.",
   "readAlongWhyRunning": "A read along is already being made for this book.",
   "readAlongWhyUnknown": "A read along can't be made for this book right now.",
   "readAlongSheetTitle": "Create a read along",

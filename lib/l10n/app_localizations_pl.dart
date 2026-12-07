@@ -13419,6 +13419,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Proces roboczy czytania razem BookOrbit nie ma dostępu do folderu tej biblioteki.';
 
   @override
+  String get readAlongWhyReadOnly =>
+      'This library is read only, so BookOrbit can\'t add a read along to it.';
+
+  @override
   String get readAlongWhyRunning =>
       'Czytanie razem dla tej książki jest już tworzone.';
 

@@ -22295,6 +22295,12 @@ abstract class AppLocalizations {
   /// **'BookOrbit\'s read along worker can\'t reach this library\'s folder.'**
   String get readAlongWhyNotMounted;
 
+  /// No description provided for @readAlongWhyReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This library is read only, so BookOrbit can\'t add a read along to it.'**
+  String get readAlongWhyReadOnly;
+
   /// No description provided for @readAlongWhyRunning.
   ///
   /// In en, this message translates to:

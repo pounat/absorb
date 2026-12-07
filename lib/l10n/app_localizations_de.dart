@@ -13280,6 +13280,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'BookOrbit\'s read along worker can\'t reach this library\'s folder.';
 
   @override
+  String get readAlongWhyReadOnly =>
+      'This library is read only, so BookOrbit can\'t add a read along to it.';
+
+  @override
   String get readAlongWhyRunning =>
       'A read along is already being made for this book.';
 
