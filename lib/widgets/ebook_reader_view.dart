@@ -7690,7 +7690,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
         ? (_chapterPageTotal > 0 ? '${(chapterProgress * 100).round()}%' : '')
         : '${(bookProgress * 100).toStringAsFixed(1)}%';
     final content = Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -7747,7 +7747,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                 ] else
                   bar(chapterOnly ? chapterProgress : bookProgress, 3),
                 const SizedBox(height: 4),
-                _topBarDetails(fgDim, percent),
+                _topBarDetails(fg.withValues(alpha: 0.87), percent),
               ],
             ),
           ),
@@ -7758,13 +7758,15 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     return FocusScope(node: _topBarScope, onKeyEvent: _topBarKey, child: content);
   }
 
-  Widget _topBarDetails(Color fgDim, String percent) {
+  /// Where you are, under the bar: read at arm's length, so not small print.
+  Widget _topBarDetails(Color color, String percent) {
+    final style = TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w500);
     return Row(
             children: [
               if (_chapterPageTotal > 0)
                 Text(
                   '$_chapterPage / $_chapterPageTotal',
-                  style: TextStyle(color: fgDim, fontSize: 11),
+                  style: style,
                 ),
               Expanded(
                 child: Padding(
@@ -7774,13 +7776,13 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: fgDim, fontSize: 11),
+                    style: style,
                   ),
                 ),
               ),
               Text(
                 percent,
-                style: TextStyle(color: fgDim, fontSize: 11),
+                style: style,
               ),
             ],
           );
@@ -8914,24 +8916,33 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                 ignoring: !_showControls,
                 child: ExcludeFocus(
                 excluding: AppPlatform.isTv && !_showControls,
-                child: _controlsTouchGuard(Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        bg.withValues(alpha: 1.0),
-                        bg.withValues(alpha: 1.0),
-                        bg.withValues(alpha: 0.0),
-                      ],
-                      stops: const [0.0, 0.86, 1.0],
+                // Solid behind everything in the bar, so the page never shows
+                // through its text; the fade into the page comes after it.
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _controlsTouchGuard(Container(
+                      color: bg,
+                      child: SafeArea(
+                        bottom: false,
+                        child: _buildTopBarContent(fg, fgDim, accent),
+                      ),
+                    )),
+                    IgnorePointer(
+                      child: Container(
+                        height: 14,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [bg, bg.withValues(alpha: 0.0)],
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  child: SafeArea(
-                    bottom: false,
-                    child: _buildTopBarContent(fg, fgDim, accent),
-                  ),
-                ))),
+                  ],
+                )),
               ),
             ),
 
