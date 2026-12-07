@@ -47,6 +47,7 @@ import '../services/sync_point_store.dart';
 import '../services/transcript_line_store.dart';
 import '../services/transcription_service.dart';
 import '../services/ink_script.dart';
+import '../services/sleep_timer_service.dart';
 import '../services/volume_key_service.dart';
 import '../utils/chapter_title_match.dart';
 import '../utils/percent_escapes.dart';
@@ -552,6 +553,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     // forces a full relayout while the busy home screen is still compositing
     // behind the sliding-in reader, which makes opening from a home card janky.
     PlayerSettings.settingsChanged.addListener(_loadSkipSettings);
+    SleepTimerService.pausedForSleep.addListener(_onPausedForSleep);
     _loadSkipSettings();
     _audioMetaLookup = _loadAudioMeta();
     _volumeNav.attach();
@@ -1557,8 +1559,18 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     ScreenWake.hold('reader', _keepAwake || _autoScroll || _readAlongOn);
   }
 
-  /// The reader is being used again after the auto scroll sleep timer let
-  /// the screen go dark.
+  /// The sleep timer paused the book, most likely on someone asleep: the
+  /// screen may go dark, whatever was keeping it on, until the reader is
+  /// touched or the book plays again.
+  void _onPausedForSleep() {
+    if (!mounted || _screenWakeHeldOff) return;
+    debugPrint('[EbookReader] the sleep timer paused the book - letting the screen sleep');
+    _screenWakeHeldOff = true;
+    _syncScreenWake();
+  }
+
+  /// The reader is being used again after a sleep timer let the screen go
+  /// dark.
   void _wakeScreenAgain() {
     if (!_screenWakeHeldOff) return;
     _screenWakeHeldOff = false;
@@ -1621,6 +1633,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _volumeNav.detach();
     _routeAnim?.removeStatusListener(_onRouteAnim);
     PlayerSettings.settingsChanged.removeListener(_loadSkipSettings);
+    SleepTimerService.pausedForSleep.removeListener(_onPausedForSleep);
     _pendingTapAction?.cancel();
     _curlShotTimer?.cancel();
     _controlsHideTimer?.cancel();
@@ -5912,6 +5925,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       return;
     }
     _syncInkRest();
+    if (_screenWakeHeldOff && player.isPlaying) _wakeScreenAgain();
     final svc = LyricsService.instance;
     if (++_narrationRouteTick % 33 == 0) unawaited(svc.refreshRoute());
     // The playhead runs ahead of what headphones are playing, so the clip is
@@ -6601,6 +6615,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       return;
     }
     _syncInkRest();
+    if (_screenWakeHeldOff && player.isPlaying) _wakeScreenAgain();
     final svc = LyricsService.instance;
     // Changing the color or word/sentence tracking in settings applies without
     // leaving the reader.

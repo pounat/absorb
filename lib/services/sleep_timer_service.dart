@@ -104,6 +104,10 @@ class SleepTimerService extends ChangeNotifier {
   final _player = AudioPlayerService();
   final ChromecastService _cast;
 
+  /// Goes up each time the timer (or the watch seeing sleep) has paused the
+  /// book, so a screen that was being kept on can let go.
+  static final pausedForSleep = ValueNotifier<int>(0);
+
   // Counts a backstop cast reconnect (GH #338) as active too, so a transient
   // sender disconnect doesn't freeze the countdown - the receiver is almost
   // certainly still playing, and _triggerSleep's cast branch below knows how
@@ -615,6 +619,7 @@ class SleepTimerService extends ChangeNotifier {
       }
       _isFadingOut = false;
       cancel();
+      pausedForSleep.value++;
     } finally {
       _isTriggeringSleep = false;
     }
