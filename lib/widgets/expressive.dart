@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../services/player_settings.dart';
 import 'glass_look.dart';
 
 /// Material 3 Expressive look (Android): shaped highlights that roll, squash
@@ -584,11 +585,15 @@ class ExpressiveGroupSlot extends InheritedWidget {
   final bool last;
   final double outer;
 
+  /// The button the row has grown: round all the way, a pill among the rest.
+  final bool pill;
+
   const ExpressiveGroupSlot({
     super.key,
     required this.first,
     required this.last,
     this.outer = 24,
+    this.pill = false,
     required super.child,
   });
 
@@ -597,7 +602,89 @@ class ExpressiveGroupSlot extends InheritedWidget {
 
   @override
   bool updateShouldNotify(ExpressiveGroupSlot old) =>
-      old.first != first || old.last != last || old.outer != outer;
+      old.first != first || old.last != last || old.outer != outer || old.pill != pill;
+}
+
+/// The space between surfaces that are drawn as one connected group.
+const double connectedGap = 3;
+
+/// The corners of the surface at [index] in a list or grid of [count]
+/// connected ones, [columns] across: round where it is on the outside of
+/// the group, tight where it meets another.
+BorderRadiusDirectional connectedCorners(int index, int count,
+    {int columns = 1, double outer = 22, double inner = 6}) {
+  final col = index % columns;
+  final firstRow = index < columns;
+  final endOfRow = col == columns - 1 || index == count - 1;
+  final below = index + columns < count;
+  Radius corner(bool outside) => Radius.circular(outside ? outer : inner);
+  return BorderRadiusDirectional.only(
+    topStart: corner(firstRow && col == 0),
+    topEnd: corner(firstRow && endOfRow),
+    bottomStart: corner(col == 0 && !below),
+    bottomEnd: corner(endOfRow && !below),
+  );
+}
+
+/// Hands a surface the corners it has as part of a connected group.
+class ExpressiveCell extends InheritedWidget {
+  final BorderRadius corners;
+
+  const ExpressiveCell({super.key, required this.corners, required super.child});
+
+  static BorderRadius? cornersOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ExpressiveCell>()?.corners;
+
+  @override
+  bool updateShouldNotify(ExpressiveCell old) => old.corners != corners;
+}
+
+/// A list row in the Expressive look: its own soft surface, joined to the
+/// rows around it, and a full pill when [selected]. With the look off it is
+/// just [child].
+class ExpressiveListItem extends StatelessWidget {
+  final int index;
+  final int count;
+  final bool selected;
+  final Color? accent;
+  final Widget child;
+
+  const ExpressiveListItem({
+    super.key,
+    required this.index,
+    required this.count,
+    required this.child,
+    this.selected = false,
+    this.accent,
+  });
+
+  static bool get on => expressiveNotifier.value && !PlayerSettings.einkMode;
+
+  /// How much taller a row is drawn this way.
+  static double get extraHeight => on ? connectedGap : 0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!on) return child;
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, connectedGap),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: selected
+              ? (accent ?? cs.primary).withValues(alpha: 0.14)
+              : cs.onSurface.withValues(alpha: 0.05),
+          borderRadius: selected
+              ? BorderRadius.circular(28)
+              : connectedCorners(index, count).resolve(Directionality.of(context)),
+        ),
+        child: Material(type: MaterialType.transparency, child: child),
+      ),
+    );
+  }
 }
 
 /// A card button's corners. Outside a connected row this is the plain
@@ -605,6 +692,7 @@ class ExpressiveGroupSlot extends InheritedWidget {
 BorderRadius cardButtonCorners(BuildContext context, double radius) {
   final slot = ExpressiveGroupSlot.maybeOf(context);
   if (slot == null) return BorderRadius.circular(radius);
+  if (slot.pill) return BorderRadius.circular(slot.outer);
   final outer = Radius.circular(slot.outer);
   const inner = Radius.circular(7);
   return BorderRadiusDirectional.horizontal(
@@ -615,18 +703,21 @@ BorderRadius cardButtonCorners(BuildContext context, double radius) {
 
 /// A row of buttons that act as one group: a thin gap between them and,
 /// with [widen], the one under the finger widens while its neighbours give
-/// way.
+/// way. The button at [grown] stays wider and turns into a pill, for one
+/// that has something running to show.
 class ExpressiveButtonRow extends StatefulWidget {
   final List<Widget> children;
   final bool widen;
   final double gap;
   final double outer;
+  final int? grown;
   const ExpressiveButtonRow({
     super.key,
     required this.children,
     this.widen = true,
     this.gap = 3,
     this.outer = 24,
+    this.grown,
   });
 
   @override
@@ -644,11 +735,34 @@ class _ExpressiveButtonRowState extends State<ExpressiveButtonRow>
   List<double> _to = const [];
   int? _pressed;
 
-  List<double> _targets(int? pressed) {
-    final n = widget.children.length;
-    if (pressed == null || n < 2 || !widget.widen) return List.filled(n, 1.0);
+  List<double> _targets(int? pressed, [ExpressiveButtonRow? row]) {
+    final of = row ?? widget;
+    final n = of.children.length;
+    final grown = n < 2 ? null : of.grown;
+    final rest = [for (var i = 0; i < n; i++) i == grown ? 1.5 : 1.0];
+    if (pressed == null || n < 2 || !of.widen) return rest;
     const grow = 0.2;
-    return [for (var i = 0; i < n; i++) i == pressed ? 1 + grow : 1 - grow / (n - 1)];
+    return [
+      for (var i = 0; i < n; i++) rest[i] * (i == pressed ? 1 + grow : 1 - grow / (n - 1)),
+    ];
+  }
+
+  @override
+  void didUpdateWidget(ExpressiveButtonRow old) {
+    super.didUpdateWidget(old);
+    if (old.grown == widget.grown && old.children.length == widget.children.length) return;
+    // Nothing has moved yet in a row that was never pressed, so it starts
+    // from where the row it was would have sat.
+    _from = _from.length == old.children.length && _to.length == old.children.length
+        ? _current()
+        : _targets(_pressed, old);
+    _to = _targets(_pressed);
+    if (_from.length != _to.length || MediaQuery.disableAnimationsOf(context)) {
+      _from = _to;
+      _controller.value = 1;
+    } else {
+      _controller.forward(from: 0);
+    }
   }
 
   List<double> _current() {
@@ -694,6 +808,7 @@ class _ExpressiveButtonRowState extends State<ExpressiveButtonRow>
                     first: i == 0,
                     last: i == n - 1,
                     outer: widget.outer,
+                    pill: i == widget.grown && n > 1,
                     child: widget.children[i],
                   ),
                 ),

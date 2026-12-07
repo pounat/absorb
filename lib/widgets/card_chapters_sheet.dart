@@ -8,6 +8,7 @@ import '../services/audio_player_service.dart';
 import '../services/chromecast_service.dart';
 import 'absorbing_shared.dart';
 import 'adaptive_modal.dart';
+import 'expressive.dart';
 import 'tints.dart';
 
 void showChaptersSheet({
@@ -48,7 +49,8 @@ void showChaptersSheet({
     builder: (ctx, sc) {
       if (currentIdx > 0) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          final target = currentIdx * 48.0 - 48;
+          final row = 48.0 + ExpressiveListItem.extraHeight;
+          final target = currentIdx * row - row;
           if (sc.hasClients)
             sc.jumpTo(target.clamp(0, sc.position.maxScrollExtent));
         });
@@ -175,10 +177,15 @@ class CardChaptersList extends StatelessWidget {
                 ? (end / totalDuration * 100).round()
                 : 0;
 
-            return ListTile(
+            return ExpressiveListItem(
+              index: i,
+              count: chapters.length,
+              selected: isCurrent,
+              accent: accent,
+              child: ListTile(
               dense: true,
               selected: isCurrent,
-              selectedTileColor: accent.withValues(alpha: Tints.faint),
+              selectedTileColor: ExpressiveListItem.on ? Colors.transparent : accent.withValues(alpha: Tints.faint),
               leading: SizedBox(
                 width: 28,
                 child: isFinished
@@ -234,7 +241,7 @@ class CardChaptersList extends StatelessWidget {
                 chapterTitle: chapterTitle,
                 start: start,
               ),
-            );
+            ));
           },
         );
       },

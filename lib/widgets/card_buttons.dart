@@ -262,6 +262,59 @@ void showErrorToast(BuildContext context, String message) {
   showOverlayToast(context, message, icon: Icons.error_outline_rounded);
 }
 
+/// A connected row of card buttons under the Expressive look, where the
+/// sleep timer button grows into a pill while a timer is running.
+class _TimerGrowRow extends StatefulWidget {
+  final List<Widget> children;
+  final int sleepIndex;
+
+  /// Whether this card is the one playing: a timer belongs to that card only.
+  final bool cardActive;
+
+  const _TimerGrowRow({required this.children, required this.sleepIndex, required this.cardActive});
+
+  @override
+  State<_TimerGrowRow> createState() => _TimerGrowRowState();
+}
+
+class _TimerGrowRowState extends State<_TimerGrowRow> {
+  final _sleep = SleepTimerService();
+  late bool _running = _isRunning;
+
+  bool get _isRunning => widget.cardActive && _sleep.isActive;
+
+  // The timer counts down every second; the row only cares when it starts
+  // and stops.
+  void _onTimer() {
+    final running = _isRunning;
+    if (running != _running && mounted) setState(() => _running = running);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _sleep.addListener(_onTimer);
+  }
+
+  @override
+  void didUpdateWidget(_TimerGrowRow old) {
+    super.didUpdateWidget(old);
+    _running = _isRunning;
+  }
+
+  @override
+  void dispose() {
+    _sleep.removeListener(_onTimer);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ExpressiveButtonRow(
+        grown: _running ? widget.sleepIndex : null,
+        children: widget.children,
+      );
+}
+
 // ─── WIDE GLASS BUTTON (for 2-column grid) ─────────────────
 
 class CardWideButton extends StatelessWidget {
@@ -352,20 +405,27 @@ class MoreMenuItem extends StatelessWidget {
   @override Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final ink = _inkAccent(accent);
+    // In a connected grid the pill takes its corners from its place in it,
+    // drops its outline, and rounds right off while it is switched on.
+    final cell = ExpressiveCell.cornersOf(context);
     // Grid pill: centered icon over a short label, fills its (fixed-height)
     // grid cell. Matches the book menu's quick-actions pills. The loose
     // Flexible lets a long label ellipsise inside the cell at big font scales.
     return Pressable(
       onTap: enabled ? onTap : () => showInactiveToast(context),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
         decoration: BoxDecoration(
           color: active ? ink.withValues(alpha: _inkAlpha(0.18, 0.0)) : cs.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: cell == null ? BorderRadius.circular(16) : (active ? BorderRadius.circular(40) : cell),
           border: Border.all(
             color: active
                 ? ink.withValues(alpha: _inkAlpha(0.6, 1.0))
-                : cs.onSurface.withValues(alpha: _inkAlpha(0.08, 0.55)),
+                : cell != null
+                    ? Colors.transparent
+                    : cs.onSurface.withValues(alpha: _inkAlpha(0.08, 0.55)),
             width: active ? 1.5 : 1,
           ),
         ),
@@ -425,6 +485,8 @@ class CardSleepButtonInline extends StatelessWidget {
         final iconSz = compact ? 13.0 : (large ? 20.0 : 16.0);
         final fontSize = compact ? 10.0 : (large ? (active && isTime ? 15.0 : 14.0) : (active && isTime ? 13.0 : 12.0));
         final radius = compact ? 10.0 : (large ? 14.0 : 12.0);
+        // Grown into a pill by its row, there is room for the icon as well.
+        final pill = ExpressiveGroupSlot.maybeOf(context)?.pill ?? false;
 
         return Pressable(
           onTap: isActive ? () {
@@ -455,7 +517,7 @@ class CardSleepButtonInline extends StatelessWidget {
               Center(child: (compact || iconsOnly) && !active
                 ? Icon(Icons.nightlight_round_outlined, size: iconSz,
                     color: isActive ? cs.onSurfaceVariant : cs.onSurface.withValues(alpha: _inkAlpha(0.24, 0.85)))
-                : iconsOnly && active
+                : iconsOnly && active && !pill
                   ? Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(
                       color: _inkAccent(accent),
                       fontSize: fontSize,
@@ -1092,7 +1154,7 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
       final chapter = h.chapter;
       final meta = chapter != null && chapter.isNotEmpty ? l.highlightsMeta(chapter, date) : date;
       final hasNote = h.note != null && h.note!.isNotEmpty;
-      return InkWell(
+      return ExpressiveListItem(index: i, count: _highlights.length, child: InkWell(
         onTap: () => _openHighlight(h),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -1117,7 +1179,7 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
             ]),
           ),
         ),
-      );
+      ));
     },
   );
 
@@ -1196,7 +1258,7 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
                     itemBuilder: (ctx, i) {
                       final bm = _bookmarks![i];
                       final hasNote = bm.note != null && bm.note!.isNotEmpty;
-                      return InkWell(
+                      return ExpressiveListItem(index: i, count: _bookmarks!.length, child: InkWell(
                         onTap: () async {
                           final result = await showAdaptiveActionMenu<BookmarkDetailResult>(
                             context: ctx,
@@ -1283,7 +1345,7 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
                             ),
                           ]),
                         ),
-                      );
+                      ));
                     })),
       ]),
     );
@@ -1542,14 +1604,27 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
               // menu): 3 across normally, 2 on a narrow screen or large font
               // scale, with cell height that tracks the text scale.
               LayoutBuilder(builder: (ctx, constraints) {
-                const gap = 10.0;
+                final connected = ExpressiveListItem.on;
+                final gap = connected ? connectedGap : 10.0;
                 final textScale = MediaQuery.textScalerOf(context).scale(1.0);
                 final cols = (constraints.maxWidth < 340 || textScale >= 1.3) ? 2 : 3;
-                final cellW = (constraints.maxWidth - gap * (cols - 1)) / cols;
+                // A hair under an even share, so rounding never wraps a row early.
+                final cellW = (constraints.maxWidth - gap * (cols - 1)) / cols - 0.01;
                 final cellH = (cols == 2 ? 72.0 : 80.0) * textScale.clamp(1.0, 1.7) + 8;
+                final ids = widget.overflowIds;
                 return Wrap(spacing: gap, runSpacing: gap, children: [
-                  for (final id in widget.overflowIds)
-                    SizedBox(width: cellW, height: cellH, child: widget.buildItem(id)),
+                  for (var i = 0; i < ids.length; i++)
+                    SizedBox(
+                      width: cellW,
+                      height: cellH,
+                      child: connected
+                          ? ExpressiveCell(
+                              corners: connectedCorners(i, ids.length, columns: cols)
+                                  .resolve(Directionality.of(context)),
+                              child: widget.buildItem(ids[i]),
+                            )
+                          : widget.buildItem(ids[i]),
+                    ),
                 ]);
               }),
               const SizedBox(height: 8),
@@ -2103,8 +2178,11 @@ class CardActionDelegate {
       ];
       // The row's buttons join up into one connected group, everywhere. Only
       // the Expressive look has the one under the finger widen.
+      final sleepAt = rowSlots.indexOf('sleep');
       Widget row = slots.length > 1
-          ? ExpressiveButtonRow(widen: expressiveNotifier.value, children: slots)
+          ? (expressiveNotifier.value && sleepAt >= 0
+              ? _TimerGrowRow(sleepIndex: sleepAt, cardActive: isPlaybackActive, children: slots)
+              : ExpressiveButtonRow(widen: expressiveNotifier.value, children: slots))
           : Row(children: [Expanded(child: slots.first)]);
 
       // Center single-button rows at 1/3 width
