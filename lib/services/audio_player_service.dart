@@ -212,6 +212,7 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
         '[PlayerState] playing=${s.playing} state=${s.processingState.name} '
         'pos=${(_player.position.inMilliseconds / 1000).toStringAsFixed(2)}s',
       );
+      if (s.playing) unawaited(_service?._pauseIfOutputWentFirst());
     });
   }
 
@@ -3509,6 +3510,8 @@ class AudioPlayerService extends ChangeNotifier {
           _handler?.cancelPendingClick();
           if (service.isPlaying) {
             await service.pause();
+          } else {
+            service._noteOutputLostWhilePaused();
           }
         } catch (e) {
           debugPrint('[AudioSession] Noisy handler error: $e');
@@ -3874,6 +3877,9 @@ class AudioPlayerService extends ChangeNotifier {
     bool loadOnly = false,
   }) async {
     _pauseRequested = false;
+    // Only a start from the app's own screen is a new request: the others
+    // carry on a play that was already asked for.
+    if (fromUi) _lastPlayRequestAt = DateTime.now();
     _playFromUi = fromUi;
     if (_handler == null) {
       debugPrint('[Player] Handler not yet initialized, waiting…');
@@ -7702,6 +7708,77 @@ class AudioPlayerService extends ChangeNotifier {
     _pauseRequested = true;
   }
 
+  // A play asked for just before the headphones or car drop can start just
+  // after, when the drop has already found nothing playing to pause. A car
+  // that sends a pause key as it shuts off does exactly this to a paused
+  // book: the key reads as a play press, Bluetooth goes a few hundred
+  // milliseconds later, and the book then ran on a silent phone for hours.
+  // The drop notes the request here, and the player starting checks it.
+  DateTime? _lastPlayRequestAt;
+  DateTime? _outputLostAt;
+  DateTime? _playRequestAtOutputLoss;
+  static const _playLandsWithin = Duration(seconds: 20);
+
+  void _noteOutputLostWhilePaused() {
+    final requested = _lastPlayRequestAt;
+    final now = DateTime.now();
+    if (requested == null || now.difference(requested) > _playLandsWithin) return;
+    _outputLostAt = now;
+    _playRequestAtOutputLoss = requested;
+    debugPrint(
+      '[AudioSession] Output dropped ${now.difference(requested).inMilliseconds}ms '
+      'after a play was asked for - watching for it to start',
+    );
+  }
+
+  Future<void> _pauseIfOutputWentFirst() async {
+    final lostAt = _outputLostAt;
+    if (lostAt == null) return;
+    _outputLostAt = null;
+    // Something asked to play after the drop, which is the listener
+    // choosing the phone speaker.
+    if (_lastPlayRequestAt != _playRequestAtOutputLoss) return;
+    final late = DateTime.now().difference(lostAt);
+    if (late > _playLandsWithin) return;
+    final player = _player;
+    if (player == null) return;
+    final volume = player.volume;
+    try {
+      await player.setVolume(0);
+      var otherOutput = false;
+      try {
+        final session = await AudioSession.instance;
+        final devices = await session.getDevices(includeInputs: false);
+        otherOutput = devices.any(
+          (d) => d.isOutput && externalAudioOutputTypes.contains(d.type),
+        );
+      } catch (e) {
+        debugPrint('[AudioSession] Output check failed: $e');
+      }
+      if (otherOutput) {
+        debugPrint(
+          '[AudioSession] Play started ${late.inMilliseconds}ms after an output '
+          'dropped, another is connected - keeping playback',
+        );
+        return;
+      }
+      debugPrint(
+        '[AudioSession] Play started ${late.inMilliseconds}ms after the output '
+        'dropped - pausing',
+      );
+      _noisyPause = true;
+      _wasPlayingBeforeInterrupt = false;
+      _handler?.cancelPendingClick();
+      if (isPlaying) await pause();
+    } catch (e) {
+      debugPrint('[AudioSession] Late play check failed: $e');
+    } finally {
+      try {
+        await player.setVolume(volume);
+      } catch (_) {}
+    }
+  }
+
   // Storm guard for the idle-on-resume re-init path. A book the player can't
   // start (e.g. a thousands-of-files book the engine never leaves `idle` on)
   // would otherwise re-init in a tight loop, opening a new server play session
@@ -7745,6 +7822,7 @@ class AudioPlayerService extends ChangeNotifier {
   /// progress (GH #430).
   Future<void> play({String? logDetail, bool fromUi = false}) async {
     _pauseRequested = false;
+    _lastPlayRequestAt = DateTime.now();
     // A second Play while the first is still moving the source onto a live
     // session raced it: it pressed play on a half-loaded player and ExoPlayer
     // failed with "Unexpected runtime error" (GH #344). The first one plays
