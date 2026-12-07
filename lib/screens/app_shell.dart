@@ -125,6 +125,18 @@ class AppShell extends StatefulWidget {
     return true;
   }
 
+  /// Open the stats page over whatever is showing. Used by the stats widget.
+  /// Returns false when the shell isn't mounted yet so callers can retry
+  /// during cold start.
+  static bool openStatsGlobal() {
+    final inst = _AppShellState._instance;
+    if (inst == null) return false;
+    final nav = rootNavigatorKey.currentState;
+    if (nav != null && nav.canPop()) nav.popUntil((r) => r.isFirst);
+    inst._openStats();
+    return true;
+  }
+
   /// Switch to the Library tab and apply a tag filter. Used by the book
   /// detail sheet's tag chip so tapping a tag jumps the user to the library
   /// view filtered by that tag. Returns false when the shell or library

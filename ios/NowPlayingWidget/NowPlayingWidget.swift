@@ -823,17 +823,33 @@ struct ArtNowPlayingWidget: Widget {
 
 // MARK: - Stats Widget
 
+private let statsURL = URL(string: "audiobookshelf://widget/stats?homeWidget")!
+
 struct StatsEntry: TimelineEntry {
     let date: Date
     let todaySeconds: Int
     let weekSeconds: Int
     let streakDays: Int
     let booksThisYear: Int
+    /// This week's seconds per day, week start first. Empty when the app has
+    /// not pushed them yet, which hides the bars.
+    let days: [Int]
+    let todayIndex: Int
+    let accent: Color?
 }
 
 struct StatsProvider: TimelineProvider {
     func placeholder(in context: Context) -> StatsEntry {
-        StatsEntry(date: .now, todaySeconds: 1800, weekSeconds: 14400, streakDays: 12, booksThisYear: 8)
+        StatsEntry(
+            date: .now,
+            todaySeconds: 1800,
+            weekSeconds: 14400,
+            streakDays: 12,
+            booksThisYear: 8,
+            days: [3600, 5400, 900, 2700, 1800, 0, 0],
+            todayIndex: 4,
+            accent: nil
+        )
     }
 
     func getSnapshot(in context: Context, completion: @escaping (StatsEntry) -> Void) {
@@ -854,14 +870,34 @@ struct StatsProvider: TimelineProvider {
         let week = d?.integer(forKey: "widget_stats_week") ?? 0
         let streak = d?.integer(forKey: "widget_stats_streak") ?? 0
         let books = d?.integer(forKey: "widget_stats_books_year") ?? 0
+        let parsed = (d?.string(forKey: "widget_stats_days") ?? "")
+            .split(separator: ",", omittingEmptySubsequences: false)
+            .map { Int($0.trimmingCharacters(in: .whitespaces)) }
+        let days = parsed.count == 7 && !parsed.contains(nil) ? parsed.compactMap { $0 } : []
+        let todayIndex = d?.object(forKey: "widget_stats_day_index") as? Int ?? -1
+        let accent = (d?.object(forKey: "widget_stats_accent") as? Int).map(colorFromARGB)
         return StatsEntry(
             date: .now,
             todaySeconds: today,
             weekSeconds: week,
             streakDays: streak,
-            booksThisYear: books
+            booksThisYear: books,
+            days: (0..<7).contains(todayIndex) ? days : [],
+            todayIndex: todayIndex,
+            accent: accent
         )
     }
+}
+
+private func colorFromARGB(_ value: Int) -> Color {
+    let v = UInt32(truncatingIfNeeded: value)
+    return Color(
+        .sRGB,
+        red: Double((v >> 16) & 0xFF) / 255,
+        green: Double((v >> 8) & 0xFF) / 255,
+        blue: Double(v & 0xFF) / 255,
+        opacity: 1
+    )
 }
 
 private func formatListeningTime(_ seconds: Int) -> String {
@@ -877,12 +913,14 @@ private func formatListeningTime(_ seconds: Int) -> String {
 struct StatTile: View {
     let value: String
     let label: String
+    var tint: Color? = nil
 
     var body: some View {
         VStack(spacing: 2) {
             Text(value)
                 .font(.title3)
                 .fontWeight(.semibold)
+                .foregroundStyle(tint ?? Color.primary)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
             Text(label)
@@ -894,20 +932,65 @@ struct StatTile: View {
     }
 }
 
-struct StatsWidgetView: View {
-    let entry: StatsEntry
+/// The week as seven capsules centered on a line, like the app icon. Only
+/// today's takes the accent.
+struct WeekBars: View {
+    let days: [Int]
+    let todayIndex: Int
+    let accent: Color
 
     var body: some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 4) {
-                StatTile(value: formatListeningTime(entry.todaySeconds), label: "Today")
-                StatTile(value: formatListeningTime(entry.weekSeconds), label: "This week")
+        GeometryReader { geo in
+            let peak = CGFloat(max(days.max() ?? 0, 1))
+            let pitch = min(geo.size.width / 7, 26)
+            let barWidth = min(pitch * 0.45, geo.size.height)
+            HStack(spacing: pitch - barWidth) {
+                ForEach(0..<7, id: \.self) { i in
+                    Capsule()
+                        .fill(i == todayIndex ? accent : Color.primary.opacity(i < todayIndex ? 0.6 : 0.2))
+                        .frame(
+                            width: barWidth,
+                            height: max(barWidth, geo.size.height * CGFloat(max(days[i], 0)) / peak)
+                        )
+                }
             }
-            HStack(spacing: 4) {
-                StatTile(value: "\(entry.streakDays)", label: "Day streak")
-                StatTile(value: "\(entry.booksThisYear)", label: "Books this year")
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+    }
+}
+
+struct StatsWidgetView: View {
+    let entry: StatsEntry
+    @Environment(\.widgetFamily) var family
+    @Environment(\.colorScheme) var colorScheme
+
+    // The pushed accent is the dark theme's and too pale on a light widget.
+    private var accent: Color {
+        colorScheme == .dark ? (entry.accent ?? Color.primary) : Color.primary
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            VStack(spacing: 6) {
+                HStack(spacing: 4) {
+                    StatTile(value: formatListeningTime(entry.todaySeconds), label: "Today")
+                    StatTile(value: formatListeningTime(entry.weekSeconds), label: "This week")
+                }
+                HStack(spacing: 4) {
+                    StatTile(
+                        value: "\(entry.streakDays)",
+                        label: "Day streak",
+                        tint: entry.todaySeconds > 0 && entry.streakDays > 0 ? accent : nil
+                    )
+                    StatTile(value: "\(entry.booksThisYear)", label: "Books this year")
+                }
+            }
+            if family == .systemMedium && entry.days.count == 7 {
+                WeekBars(days: entry.days, todayIndex: entry.todayIndex, accent: accent)
+                    .frame(width: 110)
             }
         }
+        .widgetURL(statsURL)
         .containerBackground(.fill.tertiary, for: .widget)
     }
 }
