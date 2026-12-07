@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// Absorb-style slider matching design style 4:
@@ -198,6 +200,13 @@ class AbsorbProgressPainter extends CustomPainter {
   final bool isPlaying;
   final double wavePhase;
 
+  /// How tall the wave stands, 0 flat to 1 full, for a wave that eases in
+  /// and out. Unset, it is full while playing or dragging.
+  final double? waveStrength;
+
+  /// Where chapters end along the bar, 0 to 1, drawn as thin cuts in it.
+  final List<double> marks;
+
   AbsorbProgressPainter({
     required this.progress,
     required this.accent,
@@ -206,6 +215,8 @@ class AbsorbProgressPainter extends CustomPainter {
     this.squiggly = false,
     this.isPlaying = false,
     this.wavePhase = 0,
+    this.waveStrength,
+    this.marks = const [],
   });
 
   @override
@@ -219,6 +230,11 @@ class AbsorbProgressPainter extends CustomPainter {
     final trackRight = trackLeft + trackWidth;
     final radius = Radius.circular(trackHeight / 2);
     final progressX = trackLeft + (progress.clamp(0.0, 1.0) * trackWidth);
+    final strength = waveStrength ?? (isPlaying || isDragging ? 1.0 : 0.0);
+    final cuts = chapterCuts(marks, trackWidth);
+    if (cuts.isNotEmpty) {
+      canvas.saveLayer(Rect.fromLTWH(0, centerY - 8, size.width, 16), Paint());
+    }
 
     // Full track background
     canvas.drawRRect(
@@ -230,10 +246,10 @@ class AbsorbProgressPainter extends CustomPainter {
     );
 
     // Active track
-    if (squiggly && (isPlaying || isDragging) && progressX > trackLeft + 10) {
+    if (squiggly && strength > 0 && progressX > trackLeft + 10) {
       // Subtle squiggly wave for active portion
       final path = Path();
-      final waveAmplitude = isDragging ? 1.5 : 2.5;
+      final waveAmplitude = (isDragging ? 1.5 : 2.5) * strength;
       const waveFrequency = 0.06;
       const pi2 = 3.14159265 * 2;
       final phaseOffset = wavePhase * pi2;
@@ -255,7 +271,8 @@ class AbsorbProgressPainter extends CustomPainter {
         Paint()
           ..color = accent
           ..style = PaintingStyle.stroke
-          ..strokeWidth = trackHeight * 0.65
+          // Full height while flat, so easing the wave out ends on the bar.
+          ..strokeWidth = trackHeight * (1 - 0.35 * strength)
           ..strokeCap = StrokeCap.round,
       );
     } else if (progressX > trackLeft) {
@@ -266,6 +283,17 @@ class AbsorbProgressPainter extends CustomPainter {
         ),
         Paint()..color = accent,
       );
+    }
+
+    if (cuts.isNotEmpty) {
+      final clear = Paint()..blendMode = BlendMode.clear;
+      for (final (at, width) in cuts) {
+        canvas.drawRect(
+          Rect.fromLTWH(trackLeft + at - width / 2, centerY - 8, width, 16),
+          clear,
+        );
+      }
+      canvas.restore();
     }
 
     // Endpoint dots
@@ -333,7 +361,204 @@ class AbsorbProgressPainter extends CustomPainter {
   bool shouldRepaint(covariant AbsorbProgressPainter old) =>
       progress != old.progress || isDragging != old.isDragging ||
       accent != old.accent || squiggly != old.squiggly ||
-      isPlaying != old.isPlaying || wavePhase != old.wavePhase;
+      isPlaying != old.isPlaying || wavePhase != old.wavePhase ||
+      waveStrength != old.waveStrength || !identical(marks, old.marks);
+}
+
+/// Where each chapter but the last ends along a book, 0 to 1. Keeps the last
+/// answer, since the bars ask again on every tick.
+class ChapterMarks {
+  List<dynamic>? _chapters;
+  double _total = 0;
+  List<double> _marks = const [];
+
+  List<double> of(List<dynamic> chapters, double total) {
+    if (identical(chapters, _chapters) && total == _total) return _marks;
+    _chapters = chapters;
+    _total = total;
+    final out = <double>[];
+    if (total > 0) {
+      for (var i = 0; i < chapters.length - 1; i++) {
+        final chapter = chapters[i];
+        final end = chapter is Map ? (chapter['end'] as num?)?.toDouble() : null;
+        if (end == null) continue;
+        final at = end / total;
+        if (at > 0 && at < 1) out.add(at);
+      }
+    }
+    return _marks = out;
+  }
+}
+
+/// Where to cut a bar [width] wide for the chapter ends in [marks], each as
+/// (offset, cut width). The cuts thin out as chapters crowd together, drop
+/// any that would sit on top of the one before, and stop altogether once
+/// there is no room left to tell chapters apart.
+List<(double, double)> chapterCuts(List<double> marks, double width) {
+  if (marks.isEmpty || width <= 0) return const [];
+  final room = width / (marks.length + 1);
+  if (room < 4) return const [];
+  final cut = room >= 8 ? 2.0 : 1.5;
+  final out = <(double, double)>[];
+  var last = -double.infinity;
+  for (final m in marks) {
+    final at = m * width;
+    if (at < cut + 2 || at > width - cut - 2 || at - last < cut + 2) continue;
+    out.add((at, cut));
+    last = at;
+  }
+  return out;
+}
+
+/// The thin book progress line: the played part in [color] over [track],
+/// cut at [marks] and rippling by [strength] (0 is flat).
+class BookLinePainter extends CustomPainter {
+  final double progress;
+  final Color color;
+  final Color track;
+  final double thickness;
+  final double strength;
+  final double phase;
+  final List<double> marks;
+
+  BookLinePainter({
+    required this.progress,
+    required this.color,
+    required this.track,
+    this.thickness = 3,
+    this.strength = 0,
+    this.phase = 0,
+    this.marks = const [],
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final cy = size.height / 2;
+    final x = progress.clamp(0.0, 1.0) * w;
+    final r = Radius.circular(thickness / 2);
+    final cuts = chapterCuts(marks, w);
+    if (cuts.isNotEmpty) canvas.saveLayer(Offset.zero & size, Paint());
+
+    // The wave stands clear of the track ahead of it.
+    final gap = 3.0 * strength;
+    final waving = strength > 0 && x > 12;
+    final restFrom = waving ? (x + gap).clamp(0.0, w) : 0.0;
+    if (w - restFrom > 0) {
+      canvas.drawRRect(
+        RRect.fromLTRBR(restFrom, cy - thickness / 2, w, cy + thickness / 2, r),
+        Paint()..color = track,
+      );
+    }
+    if (waving) {
+      const length = 22.0;
+      final amplitude = (size.height - thickness) / 2 * strength;
+      final path = Path()..moveTo(thickness / 2, cy);
+      for (double px = thickness / 2; px <= x; px += 1.5) {
+        final ease = (px / length).clamp(0.0, 1.0) * ((x - px) / (length / 2)).clamp(0.0, 1.0);
+        path.lineTo(px, cy + math.sin(px / length * 2 * math.pi - phase) * amplitude * ease);
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = thickness
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    } else if (x > 0) {
+      canvas.drawRRect(
+        RRect.fromLTRBR(0, cy - thickness / 2, x, cy + thickness / 2, r),
+        Paint()..color = color,
+      );
+    }
+
+    if (cuts.isNotEmpty) {
+      final clear = Paint()..blendMode = BlendMode.clear;
+      for (final (at, width) in cuts) {
+        canvas.drawRect(Rect.fromLTWH(at - width / 2, 0, width, size.height), clear);
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant BookLinePainter old) =>
+      progress != old.progress || color != old.color || track != old.track ||
+      thickness != old.thickness || strength != old.strength || phase != old.phase ||
+      !identical(marks, old.marks);
+}
+
+/// Runs the ripple for a progress bar: the wave travels while [playing] and
+/// eases flat when it stops. With [enabled] off nothing animates and the
+/// builder gets a strength of 0.
+class PlayingWave extends StatefulWidget {
+  final bool enabled;
+  final bool playing;
+  final Widget Function(BuildContext context, double strength, double phase) builder;
+
+  const PlayingWave({super.key, required this.enabled, required this.playing, required this.builder});
+
+  @override
+  State<PlayingWave> createState() => _PlayingWaveState();
+}
+
+class _PlayingWaveState extends State<PlayingWave> with TickerProviderStateMixin {
+  late final AnimationController _travel =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+  late final AnimationController _rise =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
+
+  bool get _on => widget.enabled && widget.playing;
+
+  void _sync() {
+    if (_on) {
+      _rise.forward();
+      if (!_travel.isAnimating) _travel.repeat();
+    } else {
+      _rise.reverse();
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Once it has settled flat there is nothing left to move.
+    _rise.addStatusListener((status) {
+      if (status == AnimationStatus.dismissed) _travel.stop();
+    });
+    if (_on) {
+      _rise.value = 1;
+      _travel.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(PlayingWave old) {
+    super.didUpdateWidget(old);
+    if (old.enabled != widget.enabled || old.playing != widget.playing) _sync();
+  }
+
+  @override
+  void dispose() {
+    _travel.dispose();
+    _rise.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled) return widget.builder(context, 0, 0);
+    return AnimatedBuilder(
+      animation: Listenable.merge([_travel, _rise]),
+      builder: (context, _) => widget.builder(
+        context,
+        Curves.easeOut.transform(_rise.value),
+        _travel.value * 2 * math.pi,
+      ),
+    );
+  }
 }
 
 /// Absorb-style range slider with two thumbs (min/max).

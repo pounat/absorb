@@ -272,6 +272,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _lockSeekBar = false;
   bool _mp3IndexSeeking = false;
   bool _speedAdjustedTime = true;
+  bool _bookBarChapterMarks = false;
   int _forwardSkip = 30;
   int _backSkip = 10;
   bool _skipChapterBarrier = true;
@@ -1314,6 +1315,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final mp3IndexSeek = await PlayerSettings.getMp3IndexSeeking();
     final coverSize = await PlayerSettings.getCoverSize();
     final cardButtonFill = await PlayerSettings.getCardButtonFill();
+    final bookBarChapterMarks = await PlayerSettings.getBookBarChapterMarks();
     final flatBackground = await PlayerSettings.getFlatBackground();
     final showAudibleRating = await PlayerSettings.getShowAudibleRating();
     final showSubtitles = await PlayerSettings.getShowSubtitles();
@@ -1492,6 +1494,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       _showSubtitles = showSubtitles;
       _coverSize = coverSize;
       _cardButtonFill = cardButtonFill;
+      _bookBarChapterMarks = bookBarChapterMarks;
       _coverPlayButton = coverPlay;
       _cardBackground = cardBg;
       _cardSwipeStyle = cardSwipeStyle;
@@ -3471,6 +3474,15 @@ class SettingsScreenState extends State<SettingsScreen> {
                 ),
               ],
             ),
+          ),
+          SettingsSwitchTile(
+            title: l.bookBarChapterMarks,
+            subtitle: l.bookBarChapterMarksSubtitle,
+            value: _bookBarChapterMarks,
+            onChanged: _loaded ? (v) {
+              setState(() => _bookBarChapterMarks = v);
+              PlayerSettings.setBookBarChapterMarks(v);
+            } : null,
           ),
           SettingsSwitchTile(
             title: l.speedAdjustedTime,

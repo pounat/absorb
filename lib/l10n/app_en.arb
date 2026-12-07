@@ -766,6 +766,8 @@
   "cardScrubbersBothSubtitle": "Full book and chapter bars can seek",
   "cardScrubbersChapterSubtitle": "Only the chapter bar can seek",
   "cardScrubbersLockedSubtitle": "Progress is shown without seeking",
+  "bookBarChapterMarks": "Chapter marks",
+  "bookBarChapterMarksSubtitle": "Show where each chapter ends on the book progress bar",
   "speedAdjustedTime": "Speed-adjusted time",
   "speedAdjustedTimeOnSubtitle": "On - all times reflect your playback speed",
   "speedAdjustedTimeOffSubtitle": "Off - showing raw audio duration",

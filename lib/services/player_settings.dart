@@ -1019,6 +1019,12 @@ class PlayerSettings {
     value ? CardScrubberMode.both : CardScrubberMode.chapter,
   );
 
+  /// Whether the book progress bar on the player card is cut where each
+  /// chapter ends.
+  static Future<bool> getBookBarChapterMarks() => _get('bookBarChapterMarks', false);
+  static Future<void> setBookBarChapterMarks(bool value) =>
+      _set('bookBarChapterMarks', value, notify: true);
+
   static Future<bool> getSpeedAdjustedTime() => _get('speedAdjustedTime', true);
   static Future<void> setSpeedAdjustedTime(bool value) =>
       _set('speedAdjustedTime', value, notify: true);

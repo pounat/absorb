@@ -1597,6 +1597,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'La progression est affichée sans positionnement possible';
 
   @override
+  String get bookBarChapterMarks => 'Chapter marks';
+
+  @override
+  String get bookBarChapterMarksSubtitle =>
+      'Show where each chapter ends on the book progress bar';
+
+  @override
   String get speedAdjustedTime => 'Temps ajusté à la vitesse';
 
   @override

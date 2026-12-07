@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../services/audio_player_service.dart';
 import '../services/chromecast_service.dart';
+import 'absorb_slider.dart';
+import 'expressive.dart';
 
 // ─── EDGE PROGRESS BAR (thin strip at card top) ───────────────────────
 //
@@ -49,6 +51,8 @@ class _CardEdgeProgressBarState extends State<CardEdgeProgressBar>
   bool _isCastMode = false;
   StreamSubscription<Duration>? _posSub;
   bool _speedAdjustedTime = true;
+  bool _chapterMarksOn = false;
+  final _chapterMarks = ChapterMarks();
 
   // ── Expand/collapse animation ──
   late AnimationController _expandController;
@@ -87,6 +91,9 @@ class _CardEdgeProgressBarState extends State<CardEdgeProgressBar>
       if (mounted && mode != _scrubberMode) {
         setState(() => _scrubberMode = mode);
       }
+    });
+    PlayerSettings.getBookBarChapterMarks().then((v) {
+      if (mounted && v != _chapterMarksOn) setState(() => _chapterMarksOn = v);
     });
   }
 
@@ -283,6 +290,16 @@ class _CardEdgeProgressBarState extends State<CardEdgeProgressBar>
         final totalHeight = lerpDouble(_hitTargetHeight, _expandedHeight, expandT)!;
         final barHeight = lerpDouble(_thinHeight, 8.0, expandT)!;
         final displayProgress = _dragValue ?? bookProgress;
+        final chapters = _isCastMode
+            ? cast.castingChapters
+            : (widget.isActive && widget.player.chapters.isNotEmpty ? widget.player.chapters : widget.chapters);
+        final marks = _chapterMarksOn ? _chapterMarks.of(chapters, totalDur) : const <double>[];
+        // The Expressive look has the played part ripple while the book
+        // plays. The strip sits a touch lower then, so the wave has room.
+        final wave = expressiveNotifier.value &&
+            !PlayerSettings.einkMode &&
+            !MediaQuery.disableAnimationsOf(context);
+        const waveRoom = 2.5;
 
         final interactive = active && _scrubberMode.allowsBookSeeking;
         return GestureDetector(
@@ -337,21 +354,47 @@ class _CardEdgeProgressBarState extends State<CardEdgeProgressBar>
             child: Stack(
               children: [
                 // Progress bar
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: barHeight,
-                  child: CustomPaint(
-                    painter: EdgeProgressPainter(
-                      progress: displayProgress,
-                      accent: widget.accent,
-                      expandProgress: expandT,
-                      isDragging: _dragValue != null,
-                      trackBackground: cs.onSurface.withValues(alpha: 0.08),
+                if (wave && expandT == 0)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: _thinHeight + waveRoom * 2,
+                    child: RepaintBoundary(
+                      child: PlayingWave(
+                        enabled: true,
+                        playing: active && _isPlaying,
+                        builder: (_, strength, phase) => CustomPaint(
+                          painter: BookLinePainter(
+                            progress: displayProgress,
+                            color: widget.accent.withValues(alpha: 0.5),
+                            track: cs.onSurface.withValues(alpha: 0.08),
+                            thickness: _thinHeight,
+                            strength: strength,
+                            phase: phase,
+                            marks: marks,
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Positioned(
+                    top: wave ? waveRoom * (1 - expandT) : 0,
+                    left: 0,
+                    right: 0,
+                    height: barHeight,
+                    child: CustomPaint(
+                      painter: EdgeProgressPainter(
+                        progress: displayProgress,
+                        accent: widget.accent,
+                        expandProgress: expandT,
+                        isDragging: _dragValue != null,
+                        trackBackground: cs.onSurface.withValues(alpha: 0.08),
+                        marks: marks,
+                      ),
                     ),
                   ),
-                ),
                 // Time labels (fade in when expanded)
                 if (expandT > 0.2)
                   Positioned(
@@ -420,12 +463,16 @@ class EdgeProgressPainter extends CustomPainter {
   final bool isDragging;
   final Color trackBackground;
 
+  /// Where chapters end along the bar, 0 to 1, drawn as thin cuts in it.
+  final List<double> marks;
+
   EdgeProgressPainter({
     required this.progress,
     required this.accent,
     required this.expandProgress,
     required this.isDragging,
     required this.trackBackground,
+    this.marks = const [],
   });
 
   @override
@@ -433,6 +480,9 @@ class EdgeProgressPainter extends CustomPainter {
     final h = size.height;
     final w = size.width;
     final r = h / 2;
+
+    final cuts = chapterCuts(marks, w);
+    if (cuts.isNotEmpty) canvas.saveLayer(Offset.zero & size, Paint());
 
     // Track background
     final bgPaint = Paint()..color = trackBackground;
@@ -449,6 +499,14 @@ class EdgeProgressPainter extends CustomPainter {
         RRect.fromLTRBR(0, 0, fillW, h, Radius.circular(r)),
         fillPaint,
       );
+    }
+
+    if (cuts.isNotEmpty) {
+      final clear = Paint()..blendMode = BlendMode.clear;
+      for (final (at, width) in cuts) {
+        canvas.drawRect(Rect.fromLTWH(at - width / 2, 0, width, h), clear);
+      }
+      canvas.restore();
     }
 
     // Progress edge line (glow when dragging/expanded)
@@ -507,5 +565,6 @@ class EdgeProgressPainter extends CustomPainter {
       progress != old.progress ||
       expandProgress != old.expandProgress ||
       isDragging != old.isDragging ||
-      accent != old.accent;
+      accent != old.accent ||
+      !identical(marks, old.marks);
 }

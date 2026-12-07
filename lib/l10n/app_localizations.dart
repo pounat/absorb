@@ -2958,6 +2958,18 @@ abstract class AppLocalizations {
   /// **'Progress is shown without seeking'**
   String get cardScrubbersLockedSubtitle;
 
+  /// No description provided for @bookBarChapterMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter marks'**
+  String get bookBarChapterMarks;
+
+  /// No description provided for @bookBarChapterMarksSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show where each chapter ends on the book progress bar'**
+  String get bookBarChapterMarksSubtitle;
+
   /// No description provided for @speedAdjustedTime.
   ///
   /// In en, this message translates to:
