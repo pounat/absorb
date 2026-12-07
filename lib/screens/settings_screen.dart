@@ -61,6 +61,7 @@ import '../widgets/theme_presets.dart';
 import '../widgets/color_wheel_picker.dart';
 import '../widgets/absorb_slider.dart';
 import '../widgets/card_scrubber_mode_selector.dart';
+import '../widgets/card_background_picker.dart';
 import '../widgets/overlay_toast.dart';
 import '../widgets/tips_sheet.dart';
 import '../widgets/feature_hint.dart';
@@ -3364,23 +3365,16 @@ class SettingsScreenState extends State<SettingsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(l.cardBackground, style: tt.bodyMedium?.copyWith(color: cs.onSurface)),
-              const SizedBox(height: 8),
-              SizedBox(width: double.infinity, child: SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(value: 'blurred', icon: const Icon(Icons.blur_on_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardBackgroundBlurred))),
-                  ButtonSegment(value: 'gradient', icon: const Icon(Icons.gradient_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardBackgroundGradient))),
-                  ButtonSegment(value: 'solid', icon: const Icon(Icons.square_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardBackgroundSolid))),
-                  ButtonSegment(value: 'off', icon: const Icon(Icons.block_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.off))),
-                ],
-                selected: {_cardBackground},
-                onSelectionChanged: _loaded ? (s) {
-                  if (s.isEmpty) return;
-                  setState(() => _cardBackground = s.first);
-                  PlayerSettings.setCardBackground(s.first);
-                } : null,
-                style: const ButtonStyle(visualDensity: VisualDensity.compact),
-              )),
+              const SizedBox(height: 10),
+              CardBackgroundPicker(
+                value: _cardBackground,
+                onChanged: _loaded
+                    ? (v) {
+                        setState(() => _cardBackground = v);
+                        PlayerSettings.setCardBackground(v);
+                      }
+                    : null,
+              ),
             ]),
           ),
           Padding(

@@ -1592,10 +1592,17 @@ class PlayerSettings {
   static Future<void> setCoverPlayButton(bool value) =>
       _set('coverPlayButton', value, notify: true);
 
+  static const cardBackgrounds = {'blurred', 'gradient', 'hydrodip', 'soak', 'soakin', 'solid', 'off'};
+
   /// Absorbing-card background style: 'blurred' (cover blur, default), 'gradient'
-  /// (gradient from the extracted cover colors), or 'off' (plain theme surface).
-  static Future<String> getCardBackground() async =>
-      einkMode ? 'off' : await getCardBackgroundRaw();
+  /// (gradient from the extracted cover colors), a pattern drawn from them,
+  /// 'solid', or 'off' (plain theme surface). A stored style this version
+  /// doesn't have comes back as the default.
+  static Future<String> getCardBackground() async {
+    if (einkMode) return 'off';
+    final stored = await getCardBackgroundRaw();
+    return cardBackgrounds.contains(stored) ? stored : 'blurred';
+  }
 
   /// The stored value, for backup/sync export - the plain getter reports
   /// 'off' while e-ink mode is on, which must not leak into synced settings.

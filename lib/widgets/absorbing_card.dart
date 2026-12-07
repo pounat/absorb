@@ -23,6 +23,7 @@ import '../services/find_in_ebook.dart';
 import '../services/lyrics_service.dart';
 import 'lyrics_overlay.dart';
 import 'card_edge_progress_bar.dart';
+import 'cover_pattern.dart';
 import 'card_progress_bar.dart';
 import 'card_playback_controls.dart';
 import 'card_buttons.dart';
@@ -181,6 +182,11 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
   ui.Image? _blurredCover; // Precached blurred background
   String? _blurredCoverIdentity;
   String? _pendingBlurIdentity;
+  ui.Image? _pattern;
+  // What the pattern on show, and the one being drawn, were made for: the
+  // cover, the theme's brightness and the color settings.
+  String? _patternKey;
+  String? _pendingPatternKey;
   // Mean brightness of the blurred cover's top strip, which is what the
   // progress row is drawn on. Null until the blur is ready, or when the card
   // isn't using the blurred background at all.
@@ -646,6 +652,10 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
       _blurredCover = null;
       _blurredCoverIdentity = null;
       _pendingBlurIdentity = null;
+      _pattern?.dispose();
+      _pattern = null;
+      _patternKey = null;
+      _pendingPatternKey = null;
       _coverTopLuminance = null;
       _fetchedChapters = null;
       _fetchedEbookFile = null;
@@ -681,6 +691,7 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
     widget.player.removeListener(_onSpeedMaybeChanged);
     _chapterTrackSub?.cancel();
     _blurredCover?.dispose();
+    _pattern?.dispose();
     _edgeBarExpanded.dispose();
     super.dispose();
   }
@@ -851,6 +862,62 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
     }
   }
 
+  String _patternKeyFor(String coverIdentity, bool dark, int soakStep) {
+    final manual = colorSourceNotifier.value == 'manual' && useColorEverywhereNotifier.value;
+    return '$_cardBackground|$coverIdentity|$dark|${trueCoverColorsNotifier.value}|'
+        '${manual ? manualSeedNotifier.value.toARGB32() : ''}|$soakStep';
+  }
+
+  /// Draws the hydro dip or soak background for the cover on
+  /// show, once per cover, theme brightness and color setting, and for the
+  /// spreading soak once more each time the book gets a step further. Until
+  /// it is ready the card shows the one before, or the gradient when there is
+  /// none or the cover can't be read or has no colors.
+  void _ensurePattern(String? coverIdentity, bool dark, double bookProgress) {
+    final provider = _coverProvider;
+    if (coverIdentity == null || provider == null || _coverProviderIdentity != coverIdentity) return;
+    final soakStep = _cardBackground == coverSoakInKind ? coverSoakStep(bookProgress) : 0;
+    final key = _patternKeyFor(coverIdentity, dark, soakStep);
+    if (_patternKey == key || _pendingPatternKey == key) return;
+    _pendingPatternKey = key;
+    _drawPattern(key, _cardBackground, coverIdentity, provider, dark, soakStep / coverSoakSteps);
+  }
+
+  Future<void> _drawPattern(
+    String key,
+    String kind,
+    String coverIdentity,
+    ImageProvider provider,
+    bool dark,
+    double progress,
+  ) async {
+    ui.Image? image;
+    try {
+      final manual = colorSourceNotifier.value == 'manual' && useColorEverywhereNotifier.value;
+      final colors = manual
+          ? [manualSeedNotifier.value]
+          : await CoverPalettes.dominant(coverIdentity, provider);
+      final seed = coverPatternSeed('$_itemId|${_episodeId ?? ''}');
+      image = await buildCoverPattern(kind, colors, seed, dark: dark, progress: progress);
+    } catch (e) {
+      debugPrint('[Card] $kind background failed for $coverIdentity: $e');
+    }
+    // The card moved on to another cover or setting while this was drawn.
+    if (_pendingPatternKey != key || !mounted) {
+      image?.dispose();
+      return;
+    }
+    _pendingPatternKey = null;
+    final previous = _pattern;
+    // A cover that failed or has no colors keeps its key as well, or every
+    // rebuild would try it again.
+    setState(() {
+      _pattern = image;
+      _patternKey = key;
+    });
+    previous?.dispose();
+  }
+
 
   /// The store key the live transcript runs under for this card.
   String get _lyricsKey =>
@@ -929,6 +996,8 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
     if (_cardBackground != 'blurred') {
       _ensureCoverScheme(coverUrl, coverIdentity, lib);
     }
+    final patterned = coverPatternKinds.contains(_cardBackground);
+    if (patterned) _ensurePattern(coverIdentity, isDark, bookProgress);
 
     final tt = Theme.of(context).textTheme;
     final mediaHeaders = lib.mediaHeaders;
@@ -961,7 +1030,18 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
             ColoredBox(color: Theme.of(context).colorScheme.surface)
           else if (!desktopPresentation && _cardBackground == 'solid')
             ColoredBox(color: solidCoverBackground(_backgroundCoverColor ?? cs.primary, dark: isDark))
-          else if (!desktopPresentation && _cardBackground == 'gradient')
+          else if (!desktopPresentation && patterned && _pattern != null)
+            RepaintBoundary(
+              child: RawImage(
+                image: _pattern,
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.medium,
+                width: double.infinity,
+                height: double.infinity,
+              ),
+            )
+          // Also what a pattern shows until it is drawn.
+          else if (!desktopPresentation && (_cardBackground == 'gradient' || patterned))
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(

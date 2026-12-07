@@ -156,6 +156,67 @@ class CoverAccents {
   }
 }
 
+/// The few colors that fill most of a cover, for backgrounds built from more
+/// than its accent. Kept for this run only: reading them takes a few
+/// milliseconds from the same small copy of the image the accent uses.
+class CoverPalettes {
+  CoverPalettes._();
+
+  static final Map<String, List<Color>> _known = {};
+  static final Map<String, Future<List<Color>>> _inFlight = {};
+
+  /// The cover's main colors, most common first. Empty when the cover has
+  /// none to offer; the future fails when the image can't be read.
+  static Future<List<Color>> dominant(String url, ImageProvider provider) {
+    final key = CoverAccents._keyOf(url);
+    final have = _known[key];
+    if (have != null) return Future.value(have);
+    final running = _inFlight[key];
+    if (running != null) return running;
+    final found = _find(key, provider).whenComplete(() {
+      _inFlight.remove(key);
+    });
+    _inFlight[key] = found;
+    return found;
+  }
+
+  static Future<List<Color>> _find(String key, ImageProvider provider) async {
+    final palette = await PaletteGenerator.fromImageProvider(
+      ResizeImage(provider, width: 96),
+      maximumColorCount: 16,
+      size: const Size(1, 1),
+      region: const Rect.fromLTWH(0, 0, 1, 0.72),
+      filters: const [_notBlackOrWhite],
+    );
+    return _known[key] = dominantFromCoverPalette(palette);
+  }
+}
+
+/// Up to [count] of a cover's colors, the ones covering the most of it first.
+/// A shade close to one already taken is passed over, so the result is the
+/// cover's different colors and not four cuts of its background.
+List<Color> dominantFromCoverPalette(PaletteGenerator palette, {int count = 4}) {
+  final swatches = [...palette.paletteColors]
+    ..sort((a, b) => b.population.compareTo(a.population));
+  final picked = <Color>[];
+  for (final pc in swatches) {
+    if (picked.any((c) => _closeShades(c, pc.color))) continue;
+    picked.add(pc.color);
+    if (picked.length == count) break;
+  }
+  return picked;
+}
+
+bool _closeShades(Color a, Color b) {
+  final x = HSLColor.fromColor(a);
+  final y = HSLColor.fromColor(b);
+  final turn = (x.hue - y.hue).abs();
+  final hueGap = turn > 180 ? 360 - turn : turn;
+  // Hue means nothing between two grays, so lightness alone tells them apart.
+  final bothGray = x.saturation < 0.12 && y.saturation < 0.12;
+  return (bothGray || hueGap < 28) && (x.lightness - y.lightness).abs() < 0.18;
+}
+
 /// The palette's own default also drops browns and tans, which left a brown
 /// cover with nothing but its shadows to pick from.
 bool _notBlackOrWhite(HSLColor color) => color.lightness > 0.05 && color.lightness < 0.95;

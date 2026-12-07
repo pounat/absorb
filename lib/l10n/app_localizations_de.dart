@@ -5202,6 +5202,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cardBackgroundSolid => 'Solid';
 
   @override
+  String get cardBackgroundHydroDip => 'Hydro dip';
+
+  @override
+  String get cardBackgroundSoak => 'Soak';
+
+  @override
+  String get cardBackgroundSoakIn => 'Soak in';
+
+  @override
   String get cardSwipeStyle => 'Card swipe style';
 
   @override

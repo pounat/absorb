@@ -9132,6 +9132,24 @@ abstract class AppLocalizations {
   /// **'Solid'**
   String get cardBackgroundSolid;
 
+  /// No description provided for @cardBackgroundHydroDip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hydro dip'**
+  String get cardBackgroundHydroDip;
+
+  /// No description provided for @cardBackgroundSoak.
+  ///
+  /// In en, this message translates to:
+  /// **'Soak'**
+  String get cardBackgroundSoak;
+
+  /// No description provided for @cardBackgroundSoakIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Soak in'**
+  String get cardBackgroundSoakIn;
+
   /// No description provided for @cardSwipeStyle.
   ///
   /// In en, this message translates to:
