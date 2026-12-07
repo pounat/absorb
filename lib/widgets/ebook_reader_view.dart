@@ -1697,15 +1697,17 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   DateTime _lastReaderTap = DateTime.fromMillisecondsSinceEpoch(0);
   Timer? _pendingTapAction;
   DateTime? _highlightTapAt;
+  int _tapRun = 0;
+  bool _highlightMenuOpen = false;
 
   /// Shared tap handler: left quarter = previous page, right quarter = next,
   /// center = toggle controls, or whatever the tap grid says. [frac] and [fy]
   /// are the tap's position 0..1 across and down the page. Debounced so the
   /// touch and injected-click paths can't double-fire.
-  /// A tap on a highlight lands here too, and the markClicked event only
-  /// arrives from the WebView a beat later - so when the book has highlights
-  /// the action commits after a short grace window that the highlight tap can
-  /// cancel. No highlights, no added latency.
+  /// A tap on a highlight lands here too, so when the book has highlights
+  /// the page is asked what is drawn under the tap before the action
+  /// commits. The page's own markClicked event gets a short grace window as
+  /// well. No highlights, no added latency.
   void _readerTapAt(double frac, double fy, String source) {
     _wakeScreenAgain();
     // While auto scroll runs, the in-WebView pad owns taps: pause, resume and
@@ -1732,8 +1734,22 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       _commitReaderTap(action);
       return;
     }
+    unawaited(_tapWithHighlights(frac, fy, action));
+  }
+
+  Future<void> _tapWithHighlights(double frac, double fy, String action) async {
     _pendingTapAction?.cancel();
-    _pendingTapAction = Timer(const Duration(milliseconds: 140), () {
+    final run = ++_tapRun;
+    final asked = DateTime.now();
+    final cfi = await _highlightUnderTap(frac, fy);
+    if (!mounted || run != _tapRun) return;
+    if (cfi != null) {
+      debugPrint('[Highlight] found under the tap cfi=$cfi');
+      _onHighlightTapped(cfi);
+      return;
+    }
+    final waited = DateTime.now().difference(asked).inMilliseconds;
+    _pendingTapAction = Timer(Duration(milliseconds: max(0, 140 - waited)), () {
       final markAt = _highlightTapAt;
       if (markAt != null &&
           DateTime.now().difference(markAt).inMilliseconds < 600) {
@@ -1741,6 +1757,46 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       }
       _commitReaderTap(action);
     });
+  }
+
+  /// The saved highlight drawn under a tap, if any. markClicked never
+  /// arrives on iOS (the page can't hear touches inside the book's frame),
+  /// so the tap is checked against where the highlights are drawn instead.
+  Future<String?> _highlightUnderTap(double fx, double fy) async {
+    final web = _epubController?.webViewController;
+    if (web == null) return null;
+    try {
+      final raw = await web.evaluateJavascript(source: '''
+        (function(fx, fy){
+          try {
+            var x = fx * window.innerWidth, y = fy * window.innerHeight, out = [];
+            rendition.views().forEach(function(view){
+              var marks = view && view.highlights;
+              if (!marks) return;
+              for (var cfi in marks) {
+                var g = marks[cfi] && marks[cfi].element;
+                if (!g) continue;
+                for (var el = g.firstChild; el; el = el.nextSibling) {
+                  var r = el.getBoundingClientRect();
+                  if (x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4) {
+                    out.push(cfi);
+                    break;
+                  }
+                }
+              }
+            });
+            return JSON.stringify(out);
+          } catch (e) { return '[]'; }
+        })($fx, $fy)
+      ''').timeout(const Duration(milliseconds: 400));
+      if (raw is! String) return null;
+      for (final cfi in (jsonDecode(raw) as List).whereType<String>()) {
+        if (_annotations.any((a) => a.type == AnnotationType.highlight && a.cfi == cfi)) return cfi;
+      }
+    } catch (e) {
+      debugPrint('[Highlight] could not check under the tap: $e');
+    }
+    return null;
   }
 
   void _commitReaderTap(String action) {
@@ -1888,6 +1944,64 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _curlShotCfi = null;
     _curlShot = null;
     _queueCurlShot();
+  }
+
+  // On iOS the page can't hear touches inside the book's frame, so drags
+  // that slide or plainly turn the page are passed to it from here.
+  bool get _pageDragFromApp =>
+      AppPlatform.isIOS && !_curlOn && !_scroll && !_autoScroll && !_editingTapZones && !_inkHoldsPage;
+  int? _pageDragPointer;
+  Offset? _pageDragDownAt;
+  double _pageDragDownMs = 0;
+  double _pageDragSentMs = 0;
+  bool _pageDragSent = false;
+
+  void _pageDragJs(String step, Offset at, double ms) {
+    unawaited(_epubController?.webViewController?.evaluateJavascript(
+        source: 'window.turnDragByApp && turnDragByApp("$step",${at.dx},${at.dy},$ms)'));
+  }
+
+  void _pageDragDown(PointerDownEvent e) {
+    if (_pageDragPointer != null) {
+      // A second finger: a pinch or a slip, not a turn.
+      if (_pageDragSent) _pageDragJs('cancel', e.localPosition, 0);
+      _pageDragSent = false;
+      _pageDragDownAt = null;
+      return;
+    }
+    _pageDragPointer = e.pointer;
+    _pageDragSent = false;
+    _pageDragDownAt = _pageDragFromApp && _selectionText == null ? e.localPosition : null;
+    _pageDragDownMs = e.timeStamp.inMicroseconds / 1000.0;
+  }
+
+  void _pageDragMove(PointerMoveEvent e) {
+    final down = _pageDragDownAt;
+    if (down == null || e.pointer != _pageDragPointer) return;
+    final ms = e.timeStamp.inMicroseconds / 1000.0;
+    if (!_pageDragSent) {
+      final d = e.localPosition - down;
+      if (d.dx.abs() < 12 && d.dy.abs() < 12) return;
+      if (_selectionText != null) {
+        _pageDragDownAt = null;
+        return;
+      }
+      _pageDragSent = true;
+      _pageDragJs('begin', down, _pageDragDownMs);
+    } else if (ms - _pageDragSentMs < 8) {
+      return;
+    }
+    _pageDragSentMs = ms;
+    _pageDragJs('to', e.localPosition, ms);
+  }
+
+  void _pageDragUp(PointerEvent e, {bool cancelled = false}) {
+    if (e.pointer != _pageDragPointer) return;
+    _pageDragPointer = null;
+    _pageDragDownAt = null;
+    if (!_pageDragSent) return;
+    _pageDragSent = false;
+    _pageDragJs(cancelled ? 'cancel' : 'end', e.localPosition, e.timeStamp.inMicroseconds / 1000.0);
   }
 
   void _curlDragDown(PointerDownEvent e) {
@@ -2642,12 +2756,14 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     final last = _highlightTapAt;
     _highlightTapAt = now;
     _pendingTapAction?.cancel();
-    if (last != null && now.difference(last).inMilliseconds < 600) {
+    _tapRun++;
+    if (_highlightMenuOpen || (last != null && now.difference(last).inMilliseconds < 600)) {
       debugPrint('[Highlight] duplicate markClicked ignored');
       return;
     }
     debugPrint('[Highlight] opening menu for annotation ${match.id}');
-    _showHighlightMenu(match);
+    _highlightMenuOpen = true;
+    _showHighlightMenu(match).whenComplete(() => _highlightMenuOpen = false);
   }
 
   Future<void> _showHighlightMenu(EbookAnnotation annotation) async {
@@ -7693,10 +7809,18 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                   _ptrDownX = e.localPosition.dx;
                   _ptrDownY = e.localPosition.dy;
                   _curlDragDown(e);
+                  _pageDragDown(e);
                 },
-                onPointerMove: _curlDragMove,
-                onPointerCancel: (e) => _curlDragUp(e, cancelled: true),
+                onPointerMove: (e) {
+                  _curlDragMove(e);
+                  _pageDragMove(e);
+                },
+                onPointerCancel: (e) {
+                  _curlDragUp(e, cancelled: true);
+                  _pageDragUp(e, cancelled: true);
+                },
                 onPointerUp: (e) {
+                  _pageDragUp(e);
                   final w = cons.maxWidth;
                   final dx = _ptrDownX != null ? (e.localPosition.dx - _ptrDownX!).abs() : 0.0;
                   final dy = _ptrDownY != null ? (e.localPosition.dy - _ptrDownY!).abs() : 0.0;

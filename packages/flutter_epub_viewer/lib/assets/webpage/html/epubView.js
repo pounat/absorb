@@ -2310,86 +2310,109 @@ function playSlide(m, from, to, ms) {
 // settles on whichever page it was pulled toward; in "none" it turns once the
 // finger lifts. Selecting text, auto scroll and scroll mode keep their touches.
 var turnDrag = null;
+var turnDragFromApp = false;
+function turnDragBegin(x, y, at) {
+  turnDrag = null;
+  if (turnStyle === "curl" || scrolledFlow() || blindRendition || glideActive) return;
+  if (!rendition || !rendition.manager) return;
+  turnDrag = { x0: x, y0: y, at: at, moving: false, track: [] };
+}
+function turnDragTo(x, y, at) {
+  if (!turnDrag) return;
+  if (!turnDrag.moving) {
+    var dx = x - turnDrag.x0;
+    var dy = y - turnDrag.y0;
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+    // A finger that rested before moving was pressing to select text.
+    if (Math.abs(dx) <= Math.abs(dy) * 1.2 || isSelecting || hasActiveSelection() || at - turnDrag.at > 400) {
+      turnDrag = null;
+      return;
+    }
+    finishTurnSlide();
+    var m = rendition.manager;
+    turnDrag.moving = true;
+    turnDrag.m = m;
+    turnDrag.x = x; // the page moves from here, without a jump
+    turnDrag.base = m.container.scrollLeft;
+    turnDrag.page = (m.layout && m.layout.delta) || m.container.clientWidth || 1;
+    turnDragActive = turnStyle === "slide";
+  }
+  turnDrag.track.push({ x: x, at: at });
+  if (turnDrag.track.length > 5) turnDrag.track.shift();
+  if (turnStyle === "slide") {
+    var off = Math.max(-turnDrag.page, Math.min(turnDrag.page, x - turnDrag.x));
+    turnDrag.m.ignore = true;
+    turnDrag.m.container.scrollLeft = turnDrag.base - off;
+  }
+}
+function turnDragRelease(x, cancelled) {
+  var g = turnDrag;
+  turnDrag = null;
+  turnDragActive = false;
+  if (!g || !g.moving) return;
+  var m = g.m;
+  var c = m.container;
+  var dx = x == null ? 0 : x - g.x0;
+  var v = 0;
+  if (g.track.length > 1) {
+    var a = g.track[0];
+    var b = g.track[g.track.length - 1];
+    if (b.at > a.at) v = (b.x - a.x) / (b.at - a.at);
+  }
+  var forward = m.settings.direction === "rtl" ? dx > 0 : dx < 0;
+  var go = !cancelled && dx !== 0 &&
+    (Math.abs(dx) > g.page * 0.2 || (Math.abs(v) > 0.3 && (v < 0) === (dx < 0)));
+  if (!go) {
+    if (turnStyle === "slide") playSlide(m, c.scrollLeft, g.base, 180);
+    return;
+  }
+  var pending = null;
+  if (turnStyle === "slide") {
+    pending = { base: g.base, from: c.scrollLeft };
+    turnFromDrag = pending;
+  }
+  if (forward) rendition.next(); else rendition.prev();
+  // A turn that never picked the drag up (a selection blocked it) leaves
+  // the page between pages: put it back.
+  if (pending) {
+    setTimeout(function () {
+      if (turnFromDrag !== pending) return;
+      turnFromDrag = null;
+      playSlide(m, c.scrollLeft, pending.base, 180);
+    }, 600);
+  }
+}
+// On iOS no listener inside the book's frame ever runs (the frame is
+// sandboxed without scripts), so the app passes the finger along itself.
+function turnDragByApp(step, x, y, at) {
+  turnDragFromApp = true;
+  if (step === "begin") turnDragBegin(x, y, at);
+  else if (step === "to") turnDragTo(x, y, at);
+  else turnDragRelease(x, step === "cancel");
+}
 function attachTurnDrag(doc) {
   if (!doc || doc.__absorbTurnDrag) return;
   doc.__absorbTurnDrag = true;
   doc.addEventListener("touchstart", function (e) {
+    if (turnDragFromApp) return;
     turnDrag = null;
-    if (turnStyle === "curl" || scrolledFlow() || blindRendition || glideActive) return;
-    if (!e.touches || e.touches.length !== 1 || !rendition || !rendition.manager) return;
+    if (!e.touches || e.touches.length !== 1) return;
     var t = e.touches[0];
-    turnDrag = { x0: t.screenX, y0: t.screenY, at: e.timeStamp, moving: false, track: [] };
+    turnDragBegin(t.screenX, t.screenY, e.timeStamp);
   }, { capture: true, passive: true });
   doc.addEventListener("touchmove", function (e) {
-    if (!turnDrag) return;
+    if (turnDragFromApp || !turnDrag) return;
     if (!e.touches || e.touches.length !== 1) {
-      release(null, true);
+      turnDragRelease(null, true);
       return;
     }
     var t = e.touches[0];
-    if (!turnDrag.moving) {
-      var dx = t.screenX - turnDrag.x0;
-      var dy = t.screenY - turnDrag.y0;
-      if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
-      // A finger that rested before moving was pressing to select text.
-      if (Math.abs(dx) <= Math.abs(dy) * 1.2 || isSelecting || hasActiveSelection() || e.timeStamp - turnDrag.at > 400) {
-        turnDrag = null;
-        return;
-      }
-      finishTurnSlide();
-      var m = rendition.manager;
-      turnDrag.moving = true;
-      turnDrag.m = m;
-      turnDrag.x = t.screenX; // the page moves from here, without a jump
-      turnDrag.base = m.container.scrollLeft;
-      turnDrag.page = (m.layout && m.layout.delta) || m.container.clientWidth || 1;
-      turnDragActive = turnStyle === "slide";
-    }
-    turnDrag.track.push({ x: t.screenX, at: e.timeStamp });
-    if (turnDrag.track.length > 5) turnDrag.track.shift();
-    if (turnStyle === "slide") {
-      var off = Math.max(-turnDrag.page, Math.min(turnDrag.page, t.screenX - turnDrag.x));
-      turnDrag.m.ignore = true;
-      turnDrag.m.container.scrollLeft = turnDrag.base - off;
-    }
+    turnDragTo(t.screenX, t.screenY, e.timeStamp);
   }, { capture: true, passive: true });
   function release(e, cancelled) {
-    var g = turnDrag;
-    turnDrag = null;
-    turnDragActive = false;
-    if (!g || !g.moving) return;
-    var m = g.m;
-    var c = m.container;
+    if (turnDragFromApp) return;
     var t = e && e.changedTouches && e.changedTouches[0];
-    var dx = t ? t.screenX - g.x0 : 0;
-    var v = 0;
-    if (g.track.length > 1) {
-      var a = g.track[0];
-      var b = g.track[g.track.length - 1];
-      if (b.at > a.at) v = (b.x - a.x) / (b.at - a.at);
-    }
-    var forward = m.settings.direction === "rtl" ? dx > 0 : dx < 0;
-    var go = !cancelled && dx !== 0 &&
-      (Math.abs(dx) > g.page * 0.2 || (Math.abs(v) > 0.3 && (v < 0) === (dx < 0)));
-    if (!go) {
-      if (turnStyle === "slide") playSlide(m, c.scrollLeft, g.base, 180);
-      return;
-    }
-    var pending = null;
-    if (turnStyle === "slide") {
-      pending = { base: g.base, from: c.scrollLeft };
-      turnFromDrag = pending;
-    }
-    if (forward) rendition.next(); else rendition.prev();
-    // A turn that never picked the drag up (a selection blocked it) leaves
-    // the page between pages: put it back.
-    if (pending) {
-      setTimeout(function () {
-        if (turnFromDrag !== pending) return;
-        turnFromDrag = null;
-        playSlide(m, c.scrollLeft, pending.base, 180);
-      }, 600);
-    }
+    turnDragRelease(t ? t.screenX : null, cancelled);
   }
   doc.addEventListener("touchend", function (e) { release(e, false); }, { capture: true, passive: true });
   doc.addEventListener("touchcancel", function (e) { release(e, true); }, { capture: true, passive: true });
