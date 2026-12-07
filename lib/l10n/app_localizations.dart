@@ -20618,7 +20618,7 @@ abstract class AppLocalizations {
   /// No description provided for @boUserPasswordLinkSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'A link to set a new password, valid for 15 minutes'**
+  /// **'A link to set a new password'**
   String get boUserPasswordLinkSubtitle;
 
   /// No description provided for @boUserExternal.
@@ -20674,6 +20674,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share this link with {name}. It lets them set a password and works for 15 minutes.'**
   String boUserLinkBody(String name);
+
+  /// No description provided for @boUserLinkBodyUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this link with {name}. It lets them set a password and works until {time}.'**
+  String boUserLinkBodyUntil(String name, String time);
 
   /// No description provided for @boPasswordRules.
   ///
@@ -20752,6 +20758,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send this link or have {username} scan the QR code to choose a password and sign in to Absorb. It works for 15 minutes.'**
   String boPasswordShareDescription(String username);
+
+  /// No description provided for @boPasswordShareDescriptionUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this link or have {username} scan the QR code to choose a password and sign in to Absorb. It works until {time}.'**
+  String boPasswordShareDescriptionUntil(String username, String time);
 
   /// No description provided for @boPasswordShareWarning.
   ///

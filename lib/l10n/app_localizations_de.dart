@@ -12137,8 +12137,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get boUserPasswordLink => 'Send password link';
 
   @override
-  String get boUserPasswordLinkSubtitle =>
-      'A link to set a new password, valid for 15 minutes';
+  String get boUserPasswordLinkSubtitle => 'A link to set a new password';
 
   @override
   String get boUserExternal =>
@@ -12171,6 +12170,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String boUserLinkBody(String name) {
     return 'Share this link with $name. It lets them set a password and works for 15 minutes.';
+  }
+
+  @override
+  String boUserLinkBodyUntil(String name, String time) {
+    return 'Share this link with $name. It lets them set a password and works until $time.';
   }
 
   @override
@@ -12224,6 +12228,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String boPasswordShareDescription(String username) {
     return 'Send this link or have $username scan the QR code to choose a password and sign in to Absorb. It works for 15 minutes.';
+  }
+
+  @override
+  String boPasswordShareDescriptionUntil(String username, String time) {
+    return 'Send this link or have $username scan the QR code to choose a password and sign in to Absorb. It works until $time.';
   }
 
   @override

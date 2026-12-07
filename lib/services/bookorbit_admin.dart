@@ -267,13 +267,29 @@ class BoUserCounts {
       };
 }
 
-/// A new account, and the link that lets its owner set a password. The link
-/// lasts 15 minutes.
+/// A link that lets someone set their password, and when it stops working.
+/// Servers before 3.11 don't say when; their links last 15 minutes.
+class BoPasswordLink {
+  final String url;
+  final DateTime? expiresAt;
+  const BoPasswordLink(this.url, this.expiresAt);
+
+  /// From the answer to making an account or resetting a password, null when
+  /// the server gave no link.
+  static BoPasswordLink? fromResponse(Map<String, dynamic>? res) {
+    final url = res?['resetUrl'];
+    if (url is! String || url.isEmpty) return null;
+    final at = res?['resetLinkExpiresAt'];
+    return BoPasswordLink(url, at is String ? DateTime.tryParse(at)?.toLocal() : null);
+  }
+}
+
+/// A new account, and the link that lets its owner set a password.
 class BoCreatedUser {
   final int id;
   final String username;
-  final String? resetUrl;
-  const BoCreatedUser(this.id, this.username, this.resetUrl);
+  final BoPasswordLink? link;
+  const BoCreatedUser(this.id, this.username, this.link);
 }
 
 /// A permission group as BookOrbit's own admin page lays them out.

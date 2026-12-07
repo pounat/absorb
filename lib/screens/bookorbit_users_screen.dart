@@ -312,12 +312,14 @@ class _Badge extends StatelessWidget {
 /// Shares a password link as an Absorb link and QR code, so [username] picks
 /// their password in Absorb and is signed straight in. The server's own web
 /// link stays a tap away.
-Future<void> _showPasswordLink(BuildContext context, String username, String link) {
+Future<void> _showPasswordLink(BuildContext context, String username, BoPasswordLink passwordLink) {
   final l = AppLocalizations.of(context)!;
   final auth = context.read<AuthProvider>();
+  final link = passwordLink.url;
+  final until = _linkEnd(context, passwordLink.expiresAt);
   final parts = BookOrbitApiService.passwordLink(link);
   final serverUrl = auth.serverUrl;
-  if (parts == null || serverUrl == null) return _showWebPasswordLink(context, username, link);
+  if (parts == null || serverUrl == null) return _showWebPasswordLink(context, username, link, until);
   final setupLink = SetupLinkService.createBookOrbitPasswordLink(
     serverUrl: serverUrl,
     username: username,
@@ -341,7 +343,9 @@ Future<void> _showPasswordLink(BuildContext context, String username, String lin
     builder: (sheetContext) => SetupLinkShareSheet(
       username: username,
       setupLink: setupLink,
-      description: l.boPasswordShareDescription(username),
+      description: until == null
+          ? l.boPasswordShareDescription(username)
+          : l.boPasswordShareDescriptionUntil(username, until),
       warning: l.boPasswordShareWarning(username),
       onShare: () => Share.share(
         setupLink.toString(),
@@ -354,15 +358,23 @@ Future<void> _showPasswordLink(BuildContext context, String username, String lin
   );
 }
 
+/// When a password link stops working, as the day and time here, or null
+/// for a server that doesn't say.
+String? _linkEnd(BuildContext context, DateTime? at) {
+  if (at == null) return null;
+  final ml = MaterialLocalizations.of(context);
+  return '${ml.formatMediumDate(at)}, ${ml.formatTimeOfDay(TimeOfDay.fromDateTime(at))}';
+}
+
 /// The plain web link, for a link Absorb can't read.
-Future<void> _showWebPasswordLink(BuildContext context, String name, String link) {
+Future<void> _showWebPasswordLink(BuildContext context, String name, String link, String? until) {
   final l = AppLocalizations.of(context)!;
   return showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(l.boUserLinkTitle),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(l.boUserLinkBody(name)),
+        Text(until == null ? l.boUserLinkBody(name) : l.boUserLinkBodyUntil(name, until)),
         const SizedBox(height: 12),
         SelectableText(link, style: Theme.of(ctx).textTheme.bodySmall),
       ]),
@@ -822,7 +834,7 @@ class _BookOrbitNewUserScreenState extends State<_BookOrbitNewUserScreen> {
         libraryIds: _libraries.toList(),
       );
       if (!mounted) return;
-      final link = created.resetUrl;
+      final link = created.link;
       if (link != null) {
         await _showPasswordLink(context, created.username, link);
       } else {

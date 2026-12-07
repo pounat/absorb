@@ -12264,6 +12264,11 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String boUserLinkBodyUntil(String name, String time) {
+    return 'Share this link with $name. It lets them set a password and works until $time.';
+  }
+
+  @override
   String get boPasswordRules =>
       'Co najmniej 8 znaków, z wielką literą, małą literą i cyfrą.';
 
@@ -12314,6 +12319,11 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String boPasswordShareDescription(String username) {
     return 'Wyślij ten link lub poproś $username o zeskanowanie kodu QR, aby wybrać hasło i zalogować się do Absorb. Działa przez 15 minut.';
+  }
+
+  @override
+  String boPasswordShareDescriptionUntil(String username, String time) {
+    return 'Send this link or have $username scan the QR code to choose a password and sign in to Absorb. It works until $time.';
   }
 
   @override
