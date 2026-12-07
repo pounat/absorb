@@ -709,6 +709,53 @@ let flutterEngine = FlutterEngine(name: "SharedEngine", project: nil, allowHeadl
             sourcePath: sourcePath, startSeconds: start, durationSeconds: dur, outPath: outPath)
           DispatchQueue.main.async { result(ok) }
         }
+      case "appleSpeechStatus":
+        let args = call.arguments as? [String: Any]
+        let lang = args?["lang"] as? String
+        Task {
+          let status = await AppleSpeechTranscriber.status(langCode: lang)
+          DispatchQueue.main.async { result(status) }
+        }
+      case "prepareAppleSpeech":
+        let args = call.arguments as? [String: Any]
+        let lang = args?["lang"] as? String
+        Task {
+          do {
+            let prep = try await AppleSpeechTranscriber.prepare(langCode: lang)
+            DispatchQueue.main.async { result(prep) }
+          } catch let err as AppleSpeechError {
+            DispatchQueue.main.async {
+              result(FlutterError(code: err.code, message: err.localizedDescription, details: nil))
+            }
+          } catch {
+            DispatchQueue.main.async {
+              result(FlutterError(code: "TRANSCRIBE_FAILED", message: error.localizedDescription, details: nil))
+            }
+          }
+        }
+      case "transcribeAppleSpeech":
+        let args = call.arguments as? [String: Any]
+        guard let wavPath = args?["wavPath"] as? String else {
+          result(FlutterError(code: "ARGS", message: "wavPath is required", details: nil))
+          return
+        }
+        let lang = args?["lang"] as? String
+        let withTimestamps = (args?["withTimestamps"] as? Bool) ?? false
+        Task {
+          do {
+            let out = try await AppleSpeechTranscriber.transcribe(
+              wavPath: wavPath, langCode: lang, withTimestamps: withTimestamps)
+            DispatchQueue.main.async { result(out) }
+          } catch let err as AppleSpeechError {
+            DispatchQueue.main.async {
+              result(FlutterError(code: err.code, message: err.localizedDescription, details: nil))
+            }
+          } catch {
+            DispatchQueue.main.async {
+              result(FlutterError(code: "TRANSCRIBE_FAILED", message: error.localizedDescription, details: nil))
+            }
+          }
+        }
       default:
         result(FlutterMethodNotImplemented)
       }

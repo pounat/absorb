@@ -11312,6 +11312,43 @@ class AppLocalizationsPt extends AppLocalizations {
       'Download failed. Check your connection and try again.';
 
   @override
+  String get transcriptionEngineSection => 'Speech engine';
+
+  @override
+  String get transcriptionEngineApple => 'Apple On-Device';
+
+  @override
+  String get transcriptionEngineWhisper => 'Whisper';
+
+  @override
+  String get transcriptionAppleInfo =>
+      'Uses Apple\'s built-in on-device speech recognition (SpeechAnalyzer on iOS 26+, on-device Speech Recognition on earlier iOS). No Whisper model download is required.';
+
+  @override
+  String transcriptionAppleReady(String locale) {
+    return 'Ready ($locale)';
+  }
+
+  @override
+  String transcriptionAppleNeedsPrepare(String locale) {
+    return 'Language model or permission needed ($locale)';
+  }
+
+  @override
+  String get transcriptionAppleUnsupported =>
+      'Apple on-device speech recognition is not available on this device. Switch to Whisper below.';
+
+  @override
+  String get transcriptionApplePrepare => 'Prepare';
+
+  @override
+  String get transcriptionApplePrepared => 'Apple speech recognition is ready';
+
+  @override
+  String get transcriptionApplePrepareFailed =>
+      'Couldn\'t prepare Apple speech recognition. Check Speech Recognition permission in iOS Settings or your network connection.';
+
+  @override
   String get transcribe => 'Transcribe';
 
   @override

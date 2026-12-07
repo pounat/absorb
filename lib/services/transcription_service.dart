@@ -33,6 +33,47 @@ import '../utils/whisper_language.dart';
 
 enum TranscriptionModelSize { tiny, base, small }
 
+enum TranscriptionEngine { whisper, apple }
+
+class AppleSpeechStatus {
+  const AppleSpeechStatus({
+    required this.supported,
+    required this.api,
+    required this.locale,
+    required this.modelInstalled,
+    required this.authorized,
+    required this.authorizationStatus,
+  });
+
+  final bool supported;
+  final String api;
+  final String locale;
+  final bool modelInstalled;
+  final bool authorized;
+  final String authorizationStatus;
+
+  static const unsupported = AppleSpeechStatus(
+    supported: false,
+    api: 'none',
+    locale: '',
+    modelInstalled: false,
+    authorized: false,
+    authorizationStatus: 'unknown',
+  );
+
+  factory AppleSpeechStatus.fromMap(Map<Object?, Object?>? map) {
+    if (map == null) return unsupported;
+    return AppleSpeechStatus(
+      supported: map['supported'] == true,
+      api: (map['api'] as String?) ?? 'none',
+      locale: (map['locale'] as String?) ?? '',
+      modelInstalled: map['modelInstalled'] == true,
+      authorized: map['authorized'] == true,
+      authorizationStatus: (map['authorizationStatus'] as String?) ?? 'unknown',
+    );
+  }
+}
+
 /// Which user-facing feature a transcription job belongs to, so it can run
 /// the model the user assigned to that feature.
 enum TranscriptionFeature { bookmarks, readAlong }
@@ -207,6 +248,50 @@ class TranscriptionService {
 
   /// Which model the last run actually used, after [_modelFor] had its say.
   TranscriptionModelSize? lastModelUsed;
+
+  /// True when the last run used Apple's built-in on-device speech recognition.
+  bool lastUsedAppleSpeech = false;
+
+  bool get isAppleSpeechPlatform => !kIsWeb && Platform.isIOS;
+
+  Future<TranscriptionEngine> activeEngine() async {
+    if (!isAppleSpeechPlatform) return TranscriptionEngine.whisper;
+    final setting = await PlayerSettings.getTranscriptionEngine();
+    return setting == 'whisper' ? TranscriptionEngine.whisper : TranscriptionEngine.apple;
+  }
+
+  Future<AppleSpeechStatus> appleSpeechStatus({String? lang}) async {
+    if (!isAppleSpeechPlatform) return AppleSpeechStatus.unsupported;
+    try {
+      final res = await _channel.invokeMethod<Map<Object?, Object?>>('appleSpeechStatus', {
+        if (lang != null && lang.isNotEmpty) 'lang': lang,
+      });
+      return AppleSpeechStatus.fromMap(res);
+    } on PlatformException {
+      return AppleSpeechStatus.unsupported;
+    } on MissingPluginException {
+      return AppleSpeechStatus.unsupported;
+    }
+  }
+
+  Future<AppleSpeechStatus> prepareAppleSpeech({String? lang}) async {
+    if (!isAppleSpeechPlatform) return AppleSpeechStatus.unsupported;
+    await _channel.invokeMethod<Map<Object?, Object?>>('prepareAppleSpeech', {
+      if (lang != null && lang.isNotEmpty) 'lang': lang,
+    });
+    return appleSpeechStatus(lang: lang);
+  }
+
+  Future<bool> hasReadyEngine({
+    TranscriptionFeature feature = TranscriptionFeature.readAlong,
+  }) async {
+    if (await activeEngine() == TranscriptionEngine.apple) {
+      final status = await appleSpeechStatus();
+      return status.supported;
+    }
+    final info = await _modelFor(null, feature);
+    return isModelDownloaded(info.size);
+  }
 
   // Detected language per book. 'auto' makes whisper run the encoder twice
   // (once to detect, once to transcribe), so pay that only on a book's first
@@ -548,11 +633,20 @@ class TranscriptionService {
     }
     if (_busy) throw TranscriptionException(TranscriptionError.busy);
 
-    final info = await _modelFor(preferAccuracy, feature);
-    if (!await isModelDownloaded(info.size)) {
-      throw TranscriptionException(TranscriptionError.modelMissing);
+    final engine = await activeEngine();
+    TranscriptionModelInfo? info;
+    if (engine == TranscriptionEngine.apple) {
+      lastModelUsed = null;
+      lastUsedAppleSpeech = true;
+    } else {
+      final picked = await _modelFor(preferAccuracy, feature);
+      if (!await isModelDownloaded(picked.size)) {
+        throw TranscriptionException(TranscriptionError.modelMissing);
+      }
+      info = picked;
+      lastModelUsed = picked.size;
+      lastUsedAppleSpeech = false;
     }
-    lastModelUsed = info.size;
 
     final double gStart = (positionSeconds - leadSeconds).clamp(0.0, double.infinity);
     final at = await _locate(itemId, gStart);
@@ -587,30 +681,41 @@ class TranscriptionService {
       final String text;
       final lang = _langFor(itemId);
       try {
-        _markStep('audio decoded, running whisper ${info.fileName}');
-        final result = await _whisper.transcribe(
-          model: info.whisperModel,
-          audioPath: wavPath,
-          lang: lang,
-          convert: false, // we always hand it a ready 16kHz WAV
-          withTimestamps: false,
-          // Audiobooks are wall-to-wall speech, and Silero turned out to cost
-          // more per window than the transcription itself.
-          vadMode: WhisperVadMode.disabled,
-          threads: _threads(),
-        );
-        text = (result?.transcription.text ?? '').trim();
-        _noteEngine(result);
-        _cacheLanguage(itemId, result?.language, text.isNotEmpty);
+        if (engine == TranscriptionEngine.apple) {
+          _markStep('audio decoded, running Apple Speech');
+          final res = await _transcribeAppleWav(wavPath, lang: lang, withTimestamps: false);
+          text = res.text;
+          debugPrint('[Transcribe] window=${window.toStringAsFixed(1)}s '
+              'engine=apple(${res.api}) locale=${res.locale} lang=$lang '
+              'extract=${extractMs}ms apple=${watch.elapsedMilliseconds - extractMs}ms '
+              'chars=${text.length}');
+        } else {
+          final modelInfo = info!;
+          _markStep('audio decoded, running whisper ${modelInfo.fileName}');
+          final result = await _whisper.transcribe(
+            model: modelInfo.whisperModel,
+            audioPath: wavPath,
+            lang: lang,
+            convert: false, // we always hand it a ready 16kHz WAV
+            withTimestamps: false,
+            // Audiobooks are wall-to-wall speech, and Silero turned out to cost
+            // more per window than the transcription itself.
+            vadMode: WhisperVadMode.disabled,
+            threads: _threads(),
+          );
+          text = (result?.transcription.text ?? '').trim();
+          _noteEngine(result);
+          _cacheLanguage(itemId, result?.language, text.isNotEmpty);
+          debugPrint('[Transcribe] window=${window.toStringAsFixed(1)}s '
+              'model=${modelInfo.fileName} lang=$lang extract=${extractMs}ms '
+              'whisper=${watch.elapsedMilliseconds - extractMs}ms '
+              'engine=${Whisper.usesCompatEngine ? 'compat' : 'fast'} '
+              'chars=${text.length}');
+        }
       } catch (e) {
         if (e is TranscriptionException) rethrow;
         throw TranscriptionException(TranscriptionError.transcribeFailed, e);
       }
-      debugPrint('[Transcribe] window=${window.toStringAsFixed(1)}s '
-          'model=${info.fileName} lang=$lang extract=${extractMs}ms '
-          'whisper=${watch.elapsedMilliseconds - extractMs}ms '
-          'engine=${Whisper.usesCompatEngine ? 'compat' : 'fast'} '
-          'chars=${text.length}');
       if (text.isEmpty) throw TranscriptionException(TranscriptionError.empty);
       // Hand the extracted clip to the caller (for review playback). Ownership
       // transfers, so null out wavPath to skip the finally-delete below.
@@ -647,11 +752,20 @@ class TranscriptionService {
     }
     if (_busy) throw TranscriptionException(TranscriptionError.busy);
 
-    final info = await _modelFor(preferAccuracy, feature);
-    if (!await isModelDownloaded(info.size)) {
-      throw TranscriptionException(TranscriptionError.modelMissing);
+    final engine = await activeEngine();
+    TranscriptionModelInfo? info;
+    if (engine == TranscriptionEngine.apple) {
+      lastModelUsed = null;
+      lastUsedAppleSpeech = true;
+    } else {
+      final picked = await _modelFor(preferAccuracy, feature);
+      if (!await isModelDownloaded(picked.size)) {
+        throw TranscriptionException(TranscriptionError.modelMissing);
+      }
+      info = picked;
+      lastModelUsed = picked.size;
+      lastUsedAppleSpeech = false;
     }
-    lastModelUsed = info.size;
 
     final double gStart = startSeconds.clamp(0.0, double.infinity);
     final at = await _locate(itemId, gStart);
@@ -680,43 +794,60 @@ class TranscriptionService {
       final List<({double start, double end, String text})> segments;
       final lang = _langFor(itemId);
       try {
-        _markStep('audio decoded, running whisper ${info.fileName}');
-        final result = await _whisper.transcribe(
-          model: info.whisperModel,
-          audioPath: wavPath,
-          lang: lang,
-          convert: false,
-          withTimestamps: true,
-          // See transcribeAt - Silero cost more per window than whisper.
-          vadMode: WhisperVadMode.disabled,
-          // This path feeds the live transcript, where a late answer is as
-          // bad as a wrong one. A failed window just gets skipped over.
-          noFallback: true,
-          // One word per segment with real token timestamps. Without this,
-          // word timing is interpolated across multi-second segments and the
-          // read-along highlight drifts between anchors.
-          splitOnWord: true,
-          threads: _threads(),
-        );
-        segments = (result?.transcription.segments ?? const [])
-            .map((s) => (
-                  start: s.fromTs.inMilliseconds / 1000.0,
-                  end: s.toTs.inMilliseconds / 1000.0,
-                  text: s.text.trim(),
-                ))
-            .where((s) => s.text.isNotEmpty)
-            .toList();
-        _noteEngine(result);
-        _cacheLanguage(itemId, result?.language, segments.isNotEmpty);
+        if (engine == TranscriptionEngine.apple) {
+          _markStep('audio decoded, running Apple Speech');
+          final res = await _transcribeAppleWav(wavPath, lang: lang, withTimestamps: true);
+          if (res.segments.isNotEmpty) {
+            segments = res.segments;
+          } else if (res.text.isNotEmpty) {
+            segments = [(start: 0.0, end: window, text: res.text)];
+          } else {
+            segments = const [];
+          }
+          debugPrint('[Transcribe] segments window=${window.toStringAsFixed(1)}s '
+              'engine=apple(${res.api}) locale=${res.locale} lang=$lang '
+              'extract=${extractMs}ms apple=${watch.elapsedMilliseconds - extractMs}ms '
+              'segments=${segments.length}');
+        } else {
+          final modelInfo = info!;
+          _markStep('audio decoded, running whisper ${modelInfo.fileName}');
+          final result = await _whisper.transcribe(
+            model: modelInfo.whisperModel,
+            audioPath: wavPath,
+            lang: lang,
+            convert: false,
+            withTimestamps: true,
+            // See transcribeAt - Silero cost more per window than whisper.
+            vadMode: WhisperVadMode.disabled,
+            // This path feeds the live transcript, where a late answer is as
+            // bad as a wrong one. A failed window just gets skipped over.
+            noFallback: true,
+            // One word per segment with real token timestamps. Without this,
+            // word timing is interpolated across multi-second segments and the
+            // read-along highlight drifts between anchors.
+            splitOnWord: true,
+            threads: _threads(),
+          );
+          segments = (result?.transcription.segments ?? const [])
+              .map((s) => (
+                    start: s.fromTs.inMilliseconds / 1000.0,
+                    end: s.toTs.inMilliseconds / 1000.0,
+                    text: s.text.trim(),
+                  ))
+              .where((s) => s.text.isNotEmpty)
+              .toList();
+          _noteEngine(result);
+          _cacheLanguage(itemId, result?.language, segments.isNotEmpty);
+          debugPrint('[Transcribe] segments window=${window.toStringAsFixed(1)}s '
+              'model=${modelInfo.fileName} lang=$lang extract=${extractMs}ms '
+              'whisper=${watch.elapsedMilliseconds - extractMs}ms '
+              'threads=${_threads()} engine=${Whisper.usesCompatEngine ? 'compat' : 'fast'} '
+              'segments=${segments.length}');
+        }
       } catch (e) {
         if (e is TranscriptionException) rethrow;
         throw TranscriptionException(TranscriptionError.transcribeFailed, e);
       }
-      debugPrint('[Transcribe] segments window=${window.toStringAsFixed(1)}s '
-          'model=${info.fileName} lang=$lang extract=${extractMs}ms '
-          'whisper=${watch.elapsedMilliseconds - extractMs}ms '
-          'threads=${_threads()} engine=${Whisper.usesCompatEngine ? 'compat' : 'fast'} '
-          'segments=${segments.length}');
       if (segments.isEmpty) throw TranscriptionException(TranscriptionError.empty);
       return segments;
     } finally {
@@ -737,8 +868,7 @@ class TranscriptionService {
     TranscriptionFeature feature = TranscriptionFeature.readAlong,
   }) async {
     if (!await PlayerSettings.getTranscriptionEnabled()) return false;
-    final info = await _modelFor(null, feature);
-    return isModelDownloaded(info.size);
+    return hasReadyEngine(feature: feature);
   }
 
   /// Decode [durationSeconds] of [source] from [startSeconds] (seconds into
@@ -769,36 +899,54 @@ class TranscriptionService {
       throw TranscriptionException(TranscriptionError.disabled);
     }
     if (_busy) throw TranscriptionException(TranscriptionError.busy);
-    final info = await _modelFor(preferAccuracy, feature);
-    if (!await isModelDownloaded(info.size)) {
-      throw TranscriptionException(TranscriptionError.modelMissing);
+    final engine = await activeEngine();
+    TranscriptionModelInfo? info;
+    if (engine == TranscriptionEngine.apple) {
+      lastModelUsed = null;
+      lastUsedAppleSpeech = true;
+    } else {
+      final picked = await _modelFor(preferAccuracy, feature);
+      if (!await isModelDownloaded(picked.size)) {
+        throw TranscriptionException(TranscriptionError.modelMissing);
+      }
+      info = picked;
+      lastModelUsed = picked.size;
+      lastUsedAppleSpeech = false;
     }
-    lastModelUsed = info.size;
     _busy = true;
     final watch = Stopwatch()..start();
     try {
       final lang = _langFor(itemId);
       final String text;
       try {
-        _markStep('audio decoded, running whisper ${info.fileName}');
-        final result = await _whisper.transcribe(
-          model: info.whisperModel,
-          audioPath: wavPath,
-          lang: lang,
-          convert: false,
-          withTimestamps: false,
-          vadMode: WhisperVadMode.disabled,
-          threads: _threads(),
-        );
-        text = (result?.transcription.text ?? '').trim();
-        _noteEngine(result);
-        if (itemId != null) _cacheLanguage(itemId, result?.language, text.isNotEmpty);
+        if (engine == TranscriptionEngine.apple) {
+          _markStep('audio decoded, running Apple Speech');
+          final res = await _transcribeAppleWav(wavPath, lang: lang, withTimestamps: false);
+          text = res.text;
+          debugPrint('[Transcribe] wav engine=apple(${res.api}) locale=${res.locale} '
+              'lang=$lang apple=${watch.elapsedMilliseconds}ms chars=${text.length}');
+        } else {
+          final modelInfo = info!;
+          _markStep('audio decoded, running whisper ${modelInfo.fileName}');
+          final result = await _whisper.transcribe(
+            model: modelInfo.whisperModel,
+            audioPath: wavPath,
+            lang: lang,
+            convert: false,
+            withTimestamps: false,
+            vadMode: WhisperVadMode.disabled,
+            threads: _threads(),
+          );
+          text = (result?.transcription.text ?? '').trim();
+          _noteEngine(result);
+          if (itemId != null) _cacheLanguage(itemId, result?.language, text.isNotEmpty);
+          debugPrint('[Transcribe] wav model=${modelInfo.fileName} lang=$lang '
+              'whisper=${watch.elapsedMilliseconds}ms chars=${text.length}');
+        }
       } catch (e) {
         if (e is TranscriptionException) rethrow;
         throw TranscriptionException(TranscriptionError.transcribeFailed, e);
       }
-      debugPrint('[Transcribe] wav model=${info.fileName} lang=$lang '
-          'whisper=${watch.elapsedMilliseconds}ms chars=${text.length}');
       if (text.isEmpty) throw TranscriptionException(TranscriptionError.empty);
       return text;
     } finally {
@@ -818,36 +966,58 @@ class TranscriptionService {
       throw TranscriptionException(TranscriptionError.disabled);
     }
     if (_busy) throw TranscriptionException(TranscriptionError.busy);
-    final info = await _modelFor(null, feature);
-    if (!await isModelDownloaded(info.size)) {
-      throw TranscriptionException(TranscriptionError.modelMissing);
+    final engine = await activeEngine();
+    TranscriptionModelInfo? info;
+    if (engine == TranscriptionEngine.apple) {
+      lastModelUsed = null;
+      lastUsedAppleSpeech = true;
+    } else {
+      final picked = await _modelFor(null, feature);
+      if (!await isModelDownloaded(picked.size)) {
+        throw TranscriptionException(TranscriptionError.modelMissing);
+      }
+      info = picked;
+      lastModelUsed = picked.size;
+      lastUsedAppleSpeech = false;
     }
-    lastModelUsed = info.size;
     _busy = true;
     try {
       final lang = _langFor(itemId);
       final List<({double start, double end, String text})> segments;
       try {
-        _markStep('audio decoded, running whisper ${info.fileName}');
-        final result = await _whisper.transcribe(
-          model: info.whisperModel,
-          audioPath: wavPath,
-          lang: lang,
-          convert: false,
-          withTimestamps: true,
-          vadMode: WhisperVadMode.disabled,
-          threads: _threads(),
-        );
-        segments = (result?.transcription.segments ?? const [])
-            .map((s) => (
-                  start: s.fromTs.inMilliseconds / 1000.0,
-                  end: s.toTs.inMilliseconds / 1000.0,
-                  text: s.text.trim(),
-                ))
-            .where((s) => s.text.isNotEmpty)
-            .toList();
-        _noteEngine(result);
-        if (itemId != null) _cacheLanguage(itemId, result?.language, segments.isNotEmpty);
+        if (engine == TranscriptionEngine.apple) {
+          _markStep('audio decoded, running Apple Speech');
+          final res = await _transcribeAppleWav(wavPath, lang: lang, withTimestamps: true);
+          if (res.segments.isNotEmpty) {
+            segments = res.segments;
+          } else if (res.text.isNotEmpty) {
+            segments = [(start: 0.0, end: 1.0, text: res.text)];
+          } else {
+            segments = const [];
+          }
+        } else {
+          final modelInfo = info!;
+          _markStep('audio decoded, running whisper ${modelInfo.fileName}');
+          final result = await _whisper.transcribe(
+            model: modelInfo.whisperModel,
+            audioPath: wavPath,
+            lang: lang,
+            convert: false,
+            withTimestamps: true,
+            vadMode: WhisperVadMode.disabled,
+            threads: _threads(),
+          );
+          segments = (result?.transcription.segments ?? const [])
+              .map((s) => (
+                    start: s.fromTs.inMilliseconds / 1000.0,
+                    end: s.toTs.inMilliseconds / 1000.0,
+                    text: s.text.trim(),
+                  ))
+              .where((s) => s.text.isNotEmpty)
+              .toList();
+          _noteEngine(result);
+          if (itemId != null) _cacheLanguage(itemId, result?.language, segments.isNotEmpty);
+        }
       } catch (e) {
         if (e is TranscriptionException) rethrow;
         throw TranscriptionException(TranscriptionError.transcribeFailed, e);
@@ -974,6 +1144,40 @@ class TranscriptionService {
       throw TranscriptionException(TranscriptionError.extractFailed, e.message);
     } on MissingPluginException catch (e) {
       throw TranscriptionException(TranscriptionError.extractFailed, e.message);
+    }
+  }
+
+  Future<({String text, String locale, String api, List<({double start, double end, String text})> segments})>
+      _transcribeAppleWav(
+    String wavPath, {
+    required String lang,
+    required bool withTimestamps,
+  }) async {
+    try {
+      final res = await _channel.invokeMethod<Map<Object?, Object?>>('transcribeAppleSpeech', {
+        'wavPath': wavPath,
+        'lang': lang,
+        'withTimestamps': withTimestamps,
+      });
+      final text = ((res?['text'] as String?) ?? '').trim();
+      final locale = (res?['locale'] as String?) ?? '';
+      final api = (res?['api'] as String?) ?? 'apple';
+      final rawSegs = (res?['segments'] as List<dynamic>?) ?? const [];
+      final segments = <({double start, double end, String text})>[];
+      for (final raw in rawSegs) {
+        if (raw is! Map) continue;
+        final segText = ((raw['text'] as String?) ?? '').trim();
+        if (segText.isEmpty) continue;
+        final start = (raw['start'] as num?)?.toDouble() ?? 0.0;
+        final end = (raw['end'] as num?)?.toDouble() ?? (start + 0.05);
+        segments.add((start: start, end: end < start ? start : end, text: segText));
+      }
+      return (text: text, locale: locale, api: api, segments: segments);
+    } on PlatformException catch (e) {
+      throw TranscriptionException(
+          TranscriptionError.transcribeFailed, e.message ?? e.code);
+    } on MissingPluginException catch (e) {
+      throw TranscriptionException(TranscriptionError.transcribeFailed, e.message);
     }
   }
 }

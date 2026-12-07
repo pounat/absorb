@@ -1,6 +1,7 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'narrated_books.dart';
@@ -296,6 +297,21 @@ class PlayerSettings {
   static Future<void> setTranscriptionEnabled(bool value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('transcriptionEnabled', value);
+    _notify();
+  }
+
+  /// Speech engine on iOS: 'apple' (built-in on-device) or 'whisper'.
+  /// Non-iOS platforms always use 'whisper'.
+  static Future<String> getTranscriptionEngine() async {
+    if (kIsWeb || !Platform.isIOS) return 'whisper';
+    final prefs = await SharedPreferences.getInstance();
+    final v = prefs.getString('transcriptionEngine');
+    if (v == 'apple' || v == 'whisper') return v!;
+    return 'apple';
+  }
+  static Future<void> setTranscriptionEngine(String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('transcriptionEngine', value == 'whisper' ? 'whisper' : 'apple');
     _notify();
   }
 

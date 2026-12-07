@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../utils/transcript_align.dart';
+
 /// One displayed transcript line: a Whisper segment (or its ebook-corrected
 /// replacement), timed in the item's own seconds (episode-relative for
 /// podcast episodes, global book time for audiobooks).
@@ -27,8 +29,7 @@ class TranscriptLine {
       {this.exact = false, this.wordStarts = const [], this.approx = false});
 
   /// The words [wordStarts] is indexed against.
-  List<String> get words =>
-      text.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  List<String> get words => tokenizeText(text);
 
   /// Index into [words] of the word being spoken at [t], or -1 when the line
   /// has no word timing or [t] sits before the first word.

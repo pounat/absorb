@@ -465,8 +465,8 @@ class LyricsService extends ChangeNotifier {
     if (_forceFastModel || !(_slowChunks >= 2 || rate < speed * 0.6)) return;
     _forceFastModel = true;
     _slowChunks = 0;
-    final fastest = TranscriptionService.instance.lastModelUsed ==
-        TranscriptionModelSize.tiny;
+    final fastest = TranscriptionService.instance.lastUsedAppleSpeech ||
+        TranscriptionService.instance.lastModelUsed == TranscriptionModelSize.tiny;
     if (fastest) {
       // Already on the fastest model: nothing to switch to, and the gaps are
       // this device's limit rather than a setting to fix. Keep the measured

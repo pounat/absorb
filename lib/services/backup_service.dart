@@ -169,6 +169,7 @@ class BackupService {
       'lyricsMaxLines': await PlayerSettings.getLyricsMaxLines(),
       'lyricsFullCover': await PlayerSettings.getLyricsFullCover(),
       'transcriptionEnabled': await PlayerSettings.getTranscriptionEnabled(),
+      'transcriptionEngine': await PlayerSettings.getTranscriptionEngine(),
       'transcriptionWindowSeconds': await PlayerSettings.getTranscriptionWindowSeconds(),
       'transcriptOffset': await PlayerSettings.getTranscriptOffsetMs(bluetooth: false),
       'transcriptOffsetBt': await PlayerSettings.getTranscriptOffsetMs(bluetooth: true),
@@ -743,6 +744,7 @@ class BackupService {
     if (s['lyricsMaxLines'] is int) await PlayerSettings.setLyricsMaxLines(s['lyricsMaxLines'] as int);
     if (s['lyricsFullCover'] is bool) await PlayerSettings.setLyricsFullCover(s['lyricsFullCover'] as bool);
     if (s['transcriptionEnabled'] is bool) await PlayerSettings.setTranscriptionEnabled(s['transcriptionEnabled'] as bool);
+    if (s['transcriptionEngine'] is String) await PlayerSettings.setTranscriptionEngine(s['transcriptionEngine'] as String);
     if (s['transcriptionWindowSeconds'] is int) await PlayerSettings.setTranscriptionWindowSeconds(s['transcriptionWindowSeconds'] as int);
     if (s['transcriptOffset'] is int) await PlayerSettings.setTranscriptOffsetMs(s['transcriptOffset'] as int, bluetooth: false);
     if (s['transcriptOffsetBt'] is int) await PlayerSettings.setTranscriptOffsetMs(s['transcriptOffsetBt'] as int, bluetooth: true);

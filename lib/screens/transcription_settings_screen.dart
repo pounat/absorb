@@ -27,6 +27,9 @@ class _TranscriptionSettingsScreenState
     extends State<TranscriptionSettingsScreen> {
   bool _loaded = false;
   bool _enabled = false;
+  TranscriptionEngine _engine = TranscriptionEngine.whisper;
+  AppleSpeechStatus? _appleStatus;
+  bool _preparingApple = false;
   double _lyricsFontSize = 16;
   int _lyricsMaxLines = 3;
   bool _lyricsFullCover = true;
@@ -46,6 +49,10 @@ class _TranscriptionSettingsScreenState
 
   Future<void> _load() async {
     _enabled = await PlayerSettings.getTranscriptionEnabled();
+    _engine = await TranscriptionService.instance.activeEngine();
+    if (TranscriptionService.instance.isAppleSpeechPlatform) {
+      _appleStatus = await TranscriptionService.instance.appleSpeechStatus();
+    }
     _lyricsFontSize = await PlayerSettings.getLyricsFontSize();
     _lyricsMaxLines = await PlayerSettings.getLyricsMaxLines();
     _lyricsFullCover = await PlayerSettings.getLyricsFullCover();
@@ -92,6 +99,37 @@ class _TranscriptionSettingsScreenState
   Future<void> _setEnabled(bool v) async {
     setState(() => _enabled = v);
     await PlayerSettings.setTranscriptionEnabled(v);
+  }
+
+  Future<void> _setEngine(TranscriptionEngine engine) async {
+    setState(() => _engine = engine);
+    await PlayerSettings.setTranscriptionEngine(
+        engine == TranscriptionEngine.apple ? 'apple' : 'whisper');
+    if (engine == TranscriptionEngine.apple &&
+        TranscriptionService.instance.isAppleSpeechPlatform) {
+      final status = await TranscriptionService.instance.appleSpeechStatus();
+      if (mounted) setState(() => _appleStatus = status);
+    }
+  }
+
+  Future<void> _prepareApple() async {
+    final l = AppLocalizations.of(context)!;
+    setState(() => _preparingApple = true);
+    try {
+      final status = await TranscriptionService.instance.prepareAppleSpeech();
+      if (!mounted) return;
+      setState(() {
+        _appleStatus = status;
+        _preparingApple = false;
+      });
+      showOverlayToast(context, l.transcriptionApplePrepared,
+          icon: Icons.check_circle_outline_rounded);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _preparingApple = false);
+      showOverlayToast(context, l.transcriptionApplePrepareFailed,
+          icon: Icons.error_outline_rounded);
+    }
   }
 
   Future<void> _download(TranscriptionModelSize size) async {
@@ -154,105 +192,173 @@ class _TranscriptionSettingsScreenState
                   value: _enabled,
                   onChanged: _setEnabled,
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: cs.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(Icons.lock_outline_rounded, size: 18, color: cs.onSurfaceVariant),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                l.transcriptionDisclaimer,
-                                style: tt.bodySmall
-                                    ?.copyWith(color: cs.onSurfaceVariant, height: 1.4),
-                              ),
-                            ),
-                          ],
+                if (TranscriptionService.instance.isAppleSpeechPlatform) ...[
+                  ListTile(
+                    title: Text(l.transcriptionEngineSection),
+                    trailing: SegmentedButton<TranscriptionEngine>(
+                      segments: [
+                        ButtonSegment(
+                          value: TranscriptionEngine.apple,
+                          label: Text(l.transcriptionEngineApple),
                         ),
-                        const SizedBox(height: 10),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(Icons.record_voice_over_rounded, size: 18, color: cs.onSurfaceVariant),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                l.transcriptionWhisperInfo,
-                                style: tt.bodySmall
-                                    ?.copyWith(color: cs.onSurfaceVariant, height: 1.4),
-                              ),
-                            ),
-                          ],
-                        ),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: () => launchUrl(
-                                Uri.parse('https://openai.com/index/whisper/'),
-                                mode: LaunchMode.externalApplication),
-                            child: Text(l.transcriptionWhisperLearnMore),
-                          ),
+                        ButtonSegment(
+                          value: TranscriptionEngine.whisper,
+                          label: Text(l.transcriptionEngineWhisper),
                         ),
                       ],
+                      selected: {_engine},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (sel) => _setEngine(sel.first),
                     ),
                   ),
-                ),
-                if (_enabled && !anyDownloaded)
+                ],
+                if (_engine == TranscriptionEngine.apple) ...[
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Text(
-                      l.transcriptionNeedModelHint,
-                      style: tt.bodySmall?.copyWith(color: cs.error),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.lock_outline_rounded, size: 18, color: cs.onSurfaceVariant),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  l.transcriptionDisclaimer,
+                                  style: tt.bodySmall
+                                      ?.copyWith(color: cs.onSurfaceVariant, height: 1.4),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.record_voice_over_rounded, size: 18, color: cs.onSurfaceVariant),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  l.transcriptionAppleInfo,
+                                  style: tt.bodySmall
+                                      ?.copyWith(color: cs.onSurfaceVariant, height: 1.4),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                const Divider(height: 1),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                  child: Text(l.transcriptionModelSection,
-                      style: tt.titleSmall?.copyWith(color: cs.onSurfaceVariant)),
-                ),
-                _modelTile(
-                  size: TranscriptionModelSize.tiny,
-                  label: l.transcriptionModelTiny,
-                  desc: l.transcriptionModelTinyDesc,
-                  cs: cs,
-                  tt: tt,
-                  l: l,
-                ),
-                _modelTile(
-                  size: TranscriptionModelSize.base,
-                  label: l.transcriptionModelBase,
-                  desc: l.transcriptionModelBaseDesc,
-                  cs: cs,
-                  tt: tt,
-                  l: l,
-                ),
-                _modelTile(
-                  size: TranscriptionModelSize.small,
-                  label: l.transcriptionModelSmall,
-                  desc: l.transcriptionModelSmallDesc,
-                  cs: cs,
-                  tt: tt,
-                  l: l,
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: Text(
-                    l.transcriptionAutoHint,
-                    style: tt.bodySmall
-                        ?.copyWith(color: cs.onSurfaceVariant, height: 1.35),
+                  _appleStatusTile(cs: cs, tt: tt, l: l),
+                ] else ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.lock_outline_rounded, size: 18, color: cs.onSurfaceVariant),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  l.transcriptionDisclaimer,
+                                  style: tt.bodySmall
+                                      ?.copyWith(color: cs.onSurfaceVariant, height: 1.4),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.record_voice_over_rounded, size: 18, color: cs.onSurfaceVariant),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  l.transcriptionWhisperInfo,
+                                  style: tt.bodySmall
+                                      ?.copyWith(color: cs.onSurfaceVariant, height: 1.4),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () => launchUrl(
+                                  Uri.parse('https://openai.com/index/whisper/'),
+                                  mode: LaunchMode.externalApplication),
+                              child: Text(l.transcriptionWhisperLearnMore),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                  if (_enabled && !anyDownloaded)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Text(
+                        l.transcriptionNeedModelHint,
+                        style: tt.bodySmall?.copyWith(color: cs.error),
+                      ),
+                    ),
+                  const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: Text(l.transcriptionModelSection,
+                        style: tt.titleSmall?.copyWith(color: cs.onSurfaceVariant)),
+                  ),
+                  _modelTile(
+                    size: TranscriptionModelSize.tiny,
+                    label: l.transcriptionModelTiny,
+                    desc: l.transcriptionModelTinyDesc,
+                    cs: cs,
+                    tt: tt,
+                    l: l,
+                  ),
+                  _modelTile(
+                    size: TranscriptionModelSize.base,
+                    label: l.transcriptionModelBase,
+                    desc: l.transcriptionModelBaseDesc,
+                    cs: cs,
+                    tt: tt,
+                    l: l,
+                  ),
+                  _modelTile(
+                    size: TranscriptionModelSize.small,
+                    label: l.transcriptionModelSmall,
+                    desc: l.transcriptionModelSmallDesc,
+                    cs: cs,
+                    tt: tt,
+                    l: l,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: Text(
+                      l.transcriptionAutoHint,
+                      style: tt.bodySmall
+                          ?.copyWith(color: cs.onSurfaceVariant, height: 1.35),
+                    ),
+                  ),
+                ],
                 const Divider(height: 24),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
@@ -426,6 +532,51 @@ class _TranscriptionSettingsScreenState
                     : Colors.black)
             : null,
       ),
+    );
+  }
+
+  Widget _appleStatusTile({
+    required ColorScheme cs,
+    required TextTheme tt,
+    required AppLocalizations l,
+  }) {
+    final status = _appleStatus;
+    if (status == null) return const SizedBox.shrink();
+
+    if (!status.supported) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Text(
+          l.transcriptionAppleUnsupported,
+          style: tt.bodySmall?.copyWith(color: cs.error),
+        ),
+      );
+    }
+
+    final localeLabel = status.locale.isNotEmpty ? status.locale : 'default';
+    final isReady = status.modelInstalled && status.authorized;
+    final apiLabel = status.api == 'speechAnalyzer' ? 'SpeechAnalyzer' : 'On-Device Speech';
+
+    return ListTile(
+      title: Text(apiLabel),
+      subtitle: Text(
+        isReady
+            ? l.transcriptionAppleReady(localeLabel)
+            : l.transcriptionAppleNeedsPrepare(localeLabel),
+        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant, height: 1.35),
+      ),
+      trailing: _preparingApple
+          ? const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            )
+          : isReady
+              ? Icon(Icons.check_circle_rounded, color: cs.primary, size: 22)
+              : TextButton(
+                  onPressed: _prepareApple,
+                  child: Text(l.transcriptionApplePrepare),
+                ),
     );
   }
 

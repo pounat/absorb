@@ -142,6 +142,8 @@
 		<string>Absorb uses motion to detect shaking, which can reset or extend your sleep timer.</string>
 		<key>NSMicrophoneUsageDescription</key>
 		<string>Absorb may use the microphone for audio features.</string>
+		<key>NSSpeechRecognitionUsageDescription</key>
+		<string>Absorb uses on-device speech recognition to transcribe bookmarks, show live transcripts, and sync your reading and listening positions. No audio leaves your device.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>Absorb needs access to your photo library to save or select images.</string>
 		<key>NSCameraUsageDescription</key>

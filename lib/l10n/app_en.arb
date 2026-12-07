@@ -6184,6 +6184,30 @@
   "transcriptionAutoHint": "With more than one downloaded, each job picks between them. Books with an ebook get the quickest one, since the exact words come from the ebook anyway. Books without one get the most accurate - except read along, which stays below Small so it can keep up with the narration.",
   "transcriptionDownload": "Download",
   "transcriptionDownloadFailed": "Download failed. Check your connection and try again.",
+  "transcriptionEngineSection": "Speech engine",
+  "transcriptionEngineApple": "Apple On-Device",
+  "transcriptionEngineWhisper": "Whisper",
+  "transcriptionAppleInfo": "Uses Apple's built-in on-device speech recognition (SpeechAnalyzer on iOS 26+, on-device Speech Recognition on earlier iOS). No Whisper model download is required.",
+  "transcriptionAppleReady": "Ready ({locale})",
+  "@transcriptionAppleReady": {
+    "placeholders": {
+      "locale": {
+        "type": "String"
+      }
+    }
+  },
+  "transcriptionAppleNeedsPrepare": "Language model or permission needed ({locale})",
+  "@transcriptionAppleNeedsPrepare": {
+    "placeholders": {
+      "locale": {
+        "type": "String"
+      }
+    }
+  },
+  "transcriptionAppleUnsupported": "Apple on-device speech recognition is not available on this device. Switch to Whisper below.",
+  "transcriptionApplePrepare": "Prepare",
+  "transcriptionApplePrepared": "Apple speech recognition is ready",
+  "transcriptionApplePrepareFailed": "Couldn't prepare Apple speech recognition. Check Speech Recognition permission in iOS Settings or your network connection.",
   "transcribe": "Transcribe",
   "transcribing": "Transcribing...",
   "transcriptionResultTitle": "Transcript",

@@ -224,14 +224,31 @@ const String _body = r'''
   // "e.g." and "U.S." stay inside one sentence.
   RA.isTerm = function(raw, i) {
     var ch = raw[i];
+    if (ch === '\u3002' || ch === '\uFF01' || ch === '\uFF1F') return true;
     var dash = ch === '\u2014';
     if (ch !== '.' && ch !== '!' && ch !== '?' && ch !== '\u2026' && !dash) return false;
     var j = i + 1;
-    while (j < raw.length && '"\'”’)]'.indexOf(raw[j]) !== -1) j++;
+    while (j < raw.length && '"\'”’)]\u300D\u300F\uFF09\u3011\u300B'.indexOf(raw[j]) !== -1) j++;
     // An em dash only ends a sentence when it closes a quote at the end of
     // the paragraph; mid-sentence dashes stay inside it.
     if (dash) return j > i + 1 && (j >= raw.length || raw[j] === '\n');
     return j >= raw.length || /\s/.test(raw[j]);
+  };
+
+  RA.isCJK = function(ch) {
+    var c = ch.charCodeAt(0);
+    return (c >= 0x3040 && c <= 0x309F) ||
+           (c >= 0x30A0 && c <= 0x30FF) ||
+           (c >= 0x31F0 && c <= 0x31FF) ||
+           (c >= 0x3400 && c <= 0x4DBF) ||
+           (c >= 0x4E00 && c <= 0x9FFF) ||
+           (c >= 0xF900 && c <= 0xFAFF) ||
+           (c >= 0xFF65 && c <= 0xFF9F) ||
+           (c >= 0xAC00 && c <= 0xD7AF);
+  };
+
+  RA.isCJKTrail = function(ch) {
+    return '\u3001\u3002\uFF0C\uFF0E\uFF01\uFF1F\u300D\u300F\uFF09\u3011\u300B\u2026'.indexOf(ch) !== -1;
   };
 
   /// Whether [el] is on the page currently on screen, judged by where it
@@ -521,7 +538,7 @@ const String _body = r'''
           if (raw[bk] === '\n' || RA.isTerm(raw, bk)) { sStart = bk + 1; break; }
           if (bk === 0) sStart = 0;
         }
-        while (sStart < rs && (/\s/.test(raw[sStart]) || '"\'”’)]'.indexOf(raw[sStart]) !== -1)) sStart++;
+        while (sStart < rs && (/\s/.test(raw[sStart]) || '"\'”’)]\u300D\u300F\uFF09\u3011\u300B'.indexOf(raw[sStart]) !== -1)) sStart++;
         // End at the FIRST sentence terminator after the needle's start, so
         // the span is always exactly one sentence - even when an older cached
         // line covers several.
@@ -529,7 +546,7 @@ const String _body = r'''
         for (var f = rs; f < raw.length && f - rs < 400; f++) {
           if (RA.isTerm(raw, f)) {
             var j2 = f + 1;
-            while (j2 < raw.length && '"\'”’)]'.indexOf(raw[j2]) !== -1) j2++;
+            while (j2 < raw.length && '"\'”’)]\u300D\u300F\uFF09\u3011\u300B'.indexOf(raw[j2]) !== -1) j2++;
             sEnd = j2; break;
           }
           if (raw[f] === '\n') { sEnd = f; break; }
@@ -537,8 +554,31 @@ const String _body = r'''
         if (sEnd <= sStart) sEnd = reEnd;
         // Every word of the sentence gets a span; the needle's words are the
         // ones the narration walks, starting at [first].
-        var words = [], wre = /\S+/g, sub = raw.slice(sStart, sEnd), wm;
-        while ((wm = wre.exec(sub))) words.push([sStart + wm.index, sStart + wm.index + wm[0].length]);
+        var words = [], sub = raw.slice(sStart, sEnd);
+        var hasCjk = false;
+        for (var ci = 0; ci < sub.length; ci++) { if (RA.isCJK(sub[ci])) { hasCjk = true; break; } }
+        if (!hasCjk) {
+          var wre = /\S+/g, wm;
+          while ((wm = wre.exec(sub))) words.push([sStart + wm.index, sStart + wm.index + wm[0].length]);
+        } else {
+          var ti = 0;
+          while (ti < sub.length) {
+            if (/\s/.test(sub[ti])) { ti++; continue; }
+            if (RA.isCJK(sub[ti])) {
+              var ts = ti; ti++;
+              while (ti < sub.length && RA.isCJKTrail(sub[ti])) ti++;
+              words.push([sStart + ts, sStart + ti]);
+            } else if (/[0-9A-Za-z\u00C0-\u024F\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A'\u2019-]/.test(sub[ti])) {
+              var ws = ti; ti++;
+              while (ti < sub.length && /[0-9A-Za-z\u00C0-\u024F\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A'\u2019-]/.test(sub[ti])) ti++;
+              while (ti < sub.length && RA.isCJKTrail(sub[ti])) ti++;
+              words.push([sStart + ws, sStart + ti]);
+            } else {
+              if (words.length) words[words.length - 1][1] = sStart + ti + 1;
+              ti++;
+            }
+          }
+        }
         var first = 0, count = 0;
         for (var wi = 0; wi < words.length; wi++) {
           if (words[wi][1] <= rs) first = wi + 1;

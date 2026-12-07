@@ -28,6 +28,7 @@
 		BB10020000000000000E0007 /* AbsorbAudioBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB10010000000000000E0007 /* AbsorbAudioBridge.swift */; };
 		BB10020000000000000E0008 /* CarPlayNowPlaying.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB10010000000000000E0008 /* CarPlayNowPlaying.swift */; };
 		BB10020000000000000E0009 /* NowPlayingPrimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB10010000000000000E0009 /* NowPlayingPrimer.swift */; };
+		BB10020000000000000E0060 /* AppleSpeechTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB10010000000000000E0060 /* AppleSpeechTranscriber.swift */; };
 		BB10020000000000000E0040 /* SiriMedia.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB10010000000000000E0040 /* SiriMedia.swift */; };
 		BB10020000000000000E0041 /* SiriShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB10010000000000000E0041 /* SiriShortcuts.swift */; };
 		BB10020000000000000E0050 /* NativeTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB10010000000000000E0050 /* NativeTabBar.swift */; };
@@ -113,6 +114,7 @@
 		BB10010000000000000E0008 /* CarPlayNowPlaying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayNowPlaying.swift; sourceTree = "<group>"; };
 		BB10010000000000000E0009 /* NowPlayingPrimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingPrimer.swift; sourceTree = "<group>"; };
 		BB10010000000000000E0040 /* SiriMedia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriMedia.swift; sourceTree = "<group>"; };
+		BB10010000000000000E0060 /* AppleSpeechTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSpeechTranscriber.swift; sourceTree = "<group>"; };
 		BB10010000000000000E0041 /* SiriShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriShortcuts.swift; sourceTree = "<group>"; };
 		BB10010000000000000E0050 /* NativeTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTabBar.swift; sourceTree = "<group>"; };
 		B7990BE5669E13951B2BAD46 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
@@ -233,6 +235,7 @@
 				BB10010000000000000E0040 /* SiriMedia.swift */,
 				BB10010000000000000E0041 /* SiriShortcuts.swift */,
 				BB10010000000000000E0050 /* NativeTabBar.swift */,
+				BB10010000000000000E0060 /* AppleSpeechTranscriber.swift */,
 				BB10010000000000000E0030 /* Audio */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -543,6 +546,7 @@
 				BB10020000000000000E0007 /* AbsorbAudioBridge.swift in Sources */,
 				BB10020000000000000E0008 /* CarPlayNowPlaying.swift in Sources */,
 				BB10020000000000000E0009 /* NowPlayingPrimer.swift in Sources */,
+				BB10020000000000000E0060 /* AppleSpeechTranscriber.swift in Sources */,
 				BB10020000000000000E0040 /* SiriMedia.swift in Sources */,
 				BB10020000000000000E0041 /* SiriShortcuts.swift in Sources */,
 				BB10020000000000000E0050 /* NativeTabBar.swift in Sources */,

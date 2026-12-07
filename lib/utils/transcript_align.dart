@@ -24,17 +24,173 @@ class TimedWord {
 }
 
 final _wordRe = RegExp(r'\S+');
+final _unicodeAlnumRe = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+bool isCjkCodeUnit(int c) =>
+    (c >= 0x3040 && c <= 0x309F) || // Hiragana
+    (c >= 0x30A0 && c <= 0x30FF) || // Katakana
+    (c >= 0x31F0 && c <= 0x31FF) || // Katakana Phonetic Extensions
+    (c >= 0x3400 && c <= 0x4DBF) || // CJK Extension A
+    (c >= 0x4E00 && c <= 0x9FFF) || // CJK Unified Ideographs
+    (c >= 0xF900 && c <= 0xFAFF) || // CJK Compatibility Ideographs
+    (c >= 0xFF65 && c <= 0xFF9F) || // Halfwidth Katakana
+    (c >= 0xAC00 && c <= 0xD7AF); // Hangul Syllables
+
+bool _containsCjk(String s) {
+  for (final c in s.codeUnits) {
+    if (isCjkCodeUnit(c)) return true;
+  }
+  return false;
+}
+
+bool _isCjkTrailPunct(int c) =>
+    c == 0x3001 || // 、
+    c == 0x3002 || // 。
+    c == 0xFF0C || // ，
+    c == 0xFF0E || // ．
+    c == 0xFF01 || // ！
+    c == 0xFF1F || // ？
+    c == 0x300D || // 」
+    c == 0x300F || // 』
+    c == 0xFF09 || // ）
+    c == 0x3011 || // 】
+    c == 0x300B || // 》
+    c == 0x2026; // …
+
+bool _isWordChar(int c) =>
+    (c >= 0x30 && c <= 0x39) ||
+    (c >= 0x41 && c <= 0x5A) ||
+    (c >= 0x61 && c <= 0x7A) ||
+    c == 0x27 ||
+    c == 0x2019 ||
+    c == 0x2D ||
+    (c >= 0xC0 && c <= 0x024F) ||
+    (c >= 0xFF10 && c <= 0xFF19) ||
+    (c >= 0xFF21 && c <= 0xFF3A) ||
+    (c >= 0xFF41 && c <= 0xFF5A);
+
+bool _isLeadingPunct(int c) =>
+    c == 0x300C || // 「
+    c == 0x300E || // 『
+    c == 0xFF08 || // （
+    c == 0x3010 || // 【
+    c == 0x300A || // 《
+    c == 0x22 || // "
+    c == 0x27 || // '
+    c == 0x201C || // “
+    c == 0x2018 || // ‘
+    c == 0x28; // (
+
+/// Tokenize [text] into display tokens with UTF-16 spans.
+/// Non-CJK text preserves whitespace-separated words; CJK text emits one
+/// token per CJK character (attaching immediately following CJK punctuation)
+/// while keeping Latin/digit runs intact.
+List<({String text, int start, int end})> tokenizeTextWithSpans(String text) {
+  if (!_containsCjk(text)) {
+    return [
+      for (final m in _wordRe.allMatches(text))
+        (text: m.group(0)!, start: m.start, end: m.end),
+    ];
+  }
+
+  final out = <({String text, int start, int end})>[];
+  var i = 0;
+  int? pendingStart;
+  final n = text.length;
+  while (i < n) {
+    final c = text.codeUnitAt(i);
+    if (c <= 0x20 || c == 0x3000) {
+      i++;
+      continue;
+    }
+    if (_isLeadingPunct(c)) {
+      pendingStart ??= i;
+      i++;
+      continue;
+    }
+    if (isCjkCodeUnit(c)) {
+      final start = pendingStart ?? i;
+      pendingStart = null;
+      i++;
+      while (i < n && _isCjkTrailPunct(text.codeUnitAt(i))) {
+        i++;
+      }
+      out.add((text: text.substring(start, i), start: start, end: i));
+      continue;
+    }
+    if (_isWordChar(c)) {
+      final start = pendingStart ?? i;
+      pendingStart = null;
+      i++;
+      while (i < n && _isWordChar(text.codeUnitAt(i))) {
+        i++;
+      }
+      while (i < n && _isCjkTrailPunct(text.codeUnitAt(i))) {
+        i++;
+      }
+      out.add((text: text.substring(start, i), start: start, end: i));
+      continue;
+    }
+    // Standalone trailing/other punctuation: attach to previous token if any.
+    if (out.isNotEmpty) {
+      final prev = out.removeLast();
+      out.add((text: text.substring(prev.start, i + 1), start: prev.start, end: i + 1));
+    } else {
+      pendingStart ??= i;
+    }
+    i++;
+  }
+  return out;
+}
+
+List<String> tokenizeText(String text) =>
+    [for (final t in tokenizeTextWithSpans(text)) t.text];
+
+String _joinTokens(List<String> tokens) {
+  if (tokens.isEmpty) return '';
+  final buf = StringBuffer(tokens.first);
+  for (var i = 1; i < tokens.length; i++) {
+    final prev = tokens[i - 1];
+    final curr = tokens[i];
+    final prevCjk = prev.isNotEmpty &&
+        (isCjkCodeUnit(prev.codeUnitAt(prev.length - 1)) ||
+            _isCjkTrailPunct(prev.codeUnitAt(prev.length - 1)));
+    final currCjk = curr.isNotEmpty && isCjkCodeUnit(curr.codeUnitAt(0));
+    if (!(prevCjk && currCjk)) {
+      buf.write(' ');
+    }
+    buf.write(curr);
+  }
+  return buf.toString();
+}
 
 /// Strip a word down to what two spellings of it have in common, for matching.
 String normalizeWord(String w) {
   final buf = StringBuffer();
-  for (final c in w.toLowerCase().codeUnits) {
-    final isDigit = c >= 0x30 && c <= 0x39;
-    final isLower = c >= 0x61 && c <= 0x7A;
-    final isApos = c == 0x27;
-    if (isDigit || isLower || isApos) buf.writeCharCode(c);
+  for (final code in w.codeUnits) {
+    var c = code;
+    // Fullwidth ASCII -> halfwidth ASCII
+    if (c >= 0xFF01 && c <= 0xFF5E) {
+      c -= 0xFEE0;
+    }
+    // Katakana -> Hiragana (preserves dakuten/handakuten)
+    if (c >= 0x30A1 && c <= 0x30F6) {
+      c -= 0x60;
+    }
+    if (c >= 0x41 && c <= 0x5A) {
+      c += 0x20;
+    }
+    if ((c >= 0x30 && c <= 0x39) || (c >= 0x61 && c <= 0x7A)) {
+      buf.writeCharCode(c);
+      continue;
+    }
+    if (c == 0x27 || c == 0x2019) continue;
+    final ch = String.fromCharCode(c);
+    if (_unicodeAlnumRe.hasMatch(ch)) {
+      buf.write(ch.toLowerCase());
+    }
   }
-  return buf.toString().replaceAll("'", '');
+  return buf.toString();
 }
 
 /// Every word of [segments], timed inside its own segment by character share.
@@ -49,7 +205,7 @@ List<TimedWord> wordsFromSegments(
   var floor = double.negativeInfinity;
   for (final seg in segments) {
     final text = seg.text;
-    final matches = _wordRe.allMatches(text).toList();
+    final matches = tokenizeTextWithSpans(text);
     if (matches.isEmpty) continue;
     final span = seg.end - seg.start;
     final chars = text.length;
@@ -60,7 +216,7 @@ List<TimedWord> wordsFromSegments(
       var start = at(m.start);
       if (start < floor) start = floor;
       final end = i + 1 < matches.length ? at(matches[i + 1].start) : seg.end;
-      out.add(TimedWord(m.group(0)!, start, end < start ? start : end));
+      out.add(TimedWord(m.text, start, end < start ? start : end));
       floor = start;
     }
   }
@@ -111,8 +267,7 @@ typedef AlignedText = ({List<TimedWord> words, int matched, int total});
 AlignedText? alignCorrected(List<TimedWord> spoken, String corrected,
     {double minMatchRatio = 0.5}) {
   if (spoken.isEmpty) return null;
-  final bookWords =
-      _wordRe.allMatches(corrected).map((m) => m.group(0)!).toList();
+  final bookWords = tokenizeText(corrected);
   if (bookWords.isEmpty) return null;
 
   final a = [for (final w in spoken) normalizeWord(w.text)];
@@ -212,15 +367,16 @@ AlignedText? alignCorrected(List<TimedWord> spoken, String corrected,
 // quote: dialogue that trails off or is cut short ends its paragraph that
 // way, and a line that ran on into the next paragraph left that paragraph's
 // first sentence with no line of its own.
-final _endsSentence = RegExp(r'''(?:[.!?\u2026]|\u2014["'”’]+)["'”’)\]]*$''');
+final _endsSentence = RegExp(
+    r'''(?:[.!?\u2026\u3002\uFF01\uFF1F]|\u2014["'”’]+)["'”’)\]\u300D\u300F\uFF09\u3011\u300B]*$''');
 
 /// [text]'s words timed by a flat per-word estimate from [from] - for the
 /// preview of book sentences no audio has reached yet.
 List<TimedWord> estimatedWords(String text, double from, double perWord) {
   final out = <TimedWord>[];
   var at = from;
-  for (final m in _wordRe.allMatches(text)) {
-    out.add(TimedWord(m.group(0)!, at, at + perWord));
+  for (final tok in tokenizeText(text)) {
+    out.add(TimedWord(tok, at, at + perWord));
     at += perWord;
   }
   return out;
@@ -235,7 +391,7 @@ List<TranscriptLine> linesFromWords(List<TimedWord> words,
   void flush(int to) {
     if (to <= from) return;
     final run = words.sublist(from, to);
-    final text = run.map((w) => w.text).join(' ');
+    final text = _joinTokens([for (final w in run) w.text]);
     if (text.trim().isNotEmpty) {
       out.add(TranscriptLine(run.first.start, run.last.end, text,
           exact: exact,

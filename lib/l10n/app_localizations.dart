@@ -19451,6 +19451,66 @@ abstract class AppLocalizations {
   /// **'Download failed. Check your connection and try again.'**
   String get transcriptionDownloadFailed;
 
+  /// No description provided for @transcriptionEngineSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech engine'**
+  String get transcriptionEngineSection;
+
+  /// No description provided for @transcriptionEngineApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple On-Device'**
+  String get transcriptionEngineApple;
+
+  /// No description provided for @transcriptionEngineWhisper.
+  ///
+  /// In en, this message translates to:
+  /// **'Whisper'**
+  String get transcriptionEngineWhisper;
+
+  /// No description provided for @transcriptionAppleInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses Apple\'s built-in on-device speech recognition (SpeechAnalyzer on iOS 26+, on-device Speech Recognition on earlier iOS). No Whisper model download is required.'**
+  String get transcriptionAppleInfo;
+
+  /// No description provided for @transcriptionAppleReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready ({locale})'**
+  String transcriptionAppleReady(String locale);
+
+  /// No description provided for @transcriptionAppleNeedsPrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Language model or permission needed ({locale})'**
+  String transcriptionAppleNeedsPrepare(String locale);
+
+  /// No description provided for @transcriptionAppleUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple on-device speech recognition is not available on this device. Switch to Whisper below.'**
+  String get transcriptionAppleUnsupported;
+
+  /// No description provided for @transcriptionApplePrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare'**
+  String get transcriptionApplePrepare;
+
+  /// No description provided for @transcriptionApplePrepared.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple speech recognition is ready'**
+  String get transcriptionApplePrepared;
+
+  /// No description provided for @transcriptionApplePrepareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t prepare Apple speech recognition. Check Speech Recognition permission in iOS Settings or your network connection.'**
+  String get transcriptionApplePrepareFailed;
+
   /// No description provided for @transcribe.
   ///
   /// In en, this message translates to:

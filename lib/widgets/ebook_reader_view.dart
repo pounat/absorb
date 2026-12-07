@@ -4695,13 +4695,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     final l = AppLocalizations.of(context)!;
     final lib = context.read<LibraryProvider>();
     if (lib.getProgressData(widget.itemId)?['isFinished'] == true) return;
-    var hasModel = false;
-    for (final size in TranscriptionModelSize.values) {
-      if (await transcription.isModelDownloaded(size)) {
-        hasModel = true;
-        break;
-      }
-    }
+    final hasModel = await transcription.hasReadyEngine();
     if (!hasModel) return;
     final player = AudioPlayerService();
     final live = player.currentItemId == widget.itemId &&
@@ -5110,7 +5104,43 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
           var tw = doc.createTreeWalker(doc.body||doc, NodeFilter.SHOW_TEXT, null, false);
           var text='', node;
           while (node = tw.nextNode()) text += node.textContent;
-          function toks(s){ return (s.toLowerCase().match(/[\p{L}\p{N}']+/gu) || []); }
+          function normWord(w){
+            var out = '';
+            for (var i = 0; i < w.length; i++) {
+              var c = w.charCodeAt(i);
+              if (c >= 0xFF01 && c <= 0xFF5E) c -= 0xFEE0;
+              if (c >= 0x30A1 && c <= 0x30F6) c -= 0x60;
+              if (c === 0x27 || c === 0x2019) continue;
+              out += String.fromCharCode(c).toLowerCase();
+            }
+            return out;
+          }
+          function isCJK(c){
+            return (c >= 0x3040 && c <= 0x309F) || (c >= 0x30A0 && c <= 0x30FF) ||
+                   (c >= 0x31F0 && c <= 0x31FF) || (c >= 0x3400 && c <= 0x4DBF) ||
+                   (c >= 0x4E00 && c <= 0x9FFF) || (c >= 0xF900 && c <= 0xFAFF) ||
+                   (c >= 0xFF65 && c <= 0xFF9F) || (c >= 0xAC00 && c <= 0xD7AF);
+          }
+          function extractToks(s){
+            var out = [], re = /[\p{L}\p{N}']+/gu, mm;
+            while ((mm = re.exec(s)) !== null) {
+              var chunk = mm[0], base = mm.index, idx = 0;
+              while (idx < chunk.length) {
+                if (isCJK(chunk.charCodeAt(idx))) {
+                  var nw = normWord(chunk.slice(idx, idx + 1));
+                  if (nw) out.push({t: nw, s: base + idx, e: base + idx + 1});
+                  idx++;
+                } else {
+                  var st0 = idx;
+                  while (idx < chunk.length && !isCJK(chunk.charCodeAt(idx))) idx++;
+                  var nw2 = normWord(chunk.slice(st0, idx));
+                  if (nw2) out.push({t: nw2, s: base + st0, e: base + idx});
+                }
+              }
+            }
+            return out;
+          }
+          function toks(s){ return extractToks(s).map(function(x){ return x.t; }); }
           function lev(a,b){
             var m=a.length,n=b.length; if(!m)return n; if(!n)return m;
             var prev=new Array(n+1), cur=new Array(n+1), x, j, tmp;
@@ -5126,8 +5156,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
             var need = {}; T.forEach(function(t){ need[t]=(need[t]||0)+1; });
             var tNorm = T.join(' ');
             var W = T.length;
-            var st=[], re=/[\p{L}\p{N}']+/gu, mm;
-            while((mm=re.exec(text))!==null){ st.push({t:mm[0].toLowerCase(), s:mm.index, e:mm.index+mm[0].length}); }
+            var st = extractToks(text);
             if (st.length >= 3) {
               var have={}, matched=0, cands=[], p;
               for (p=0;p<st.length;p++){

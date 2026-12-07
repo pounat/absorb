@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 
+import 'transcript_align.dart';
+
 /// Pure-Dart port of the reader's fuzzy passage matcher (ebook_reader_view's
 /// in-WebView JS), for places with no epub.js available - correcting a
 /// bookmark transcript against the ebook's real text. Same scoring, same
@@ -19,6 +21,35 @@ const double _margin = 0.05;
 
 final RegExp _tokenRe = RegExp(r"[\p{L}\p{N}']+", unicode: true);
 
+List<({String t, int s, int e})> _extractTokens(String text) {
+  final out = <({String t, int s, int e})>[];
+  for (final m in _tokenRe.allMatches(text)) {
+    final chunk = m.group(0)!;
+    final base = m.start;
+    var i = 0;
+    while (i < chunk.length) {
+      final c = chunk.codeUnitAt(i);
+      if (isCjkCodeUnit(c)) {
+        final norm = normalizeWord(chunk.substring(i, i + 1));
+        if (norm.isNotEmpty) {
+          out.add((t: norm, s: base + i, e: base + i + 1));
+        }
+        i++;
+      } else {
+        final start = i;
+        while (i < chunk.length && !isCjkCodeUnit(chunk.codeUnitAt(i))) {
+          i++;
+        }
+        final norm = normalizeWord(chunk.substring(start, i));
+        if (norm.isNotEmpty) {
+          out.add((t: norm, s: base + start, e: base + i));
+        }
+      }
+    }
+  }
+  return out;
+}
+
 /// Locate [args.transcript] in the EPUB at [args.epubPath] and return the
 /// book's own text for that passage, snapped to sentence boundaries - or null
 /// when no confident match exists. Runs standalone so it can go through
@@ -29,8 +60,7 @@ String? correctFromEpub(({String epubPath, String transcript}) args) {
       .replaceAll(RegExp(r'\[[^\]]*\]|\([^)]*\)'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
-  final qTokens =
-      _tokenRe.allMatches(query.toLowerCase()).map((m) => m.group(0)!).toList();
+  final qTokens = [for (final tok in _extractTokens(query)) tok.t];
   if (qTokens.length < 3) return null;
 
   final List<String> sections;
@@ -62,10 +92,7 @@ String? correctFromEpub(({String epubPath, String transcript}) args) {
 
   for (var si = 0; si < sections.length; si++) {
     final text = sections[si];
-    final toks = _tokenRe
-        .allMatches(text.toLowerCase())
-        .map((m) => (t: m.group(0)!, s: m.start, e: m.end))
-        .toList();
+    final toks = _extractTokens(text);
     if (toks.length < 3) continue;
 
     // Rolling multiset intersection over a query-sized token window.
@@ -153,9 +180,10 @@ String _followingSentences(String text, int from) {
   var e = maxE;
   for (var i = from; i < maxE; i++) {
     final c = text[i];
-    if (c == '.' || c == '!' || c == '?') {
+    if (c == '.' || c == '!' || c == '?' || c == '。' || c == '！' || c == '？') {
       var j = i + 1;
-      while (j < text.length && const ['"', "'", '”', '’'].contains(text[j])) {
+      while (j < text.length &&
+          const ['"', "'", '”', '’', '」', '』', '）', '】'].contains(text[j])) {
         j++;
       }
       if (++sentences >= 2) {
@@ -255,7 +283,7 @@ String _snapToSentences(String text, int start, int end) {
       s = i + 1;
       break;
     }
-    if (c == '.' || c == '!' || c == '?' || c == '\u2026') {
+    if (c == '.' || c == '!' || c == '?' || c == '\u2026' || c == '。' || c == '！' || c == '？') {
       s = i + 1;
       break;
     }
@@ -263,9 +291,10 @@ String _snapToSentences(String text, int start, int end) {
   final maxE = (end + 260).clamp(0, text.length);
   for (var i = end; i < maxE; i++) {
     final c = text[i];
-    if (c == '.' || c == '!' || c == '?' || c == '\u2026') {
+    if (c == '.' || c == '!' || c == '?' || c == '\u2026' || c == '。' || c == '！' || c == '？') {
       var j = i + 1;
-      while (j < text.length && const ['"', "'", '”', '’'].contains(text[j])) {
+      while (j < text.length &&
+          const ['"', "'", '”', '’', '」', '』', '）', '】'].contains(text[j])) {
         j++;
       }
       e = j;
