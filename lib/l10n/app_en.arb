@@ -2593,6 +2593,7 @@
   "cardBackgroundBlurred": "Blurred",
   "cardBackgroundGradient": "Gradient",
   "cardBackgroundSolid": "Solid",
+  "cardBackgroundTonal": "Tonal",
   "cardBackgroundHydroDip": "Hydro dip",
   "cardBackgroundSoak": "Soak",
   "cardBackgroundSoakIn": "Soak in",

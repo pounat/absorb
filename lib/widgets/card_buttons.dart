@@ -61,19 +61,30 @@ double _inkAlpha(double normal, double eink) =>
     PlayerSettings.einkMode ? eink : normal;
 
 /// A card button's fill under the Button background setting. Subtle is the
-/// tint at the given strength; Solid lays it over an opaque surface.
-Color _buttonFill(ColorScheme cs, Color tint, double normal, double eink, {bool neutral = false}) =>
-    switch (PlayerSettings.cardButtonFill) {
-      'clear' => Colors.transparent,
-      'solid' => neutral
-          ? cs.surfaceContainerHighest
-          : Color.alphaBlend(tint.withValues(alpha: 0.2), cs.surfaceContainerHighest),
-      _ => tint.withValues(alpha: _inkAlpha(normal, eink)),
-    };
+/// tint at the given strength; Solid lays it over an opaque surface. On a
+/// card drawn in the cover's tones the button takes that tone instead, with
+/// the tint laid over it when the button is lit.
+Color _buttonFill(BuildContext context, ColorScheme cs, Color tint, double normal, double eink,
+    {bool neutral = false}) {
+  final tone = CardTones.fillOf(context);
+  if (tone != null) {
+    return neutral ? tone : Color.alphaBlend(tint.withValues(alpha: 0.3), tone);
+  }
+  return switch (PlayerSettings.cardButtonFill) {
+    'clear' => Colors.transparent,
+    'solid' => neutral
+        ? cs.surfaceContainerHighest
+        : Color.alphaBlend(tint.withValues(alpha: 0.2), cs.surfaceContainerHighest),
+    _ => tint.withValues(alpha: _inkAlpha(normal, eink)),
+  };
+}
 
-/// A card button's edge; Clear drops it with the fill.
-Color _buttonEdge(Color tint, double normal, double eink) =>
-    PlayerSettings.cardButtonFill == 'clear' ? Colors.transparent : tint.withValues(alpha: _inkAlpha(normal, eink));
+/// A card button's edge; Clear drops it with the fill, and so does a button
+/// filled with the cover's tone.
+Color _buttonEdge(BuildContext context, Color tint, double normal, double eink) =>
+    PlayerSettings.cardButtonFill == 'clear' || CardTones.fillOf(context) != null
+        ? Colors.transparent
+        : tint.withValues(alpha: _inkAlpha(normal, eink));
 
 /// Wrapper that gives any child a press-down opacity+scale effect.
 class Pressable extends StatefulWidget {
@@ -293,13 +304,13 @@ class CardWideButton extends StatelessWidget {
         padding: EdgeInsets.symmetric(vertical: vPad),
         decoration: BoxDecoration(
           color: highlighted
-              ? _buttonFill(cs, _inkAccent(accent), 0.1, 0.12)
-              : _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
+              ? _buttonFill(context, cs, _inkAccent(accent), 0.1, 0.12)
+              : _buttonFill(context, cs, cs.onSurface, 0.06, 0.03, neutral: true),
           borderRadius: cardButtonCorners(context, radius),
           border: Border.all(
               color: highlighted
-                  ? _buttonEdge(_inkAccent(accent), 0.3, 1.0)
-                  : _buttonEdge(cs.onSurface, 0.08, 0.55)),
+                  ? _buttonEdge(context, _inkAccent(accent), 0.3, 1.0)
+                  : _buttonEdge(context, cs.onSurface, 0.08, 0.55)),
         ),
         child: showIconOnly
           ? Center(child: Icon(icon, size: iconSize, color: fgColor))
@@ -423,12 +434,12 @@ class CardSleepButtonInline extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: active
-                  ? _buttonFill(cs, _inkAccent(accent), 0.1, 0.12)
-                  : _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
+                  ? _buttonFill(context, cs, _inkAccent(accent), 0.1, 0.12)
+                  : _buttonFill(context, cs, cs.onSurface, 0.06, 0.03, neutral: true),
               borderRadius: cardButtonCorners(context, radius),
               border: Border.all(color: active
-                  ? _buttonEdge(_inkAccent(accent), 0.3, 1.0)
-                  : _buttonEdge(cs.onSurface, 0.08, 0.55)),
+                  ? _buttonEdge(context, _inkAccent(accent), 0.3, 1.0)
+                  : _buttonEdge(context, cs.onSurface, 0.08, 0.55)),
             ),
             child: Stack(children: [
               if (active && isTime)
@@ -532,12 +543,12 @@ class CardDownloadButtonInline extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: downloaded
-                  ? _buttonFill(cs, dlGreen, 0.1, 0.12)
-                  : _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
+                  ? _buttonFill(context, cs, dlGreen, 0.1, 0.12)
+                  : _buttonFill(context, cs, cs.onSurface, 0.06, 0.03, neutral: true),
               borderRadius: cardButtonCorners(context, radius),
               border: Border.all(color: downloaded
-                  ? _buttonEdge(dlGreen, 0.3, 0.9)
-                  : _buttonEdge(cs.onSurface, 0.08, 0.55)),
+                  ? _buttonEdge(context, dlGreen, 0.3, 0.9)
+                  : _buttonEdge(context, cs.onSurface, 0.08, 0.55)),
             ),
             child: Stack(children: [
               if (downloading)
@@ -664,9 +675,9 @@ class _CardBookmarkButtonInlineState extends State<CardBookmarkButtonInline> {
         height: h,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
+          color: _buttonFill(context, cs, cs.onSurface, 0.06, 0.03, neutral: true),
           borderRadius: cardButtonCorners(context, radius),
-          border: Border.all(color: _buttonEdge(cs.onSurface, 0.08, 0.55)),
+          border: Border.all(color: _buttonEdge(context, cs.onSurface, 0.08, 0.55)),
         ),
         child: cp || widget.iconsOnly
           ? Center(child: Icon(Icons.bookmark_outline_rounded, size: iconSz, color: cs.onSurfaceVariant))
@@ -800,9 +811,9 @@ class _CardSpeedButtonInlineState extends State<CardSpeedButtonInline> {
           child: Container(
             height: h,
             decoration: BoxDecoration(
-              color: _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
+              color: _buttonFill(context, cs, cs.onSurface, 0.06, 0.03, neutral: true),
               borderRadius: cardButtonCorners(context, radius),
-              border: Border.all(color: _buttonEdge(cs.onSurface, 0.08, 0.55)),
+              border: Border.all(color: _buttonEdge(context, cs.onSurface, 0.08, 0.55)),
             ),
             child: content,
           ),
@@ -2131,12 +2142,12 @@ class CardActionDelegate {
             padding: EdgeInsets.symmetric(vertical: vPad),
             decoration: BoxDecoration(
               color: castActive
-                  ? _buttonFill(cs, _inkAccent(accent), 0.1, 0.12)
-                  : _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
+                  ? _buttonFill(slotContext, cs, _inkAccent(accent), 0.1, 0.12)
+                  : _buttonFill(slotContext, cs, cs.onSurface, 0.06, 0.03, neutral: true),
               borderRadius: cardButtonCorners(slotContext, radius),
               border: Border.all(color: castActive
-                  ? _buttonEdge(_inkAccent(accent), 0.3, 1.0)
-                  : _buttonEdge(cs.onSurface, 0.08, 0.55)),
+                  ? _buttonEdge(slotContext, _inkAccent(accent), 0.3, 1.0)
+                  : _buttonEdge(slotContext, cs.onSurface, 0.08, 0.55)),
             ),
             child: iconsOnly
               ? Center(child: Icon(moreIcon, size: iconSz, color: iconColor))

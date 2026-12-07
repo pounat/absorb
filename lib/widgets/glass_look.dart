@@ -19,6 +19,27 @@ Color solidCoverBackground(Color cover, {required bool dark}) {
       .toColor();
 }
 
+/// The Tonal card background: the cover's colour kept rich, a little lighter
+/// at the top than at the bottom. A cover with no real colour stays gray.
+List<Color> tonalCoverBackground(Color cover, {required bool dark}) {
+  final hsl = HSLColor.fromColor(cover);
+  final strong = hsl.withSaturation(hsl.saturation.clamp(0.0, dark ? 0.7 : 0.85));
+  return [
+    strong.withLightness(dark ? 0.26 : 0.87).toColor(),
+    strong.withLightness(dark ? 0.16 : 0.78).toColor(),
+  ];
+}
+
+/// What a button is filled with on the Tonal background: the same colour a
+/// step away from the background, so it stands off it without a border.
+Color tonalButtonFill(Color cover, {required bool dark}) {
+  final hsl = HSLColor.fromColor(cover);
+  return hsl
+      .withSaturation(hsl.saturation.clamp(0.0, dark ? 0.55 : 0.8))
+      .withLightness(dark ? 0.34 : 0.68)
+      .toColor();
+}
+
 /// Where a gradient card background starts: the cover's colour at a softer
 /// strength, fading to the surface.
 Color gradientCoverStart(Color cover, {required bool dark}) {

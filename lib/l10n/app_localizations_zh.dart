@@ -5059,6 +5059,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cardBackgroundSolid => 'Solid';
 
   @override
+  String get cardBackgroundTonal => 'Tonal';
+
+  @override
   String get cardBackgroundHydroDip => 'Hydro dip';
 
   @override

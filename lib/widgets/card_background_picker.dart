@@ -85,6 +85,16 @@ class _CardBackgroundPickerState extends State<CardBackgroundPicker> {
         );
       case 'solid':
         return ColoredBox(color: solidCoverBackground(cs.primary, dark: dark));
+      case 'tonal':
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: tonalCoverBackground(cs.primary, dark: dark),
+            ),
+          ),
+        );
       case 'gradient':
         return DecoratedBox(decoration: BoxDecoration(gradient: gradient));
       case 'blurred':
@@ -126,6 +136,7 @@ class _CardBackgroundPickerState extends State<CardBackgroundPicker> {
       ('hydrodip', l.cardBackgroundHydroDip),
       ('soak', l.cardBackgroundSoak),
       ('soakin', l.cardBackgroundSoakIn),
+      ('tonal', l.cardBackgroundTonal),
       ('solid', l.cardBackgroundSolid),
       ('off', l.off),
     ];

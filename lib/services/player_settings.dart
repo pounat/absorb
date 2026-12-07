@@ -1592,11 +1592,12 @@ class PlayerSettings {
   static Future<void> setCoverPlayButton(bool value) =>
       _set('coverPlayButton', value, notify: true);
 
-  static const cardBackgrounds = {'blurred', 'gradient', 'hydrodip', 'soak', 'soakin', 'solid', 'off'};
+  static const cardBackgrounds = {'blurred', 'gradient', 'hydrodip', 'soak', 'soakin', 'tonal', 'solid', 'off'};
 
   /// Absorbing-card background style: 'blurred' (cover blur, default), 'gradient'
   /// (gradient from the extracted cover colors), a pattern drawn from them,
-  /// 'solid', or 'off' (plain theme surface). A stored style this version
+  /// 'tonal' (the cover's color kept rich), 'solid' (a calm shade of it), or
+  /// 'off' (plain theme surface). A stored style this version
   /// doesn't have comes back as the default.
   static Future<String> getCardBackground() async {
     if (einkMode) return 'off';

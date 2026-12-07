@@ -706,6 +706,20 @@ class _ExpressiveButtonRowState extends State<ExpressiveButtonRow>
   }
 }
 
+/// The fill the player card's buttons take when they are drawn in the cover's
+/// own tones. Without one above them, buttons keep their usual fill.
+class CardTones extends InheritedWidget {
+  final Color? fill;
+
+  const CardTones({super.key, required this.fill, required super.child});
+
+  static Color? fillOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CardTones>()?.fill;
+
+  @override
+  bool updateShouldNotify(CardTones old) => old.fill != fill;
+}
+
 /// A soft tonal shape drawn behind a player control, so the skip and chapter
 /// buttons read as chunky controls next to the play button.
 class ExpressiveControlBox extends StatelessWidget {
@@ -731,7 +745,9 @@ class ExpressiveControlBox extends StatelessWidget {
     if (!expressiveNotifier.value) {
       return SizedBox(width: width, height: height, child: child);
     }
-    final color = this.color ?? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08);
+    final color = this.color ??
+        CardTones.fillOf(context) ??
+        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08);
     return SizedBox(
       width: width,
       height: height,

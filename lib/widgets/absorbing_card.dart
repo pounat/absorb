@@ -942,6 +942,18 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
   /// slot on the Absorbing page, or lifted up and growing into the full
   /// player. It is one widget either way, which is what lets it grow and
   /// shrink with nothing swapped in between.
+  /// The cover's own tone for the card's buttons, when the Expressive look
+  /// is on over the Tonal background. Null leaves the buttons as they are.
+  Color? _buttonTone(BuildContext context) {
+    if (!expressiveNotifier.value || _cardBackground != 'tonal' || PlayerSettings.einkMode) return null;
+    if (widget.presentation == AbsorbingCardPresentation.desktop) return null;
+    final cs = _coverScheme ?? Theme.of(context).colorScheme;
+    return tonalButtonFill(
+      _backgroundCoverColor ?? cs.primary,
+      dark: Theme.of(context).brightness == Brightness.dark,
+    );
+  }
+
   Widget _buildBody(BuildContext context) {
     // E-ink mode: the cover-derived palette renders as washed-out grey, so
     // the card sticks to the monochrome app theme.
@@ -1030,6 +1042,16 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
             ColoredBox(color: Theme.of(context).colorScheme.surface)
           else if (!desktopPresentation && _cardBackground == 'solid')
             ColoredBox(color: solidCoverBackground(_backgroundCoverColor ?? cs.primary, dark: isDark))
+          else if (!desktopPresentation && _cardBackground == 'tonal')
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: tonalCoverBackground(_backgroundCoverColor ?? cs.primary, dark: isDark),
+                ),
+              ),
+            )
           else if (!desktopPresentation && patterned && _pattern != null)
             RepaintBoundary(
               child: RawImage(
@@ -1118,7 +1140,7 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
                             Colors.white.withValues(alpha: 0.7),
                             Colors.white.withValues(alpha: 0.9),
                           ])
-                    : _cardBackground == 'solid'
+                    : _cardBackground == 'solid' || _cardBackground == 'tonal'
                     // The solid shade is already as dark as it should be.
                     ? const [Colors.transparent, Colors.transparent, Colors.transparent]
                     : (isDark
@@ -1317,7 +1339,8 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
                           height: coverH,
                           decoration: OutsideShadowDecoration(
                             borderRadius: BorderRadius.circular(softCardCorners ? 26 : 16),
-                            shadow: BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.15), blurRadius: 20, spreadRadius: -2, offset: const Offset(0, 6)),
+                            // The Tonal background is flat color, and the cover sits flat on it.
+                            shadow: BoxShadow(color: Colors.black.withValues(alpha: _cardBackground == 'tonal' ? 0 : (isDark ? 0.5 : 0.15)), blurRadius: 20, spreadRadius: -2, offset: const Offset(0, 6)),
                           ),
                           child: RepaintBoundary(
                             child: ClipRRect(
@@ -2174,7 +2197,8 @@ class _CardBody extends StatelessWidget {
   const _CardBody(this.state);
 
   @override
-  Widget build(BuildContext context) => state._buildBody(context);
+  Widget build(BuildContext context) =>
+      CardTones(fill: state._buttonTone(context), child: state._buildBody(context));
 }
 
 /// How far the lifted card has grown, 0 at its slot to 1 at full screen.

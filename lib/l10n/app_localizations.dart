@@ -9132,6 +9132,12 @@ abstract class AppLocalizations {
   /// **'Solid'**
   String get cardBackgroundSolid;
 
+  /// No description provided for @cardBackgroundTonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Tonal'**
+  String get cardBackgroundTonal;
+
   /// No description provided for @cardBackgroundHydroDip.
   ///
   /// In en, this message translates to:
