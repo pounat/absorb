@@ -17,6 +17,9 @@ class AbsorbPageHeader extends StatelessWidget {
   final bool? showBranding;
   final EdgeInsetsGeometry padding;
 
+  /// Shown at the far end of the title's own line, so it adds no height.
+  final Widget? titleTrailing;
+
   const AbsorbPageHeader({
     super.key,
     required this.title,
@@ -26,6 +29,7 @@ class AbsorbPageHeader extends StatelessWidget {
     this.trailing,
     this.showBranding,
     this.padding = const EdgeInsets.fromLTRB(20, 12, 20, 0),
+    this.titleTrailing,
   });
 
   @override
@@ -103,14 +107,32 @@ class AbsorbPageHeader extends StatelessWidget {
           ),
           if (shouldShowBranding) ...[
             const SizedBox(height: 4),
-            Text(
-              title,
-              style: tt.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: tColor,
-                letterSpacing: -0.5,
+            if (titleTrailing == null)
+              Text(
+                title,
+                style: tt.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: tColor,
+                  letterSpacing: -0.5,
+                ),
+              )
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    title,
+                    style: tt.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: tColor,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(child: titleTrailing!),
+                ],
               ),
-            ),
           ],
         ],
       ),

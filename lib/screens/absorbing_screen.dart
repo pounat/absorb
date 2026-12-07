@@ -961,6 +961,34 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                       )
                     : null;
 
+                // What plays next, shown inside the header's own lines so the
+                // cards below don't move when it appears. Hidden when the
+                // session is stopped (not merely paused): hasActiveSession
+                // stays true while paused but goes false once the engine is
+                // stopped, so a stopped session with items still in the queue
+                // won't show a confusing "Nothing is up next".
+                Widget? upNextLine;
+                if (_player.hasActiveSession &&
+                    _showUpNextLabel &&
+                    _queueMode != 'off' &&
+                    books.isNotEmpty) {
+                  final isDark = Theme.of(context).brightness == Brightness.dark;
+                  final hasNext = _upNextLabel != null;
+                  upNextLine = Text(
+                    hasNext ? l.upNext(_upNextLabel!) : l.nothingUpNext,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: hasNext
+                          ? (isDark ? Colors.greenAccent[400] : Colors.green.shade700)
+                          : (isDark ? Colors.redAccent[200] : Colors.red.shade700),
+                    ),
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  );
+                }
+
                 // Compact landscape header: one row containing the ABSORB branding,
                 // offline icon, page dots, and actions. Skips the large "Absorbing"
                 // title row to give the card more vertical breathing room.
@@ -978,12 +1006,22 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                       ),
                       const SizedBox(width: 8),
                       offlineIcon,
-                      if (pageDots != null) ...[
-                        const SizedBox(width: 12),
-                        Expanded(child: pageDots),
-                        const SizedBox(width: 12),
-                      ] else
-                        const Spacer(),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, middle) => Row(
+                            children: [
+                              Expanded(child: pageDots ?? const SizedBox.shrink()),
+                              if (upNextLine != null)
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(maxWidth: middle.maxWidth / 2),
+                                  child: upNextLine,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
                       ...headerActions,
                     ],
                   ),
@@ -995,6 +1033,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                   trailing: offlineIcon,
                   actions: headerActions,
+                  titleTrailing: desktopWorkspace ? null : upNextLine,
                 );
 
                 if (desktopWorkspace) {
@@ -1186,46 +1225,6 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                     // Phone landscape uses the compact single-row header; everything
                     // else (portrait, tablets in any orientation) keeps the full header.
                     if (isPhoneLandscape) landscapeHeader else portraitHeader,
-                    // Hide Up Next when the session is stopped (not merely paused) -
-                    // hasActiveSession stays true while paused but goes false once the
-                    // engine is stopped, so a stopped session with items still in the
-                    // queue won't show a confusing "Nothing is up next".
-                    if (_player.hasActiveSession &&
-                        _showUpNextLabel &&
-                        _queueMode != 'off' &&
-                        books.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 2),
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: Builder(
-                            builder: (context) {
-                              final isDark =
-                                  Theme.of(context).brightness ==
-                                  Brightness.dark;
-                              final greenColor = isDark
-                                  ? Colors.greenAccent[400]
-                                  : Colors.green.shade700;
-                              final redColor = isDark
-                                  ? Colors.redAccent[200]
-                                  : Colors.red.shade700;
-                              final hasNext = _upNextLabel != null;
-                              return Text(
-                                hasNext
-                                    ? l.upNext(_upNextLabel!)
-                                    : l.nothingUpNext,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: hasNext ? greenColor : redColor,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              );
-                            },
-                          ),
-                        ),
-                      ),
                     // ── Page Dots (compact header inlines them in phone landscape) ──
                     if (!isPhoneLandscape && pageDots != null)
                       Padding(
