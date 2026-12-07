@@ -37,6 +37,26 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
 
   static const _maxRewindMinutes = 120;
 
+  static const _chapterRowHeight = 44.0;
+  static const _chapterListPad = 4.0;
+  ScrollController? _chapterScroll;
+
+  /// Four chapters show at once; a shorter book gets a shorter list.
+  double _chapterListHeight(int count) =>
+      count.clamp(1, 4) * _chapterRowHeight + _chapterListPad * 2;
+
+  /// Where the list sits so the chapter picked is the second row.
+  double _chapterOffset(int count) {
+    final most = count * _chapterRowHeight + _chapterListPad * 2 - _chapterListHeight(count);
+    return ((_selectedChapterIndex - 1) * _chapterRowHeight).clamp(0.0, most);
+  }
+
+  @override
+  void dispose() {
+    _chapterScroll?.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -68,6 +88,11 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
         final currentIdx = _getCurrentChapterIndexFromPlayer();
         if (currentIdx >= 0) _selectedChapterIndex = currentIdx;
       });
+    // The list was already open on the first chapter before this was known.
+    final scroll = _chapterScroll;
+    if (mounted && scroll != null && scroll.hasClients) {
+      scroll.jumpTo(_chapterOffset(AudioPlayerService().chapters.length));
+    }
   }
 
   int _getCurrentChapterIndexFromPlayer() {
@@ -321,64 +346,74 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
         .add(Duration(milliseconds: (realSecondsUntil * 1000).round()));
 
     final isPast = secondsUntilTarget <= 0;
+    final listHeight = _chapterListHeight(chapters.length);
 
     return Column(children: [
-      // Chapter dropdown
+      // The chapters to pick from, opened at the one playing.
       Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        height: listHeight,
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: cs.onSurface.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: cs.onSurface.withValues(alpha: 0.1)),
         ),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<int>(
-            value: _selectedChapterIndex,
-            isExpanded: true,
-            style: TextStyle(color: cs.onSurface, fontSize: 13),
-            dropdownColor: Theme.of(context).bottomSheetTheme.backgroundColor,
-            items: chapters.asMap().entries.map((e) {
-              final ch = e.value as Map<String, dynamic>;
-              final title = ch['title'] as String? ?? l.sleepTimerSheetSpecificChapterFallback(e.key + 1);
-              final endSec = (ch['end'] as num?)?.toDouble() ?? 0;
-              final currentPosSec = player.position.inMilliseconds / 1000.0;
-              final secondsUntil = (endSec - currentPosSec) / player.speed;
-
-              final endTime = DateTime.now().add(
-                Duration(milliseconds: (secondsUntil * 1000).round()),
-              );
-
-              final timeLabel =
-                  secondsUntil > 0 ? _formatWallClock(endTime) : l.sleepTimerSheetSpecificPassedShort;
-
-              return DropdownMenuItem(
-                value: e.key,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      timeLabel,
-                      style: TextStyle(
-                        color:
-                            secondsUntil > 0 ? cs.onSurfaceVariant : cs.error,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
+        child: ListView.builder(
+          controller: _chapterScroll ??=
+              ScrollController(initialScrollOffset: _chapterOffset(chapters.length)),
+          padding: const EdgeInsets.symmetric(vertical: _chapterListPad),
+          itemExtent: _chapterRowHeight,
+          itemCount: chapters.length,
+          itemBuilder: (_, i) {
+            final ch = chapters[i] as Map<String, dynamic>;
+            final title = ch['title'] as String? ?? l.sleepTimerSheetSpecificChapterFallback(i + 1);
+            final stopSec = ((_useChapterEnd ? ch['end'] : ch['start']) as num?)?.toDouble() ?? 0;
+            final secondsUntil = (stopSec - currentPosSec) / player.speed;
+            final passed = secondsUntil <= 0;
+            final selected = i == _selectedChapterIndex;
+            return RemoteTap(
+              behavior: HitTestBehavior.opaque,
+              radius: 8,
+              onTap: () => setState(() => _selectedChapterIndex = i),
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: selected ? accent.withValues(alpha: Tints.soft) : null,
+                  borderRadius: BorderRadius.circular(8),
                 ),
-              );
-            }).toList(),
-            onChanged: (v) => setState(() => _selectedChapterIndex = v!),
-          ),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                        color: selected
+                            ? accent
+                            : (passed ? cs.onSurfaceVariant : cs.onSurface),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    passed
+                        ? l.sleepTimerSheetSpecificPassedShort
+                        : _formatWallClock(DateTime.now()
+                            .add(Duration(milliseconds: (secondsUntil * 1000).round()))),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: passed ? cs.error : (selected ? accent : cs.onSurfaceVariant),
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ]),
+              ),
+            );
+          },
         ),
       ),
 
