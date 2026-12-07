@@ -10540,6 +10540,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get readerFontRemove => 'Remove download';
 
   @override
+  String get readerServerFonts => 'From your server';
+
+  @override
+  String get readerFontTooLarge => 'Too large to use in the reader';
+
+  @override
   String readerFontDownloadFailed(String font) {
     return 'Couldn\'t download $font';
   }

@@ -10755,6 +10755,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get readerFontRemove => 'Usuń pobraną';
 
   @override
+  String get readerServerFonts => 'From your server';
+
+  @override
+  String get readerFontTooLarge => 'Too large to use in the reader';
+
+  @override
   String readerFontDownloadFailed(String font) {
     return 'Nie udało się pobrać czcionki $font';
   }

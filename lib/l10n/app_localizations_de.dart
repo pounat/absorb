@@ -10681,6 +10681,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get readerFontRemove => 'Download entfernen';
 
   @override
+  String get readerServerFonts => 'From your server';
+
+  @override
+  String get readerFontTooLarge => 'Too large to use in the reader';
+
+  @override
   String readerFontDownloadFailed(String font) {
     return '$font konnte nicht heruntergeladen werden';
   }

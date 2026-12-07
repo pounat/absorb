@@ -3912,6 +3912,55 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
   }
 
   @override
+  Future<List<ReaderFontFile>?> readerFontFiles() async {
+    final List<dynamic> shared;
+    try {
+      shared = (await _boGet('/server-fonts') as List<dynamic>?) ?? const [];
+    } catch (e) {
+      debugPrint('[BookOrbit] server fonts could not be listed: $e');
+      return null;
+    }
+    // Families the account hid in BookOrbit's own font list stay hidden here.
+    var hidden = const <String>{};
+    try {
+      final prefs = await _boGet('/user-preferences/server-fonts');
+      final settings = prefs is Map ? prefs['settings'] : null;
+      final names = settings is Map ? settings['hiddenFamilies'] : null;
+      if (names is List) hidden = names.whereType<String>().toSet();
+    } catch (e) {
+      debugPrint('[BookOrbit] hidden server fonts could not be read, showing all: $e');
+    }
+    var own = const <dynamic>[];
+    try {
+      own = (await _boGet('/fonts') as List<dynamic>?) ?? const [];
+    } catch (e) {
+      debugPrint('[BookOrbit] the account\'s own fonts could not be listed: $e');
+    }
+    return [
+      for (final f in shared)
+        if (ReaderFontFile.fromJson(f, scope: 'server') case final file? when !hidden.contains(file.family)) file,
+      for (final f in own)
+        if (ReaderFontFile.fromJson(f, scope: 'user') case final file?) file,
+    ];
+  }
+
+  @override
+  Future<Uint8List?> readerFontFile(ReaderFontFile file) async {
+    final path = file.scope == 'user' ? '/fonts/${file.id}/file' : '/server-fonts/${file.id}/file';
+    try {
+      final r = await super._authGet(_boUri(path), timeout: const Duration(seconds: 90));
+      if (r.statusCode != 200 || r.bodyBytes.isEmpty) {
+        debugPrint('[BookOrbit] font file ${file.scope}/${file.id}: HTTP ${r.statusCode}, ${r.bodyBytes.length} bytes');
+        return null;
+      }
+      return r.bodyBytes;
+    } catch (e) {
+      debugPrint('[BookOrbit] font file ${file.scope}/${file.id}: $e');
+      return null;
+    }
+  }
+
+  @override
   Future<({List<BookRequest> items, int total})?> bookRequests({
     bool all = false,
     int page = 1,

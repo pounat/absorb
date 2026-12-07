@@ -18149,6 +18149,18 @@ abstract class AppLocalizations {
   /// **'Remove download'**
   String get readerFontRemove;
 
+  /// No description provided for @readerServerFonts.
+  ///
+  /// In en, this message translates to:
+  /// **'From your server'**
+  String get readerServerFonts;
+
+  /// No description provided for @readerFontTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Too large to use in the reader'**
+  String get readerFontTooLarge;
+
   /// No description provided for @readerFontDownloadFailed.
   ///
   /// In en, this message translates to:

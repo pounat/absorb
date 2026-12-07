@@ -5801,6 +5801,8 @@
   "readerTranslateHint": "Selected text is sent to the translator you pick.",
   "readerMoreFonts": "Download more fonts",
   "readerFontRemove": "Remove download",
+  "readerServerFonts": "From your server",
+  "readerFontTooLarge": "Too large to use in the reader",
   "readerFontDownloadFailed": "Couldn't download {font}",
   "@readerFontDownloadFailed": {
     "placeholders": {

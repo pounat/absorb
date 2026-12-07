@@ -1182,6 +1182,8 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _paragraphSpacing = await ScopedPrefs.getDouble(_kParagraphSpacing) ?? -1;
     _themeId = await ScopedPrefs.getString(_kTheme) ?? '';
     _fontId = await ScopedPrefs.getString(_kFont) ?? 'original';
+    // A font from the server only resolves once its saved list is read.
+    await ReaderFontService().load();
     _pinTop = await ScopedPrefs.getBool(_kPinTop) ?? false;
     _sentenceMode = await ScopedPrefs.getBool(_kSentenceMode) ?? false;
     _sentencesAtATime = (await ScopedPrefs.getInt(_kSentencesAtATime) ?? 1).clamp(1, 5);
@@ -1272,15 +1274,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   /// Inject (or clear) the @font-face for the selected font as a base64 data
   /// URI, so a downloaded woff2 renders inside the WebView on iOS and Android.
   Future<void> _applyFontFace() async {
-    final font = _font;
-    String css = '';
-    if (font.downloadable) {
-      final b64 = await ReaderFontService().base64Woff2(font.id);
-      if (b64 != null) {
-        css = '@font-face{font-family:"${font.family}";'
-            'src:url(data:font/woff2;base64,$b64) format("woff2");font-display:swap;}';
-      }
-    }
+    final css = await ReaderFontService().fontFaceCss(_font);
     await _epubController?.webViewController?.evaluateJavascript(
         source: "if(window.__absorbApplyFont){window.__absorbApplyFont('$css');}");
   }
@@ -4128,6 +4122,25 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     );
   }
 
+  /// Asks the server which reader fonts it hands out, for the font picker.
+  /// A list kept from an earlier look stays up while the same server can't
+  /// be reached; one from another server, or a server with none, is dropped.
+  Future<void> _refreshServerFonts() async {
+    final api = _readingApi ?? context.read<AuthProvider>().apiService;
+    if (api == null) return;
+    final svc = ReaderFontService();
+    try {
+      final files = await api.readerFontFiles();
+      if (files != null) {
+        await svc.setServerFonts(api.baseUrl, files);
+      } else if (!api.isBookOrbit || svc.serverKey != api.baseUrl) {
+        await svc.setServerFonts(api.baseUrl, const []);
+      }
+    } catch (e) {
+      debugPrint('[ReaderFont] server font list failed: $e');
+    }
+  }
+
   /// Font picker: built-in fonts plus downloadable ones (downloaded once, then
   /// rendered via injected @font-face). Live download state via the service.
   Future<void> _showFontSheet() async {
@@ -4135,6 +4148,8 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     final tt = Theme.of(context).textTheme;
     final svc = ReaderFontService();
     await svc.load();
+    final fontApi = _readingApi ?? context.read<AuthProvider>().apiService;
+    unawaited(_refreshServerFonts());
     await showAdaptiveActionMenu(
       context: context,
       backgroundColor: cs.surface,
@@ -4151,8 +4166,14 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
               final selected = f.id == _fontId;
               final installed = !f.downloadable || svc.isInstalled(f.id);
               final downloading = svc.isDownloading(f.id);
+              final tooLarge = svc.tooLarge(f);
               return ListTile(
                 dense: true,
+                enabled: !tooLarge,
+                subtitle: tooLarge
+                    ? Text(AppLocalizations.of(ctx)!.readerFontTooLarge,
+                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant))
+                    : null,
                 leading: Icon(
                   selected
                       ? Icons.radio_button_checked_rounded
@@ -4183,7 +4204,10 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                     if (mounted) Navigator.of(ctx).pop();
                     return;
                   }
-                  final ok = await svc.download(f);
+                  final ok = await svc.download(
+                    f,
+                    fetch: f.fromServer ? fontApi?.readerFontFile : null,
+                  );
                   if (ok) {
                     _updateReaderFont(f.id);
                     if (mounted) Navigator.of(ctx).pop();
@@ -4222,6 +4246,14 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                     shrinkWrap: true,
                     children: [
                       for (final f in kBuiltinReaderFonts) tile(f),
+                      if (svc.serverFonts.isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                          child: Text(AppLocalizations.of(ctx)!.readerServerFonts,
+                              style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                        ),
+                        for (final f in svc.serverFonts) tile(f),
+                      ],
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                         child: Text(AppLocalizations.of(ctx)!.readerMoreFonts,
