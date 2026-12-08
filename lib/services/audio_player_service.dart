@@ -17,6 +17,7 @@ import 'offline_source.dart';
 import 'playback_history_service.dart' hide PlaybackEvent;
 import 'progress_sync_service.dart';
 import 'local_session_service.dart';
+import 'linux_media_controls.dart';
 import 'sync_logic.dart';
 import 'transcription_service.dart';
 import 'sleep_timer_service.dart';
@@ -3080,15 +3081,14 @@ class AudioPlayerService extends ChangeNotifier {
     try {
       final fwdSkip = await PlayerSettings.getForwardSkip();
       final backSkip = await PlayerSettings.getBackSkip();
-      // Windows has no audio_service or just_audio implementation: without
-      // this AudioService.init threw, no player existed, and play spun
-      // forever. media_kit plays the audio; the handler runs standalone.
-      if (AppPlatform.isWindows) {
+      // Windows and Linux use media_kit for audio and expose desktop media
+      // controls separately from audio_service.
+      if (AppPlatform.isWindows || AppPlatform.isLinux) {
         // With pitch control on, speed runs through mpv's old scaletempo
         // filter, which sounds robotic above 1x. Off, mpv picks scaletempo2.
         // The pitch slider is Android-only, so nothing is lost.
         JustAudioMediaKit.pitch = false;
-        JustAudioMediaKit.ensureInitialized(windows: true, linux: false);
+        JustAudioMediaKit.ensureInitialized();
         _handler = AudioPlayerHandler();
       } else {
         _handler = await AudioService.init<AudioPlayerHandler>(
@@ -3115,6 +3115,9 @@ class AudioPlayerService extends ChangeNotifier {
       }
       // Bind service so handler routes play/pause through service (for auto-rewind)
       _handler!.bindService(_instance);
+      if (AppPlatform.isLinux) {
+        unawaited(LinuxMediaControls(_instance, _handler!).start());
+      }
       _instance._audioServiceErrorSub ??= AudioService.asyncError.listen(
         (error) => debugPrint('[AudioService] Platform error: $error'),
       );
