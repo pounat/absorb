@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'audio_player_service.dart';
 import 'update_policy.dart';
 
 class UpdateInfo {
@@ -18,8 +20,15 @@ class UpdateInfo {
   final String downloadUrl;
   final String releaseNotes;
   final bool isPreRelease;
-  final bool isDirectApk;
+
+  /// True when [downloadUrl] is the file to install; false when it is only
+  /// the release's page.
+  final bool isDirectDownload;
   final String? packageLabel;
+
+  /// What GitHub lists for the file, checked before a Windows installer runs.
+  final int? expectedSize;
+  final String? expectedSha256;
 
   UpdateInfo({
     required this.latestVersion,
@@ -27,8 +36,10 @@ class UpdateInfo {
     required this.downloadUrl,
     this.releaseNotes = '',
     this.isPreRelease = false,
-    this.isDirectApk = true,
+    this.isDirectDownload = true,
     this.packageLabel,
+    this.expectedSize,
+    this.expectedSha256,
   });
 
   bool get hasUpdate =>
@@ -52,6 +63,24 @@ class UpdateCheckerService {
   static const _dismissedKey = 'update_dismissed_version';
   static const _lastCheckKey = 'update_last_check';
   static const _updateChannel = MethodChannel('com.absorb.update');
+
+  /// Whether this copy updates itself from GitHub releases: the GitHub
+  /// Android build, and the Windows app when its installer put it there. A
+  /// copy run from a build folder has no uninstaller beside it and is left
+  /// alone, since the installer would put a second copy somewhere else.
+  static final bool updatesFromGitHub = _updatesFromGitHub();
+
+  static bool _updatesFromGitHub() {
+    if (kIsWeb) return false;
+    if (Platform.isAndroid) return const bool.fromEnvironment('GITHUB_BUILD');
+    if (!Platform.isWindows) return false;
+    try {
+      final dir = File(Platform.resolvedExecutable).parent.path;
+      return File('$dir${Platform.pathSeparator}unins000.exe').existsSync();
+    } catch (_) {
+      return false;
+    }
+  }
 
   static Future<String> currentInstalledVersion() async {
     final packageInfo = await PackageInfo.fromPlatform();
@@ -119,7 +148,13 @@ class UpdateCheckerService {
         final name = rawAsset['name'] as String? ?? '';
         final url = rawAsset['browser_download_url'] as String? ?? '';
         if (name.isNotEmpty && url.isNotEmpty) {
-          releaseAssets.add(UpdateReleaseAsset(name: name, downloadUrl: url));
+          final size = rawAsset['size'];
+          releaseAssets.add(UpdateReleaseAsset(
+            name: name,
+            downloadUrl: url,
+            size: size is int && size > 0 ? size : null,
+            sha256: sha256FromAssetDigest(rawAsset['digest']),
+          ));
         }
       }
 
@@ -132,10 +167,18 @@ class UpdateCheckerService {
           debugPrint('[UpdateChecker] ABI detection failed: $error');
         }
       }
-      final selectedAsset = selectAndroidUpdateAsset(
-        assets: releaseAssets,
-        supportedAbis: supportedAbis,
-      );
+      final onWindows = !kIsWeb && Platform.isWindows;
+      var selectedAsset = onWindows
+          ? selectWindowsUpdateAsset(releaseAssets)
+          : selectAndroidUpdateAsset(
+              assets: releaseAssets,
+              supportedAbis: supportedAbis,
+            );
+      if (onWindows &&
+          selectedAsset != null &&
+          !isReleaseDownloadUrl(selectedAsset.downloadUrl, _repo)) {
+        selectedAsset = null;
+      }
       final currentVersion = await currentInstalledVersion();
       final downloadUrl = selectedAsset?.downloadUrl ??
           data['html_url'] as String? ??
@@ -153,10 +196,12 @@ class UpdateCheckerService {
         downloadUrl: downloadUrl,
         releaseNotes: body,
         isPreRelease: isPreRelease,
-        isDirectApk: selectedAsset != null,
-        packageLabel: selectedAsset == null
+        isDirectDownload: selectedAsset != null,
+        packageLabel: selectedAsset == null || onWindows
             ? null
             : androidUpdatePackageLabel(selectedAsset),
+        expectedSize: selectedAsset?.size,
+        expectedSha256: selectedAsset?.sha256,
       );
 
       if (!info.hasUpdate) return null;
@@ -181,7 +226,7 @@ class UpdateCheckerService {
   }
 }
 
-enum ApkInstallStatus {
+enum UpdateInstallStatus {
   ok,
   downloadFailed,
   permissionDenied,
@@ -189,50 +234,149 @@ enum ApkInstallStatus {
   cancelled,
 }
 
-class ApkInstallResult {
-  final ApkInstallStatus status;
+class UpdateInstallResult {
+  final UpdateInstallStatus status;
   final String? message;
-  const ApkInstallResult(this.status, [this.message]);
+  const UpdateInstallResult(this.status, [this.message]);
 }
 
-/// Downloads the APK in-app and hands it to the system installer.
+/// Downloads the update in-app and installs it.
 ///
-/// Why: launching the URL in a browser leaves Chrome holding the APK in its
+/// On Android the APK is handed to the system installer. Why not the
+/// browser: launching the URL there leaves Chrome holding the APK in its
 /// SafeBrowsing "scanning" limbo - the download bar hits 100% and never
 /// finalises. Pulling the bytes ourselves and opening the file with
 /// open_filex bypasses the browser entirely.
-class ApkUpdater {
+///
+/// On Windows the release's installer is run without its wizard and the app
+/// closes so it can be replaced; the installer opens it again when done.
+class UpdateInstaller {
   static http.Client? _activeClient;
 
-  static Future<ApkInstallResult> downloadAndInstall(
+  static Future<UpdateInstallResult> downloadAndInstall(
     UpdateInfo info, {
     required void Function(int received, int total) onProgress,
   }) async {
+    if (Platform.isWindows) return _installOnWindows(info, onProgress);
     if (!Platform.isAndroid) {
-      return const ApkInstallResult(ApkInstallStatus.launchFailed, 'Android only');
+      return const UpdateInstallResult(UpdateInstallStatus.launchFailed, 'Not supported here');
     }
 
     final perm = await Permission.requestInstallPackages.request();
     if (!perm.isGranted) {
-      return const ApkInstallResult(ApkInstallStatus.permissionDenied);
+      return const UpdateInstallResult(UpdateInstallStatus.permissionDenied);
     }
 
     final File file;
     try {
       file = await _download(info, onProgress);
     } on _CancelledException {
-      return const ApkInstallResult(ApkInstallStatus.cancelled);
+      return const UpdateInstallResult(UpdateInstallStatus.cancelled);
     } catch (e) {
-      debugPrint('[ApkUpdater] Download failed: $e');
-      return ApkInstallResult(ApkInstallStatus.downloadFailed, e.toString());
+      debugPrint('[UpdateInstaller] Download failed: $e');
+      return UpdateInstallResult(UpdateInstallStatus.downloadFailed, e.toString());
     }
 
     final result = await OpenFilex.open(file.path, type: 'application/vnd.android.package-archive');
     if (result.type != ResultType.done) {
-      debugPrint('[ApkUpdater] OpenFilex failed: ${result.type} ${result.message}');
-      return ApkInstallResult(ApkInstallStatus.launchFailed, result.message);
+      debugPrint('[UpdateInstaller] OpenFilex failed: ${result.type} ${result.message}');
+      return UpdateInstallResult(UpdateInstallStatus.launchFailed, result.message);
     }
-    return const ApkInstallResult(ApkInstallStatus.ok);
+    return const UpdateInstallResult(UpdateInstallStatus.ok);
+  }
+
+  static Future<UpdateInstallResult> _installOnWindows(
+    UpdateInfo info,
+    void Function(int, int) onProgress,
+  ) async {
+    // The file gets run, so it has to be one of this repo's release files
+    // and match what GitHub lists for it.
+    if (!isReleaseDownloadUrl(info.downloadUrl, UpdateCheckerService._repo)) {
+      return const UpdateInstallResult(UpdateInstallStatus.launchFailed, 'Not a release file');
+    }
+
+    final File file;
+    try {
+      await _clearOldInstallers();
+      file = await _download(info, onProgress);
+      final problem = await _mismatch(file, info);
+      if (problem != null) {
+        debugPrint('[UpdateInstaller] $problem');
+        try {
+          await file.delete();
+        } catch (_) {}
+        return UpdateInstallResult(UpdateInstallStatus.downloadFailed, problem);
+      }
+    } on _CancelledException {
+      return const UpdateInstallResult(UpdateInstallStatus.cancelled);
+    } catch (e) {
+      debugPrint('[UpdateInstaller] Download failed: $e');
+      return UpdateInstallResult(UpdateInstallStatus.downloadFailed, e.toString());
+    }
+
+    // Closing the app drops the book where it is; pausing first saves the spot.
+    try {
+      final player = AudioPlayerService();
+      if (player.isPlaying) await player.pause().timeout(const Duration(seconds: 3));
+    } catch (e) {
+      debugPrint('[UpdateInstaller] Pause before update failed: $e');
+    }
+
+    try {
+      // /SILENT shows only the installer's progress window. /relaunch=1 is
+      // this app's own switch (windows/installer/absorb.iss): open Absorb
+      // again afterwards, which a silent install otherwise skips.
+      await Process.start(
+        file.path,
+        const [
+          '/SILENT',
+          '/SUPPRESSMSGBOXES',
+          '/NORESTART',
+          '/CLOSEAPPLICATIONS',
+          '/FORCECLOSEAPPLICATIONS',
+          '/relaunch=1',
+        ],
+        mode: ProcessStartMode.detached,
+      );
+    } catch (e) {
+      debugPrint('[UpdateInstaller] Could not start the installer: $e');
+      return UpdateInstallResult(UpdateInstallStatus.launchFailed, e.toString());
+    }
+    // The installer can't replace files this process still holds open.
+    exit(0);
+  }
+
+  /// Why the downloaded file isn't the one GitHub lists, or null when it is.
+  static Future<String?> _mismatch(File file, UpdateInfo info) async {
+    final size = info.expectedSize;
+    if (size != null) {
+      final got = await file.length();
+      if (got != size) return 'Installer is $got bytes, expected $size';
+    }
+    final wanted = info.expectedSha256;
+    if (wanted != null) {
+      final got = (await sha256.bind(file.openRead()).first).toString();
+      if (got != wanted) return 'Installer hash does not match the release';
+    }
+    return null;
+  }
+
+  /// Installers left in the temp folder by earlier updates.
+  static Future<void> _clearOldInstallers() async {
+    try {
+      final dir = await getTemporaryDirectory();
+      await for (final entry in dir.list(followLinks: false)) {
+        if (entry is! File) continue;
+        final name = entry.uri.pathSegments.last.toLowerCase();
+        if (name.startsWith('absorb-') && name.endsWith('-windows-setup.exe')) {
+          try {
+            await entry.delete();
+          } catch (_) {}
+        }
+      }
+    } catch (e) {
+      debugPrint('[UpdateInstaller] Could not clear old installers: $e');
+    }
   }
 
   /// Cancel an in-flight download started by [downloadAndInstall].

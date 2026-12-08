@@ -1,6 +1,7 @@
 import '../utils/app_platform.dart';
 import 'package:flutter/widgets.dart';
 import '../l10n/app_localizations.dart';
+import '../services/update_checker_service.dart';
 import '../services/wording.dart';
 
 class SettingSearchEntry {
@@ -165,7 +166,7 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     SettingSearchEntry('Advanced', l.sectionAdvanced, l.trustAllCertificates, [l.trustAllCertificatesOnSubtitle, l.trustAllCertificatesOffSubtitle]),
     if (AppPlatform.isAndroid)
       SettingSearchEntry('Advanced', l.sectionAdvanced, l.mp3IndexSeeking, [l.mp3IndexSeekingOnSubtitle, l.mp3IndexSeekingOffSubtitle]),
-    if (const bool.fromEnvironment('GITHUB_BUILD'))
+    if (UpdateCheckerService.updatesFromGitHub)
       SettingSearchEntry('Advanced', l.sectionAdvanced, l.includePreReleases, [l.includePreReleasesOnSubtitle, l.includePreReleasesOffSubtitle]),
     SettingSearchEntry('Advanced', l.sectionAdvanced, l.adminRmab, [l.adminRmabConnected, l.adminRmabAskAdmin]),
     SettingSearchEntry('Advanced', l.sectionAdvanced, l.transcriptionTitle, [l.transcriptionAdvancedSubtitle, l.syncReadingListening]),

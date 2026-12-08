@@ -868,10 +868,8 @@ class _AppShellState extends State<AppShell>
     }
   }
 
-  static const _isGithubBuild = bool.fromEnvironment('GITHUB_BUILD');
-
   void _checkForUpdate() async {
-    if (AppPlatform.lacksPhonePlugins || !_isGithubBuild) return;
+    if (!UpdateCheckerService.updatesFromGitHub) return;
     final includePreReleases = await PlayerSettings.getIncludePreReleases();
     final watch = WatchUpdateService.sync();
     final info = await UpdateCheckerService.check(

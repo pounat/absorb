@@ -222,9 +222,15 @@ class SettingsScreenState extends State<SettingsScreen> {
   // no define, so it falls through here.
   static String get _flavorLabel => AppPlatform.isWeb
       ? 'Web'
-      : _isDevBuild
-          ? 'Dev'
-          : _isGithubBuild ? 'GitHub' : _isPlayStoreBuild ? 'Play Store' : 'F-Droid';
+      : AppPlatform.isWindows
+          ? 'Windows'
+          : AppPlatform.isMacOS
+              ? 'Mac'
+              : AppPlatform.isLinux
+                  ? 'Linux'
+                  : _isDevBuild
+                      ? 'Dev'
+                      : _isGithubBuild ? 'GitHub' : _isPlayStoreBuild ? 'Play Store' : 'F-Droid';
 
   String _versionLine(AppLocalizations l) {
     final base = AppPlatform.isIOS
@@ -2560,7 +2566,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const SizedBox(width: 4),
                     Icon(
-                      _isGithubBuild ? Icons.code_rounded : Icons.store_rounded,
+                      _isGithubBuild || AppPlatform.isWindows ? Icons.code_rounded : Icons.store_rounded,
                       size: 14,
                       color: cs.onSurfaceVariant.withValues(alpha: 0.3),
                     ),
@@ -2573,7 +2579,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                   ],
                 )),
 
-                if (_isGithubBuild) ...[
+                if (UpdateCheckerService.updatesFromGitHub) ...[
                   const SizedBox(height: 4),
                   Center(child: TextButton.icon(
                     onPressed: () async {
@@ -5107,7 +5113,7 @@ class SettingsScreenState extends State<SettingsScreen> {
               } : null,
             ),
           ],
-          if (_isGithubBuild) ...[
+          if (UpdateCheckerService.updatesFromGitHub) ...[
             SettingsSwitchTile(
               title: l.includePreReleases,
               subtitle: _includePreReleases
