@@ -4231,6 +4231,46 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
   }
 
   @override
+  Future<List<Map<String, dynamic>>> bookRequestLibraryMatches(String query) async {
+    final q = query.trim();
+    if (q.isEmpty) return const [];
+    try {
+      final res = await _boPost('/books/query', {
+        'q': q,
+        'sort': [{'field': 'title', 'dir': 'asc'}],
+        'pagination': {'page': 0, 'size': 20},
+      }) as Map<String, dynamic>;
+      return (res['items'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map((card) => _cardItem(card))
+          .toList();
+    } catch (e) {
+      debugPrint('[BookOrbit] library search for a request: $e');
+      return const [];
+    }
+  }
+
+  @override
+  Future<({bool ok, BookRequest? request, String? error})> closeBookRequestWithBook(int id, String bookId) async {
+    final matched = int.tryParse(bookId);
+    if (matched == null) return (ok: false, request: null, error: null);
+    try {
+      final res = await _boPost('/admin/book-requests/$id/fulfill', {'matchedBookId': matched});
+      return (
+        ok: true,
+        request: res is Map && res['id'] is num ? BookRequest(Map<String, dynamic>.from(res)) : null,
+        error: null,
+      );
+    } on _BoHttpError catch (e) {
+      debugPrint('[BookOrbit] close request $id with book $bookId: ${e.status} ${e.message}');
+      return (ok: false, request: null, error: e.serverMessage);
+    } catch (e) {
+      debugPrint('[BookOrbit] close request $id with book $bookId: $e');
+      return (ok: false, request: null, error: null);
+    }
+  }
+
+  @override
   Future<({BookRequestReview? review, String? error})> bookRequestReview(int id) async {
     final base = await _fulfilBase();
     try {

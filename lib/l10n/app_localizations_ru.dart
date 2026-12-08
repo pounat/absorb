@@ -2512,6 +2512,25 @@ class AppLocalizationsRu extends AppLocalizations {
   String get breqOpenBook => 'Открыть книгу';
 
   @override
+  String get breqInLibraryAction => 'Already in the library';
+
+  @override
+  String get breqInLibraryTitle => 'Already in the library';
+
+  @override
+  String get breqInLibraryBody =>
+      'Pick the book that fills this request. The request is closed and any download for it is stopped.';
+
+  @override
+  String get breqInLibraryNothing => 'No books found';
+
+  @override
+  String get breqInLibraryConfirm => 'Close request';
+
+  @override
+  String get breqInLibraryToast => 'Request closed';
+
+  @override
   String get breqCancelConfirm =>
       'Отменить этот запрос? Загрузка в процессе работы также прекращается.';
 

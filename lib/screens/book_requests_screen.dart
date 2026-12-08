@@ -14,6 +14,7 @@ import '../services/book_requests.dart';
 import '../services/bookorbit_match.dart';
 import '../widgets/absorb_page_header.dart';
 import '../widgets/book_detail_sheet.dart';
+import '../widgets/book_request_library_picker.dart';
 import '../widgets/overlay_toast.dart';
 import 'book_request_release_screen.dart';
 
@@ -1045,6 +1046,30 @@ class _RequestListState extends State<_RequestList> with AutomaticKeepAliveClien
     _schedulePoll();
   }
 
+  /// Closes a request with a book the library already has, picked by hand.
+  Future<void> _closeWithBook(BookRequest r) async {
+    final l = AppLocalizations.of(context)!;
+    final bookId = await showBookRequestLibraryPicker(context, widget.api, r);
+    if (bookId == null || !mounted) return;
+    setState(() => _busy.add(r.id));
+    final res = await widget.api.closeBookRequestWithBook(r.id, bookId);
+    if (!mounted) return;
+    setState(() {
+      _busy.remove(r.id);
+      final updated = res.request;
+      if (res.ok && updated != null) _replace(updated);
+    });
+    if (res.ok) {
+      widget.onChanged();
+      _schedulePoll();
+    }
+    showOverlayToast(
+      context,
+      res.ok ? l.breqInLibraryToast : (res.error != null ? l.breqActionFailedReason(res.error!) : l.breqActionFailed),
+      icon: res.ok ? Icons.check_circle_outline_rounded : Icons.error_outline_rounded,
+    );
+  }
+
   Future<void> _approveAndFind(BookRequest r) async {
     final approved = await _act(r, BookRequestAction.approve);
     if (approved != null && mounted && canGrabBookRequest(approved.status)) await _findRelease(approved);
@@ -1367,6 +1392,13 @@ class _RequestListState extends State<_RequestList> with AutomaticKeepAliveClien
         ),
       if (_canFulfil(r) && r.status == 'needs_review')
         (label: l.breqReviewButton, icon: Icons.fact_check_outlined, run: () => _review(r), danger: false),
+      if (manage && canCloseBookRequestWithBook(r.status))
+        (
+          label: l.breqInLibraryAction,
+          icon: Icons.library_add_check_outlined,
+          run: () => _closeWithBook(r),
+          danger: false,
+        ),
       if ((mine || _canFulfil(r)) &&
           (r.status == 'grabbed' || r.status == 'downloading') &&
           r.download?.id != null)

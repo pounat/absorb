@@ -4530,6 +4530,42 @@ abstract class AppLocalizations {
   /// **'Open book'**
   String get breqOpenBook;
 
+  /// No description provided for @breqInLibraryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in the library'**
+  String get breqInLibraryAction;
+
+  /// No description provided for @breqInLibraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in the library'**
+  String get breqInLibraryTitle;
+
+  /// No description provided for @breqInLibraryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the book that fills this request. The request is closed and any download for it is stopped.'**
+  String get breqInLibraryBody;
+
+  /// No description provided for @breqInLibraryNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No books found'**
+  String get breqInLibraryNothing;
+
+  /// No description provided for @breqInLibraryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Close request'**
+  String get breqInLibraryConfirm;
+
+  /// No description provided for @breqInLibraryToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Request closed'**
+  String get breqInLibraryToast;
+
   /// No description provided for @breqCancelConfirm.
   ///
   /// In en, this message translates to:

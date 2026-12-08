@@ -513,6 +513,18 @@ String? _text(Object? v) {
 
 DateTime? _date(Object? v) => v == null ? null : DateTime.tryParse('$v')?.toLocal();
 
+/// A request in one of these can be closed with a book the library already has.
+bool canCloseBookRequestWithBook(String status) => const {
+      'pending',
+      'approved',
+      'searching',
+      'grabbed',
+      'downloading',
+      'importing',
+      'needs_review',
+      'failed',
+    }.contains(status);
+
 /// A release can be picked by hand from these.
 bool canGrabBookRequest(String status) => const {'approved', 'searching', 'failed'}.contains(status);
 

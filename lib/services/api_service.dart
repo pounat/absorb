@@ -644,6 +644,14 @@ class ApiService {
   /// Whether this server can hold a picked release for a check.
   Future<bool> canHoldBookRequestForReview() async => false;
 
+  /// Library books that [query] finds, for closing a request with one the
+  /// library already has.
+  Future<List<Map<String, dynamic>>> bookRequestLibraryMatches(String query) async => const [];
+
+  /// Closes a request with a book the library already has.
+  Future<({bool ok, BookRequest? request, String? error})> closeBookRequestWithBook(int id, String bookId) async =>
+      (ok: false, request: null, error: null);
+
   /// Why a downloaded request is waiting for a manual check.
   Future<({BookRequestReview? review, String? error})> bookRequestReview(int id) async =>
       (review: null, error: null);
