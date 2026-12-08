@@ -828,7 +828,9 @@ class ApiService {
         final me = isBookOrbit ? '/api/v1/auth/me' : '/api/me';
         final r = await _get(Uri.parse('$_cleanBaseUrl$me'), headers: _headers)
             .timeout(const Duration(seconds: 15));
-        if (r.statusCode == 401) {
+        if (r.statusCode == 401 &&
+            !isProxyOrPortalResponse(r) &&
+            await _confirmGenuineServer()) {
           debugPrint('[API] The server no longer accepts this API key');
           onAuthExpired?.call();
         }
@@ -919,11 +921,25 @@ class ApiService {
           }
 
           if (response.statusCode == 401 || response.statusCode == 403) {
+            if (isProxyOrPortalResponse(response)) {
+              debugPrint(
+                '[API] Token refresh ${response.statusCode} looks like a proxy or captive portal - treating as transient failure',
+              );
+              _refreshCompleter!.complete(_RefreshOutcome.transientFailure);
+              return _RefreshOutcome.transientFailure;
+            }
             if (await _adoptPersistedTokens()) {
               _refreshCompleter!.complete(_RefreshOutcome.refreshed);
               return _RefreshOutcome.refreshed;
             }
             if (_refreshToken != refreshTokenSent && attempt == 0) continue;
+            if (!await _confirmGenuineServer()) {
+              debugPrint(
+                '[API] Server check failed after ${response.statusCode} on refresh - treating as transient failure',
+              );
+              _refreshCompleter!.complete(_RefreshOutcome.transientFailure);
+              return _RefreshOutcome.transientFailure;
+            }
             debugPrint(
               '[API] Token refresh rejected: ${response.statusCode} '
               '(sent refresh=${tokenFp(refreshTokenSent)})'
@@ -1201,6 +1217,62 @@ class ApiService {
     }
   }
 
+  /// Returns true when an HTTP response appears to come from a reverse proxy
+  /// auth gate, CDN challenge, or captive portal rather than Audiobookshelf.
+  @visibleForTesting
+  static bool isProxyOrPortalResponse(http.Response response) {
+    final contentType = response.headers.entries
+        .where((e) => e.key.toLowerCase() == 'content-type')
+        .map((e) => e.value.toLowerCase())
+        .firstOrNull;
+    if (contentType != null &&
+        (contentType.contains('text/html') ||
+            contentType.contains('application/xhtml+xml'))) {
+      return true;
+    }
+    final wwwAuth = response.headers.entries
+        .where((e) => e.key.toLowerCase() == 'www-authenticate')
+        .map((e) => e.value.trimLeft().toLowerCase())
+        .firstOrNull;
+    if (wwwAuth != null && wwwAuth.startsWith('basic')) {
+      return true;
+    }
+    if (response.headers.keys.any((k) => k.toLowerCase() == 'cf-mitigated')) {
+      return true;
+    }
+    final bodyStart = response.body.trimLeft().toLowerCase();
+    if (bodyStart.startsWith('<!doctype') || bodyStart.startsWith('<html')) {
+      return true;
+    }
+    return false;
+  }
+
+  /// Confirm the target URL still answers as a genuine ABS/BookOrbit server
+  /// before treating a 401/403 as an expired or revoked session.
+  Future<bool> _confirmGenuineServer() async {
+    try {
+      if (isBookOrbit) {
+        if (_httpClient == null) {
+          return (await BookOrbitApiService.probe(
+            _cleanBaseUrl,
+            customHeaders: customHeaders,
+            timeout: const Duration(seconds: 5),
+          )).ok;
+        }
+      }
+      final url = _cleanBaseUrl.endsWith('/')
+          ? '${_cleanBaseUrl}ping'
+          : '$_cleanBaseUrl/ping';
+      final response = await _get(
+        Uri.parse(url),
+        headers: customHeaders.isNotEmpty ? customHeaders : null,
+      ).timeout(const Duration(seconds: 5));
+      return response.statusCode == 200 && !isProxyOrPortalResponse(response);
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Ping the server to check connectivity.
   static Future<bool> pingServer(String serverUrl, {Map<String, String> customHeaders = const {}, ServerBackend? backend}) async {
     if ((backend ?? ServerBackend.active).isBookOrbit) {
@@ -1212,7 +1284,7 @@ class ApiService {
     try {
       final response = await http.get(Uri.parse(url), headers: customHeaders.isNotEmpty ? customHeaders : null)
           .timeout(const Duration(seconds: 10));
-      return response.statusCode == 200;
+      return response.statusCode == 200 && !isProxyOrPortalResponse(response);
     } catch (_) {
       return false;
     }

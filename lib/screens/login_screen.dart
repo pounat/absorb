@@ -13,6 +13,7 @@ import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../services/bookorbit_api_keys.dart';
 import '../services/backup_service.dart';
+import '../services/download_service.dart';
 import '../services/log_service.dart';
 import '../services/oidc_service.dart';
 import '../services/server_backend.dart';
@@ -944,29 +945,41 @@ class _LoginScreenState extends State<LoginScreen>
                     ),
                   ),
 
-                  if (SignedOutPlayback.available && !context.watch<AuthProvider>().isSignedOut) ...[
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: FilledButton.tonalIcon(
-                        key: const Key('play-downloads-signed-out'),
-                        icon: const Icon(Icons.download_done_rounded),
-                        label: Text(l.loginPlayDownloads),
-                        style: FilledButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                  ListenableBuilder(
+                    listenable: DownloadService(),
+                    builder: (context, _) {
+                      final isSignedOut = context.watch<AuthProvider>().isSignedOut;
+                      if (!SignedOutPlayback.available || isSignedOut) {
+                        return const SizedBox.shrink();
+                      }
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 48,
+                            child: FilledButton.tonalIcon(
+                              key: const Key('play-downloads-signed-out'),
+                              icon: const Icon(Icons.download_done_rounded),
+                              label: Text(l.loginPlayDownloads),
+                              style: FilledButton.styleFrom(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              onPressed: () {
+                                final account = SignedOutPlayback.expiredAccount();
+                                if (account != null) {
+                                  context.read<AuthProvider>().continueSignedOut(account);
+                                }
+                              },
+                            ),
                           ),
-                        ),
-                        onPressed: () {
-                          final account = SignedOutPlayback.expiredAccount();
-                          if (account != null) {
-                            context.read<AuthProvider>().continueSignedOut(account);
-                          }
-                        },
-                      ),
-                    ),
-                  ],
+                        ],
+                      );
+                    },
+                  ),
 
                   // ── Version + Restore pill ──
                   const SizedBox(height: 32),
