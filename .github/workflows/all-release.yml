@@ -419,7 +419,8 @@ jobs:
   # keystore, since the Data Layer only pairs apps that share the signing
   # key, and stamped with the phone's version so the two always match.
   # The watch app, from its own repo: a github APK for the release and a
-  # playstore bundle for the listing's Wear OS track. The watch bundle keeps
+  # playstore bundle for the listing's Wear OS track, both also attached to
+  # the draft. The watch bundle keeps
   # its own version code (a million plus ten times the phone's, set in the
   # watch's Gradle file) so it never collides with the phone bundle in Play.
   wear:
@@ -473,6 +474,11 @@ jobs:
           DST="$OUT_DIR/${FNAME/absorb-/absorbwear-}.apk"
           mv "$SRC" "$DST"
           echo "ARTIFACT=$DST" >> "$GITHUB_ENV"
+          # A named copy of the Play bundle for the draft, so it can be
+          # uploaded by hand when Play refuses the upload below.
+          AAB_COPY="$RUNNER_TEMP/${FNAME/absorb-/absorbwear-}.aab"
+          cp "$WEAR_AAB" "$AAB_COPY"
+          echo "WEAR_AAB_COPY=$AAB_COPY" >> "$GITHUB_ENV"
 
       # The checkout is the watch repo, so gh has to be told which repo's
       # release to upload to.
@@ -480,7 +486,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION_TAG: ${{ needs.prepare.outputs.tag }}
-        run: gh release upload "$VERSION_TAG" "$ARTIFACT" --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$VERSION_TAG" "$ARTIFACT" "$WEAR_AAB_COPY" --clobber --repo "$GITHUB_REPOSITORY"
 
       - name: Write Play Store release notes
         if: inputs.play_notes != ''
