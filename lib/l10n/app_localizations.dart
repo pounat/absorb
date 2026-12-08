@@ -9192,6 +9192,24 @@ abstract class AppLocalizations {
   /// **'Tonal'**
   String get cardBackgroundTonal;
 
+  /// No description provided for @watchVersionMismatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch and phone don\'t match'**
+  String get watchVersionMismatchTitle;
+
+  /// No description provided for @watchVersionOlderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Absorb on your watch is older than on this phone. Turn on Auto update in the watch app\'s settings, or install the new watch app.'**
+  String get watchVersionOlderBody;
+
+  /// No description provided for @watchVersionNewerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Absorb on your watch is newer than on this phone. Update Absorb on this phone so the two match.'**
+  String get watchVersionNewerBody;
+
   /// No description provided for @cardBackgroundHydroDip.
   ///
   /// In en, this message translates to:

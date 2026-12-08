@@ -47,6 +47,7 @@ class WearPlayerCommandListenerService : WearableListenerService() {
             "/absorb/player/cmd/seek" -> command("seek", jsonArgs(event.data))
             "/absorb/player/cmd/speed" -> command("speed", jsonArgs(event.data))
             "/absorb/player/cmd/open-watch" -> openWatchApp(event.sourceNodeId)
+            "/absorb/player/cmd/check-update" -> command("check_update")
             else -> super.onMessageReceived(event)
         }
     }

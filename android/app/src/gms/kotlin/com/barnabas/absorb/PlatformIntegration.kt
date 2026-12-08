@@ -100,6 +100,13 @@ object PlatformIntegration {
                         }
                         result.success(true)
                     }
+                    "publishUpdate" -> {
+                        call.argument<String>("offer")?.let {
+                            WearPlayerBridge.publishUpdate(context.applicationContext, it)
+                        }
+                        result.success(true)
+                    }
+                    "watchApp" -> WearPlayerBridge.watchApp(context.applicationContext) { result.success(it) }
                     "publishBookmarks" -> {
                         val itemId = call.argument<String>("itemId")
                         val bookmarks = call.argument<String>("bookmarks")

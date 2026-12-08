@@ -5239,6 +5239,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cardBackgroundTonal => 'Tonal';
 
   @override
+  String get watchVersionMismatchTitle => 'Watch and phone don\'t match';
+
+  @override
+  String get watchVersionOlderBody =>
+      'Absorb on your watch is older than on this phone. Turn on Auto update in the watch app\'s settings, or install the new watch app.';
+
+  @override
+  String get watchVersionNewerBody =>
+      'Absorb on your watch is newer than on this phone. Update Absorb on this phone so the two match.';
+
+  @override
   String get cardBackgroundHydroDip => 'Hydro dip';
 
   @override

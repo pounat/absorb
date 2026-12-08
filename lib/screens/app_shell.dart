@@ -86,6 +86,7 @@ import '../widgets/whats_new_prompt.dart';
 import '../services/review_service.dart';
 import '../services/settings_sync_service.dart';
 import '../services/update_checker_service.dart';
+import '../services/watch_update_service.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/overlay_toast.dart';
 import '../widgets/tints.dart';
@@ -872,11 +873,26 @@ class _AppShellState extends State<AppShell>
   void _checkForUpdate() async {
     if (AppPlatform.lacksPhonePlugins || !_isGithubBuild) return;
     final includePreReleases = await PlayerSettings.getIncludePreReleases();
+    final watch = WatchUpdateService.sync();
     final info = await UpdateCheckerService.check(
       includePreReleases: includePreReleases,
     );
-    if (info == null || !mounted) return;
-    await UpdateDialog.show(context, info);
+    if (!mounted) return;
+    if (info != null) {
+      await UpdateDialog.show(context, info);
+      return;
+    }
+    final mismatch = await watch;
+    if (mismatch == null || !mounted) return;
+    final l = AppLocalizations.of(context)!;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.watchVersionMismatchTitle),
+        content: Text(mismatch.watchIsOlder ? l.watchVersionOlderBody : l.watchVersionNewerBody),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.ok))],
+      ),
+    );
   }
 
   void _onServerUpdateChanged() {
