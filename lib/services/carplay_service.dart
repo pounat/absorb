@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_carplay/flutter_carplay.dart';
@@ -25,6 +26,8 @@ class CarPlayService {
   static const _nowPlayingChannel = MethodChannel('com.absorb.carplay');
 
   double _lastPushedSpeed = -1;
+  bool _lastPushedHasChapters = false;
+  StreamSubscription<List<MediaItem>>? _chapterQueueSub;
   bool _bannerShowing = false;
   Timer? _bannerDismissTimer;
 
@@ -40,9 +43,11 @@ class CarPlayService {
     _initialized = true;
     _flutterCarplay.addListenerOnConnectionChange(_onConnectionChange);
     _nowPlayingChannel.setMethodCallHandler(_handleNativeCall);
-    // Keep the CarPlay speed button label in sync with rate changes from
-    // anywhere (the phone speed sheet, a per-book default, etc.).
+    // Keep the speed label and chapter button in sync with playback.
     AudioPlayerService().addListener(_onPlayerChanged);
+    _chapterQueueSub = AudioPlayerService.handler?.queue.listen(
+      (_) => _onPlayerChanged(),
+    );
     debugPrint('[CarPlay] Initialized');
     // Re-render the root template when the background server refresh
     // completes. AutoBrowse.refresh() returns immediately after downloads
@@ -84,6 +89,7 @@ class CarPlayService {
     _connected = false;
     _flutterCarplay.removeListenerOnConnectionChange();
     AudioPlayerService().removeListener(_onPlayerChanged);
+    _chapterQueueSub?.cancel();
     _bannerDismissTimer?.cancel();
   }
 
@@ -239,19 +245,28 @@ class CarPlayService {
     if (!_connected) return;
     try {
       final speed = AudioPlayerService().speed;
+      final hasChapters =
+          AudioPlayerService.handler?.podcastChapters.isNotEmpty ?? false;
       _lastPushedSpeed = speed;
-      await _nowPlayingChannel
-          .invokeMethod('setupNowPlayingButtons', {'speed': speed});
+      _lastPushedHasChapters = hasChapters;
+      await _nowPlayingChannel.invokeMethod('setupNowPlayingButtons', {
+        'speed': speed,
+        'hasChapters': hasChapters,
+      });
     } catch (e) {
       debugPrint('[CarPlay] setupNowPlayingButtons failed: $e');
     }
   }
 
-  /// Refresh the CarPlay speed button when the rate changes anywhere.
   void _onPlayerChanged() {
     if (!_connected) return;
     final speed = AudioPlayerService().speed;
-    if ((speed - _lastPushedSpeed).abs() < 0.001) return;
+    final hasChapters =
+        AudioPlayerService.handler?.podcastChapters.isNotEmpty ?? false;
+    if ((speed - _lastPushedSpeed).abs() < 0.001 &&
+        hasChapters == _lastPushedHasChapters) {
+      return;
+    }
     _configureNowPlayingButtons();
   }
 
@@ -300,11 +315,42 @@ class CarPlayService {
     final action = (call.arguments as Map?)?['action'] as String?;
     if (action == null) return null;
     debugPrint('[CarPlay] Now Playing button: $action');
+    if (action == 'showChapters') {
+      await _showPodcastChapters();
+      return null;
+    }
     final result = await AudioPlayerService.handler?.customAction(action);
     if (action == 'bookmark' && result == true) {
       await _showBookmarkBanner();
     }
     return null;
+  }
+
+  Future<void> _showPodcastChapters() async {
+    final handler = AudioPlayerService.handler;
+    if (handler == null || handler.podcastChapters.isEmpty) return;
+    final items = handler.podcastChapters.map((chapter) {
+      return CPListItem(
+        text: chapter.title,
+        detailText: chapter.timestamp,
+        onPress: (complete, self) async {
+          try {
+            await handler.seekToPodcastChapter(chapter.id);
+          } catch (e) {
+            debugPrint('[CarPlay] Chapter seek failed: $e');
+          } finally {
+            complete();
+          }
+        },
+      );
+    }).toList();
+    await FlutterCarplay.push(
+      template: CPListTemplate(
+        title: handler.podcastChaptersTitle,
+        systemIcon: 'list.bullet',
+        sections: [CPListSection(items: items)],
+      ),
+    );
   }
 
   // ─── Continue Listening tab ─────────────────────────────────────────
