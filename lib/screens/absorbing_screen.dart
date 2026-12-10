@@ -233,7 +233,8 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     final queueOrder = lib.absorbingBookIds.join(',');
     final stamp =
         '$_queueMode|$_bookQueueMode|$_podcastQueueMode|$_mergeLibraries'
-        '|$_queuePlaylistId|$_queueCollectionName|$currentId|$queueOrder';
+        '|$_queuePlaylistId|$_queueCollectionName|$currentId|$queueOrder'
+        '|${lib.upNextRevision}';
     if (stamp == _upNextComputedFor) return;
     _upNextComputedFor = stamp;
     final label = await lib.peekUpNext(currentItemId: currentId);

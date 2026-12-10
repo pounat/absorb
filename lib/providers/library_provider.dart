@@ -24,6 +24,7 @@ import '../services/socket_service.dart';
 import '../services/book_search_index.dart';
 import '../services/home_widget_service.dart';
 import '../services/queue_download_policy.dart';
+import '../services/queue_source_cache.dart';
 import '../services/siri_service.dart';
 import '../utils/absorbing_inclusion.dart';
 import '../utils/app_platform.dart';
@@ -265,6 +266,8 @@ class LibraryProvider extends ChangeNotifier
           socket.onAuthenticated = _catchUpRemoteProgress;
           socket.onItemUpdated = _onRemoteItemUpdated;
           socket.onItemRemoved = _onRemoteItemRemoved;
+          socket.addItemUpdatedListener(_onServerItemChangedForUpNext);
+          socket.addItemRemovedListener(_onServerItemChangedForUpNext);
           socket.onSeriesUpdated = _onRemoteSeriesUpdated;
           socket.onCollectionUpdated = _onRemoteCollectionUpdated;
           socket.onPlaylistUpdated = _onRemotePlaylistUpdated;

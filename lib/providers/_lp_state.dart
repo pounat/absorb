@@ -382,6 +382,17 @@ mixin _StateMixin on ChangeNotifier {
     return (null, null);
   }
 
+  /// Every series [item] is in, numbered or not.
+  static Set<String> _seriesIdsOf(Map<String, dynamic> item) {
+    final media = item['media'];
+    final metadata = media is Map ? media['metadata'] : null;
+    final raw = metadata is Map ? metadata['series'] : null;
+    return {
+      for (final s in raw is List ? raw : [raw])
+        if (s is Map && s['id'] is String) s['id'] as String,
+    };
+  }
+
   Map<String, dynamic>? _itemDataWithSeries(String itemId) {
     final cached = _absorbingItemCache[itemId];
     if (cached != null) {

@@ -2000,6 +2000,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   }
 
   void _onRemoteSeriesUpdated() {
+    (this as _AbsorbingMixin)._onServerSeriesChangedForUpNext();
     loadPersonalizedView(force: true);
     (this as LibraryProvider).loadSeries();
   }
@@ -2370,6 +2371,47 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
     }());
   }
 
+  Object? _rememberedQueueSource;
+
+  Future<String?> _activeQueueSourceId(String kind) => kind == 'playlist'
+      ? PlayerSettings.getQueuePlaylistId()
+      : PlayerSettings.getQueueCollectionId();
+
+  /// Saves [source] for offline use when it is the one the queue plays
+  /// through. Called with every live copy, so an edit or a new order on
+  /// the server replaces what was saved.
+  Future<void> _rememberQueueSource(
+    String kind,
+    Map<String, dynamic> source,
+  ) async {
+    if (identical(source, _rememberedQueueSource)) return;
+    final id = source['id'];
+    if (id is! String || id.isEmpty) return;
+    if (await _activeQueueSourceId(kind) != id) return;
+    _rememberedQueueSource = source;
+    await QueueSourceCache.write(kind, id, source);
+  }
+
+  /// A fresh list of [libId]'s playlists or collections came in: save the
+  /// queue's one again, or forget it when that library dropped it.
+  Future<void> _refreshSavedQueueSource(
+    String kind,
+    List<dynamic> loaded,
+    String libId,
+  ) async {
+    final id = await _activeQueueSourceId(kind);
+    if (id == null) return;
+    final live = loaded
+        .whereType<Map<String, dynamic>>()
+        .where((s) => s['id'] == id)
+        .firstOrNull;
+    if (live != null) {
+      await _rememberQueueSource(kind, live);
+    } else {
+      await QueueSourceCache.dropIfIn(kind, id, libId);
+    }
+  }
+
   // ── Playlists ──
 
   Future<void> loadPlaylists({bool force = false}) async {
@@ -2406,6 +2448,9 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
       // blanking the shelves over one bad response.
       final loaded = await _api!.getLibraryPlaylists(libId);
       if (loaded != null && _selectedLibraryId == libId) _playlists = loaded;
+      if (loaded != null) {
+        unawaited(_refreshSavedQueueSource('playlist', loaded, libId));
+      }
       debugPrint('[Library] playlists for $libId: ${loaded?.length ?? 'failed'}');
     } catch (e) {
       debugPrint('[Library] playlists for $libId failed: $e');
@@ -2527,6 +2572,9 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
     try {
       final loaded = await _api!.getLibraryCollections(libId);
       if (loaded != null && _selectedLibraryId == libId) _collections = loaded;
+      if (loaded != null) {
+        unawaited(_refreshSavedQueueSource('collection', loaded, libId));
+      }
     } catch (_) {}
     _isLoadingCollections = false;
     notifyListeners();

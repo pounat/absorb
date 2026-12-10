@@ -1022,6 +1022,47 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
   // on every player item change and shouldn't refetch the same series each
   // time, but a freshly added book should still show up within minutes.
   final Map<String, (DateTime, List<dynamic>)> _upNextSeriesCache = {};
+  int _upNextSeriesEpoch = 0;
+
+  /// Goes up when what plays next may have changed on the server, so the
+  /// up-next label works it out again.
+  int get upNextRevision => _upNextRevision;
+  int _upNextRevision = 0;
+  Timer? _upNextRefreshDebounce;
+
+  void _scheduleUpNextRefresh() {
+    _upNextSeriesEpoch++;
+    _upNextRefreshDebounce?.cancel();
+    _upNextRefreshDebounce = Timer(const Duration(seconds: 2), () {
+      _upNextRevision++;
+      notifyListeners();
+    });
+  }
+
+  /// A book was added, edited or removed on the server. A series list the
+  /// up-next label already looked up is out of date when the book is in
+  /// that series: a new book may now be next, or the next one renamed.
+  void _onServerItemChangedForUpNext(Map<String, dynamic> item) {
+    if (_upNextSeriesCache.isEmpty) return;
+    final id = item['id'];
+    final seriesIds = _StateMixin._seriesIdsOf(item);
+    final stale = [
+      for (final entry in _upNextSeriesCache.entries)
+        if (seriesIds.contains(entry.key) ||
+            (id is String &&
+                entry.value.$2.any((b) => b is Map && b['id'] == id)))
+          entry.key,
+    ];
+    if (stale.isEmpty) return;
+    stale.forEach(_upNextSeriesCache.remove);
+    _scheduleUpNextRefresh();
+  }
+
+  void _onServerSeriesChangedForUpNext() {
+    if (_upNextSeriesCache.isEmpty) return;
+    _upNextSeriesCache.clear();
+    _scheduleUpNextRefresh();
+  }
 
   Future<List<dynamic>?> _seriesBooksFor(String libraryId, String seriesId) async {
     final cached = _upNextSeriesCache[seriesId];
@@ -1030,9 +1071,11 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
       return cached.$2;
     }
     if (_api == null) return null;
+    // A change that lands while this is on its way makes the answer old.
+    final epoch = _upNextSeriesEpoch;
     try {
       final books = await _api!.getAllBooksBySeries(libraryId, seriesId);
-      if (books.isNotEmpty) {
+      if (books.isNotEmpty && epoch == _upNextSeriesEpoch) {
         _upNextSeriesCache[seriesId] = (DateTime.now(), books);
       }
       return books;
@@ -1381,14 +1424,24 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
     final cached = _playlists.cast<Map<String, dynamic>>().where(
       (p) => p['id'] == playlistId,
     ).firstOrNull;
-    if (cached != null) return cached;
-    if (_api == null) return null;
+    if (cached != null) {
+      unawaited(_rememberQueueSource('playlist', cached));
+      return cached;
+    }
+    // A start with no connection has nothing in memory; the saved copy
+    // keeps the queue's order until the server can be asked again.
+    final saved = await QueueSourceCache.read('playlist', playlistId);
+    final api = _api;
+    if (api == null || (isOffline && saved != null)) return saved;
+    Map<String, dynamic>? live;
     try {
-      return await _api!.getPlaylist(playlistId);
+      live = await api.getPlaylist(playlistId);
     } catch (e) {
       debugPrint('[Playlist] getPlaylist($playlistId) failed: $e');
-      return null;
     }
+    if (live == null) return saved;
+    unawaited(_rememberQueueSource('playlist', live));
+    return live;
   }
 
   Future<bool> _playPlaylistItem(Map<String, dynamic> playlistItem) async {
@@ -1549,14 +1602,22 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
     final cached = _collections.cast<Map<String, dynamic>>().where(
       (c) => c['id'] == collectionId,
     ).firstOrNull;
-    if (cached != null) return cached;
-    if (_api == null) return null;
+    if (cached != null) {
+      unawaited(_rememberQueueSource('collection', cached));
+      return cached;
+    }
+    final saved = await QueueSourceCache.read('collection', collectionId);
+    final api = _api;
+    if (api == null || (isOffline && saved != null)) return saved;
+    Map<String, dynamic>? live;
     try {
-      return await _api!.getCollection(collectionId);
+      live = await api.getCollection(collectionId);
     } catch (e) {
       debugPrint('[Collection] getCollection($collectionId) failed: $e');
-      return null;
     }
+    if (live == null) return saved;
+    unawaited(_rememberQueueSource('collection', live));
+    return live;
   }
 
   List<Map<String, dynamic>> _collectionItems(Map<String, dynamic> collection) {
