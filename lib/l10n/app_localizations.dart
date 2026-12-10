@@ -18851,18 +18851,6 @@ abstract class AppLocalizations {
   /// **'Save a backup file, or keep settings in step across devices'**
   String get backupAndSyncSubtitle;
 
-  /// No description provided for @syncSettingsExperimental.
-  ///
-  /// In en, this message translates to:
-  /// **'Experimental'**
-  String get syncSettingsExperimental;
-
-  /// No description provided for @syncSettingsExperimentalBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync is new and still being worked on. If two devices change things while they are apart, one side can lose its changes. Keep a backup file as your safe copy.'**
-  String get syncSettingsExperimentalBody;
-
   /// No description provided for @syncSettingsNeedServer.
   ///
   /// In en, this message translates to:
@@ -20860,12 +20848,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Solid'**
   String get cardButtonFillSolid;
-
-  /// No description provided for @loginBookOrbitPreview.
-  ///
-  /// In en, this message translates to:
-  /// **'BookOrbit support is new. Playback, downloads and browsing work, but some screens may still look or act like Audiobookshelf. Follow the progress on GitHub, and let us know if something seems off.'**
-  String get loginBookOrbitPreview;
 
   /// No description provided for @signedOutTapToSignIn.
   ///

@@ -11176,13 +11176,6 @@ class AppLocalizationsPl extends AppLocalizations {
       'Zapisz plik kopii zapasowej lub synchronizuj ustawienia między urządzeniami';
 
   @override
-  String get syncSettingsExperimental => 'Eksperymentalne';
-
-  @override
-  String get syncSettingsExperimentalBody =>
-      'Synchronizacja jest nowa i wciąż rozwijana. Jeśli dwa urządzenia zmienią coś, gdy są rozłączone, jedna strona może utracić swoje zmiany. Traktuj plik kopii zapasowej jako bezpieczną kopię.';
-
-  @override
   String get syncSettingsNeedServer => 'Potrzebujesz serwera?';
 
   @override
@@ -12374,10 +12367,6 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get cardButtonFillSolid => 'Pełne';
-
-  @override
-  String get loginBookOrbitPreview =>
-      'Obsługa BookOrbit jest nowa. Odtwarzanie, pobieranie i przeglądanie działają, ale niektóre ekrany mogą jeszcze wyglądać lub działać jak w Audiobookshelf. Śledź postępy na GitHubie i daj nam znać, jeśli coś wydaje się nie tak.';
 
   @override
   String get signedOutTapToSignIn =>

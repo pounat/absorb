@@ -10862,13 +10862,6 @@ class AppLocalizationsZh extends AppLocalizations {
       'Save a backup file, or keep settings in step across devices';
 
   @override
-  String get syncSettingsExperimental => 'Experimental';
-
-  @override
-  String get syncSettingsExperimentalBody =>
-      'Sync is new and still being worked on. If two devices change things while they are apart, one side can lose its changes. Keep a backup file as your safe copy.';
-
-  @override
   String get syncSettingsNeedServer => 'Need a server?';
 
   @override
@@ -12039,10 +12032,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cardButtonFillSolid => 'Solid';
-
-  @override
-  String get loginBookOrbitPreview =>
-      'BookOrbit support is new. Playback, downloads and browsing work, but some screens may still look or act like Audiobookshelf. Follow the progress on GitHub, and let us know if something seems off.';
 
   @override
   String get signedOutTapToSignIn => 'Signed out. Tap to sign in again.';

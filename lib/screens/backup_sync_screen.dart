@@ -509,41 +509,6 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
                         },
                 ),
 
-                // Shown whether sync is on or off: someone deciding whether to
-                // turn it on is exactly who needs to read it.
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: cs.outlineVariant),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.science_outlined,
-                          size: 18, color: cs.onSurfaceVariant),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(l.syncSettingsExperimental,
-                                style: tt.bodySmall?.copyWith(
-                                    fontWeight: FontWeight.w600)),
-                            const SizedBox(height: 2),
-                            Text(
-                              l.syncSettingsExperimentalBody,
-                              style: tt.bodySmall
-                                  ?.copyWith(color: cs.onSurfaceVariant),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
                 if (_enabled) ...[
                   const SizedBox(height: 12),
                   Card(

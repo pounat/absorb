@@ -11010,13 +11010,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Créer un fichier de sauvegarde ou synchroniser les paramètres entre appareils';
 
   @override
-  String get syncSettingsExperimental => 'Expérimental';
-
-  @override
-  String get syncSettingsExperimentalBody =>
-      'La synchronisation est nouvelle et est toujours en cours de développement. Si deux appareils changent les choses pendant qu\'ils sont séparés, un côté peut perdre ses changements. Conservez un fichier de sauvegarde comme une copie sécurisée.';
-
-  @override
   String get syncSettingsNeedServer => 'Besoin d\'un serveur ?';
 
   @override
@@ -12192,10 +12185,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cardButtonFillSolid => 'Solid';
-
-  @override
-  String get loginBookOrbitPreview =>
-      'BookOrbit support is new. Playback, downloads and browsing work, but some screens may still look or act like Audiobookshelf. Follow the progress on GitHub, and let us know if something seems off.';
 
   @override
   String get signedOutTapToSignIn => 'Signed out. Tap to sign in again.';
