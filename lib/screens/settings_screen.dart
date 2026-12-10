@@ -91,14 +91,15 @@ class _SettingsSectionDestination {
   const _SettingsSectionDestination(this.id, this.icon, this.label);
 }
 
-/// Desktop: a section list on the left as a table of contents, the
-/// settings on the right. Off the desktop workspace it is just [child].
+/// Desktop: a section list on the left, the picked section's settings on
+/// the right. Off the desktop workspace it is just [child].
 class _SettingsAdaptiveFrame extends StatelessWidget {
   final bool desktopMode;
   final String? selectedSection;
   final List<_SettingsSectionDestination> destinations;
   final ValueChanged<String> onSectionSelected;
   final ScrollController scrollController;
+  final List<Widget> footer;
   final Widget child;
 
   const _SettingsAdaptiveFrame({
@@ -107,6 +108,7 @@ class _SettingsAdaptiveFrame extends StatelessWidget {
     required this.destinations,
     required this.onSectionSelected,
     required this.scrollController,
+    this.footer = const [],
     required this.child,
   });
 
@@ -137,53 +139,22 @@ class _SettingsAdaptiveFrame extends StatelessWidget {
                   ),
                 ),
                 for (final destination in destinations)
+                  _SettingsSideRow(
+                    icon: destination.icon,
+                    label: destination.label,
+                    selected: selectedSection == destination.id,
+                    onTap: () => onSectionSelected(destination.id),
+                  ),
+                if (footer.isNotEmpty) ...[
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Material(
-                      color: selectedSection == destination.id
-                          ? cs.primary.withValues(alpha: 0.14)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(11),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () => onSectionSelected(destination.id),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 11,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                destination.icon,
-                                size: 19,
-                                color: selectedSection == destination.id
-                                    ? cs.primary
-                                    : cs.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 11),
-                              Expanded(
-                                child: Text(
-                                  destination.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: tt.bodyMedium?.copyWith(
-                                    color: selectedSection == destination.id
-                                        ? cs.onSurface
-                                        : cs.onSurfaceVariant,
-                                    fontWeight:
-                                        selectedSection == destination.id
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    child: Divider(
+                      height: 1,
+                      color: cs.outlineVariant.withValues(alpha: 0.35),
                     ),
                   ),
+                  ...footer,
+                ],
               ],
             ),
           ),
@@ -206,6 +177,61 @@ class _SettingsAdaptiveFrame extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _SettingsSideRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _SettingsSideRow({
+    required this.icon,
+    required this.label,
+    this.selected = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: selected ? cs.primary.withValues(alpha: 0.14) : Colors.transparent,
+        borderRadius: BorderRadius.circular(11),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  size: 19,
+                  color: selected ? cs.primary : cs.onSurfaceVariant,
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tt.bodyMedium?.copyWith(
+                      color: selected ? cs.onSurface : cs.onSurfaceVariant,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -542,8 +568,10 @@ class SettingsScreenState extends State<SettingsScreen> {
 
   final _settingsScrollController = ScrollController();
 
-  /// The desktop sidebar opens the section's page.
+  /// The desktop sidebar shows the section beside it.
   void _jumpToSection(String section) => _openSection(section);
+
+  String _desktopSection = 'General';
 
   bool _whatsNewOn = true;
 
@@ -2017,8 +2045,8 @@ class SettingsScreenState extends State<SettingsScreen> {
     }
 
     final isDesktopSettings = isDesktopWorkspace(context);
-    // Media controls, downloads and permissions are phone matters; the rest
-    // is what the desktop sidebar lists.
+    // Media controls and permissions are phone matters; the rest is what
+    // the desktop sidebar lists.
     final destinations = <_SettingsSectionDestination>[
       _SettingsSectionDestination('General', Icons.settings_outlined, l.sectionGeneral),
       _SettingsSectionDestination('Appearance', Icons.palette_outlined, l.sectionAppearance),
@@ -2026,6 +2054,8 @@ class SettingsScreenState extends State<SettingsScreen> {
       _SettingsSectionDestination('Customize Stats', Icons.bar_chart_rounded, l.settingsCustomizeStats),
       _SettingsSectionDestination('Playback', Icons.play_circle_outline_rounded, l.sectionPlayback),
       _SettingsSectionDestination('Sleep Timer', Icons.bedtime_outlined, l.sectionSleepTimer),
+      if (AppPlatform.isWindows)
+        _SettingsSectionDestination('Downloads & Storage', Icons.download_outlined, l.sectionDownloadsAndStorage),
       _SettingsSectionDestination('Library', Icons.auto_stories_outlined, l.sectionLibrary),
       _SettingsSectionDestination('Issues & Support', Icons.support_agent_rounded, l.sectionIssuesAndSupport),
       _SettingsSectionDestination('Advanced', Icons.tune_rounded, l.sectionAdvanced),
@@ -2048,16 +2078,19 @@ class SettingsScreenState extends State<SettingsScreen> {
         bottom: !NativeTabBar.overPage,
         child: _SettingsAdaptiveFrame(
         desktopMode: isDesktopSettings,
-        selectedSection: _expandedSection,
+        selectedSection: isDesktopSettings ? _desktopSection : _expandedSection,
         destinations: destinations,
         scrollController: _settingsScrollController,
         onSectionSelected: _jumpToSection,
+        footer: isDesktopSettings ? _desktopSideLinks(context, auth) : const [],
         child: CustomScrollView(
         controller: _settingsScrollController,
         slivers: [
           SliverToBoxAdapter(
             child: AbsorbPageHeader(
-              title: l.settingsTitle,
+              title: isDesktopSettings
+                  ? _sectionPage(_desktopSection)?.$1 ?? l.settingsTitle
+                  : l.settingsTitle,
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
             ),
           ),
@@ -2342,6 +2375,19 @@ class SettingsScreenState extends State<SettingsScreen> {
 
                 const SizedBox(height: 20),
 
+                // On desktop the sidebar lists the sections, so the one it
+                // picked is laid out here in place of the list of them.
+                if (isDesktopSettings)
+                  _switchTheme(
+                    context,
+                    Builder(
+                      builder: (sectionContext) => Column(
+                        key: _keyFor('body:$_desktopSection'),
+                        children: _sectionPage(_desktopSection)?.$2(sectionContext) ?? const [],
+                      ),
+                    ),
+                  )
+                else ...[
                 // ── General ──
                 SettingsSectionTile(
                   key: _keyFor('General'),
@@ -2591,19 +2637,11 @@ class SettingsScreenState extends State<SettingsScreen> {
                 if (UpdateCheckerService.updatesFromGitHub) ...[
                   const SizedBox(height: 4),
                   Center(child: TextButton.icon(
-                    onPressed: () async {
-                      final info = await UpdateCheckerService.check(force: true, includePreReleases: _includePreReleases);
-                      if (!mounted) return;
-                      if (info == null || !info.hasUpdate) {
-                        showOverlayToast(context, l.onLatestVersion,
-                            icon: Icons.check_circle_outline_rounded);
-                        return;
-                      }
-                      await UpdateDialog.show(context, info);
-                    },
+                    onPressed: _checkForUpdate,
                     icon: const Icon(Icons.system_update_rounded, size: 16),
                     label: Text(l.checkForUpdate),
                   )),
+                ],
                 ],
 
                 const SizedBox(height: 100),
@@ -2685,6 +2723,67 @@ class SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _checkForUpdate() async {
+    final l = AppLocalizations.of(context)!;
+    final info = await UpdateCheckerService.check(force: true, includePreReleases: _includePreReleases);
+    if (!mounted) return;
+    if (info == null || !info.hasUpdate) {
+      showOverlayToast(context, l.onLatestVersion,
+          icon: Icons.check_circle_outline_rounded);
+      return;
+    }
+    await UpdateDialog.show(context, info);
+  }
+
+  /// What the phone lists under its sections, for the foot of the desktop
+  /// sidebar.
+  List<Widget> _desktopSideLinks(BuildContext context, AuthProvider auth) {
+    final l = AppLocalizations.of(context)!;
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final version = auth.serverVersion == null
+        ? _versionLine(l)
+        : '${_versionLine(l)}${l.appVersionServerSuffix(auth.serverVersion!)}';
+    return [
+      _SettingsSideRow(
+        icon: Icons.cloud_sync_rounded,
+        label: l.backupAndSync,
+        onTap: () async {
+          await Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const BackupSyncScreen()));
+          if (mounted) await _refreshSyncStatus();
+        },
+      ),
+      _SettingsSideRow(
+        icon: Icons.bookmarks_rounded,
+        label: l.allBookmarks,
+        onTap: () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const BookmarksScreen())),
+      ),
+      _SettingsSideRow(
+        icon: Icons.coffee_rounded,
+        label: l.supportTheDev,
+        onTap: () => launchUrl(
+            Uri.parse('https://www.buymeacoffee.com/BarnabasApps'),
+            mode: LaunchMode.externalApplication),
+      ),
+      if (UpdateCheckerService.updatesFromGitHub)
+        _SettingsSideRow(
+          icon: Icons.system_update_rounded,
+          label: l.checkForUpdate,
+          onTap: _checkForUpdate,
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        child: Text(
+          version,
+          style: tt.bodySmall?.copyWith(
+              color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+        ),
+      ),
+    ];
+  }
+
   /// A section's page title and what goes on it.
   (String, List<Widget> Function(BuildContext))? _sectionPage(String id) {
     final l = AppLocalizations.of(context)!;
@@ -2714,6 +2813,18 @@ class SettingsScreenState extends State<SettingsScreen> {
     if (page == null) return;
     final (title, groups) = page;
     if (id == 'Siri') _refreshSiriStatus();
+    if (isDesktopWorkspace(context)) {
+      setState(() => _desktopSection = id);
+      if (_settingsScrollController.hasClients) {
+        _settingsScrollController.jumpTo(0);
+      }
+      if (highlight == null) return;
+      Future.delayed(const Duration(milliseconds: 250), () {
+        final ctx = _keyFor('body:$id').currentContext;
+        if (ctx != null) highlightSettingInSection(sectionContext: ctx, title: highlight);
+      });
+      return;
+    }
     setState(() => _expandedSection = id);
     final body = GlobalKey();
     Navigator.of(context)

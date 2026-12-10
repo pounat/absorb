@@ -1778,7 +1778,15 @@ class _AppShellState extends State<AppShell>
                     NavigationRailDestination(
                       icon: destination.icon,
                       selectedIcon: destination.selectedIcon,
-                      label: Text(destination.label),
+                      // Kept to one line: the sidebar narrows at once while
+                      // the rail's labels are still fading, and a label that
+                      // wraps there grows tall and pushes the icons apart.
+                      label: Text(
+                        destination.label,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.clip,
+                      ),
                     ),
                 ],
               ),
