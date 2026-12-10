@@ -69,14 +69,28 @@ abstract final class DesktopWorkspaceNavigator {
 }
 
 class DesktopWorkspaceScope extends InheritedWidget {
-  const DesktopWorkspaceScope({super.key, required super.child});
+  const DesktopWorkspaceScope({
+    super.key,
+    this.pageColor,
+    required super.child,
+  });
+
+  /// What the top-level pages paint behind themselves in place of the
+  /// theme's page color. Clear while a window material is on, so the pane's
+  /// tint and the material show through them.
+  final Color? pageColor;
 
   static bool isActive(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<DesktopWorkspaceScope>() !=
       null;
 
+  static Color? pageColorOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<DesktopWorkspaceScope>()
+      ?.pageColor;
+
   @override
-  bool updateShouldNotify(DesktopWorkspaceScope oldWidget) => false;
+  bool updateShouldNotify(DesktopWorkspaceScope oldWidget) =>
+      oldWidget.pageColor != pageColor;
 }
 
 NavigatorState contentNavigator(BuildContext context) =>

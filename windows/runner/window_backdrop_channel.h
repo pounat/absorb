@@ -20,6 +20,10 @@ class WindowBackdropChannel {
   // the app has not chosen yet, so the window keeps following the system.
   bool Reapply();
 
+  // Whether Mica or the frosted material is on the window. Windows drops
+  // either one the moment the window stops being the active one.
+  bool MaterialOn() const;
+
  private:
   void HandleCall(
       const flutter::MethodCall<flutter::EncodableValue>& call,

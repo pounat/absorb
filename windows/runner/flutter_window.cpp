@@ -74,6 +74,14 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;
+    case WM_NCACTIVATE:
+      // Windows swaps the material for a flat color on a window it draws
+      // as inactive, so the frame is always drawn as the active one.
+      if (wparam == FALSE && window_backdrop_channel_ &&
+          window_backdrop_channel_->MaterialOn()) {
+        return DefWindowProc(hwnd, message, TRUE, lparam);
+      }
+      break;
     case WM_DWMCOLORIZATIONCOLORCHANGED:
       // Windows restyled the window; the app's own choice goes back on.
       if (window_backdrop_channel_ && window_backdrop_channel_->Reapply()) {

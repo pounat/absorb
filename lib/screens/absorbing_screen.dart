@@ -799,7 +799,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     final subtleBorder = cs.onSurface.withValues(alpha: 0.08);
 
     return Scaffold(
-      backgroundColor: scaffoldBg,
+      backgroundColor: DesktopWorkspaceScope.pageColorOf(context) ?? scaffoldBg,
       body: Stack(
         children: [
           if (!flatNotifier.value)

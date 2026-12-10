@@ -83,6 +83,10 @@ bool WindowBackdropChannel::Reapply() {
   return true;
 }
 
+bool WindowBackdropChannel::MaterialOn() const {
+  return chosen_ && backdrop_ != kBackdropNone && BackdropSupported();
+}
+
 // True when the window shows what was asked for.
 bool WindowBackdropChannel::Apply() {
   if (!window_) return false;

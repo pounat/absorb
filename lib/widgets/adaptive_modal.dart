@@ -1,6 +1,8 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import '../services/window_backdrop.dart';
 import '../utils/desktop_workspace.dart';
 import 'desktop_wheel_scroll_region.dart';
 import 'glass_look.dart';
@@ -13,6 +15,9 @@ import 'glass_look.dart';
 /// Leave [glass] off for a sheet that fills the screen behind its content,
 /// such as one built around a full-height draggable sheet; wrap the content
 /// itself in a [GlassSheetFrame] there.
+///
+/// On Windows with a window material on, a sheet that would have been a
+/// solid color is frosted over what is behind it.
 Future<T?> showAppSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -39,6 +44,39 @@ Future<T?> showAppSheet<T>({
       (glassLook && transitionAnimationController == null && !MediaQuery.disableAnimationsOf(context)
           ? glassSheetMotion
           : null);
+  if (WindowBackdrop.active && (backgroundColor == null || backgroundColor.a > 0)) {
+    final theme = Theme.of(context);
+    final sheetTheme = theme.bottomSheetTheme;
+    final outline = shape ?? sheetTheme.shape;
+    return showModalBottomSheet<T>(
+      context: context,
+      builder: (ctx) => FrostedPanel(
+        fill: backgroundColor ??
+            sheetTheme.backgroundColor ??
+            theme.colorScheme.surfaceContainerLow,
+        borderRadius: outline is RoundedRectangleBorder
+            ? outline.borderRadius.resolve(Directionality.of(ctx))
+            : const BorderRadius.vertical(top: Radius.circular(24)),
+        handle: showDragHandle ?? sheetTheme.showDragHandle ?? false,
+        child: Builder(builder: builder),
+      ),
+      backgroundColor: Colors.transparent,
+      barrierLabel: barrierLabel,
+      elevation: 0,
+      constraints: constraints,
+      barrierColor: barrierColor ?? Colors.black.withValues(alpha: 0.3),
+      isScrollControlled: isScrollControlled,
+      useRootNavigator: useRootNavigator,
+      isDismissible: isDismissible,
+      enableDrag: enableDrag,
+      showDragHandle: false,
+      useSafeArea: useSafeArea,
+      routeSettings: routeSettings,
+      transitionAnimationController: transitionAnimationController,
+      anchorPoint: anchorPoint,
+      sheetAnimationStyle: motion,
+    );
+  }
   if (!glass || !glassLook) {
     return showModalBottomSheet<T>(
       context: context,
@@ -85,6 +123,81 @@ Future<T?> showAppSheet<T>({
     sheetAnimationStyle: motion,
   );
 }
+
+/// A dialog, menu or sheet surface while a window material is on: what is
+/// behind it blurred and tinted with [fill], in place of a solid panel.
+/// Content that paints the theme's sheet color finds it clear here.
+class FrostedPanel extends StatelessWidget {
+  const FrostedPanel({
+    super.key,
+    required this.fill,
+    this.borderRadius = BorderRadius.zero,
+    this.handle = false,
+    required this.child,
+  });
+
+  final Color fill;
+  final BorderRadius borderRadius;
+  final bool handle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+        child: ColoredBox(
+          color: fill.withValues(alpha: dark ? 0.62 : 0.72),
+          child: Theme(
+            data: theme.copyWith(
+              bottomSheetTheme: theme.bottomSheetTheme.copyWith(
+                backgroundColor: Colors.transparent,
+              ),
+            ),
+            child: GlassSheetScope(
+              child: Material(
+                type: MaterialType.transparency,
+                child: !handle
+                    ? child
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: 36,
+                            child: Center(
+                              child: Container(
+                                width: 32,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.onSurfaceVariant
+                                      .withValues(alpha: 0.4),
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Flexible(child: child),
+                        ],
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A fill that sheet content paints over its own surface. In a frosted
+/// desktop dialog it is thinned to [keep] of its strength, so the frost
+/// shows through it.
+Color sheetFill(BuildContext context, Color color, {double keep = 0}) =>
+    GlassSheetScope.of(context) && ModalSurface.isDesktopOf(context)
+        ? color.withValues(alpha: color.a * keep)
+        : color;
 
 enum DialogWidthClass {
   action(480),
@@ -350,6 +463,11 @@ Future<T?> showDesktopModalDialog<T>({
           ),
         ),
       );
+  // With a window material on, the panel is frosted over what is behind it.
+  final frosted = WindowBackdrop.active;
+  Widget surface(BuildContext dialogContext) => frosted
+      ? FrostedPanel(fill: bg, child: body(dialogContext))
+      : body(dialogContext);
   if (anchor != null) {
     return showDialog<T>(
       context: context,
@@ -369,12 +487,12 @@ Future<T?> showDesktopModalDialog<T>({
             CustomSingleChildLayout(
               delegate: _MenuAtPointLayout(anchor),
               child: Material(
-                color: bg,
+                color: frosted ? Colors.transparent : bg,
                 elevation: 12,
                 shadowColor: Colors.black,
                 clipBehavior: Clip.antiAlias,
                 shape: shape,
-                child: body(dialogContext),
+                child: surface(dialogContext),
               ),
             ),
           ],
@@ -386,6 +504,7 @@ Future<T?> showDesktopModalDialog<T>({
     context: context,
     useRootNavigator: true,
     barrierDismissible: isDismissible,
+    barrierColor: frosted ? Colors.black.withValues(alpha: 0.3) : null,
     builder: (dialogContext) => DesktopWheelScrollRegion(
       child: Stack(
         fit: StackFit.expand,
@@ -397,11 +516,11 @@ Future<T?> showDesktopModalDialog<T>({
                 : null,
           ),
           Dialog(
-            backgroundColor: bg,
+            backgroundColor: frosted ? Colors.transparent : bg,
             clipBehavior: Clip.antiAlias,
             insetPadding: const EdgeInsets.all(24),
             shape: shape,
-            child: body(dialogContext),
+            child: surface(dialogContext),
           ),
         ],
       ),

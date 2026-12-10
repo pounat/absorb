@@ -723,7 +723,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
+        color: sheetFill(context, Theme.of(context).scaffoldBackgroundColor),
         borderRadius: inDialog
             ? BorderRadius.zero
             : const BorderRadius.vertical(top: Radius.circular(24)),
@@ -735,8 +735,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           stops: const [0.0, 0.4, 1.0],
           colors: [
             (_coverScheme?.primaryContainer ?? Theme.of(context).scaffoldBackgroundColor).withValues(alpha: 0.5),
-            Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.85),
-            Theme.of(context).scaffoldBackgroundColor,
+            sheetFill(context, Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.85), keep: 0.4),
+            sheetFill(context, Theme.of(context).scaffoldBackgroundColor, keep: 0.4),
           ],
         )))),
         // Don't block sheet rendering on cover-scheme palette generation -

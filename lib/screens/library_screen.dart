@@ -3030,7 +3030,7 @@ class LibraryScreenState extends State<LibraryScreen>
     final selectableCount = selectableItems.length;
 
     return Scaffold(
-      backgroundColor: scaffoldBg,
+      backgroundColor: DesktopWorkspaceScope.pageColorOf(context) ?? scaffoldBg,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: !_selectionMode
           ? (showCoverControl
@@ -3290,7 +3290,17 @@ class LibraryScreenState extends State<LibraryScreen>
         lib.selectedLibrary?['name'] as String? ?? l.libraryFallback;
     final topInset = MediaQuery.of(context).padding.top;
     final screenH = MediaQuery.of(context).size.height;
-    final headerBackground = flatNotifier.value
+    // Over a window material the page is clear, so the header that stays
+    // put blurs what scrolls under it in place of covering it.
+    final clearPage = DesktopWorkspaceScope.pageColorOf(context) != null;
+    final headerBackground = clearPage
+        ? ClipRect(
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: ColoredBox(color: scaffoldBg.withValues(alpha: 0.3)),
+            ),
+          )
+        : flatNotifier.value
         ? ColoredBox(color: scaffoldBg)
         : ClipRect(
             child: OverflowBox(
@@ -3323,7 +3333,7 @@ class LibraryScreenState extends State<LibraryScreen>
                     _seriesFilter != SeriesFilter.none)
                 ? 160
                 : 148),
-      backgroundColor: scaffoldBg,
+      backgroundColor: clearPage ? Colors.transparent : scaffoldBg,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,

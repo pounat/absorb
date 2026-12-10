@@ -2031,6 +2031,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       _SettingsSectionDestination('Advanced', Icons.tune_rounded, l.sectionAdvanced),
     ];
     return Scaffold(
+      backgroundColor: DesktopWorkspaceScope.pageColorOf(context),
       body: Stack(
         children: [
           if (!flatNotifier.value)

@@ -459,7 +459,8 @@ class _StatsScreenState extends State<StatsScreen>
     final l = AppLocalizations.of(context)!;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: DesktopWorkspaceScope.pageColorOf(context) ??
+          Theme.of(context).scaffoldBackgroundColor,
       body: Stack(children: [
         if (!flatNotifier.value) const Positioned.fill(child: CoverGlow()),
         SafeArea(

@@ -829,7 +829,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
+        color: sheetFill(context, Theme.of(context).scaffoldBackgroundColor),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Stack(children: [
@@ -852,9 +852,9 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
         Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
           begin: Alignment.topCenter, end: Alignment.bottomCenter,
           colors: [
-            Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.6),
-            Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.85),
-            Theme.of(context).scaffoldBackgroundColor,
+            sheetFill(context, Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.6), keep: 0.4),
+            sheetFill(context, Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.85), keep: 0.4),
+            sheetFill(context, Theme.of(context).scaffoldBackgroundColor, keep: 0.4),
           ],
         )))),
         // Content

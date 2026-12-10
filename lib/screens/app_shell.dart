@@ -1496,8 +1496,10 @@ class _AppShellState extends State<AppShell>
     final destinations = _buildDestinations(context, podcastsShown);
     final sidebarPinned = allowPinnedSidebar && _desktopSidebarPinned;
     // With a window material on, the shell leaves the sidebar and the
-    // playing bar clear and the pages sit in their own solid pane.
+    // playing bar clear and the pages sit in a tinted pane that lets it
+    // through.
     final clearWindow = WindowBackdrop.active;
+    final paneColor = Theme.of(context).scaffoldBackgroundColor;
 
     return Scaffold(
       backgroundColor: clearWindow ? Colors.transparent : null,
@@ -1521,12 +1523,15 @@ class _AppShellState extends State<AppShell>
               size: Size(constraints.maxWidth, constraints.maxHeight),
             ),
             child: DesktopWorkspaceScope(
+              pageColor: clearWindow ? Colors.transparent : null,
               child: ClipRRect(
                 borderRadius: clearWindow
                     ? const BorderRadius.only(topLeft: Radius.circular(10))
                     : BorderRadius.zero,
                 child: ColoredBox(
-                  color: Theme.of(context).scaffoldBackgroundColor,
+                  color: clearWindow
+                      ? paneColor.withValues(alpha: 0.4)
+                      : paneColor,
                   child: Navigator(
                     key: _paneNavigatorKey,
                     observers: [_paneNavigatorObserver],
