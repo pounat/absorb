@@ -1477,19 +1477,17 @@ class _StatsScreenState extends State<StatsScreen>
           Expanded(child: _statCard(tt, cs, Icons.library_books_rounded, '$listened', 'Books listened')),
         ]));
       }
-      if (readSeconds != null) {
-        body.add(const SizedBox(height: 8));
-        body.add(SizedBox(
-          width: double.infinity,
-          child: FilledButton.tonalIcon(
-            onPressed: () => contentNavigator(context).push(MaterialPageRoute<void>(
-              builder: (_) => YearReviewScreen(year: _yirYear),
-            )),
-            icon: const Icon(Icons.ios_share_rounded, size: 18),
-            label: Text(l.yirShareYear),
-          ),
-        ));
-      }
+      body.add(const SizedBox(height: 8));
+      body.add(SizedBox(
+        width: double.infinity,
+        child: FilledButton.tonalIcon(
+          onPressed: () => contentNavigator(context).push(MaterialPageRoute<void>(
+            builder: (_) => YearReviewScreen(year: _yirYear),
+          )),
+          icon: const Icon(Icons.ios_share_rounded, size: 18),
+          label: Text(l.yirShareYear),
+        ),
+      ));
       body.add(const SizedBox(height: 14));
 
       final highlights = <Widget>[];

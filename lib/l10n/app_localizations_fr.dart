@@ -2572,6 +2572,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get yirCountReading => 'Reading';
 
   @override
+  String get yirCountPodcasts => 'Count podcasts';
+
+  @override
   String get yirShortBooks => 'Leave out short books';
 
   @override

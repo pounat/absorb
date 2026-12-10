@@ -4413,11 +4413,114 @@ class ApiService {
     return null;
   }
 
-  /// GET /api/me/stats/year/:year — the signed-in user's year-in-review stats.
   /// What a shareable year in review is built from. Null where the server
   /// can't supply it or the fetch failed.
-  Future<YearReviewSource?> yearReviewSource(int year) async => null;
+  Future<YearReviewSource?> yearReviewSource(int year) async {
+    try {
+      // Sessions come newest first, so paging stops at the first one from
+      // before the year. Two days of slack cover a server in another time
+      // zone.
+      const slack = Duration(days: 2);
+      final from = DateTime(year).subtract(slack).millisecondsSinceEpoch;
+      final to = DateTime(year + 1).add(slack).millisecondsSinceEpoch;
+      const perPage = 500;
+      final sessions = <Map<String, dynamic>>[];
+      var complete = true;
+      for (var page = 0;; page++) {
+        Map<String, dynamic>? body;
+        try {
+          final r = await _authGet(
+              Uri.parse('$_cleanBaseUrl/api/me/listening-sessions?itemsPerPage=$perPage&page=$page'),
+              timeout: const Duration(seconds: 45));
+          if (r.statusCode == 200) {
+            body = jsonDecode(r.body) as Map<String, dynamic>;
+          } else {
+            debugPrint('[API] Year $year: sessions page $page gave ${r.statusCode}');
+          }
+        } catch (e) {
+          debugPrint('[API] Year $year: sessions page $page failed: $e');
+        }
+        if (body == null) {
+          if (page == 0) return null;
+          complete = false;
+          break;
+        }
+        final list = (body['sessions'] as List<dynamic>?) ?? const [];
+        var reachedOlder = false;
+        for (final s in list) {
+          if (s is! Map) continue;
+          if (((s['updatedAt'] as num?)?.toInt() ?? 0) < from) {
+            reachedOlder = true;
+            break;
+          }
+          if (((s['startedAt'] as num?)?.toInt() ?? 0) > to) continue;
+          sessions.add(Map<String, dynamic>.from(s));
+        }
+        final pages = (body['numPages'] as num?)?.toInt() ?? 0;
+        if (reachedOlder || list.isEmpty || page + 1 >= pages) break;
+      }
 
+      final progress = ((await getMe())?['mediaProgress'] as List<dynamic>?)
+          ?.whereType<Map>()
+          .map((p) => Map<String, dynamic>.from(p))
+          .toList();
+      int? finishedCount;
+      if (progress == null) {
+        finishedCount = ((await getMyYearStats(year))?['numBooksFinished'] as num?)?.toInt();
+        if (finishedCount == null && sessions.isEmpty) return null;
+      }
+      var source = audiobookshelfYearSource(
+        year: year,
+        sessions: sessions,
+        progress: progress,
+        finishedCount: finishedCount,
+        complete: complete,
+      );
+
+      // A book marked finished without being played in the year has no
+      // session to name it.
+      final unnamed = [
+        for (final r in source.reads)
+          if (r.title.isEmpty && r.bookId != null) r.bookId!,
+      ].take(40).toList();
+      if (unnamed.isEmpty) return source;
+      final items = <String, ({String title, List<String> authors})>{};
+      for (var i = 0; i < unnamed.length; i += 8) {
+        await Future.wait(unnamed.skip(i).take(8).map((id) async {
+          try {
+            final meta = ((await getLibraryItem(id))?['media'] as Map?)?['metadata'] as Map?;
+            final title = meta?['title'];
+            if (title is! String || title.trim().isEmpty) return;
+            final single = meta?['authorName'];
+            items[id] = (
+              title: title.trim(),
+              authors: [
+                for (final a in (meta?['authors'] as List<dynamic>? ?? const []))
+                  if (a is Map && a['name'] is String) a['name'] as String,
+                if (meta?['authors'] is! List && single is String && single.trim().isNotEmpty) single.trim(),
+              ],
+            );
+          } catch (e) {
+            debugPrint('[API] Year $year: naming $id failed: $e');
+          }
+        }));
+      }
+      if (items.isEmpty) return source;
+      return audiobookshelfYearSource(
+        year: year,
+        sessions: sessions,
+        progress: progress,
+        items: items,
+        finishedCount: finishedCount,
+        complete: complete,
+      );
+    } catch (e) {
+      debugPrint('[API] Year in review for $year failed: $e');
+      return null;
+    }
+  }
+
+  /// GET /api/me/stats/year/:year — the signed-in user's year-in-review stats.
   Future<Map<String, dynamic>?> getMyYearStats(int year) async {
     try {
       final r = await _authGet(Uri.parse('$_cleanBaseUrl/api/me/stats/year/$year'),

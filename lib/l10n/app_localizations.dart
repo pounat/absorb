@@ -4620,6 +4620,12 @@ abstract class AppLocalizations {
   /// **'Reading'**
   String get yirCountReading;
 
+  /// No description provided for @yirCountPodcasts.
+  ///
+  /// In en, this message translates to:
+  /// **'Count podcasts'**
+  String get yirCountPodcasts;
+
   /// No description provided for @yirShortBooks.
   ///
   /// In en, this message translates to:

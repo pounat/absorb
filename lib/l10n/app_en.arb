@@ -1206,6 +1206,7 @@
   "yirCountAll": "Everything",
   "yirCountListening": "Listening",
   "yirCountReading": "Reading",
+  "yirCountPodcasts": "Count podcasts",
   "yirShortBooks": "Leave out short books",
   "yirShortBooksHelp": "Books with less time than this in the year are left out.",
   "yirShortOff": "Keep all",

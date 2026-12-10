@@ -32,6 +32,7 @@ class YearCardOptions {
   final bool showMark;
   final YearReviewCount count;
   final int minBookMinutes;
+  final bool podcasts;
 
   const YearCardOptions({
     this.layout = YearCardLayout.highlights,
@@ -42,9 +43,11 @@ class YearCardOptions {
     this.showMark = true,
     this.count = YearReviewCount.all,
     this.minBookMinutes = 0,
+    this.podcasts = false,
   });
 
-  YearReviewFilter get filter => YearReviewFilter(count: count, minBookSeconds: minBookMinutes * 60);
+  YearReviewFilter get filter =>
+      YearReviewFilter(count: count, minBookSeconds: minBookMinutes * 60, podcasts: podcasts);
 
   YearCardOptions copyWith({
     YearCardLayout? layout,
@@ -55,6 +58,7 @@ class YearCardOptions {
     bool? showMark,
     YearReviewCount? count,
     int? minBookMinutes,
+    bool? podcasts,
   }) =>
       YearCardOptions(
         layout: layout ?? this.layout,
@@ -65,6 +69,7 @@ class YearCardOptions {
         showMark: showMark ?? this.showMark,
         count: count ?? this.count,
         minBookMinutes: minBookMinutes ?? this.minBookMinutes,
+        podcasts: podcasts ?? this.podcasts,
       );
 
   String encode() => jsonEncode({
@@ -76,6 +81,7 @@ class YearCardOptions {
         'showMark': showMark,
         'count': count.name,
         'minBookMinutes': minBookMinutes,
+        'podcasts': podcasts,
       });
 
   /// Anything missing or unreadable falls back to the default for it.
@@ -98,6 +104,7 @@ class YearCardOptions {
         showMark: m['showMark'] is bool ? m['showMark'] as bool : base.showMark,
         count: named(YearReviewCount.values, m['count'], base.count),
         minBookMinutes: minutes is int && minutes >= 0 ? minutes : base.minBookMinutes,
+        podcasts: m['podcasts'] is bool ? m['podcasts'] as bool : base.podcasts,
       );
     } catch (_) {
       return base;

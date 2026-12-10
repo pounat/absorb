@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
+import '../providers/library_provider.dart';
 import '../services/api_service.dart';
 import '../services/year_review.dart';
 import '../utils/app_platform.dart';
@@ -64,8 +65,11 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
       _year = year;
       _loading = true;
     });
-    final source = await context.read<AuthProvider>().apiService?.yearReviewSource(year);
+    // Books taken off this year's finished list stay off the picture too.
+    final hidden = year == DateTime.now().year ? context.read<LibraryProvider?>()?.yearHiddenIds : null;
+    var source = await context.read<AuthProvider>().apiService?.yearReviewSource(year);
     if (!mounted || generation != _generation) return;
+    if (source != null && hidden != null && hidden.isNotEmpty) source = source.withoutFinished(hidden);
     setState(() {
       _source = source;
       _loading = false;
@@ -127,7 +131,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
     final api = context.watch<AuthProvider>().apiService;
     final thisYear = DateTime.now().year;
     final source = _source;
-    final review = source == null ? null : buildYearReview(source, _options.filter);
+    final review = source == null ? null : buildYearReview(source, _filterFor(source));
 
     Widget body;
     if (_loading) {
@@ -183,7 +187,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
           TextButton(onPressed: () => _load(_year), child: Text(l.retry)),
         ],
       ]);
-      final options = Column(mainAxisSize: MainAxisSize.min, children: _optionGroups(context));
+      final options = Column(mainAxisSize: MainAxisSize.min, children: _optionGroups(context, source));
       body = LayoutBuilder(builder: (context, box) {
         if (box.maxWidth >= 860) {
           return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -238,6 +242,17 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
     );
   }
 
+  /// A server with no reading time has nothing to split the count by, so a
+  /// choice left over from another server is not held against it.
+  YearReviewFilter _filterFor(YearReviewSource source) {
+    final chosen = _options.filter;
+    return YearReviewFilter(
+      count: source.hasReading ? chosen.count : YearReviewCount.all,
+      minBookSeconds: chosen.minBookSeconds,
+      podcasts: chosen.podcasts,
+    );
+  }
+
   Widget _choices<T>(List<(T, String)> items, T selected, ValueChanged<T> onPick) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -271,7 +286,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
     );
   }
 
-  List<Widget> _optionGroups(BuildContext context) {
+  List<Widget> _optionGroups(BuildContext context, YearReviewSource source) {
     final cs = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
     final o = _options;
@@ -327,11 +342,12 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
         ),
       ]),
       SettingsGroup(label: l.yirShow, children: [
-        SettingsSwitchTile(
-          title: l.yirShowSplit,
-          value: o.showSplit,
-          onChanged: (v) => _set(o.copyWith(showSplit: v)),
-        ),
+        if (source.hasReading)
+          SettingsSwitchTile(
+            title: l.yirShowSplit,
+            value: o.showSplit,
+            onChanged: (v) => _set(o.copyWith(showSplit: v)),
+          ),
         SettingsSwitchTile(
           title: l.yirShowMark,
           value: o.showMark,
@@ -339,12 +355,20 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
         ),
       ]),
       SettingsGroup(children: [
-        _title(context, l.yirCount),
-        _choices<YearReviewCount>([
-          (YearReviewCount.all, l.yirCountAll),
-          (YearReviewCount.listening, l.yirCountListening),
-          (YearReviewCount.reading, l.yirCountReading),
-        ], o.count, (v) => _set(o.copyWith(count: v))),
+        if (source.hasReading) ...[
+          _title(context, l.yirCount),
+          _choices<YearReviewCount>([
+            (YearReviewCount.all, l.yirCountAll),
+            (YearReviewCount.listening, l.yirCountListening),
+            (YearReviewCount.reading, l.yirCountReading),
+          ], o.count, (v) => _set(o.copyWith(count: v))),
+        ],
+        if (source.hasPodcasts)
+          SettingsSwitchTile(
+            title: l.yirCountPodcasts,
+            value: o.podcasts,
+            onChanged: (v) => _set(o.copyWith(podcasts: v)),
+          ),
         _title(context, l.yirShortBooks, help: l.yirShortBooksHelp),
         _choices<int>([
           for (final minutes in _shortBookMinutes)
