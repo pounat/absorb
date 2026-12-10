@@ -3269,8 +3269,6 @@
   "readerNoteHint": "Ajouter une note...",
   "backupAndSync": "Sauvegarde et synchronisation",
   "backupAndSyncSubtitle": "Créer un fichier de sauvegarde ou synchroniser les paramètres entre appareils",
-  "syncSettingsExperimental": "Expérimental",
-  "syncSettingsExperimentalBody": "La synchronisation est nouvelle et est toujours en cours de développement. Si deux appareils changent les choses pendant qu'ils sont séparés, un côté peut perdre ses changements. Conservez un fichier de sauvegarde comme une copie sécurisée.",
   "syncSettingsNeedServer": "Besoin d'un serveur ?",
   "syncSettingsNeedServerSub": "N'importe quel serveur WebDAV fonctionne. Nextcloud est un serveur gratuit auto-hébergé.",
   "syncSettingsConnection": "Connexion",
