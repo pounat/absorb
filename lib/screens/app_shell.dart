@@ -72,6 +72,7 @@ import '../services/android_auto_service.dart';
 import '../services/carplay_service.dart';
 import '../widgets/absorbing_card.dart' show AbsorbingCard;
 import '../widgets/desktop_account_button.dart';
+import '../services/window_backdrop.dart';
 import '../widgets/desktop_collapsible_sidebar.dart';
 import '../widgets/desktop_now_playing_bar.dart';
 import '../widgets/admin_task_indicator.dart';
@@ -604,6 +605,7 @@ class _AppShellState extends State<AppShell>
   void initState() {
     super.initState();
     _instance = this;
+    WindowBackdrop.style.addListener(_onWindowBackdropChanged);
     _incomingNotifications =
         BookOrbitNotificationSocket.instance.incoming.listen(showIncomingNotificationToast);
     EreaderVolumeNav.ensureHandler();
@@ -909,6 +911,7 @@ class _AppShellState extends State<AppShell>
 
   @override
   void dispose() {
+    WindowBackdrop.style.removeListener(_onWindowBackdropChanged);
     if (AppPlatform.isDesktop) {
       FocusManager.instance.removeEarlyKeyEventHandler(_onDesktopKey);
       GestureBinding.instance.pointerRouter.removeGlobalRoute(_onDesktopPointer);
@@ -1480,6 +1483,10 @@ class _AppShellState extends State<AppShell>
     );
   }
 
+  void _onWindowBackdropChanged() {
+    if (mounted) setState(() {});
+  }
+
   Widget _buildDesktopWorkspace(
     BuildContext context, {
     required bool allowPinnedSidebar,
@@ -1488,8 +1495,12 @@ class _AppShellState extends State<AppShell>
     final podcastsShown = _podcastsShown(lib);
     final destinations = _buildDestinations(context, podcastsShown);
     final sidebarPinned = allowPinnedSidebar && _desktopSidebarPinned;
+    // With a window material on, the shell leaves the sidebar and the
+    // playing bar clear and the pages sit in their own solid pane.
+    final clearWindow = WindowBackdrop.active;
 
     return Scaffold(
+      backgroundColor: clearWindow ? Colors.transparent : null,
       body: DesktopSidebarLayout(
         pinned: sidebarPinned,
         canPin: allowPinnedSidebar,
@@ -1510,14 +1521,20 @@ class _AppShellState extends State<AppShell>
               size: Size(constraints.maxWidth, constraints.maxHeight),
             ),
             child: DesktopWorkspaceScope(
-              child: ClipRect(
-                child: Navigator(
-                  key: _paneNavigatorKey,
-                  observers: [_paneNavigatorObserver],
-                  onDidRemovePage: (page) {},
-                  pages: [
-                    MaterialPage(child: _buildPageStack(context)),
-                  ],
+              child: ClipRRect(
+                borderRadius: clearWindow
+                    ? const BorderRadius.only(topLeft: Radius.circular(10))
+                    : BorderRadius.zero,
+                child: ColoredBox(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  child: Navigator(
+                    key: _paneNavigatorKey,
+                    observers: [_paneNavigatorObserver],
+                    onDidRemovePage: (page) {},
+                    pages: [
+                      MaterialPage(child: _buildPageStack(context)),
+                    ],
+                  ),
                 ),
               ),
             ),

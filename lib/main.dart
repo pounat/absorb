@@ -40,6 +40,7 @@ import 'services/home_widget_service.dart';
 import 'services/siri_service.dart';
 import 'services/narrated_books.dart';
 import 'services/read_listen_sync.dart';
+import 'services/window_backdrop.dart';
 import 'services/windows_media_controls.dart';
 import 'services/log_service.dart';
 import 'services/quick_actions_service.dart';
@@ -263,6 +264,7 @@ void main(List<String> args) async {
   final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
   ReadListenSync.instance.start();
   WindowsMediaControls.instance.start();
+  unawaited(WindowBackdrop.load());
   BookOrbitApiService.placeReadingSpot = NarrationService.readingSpotSeconds;
   wireBoPasswordSession();
   unawaited(AppIconService.load());
@@ -565,7 +567,9 @@ class AbsorbApp extends StatelessWidget {
                         ),
                       );
                     }
-                  : null,
+                  : AppPlatform.isWindows
+                      ? (context, child) => WindowBackdropHost(child: child!)
+                      : null,
               locale: overrideLocale,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,

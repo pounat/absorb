@@ -21,6 +21,8 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     // ── Appearance ──
     SettingSearchEntry('General', l.sectionGeneral, l.languageLabel, [l.languageSystemDefault]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.themeLabel, [l.themeDark, l.themeLight, l.themeAuto]),
+    if (AppPlatform.isWindows)
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.windowBackground, [l.windowBackgroundSubtitle, l.windowBackgroundMica, l.windowBackgroundFrosted]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.flatBackgroundLabel, [l.flatBackgroundSubtitle]),
     if (!AppPlatform.isDesktop)
       SettingSearchEntry('Appearance', l.sectionAppearance, l.einkModeLabel, [l.einkModeSubtitle]),

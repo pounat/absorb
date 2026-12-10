@@ -2736,6 +2736,36 @@ abstract class AppLocalizations {
   /// **'No glow behind the pages. Pure black in dark mode for OLED screens.'**
   String get flatBackgroundSubtitle;
 
+  /// No description provided for @windowBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Window background'**
+  String get windowBackground;
+
+  /// No description provided for @windowBackgroundSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What shows behind the sidebar, the title bar and the playing bar'**
+  String get windowBackgroundSubtitle;
+
+  /// No description provided for @windowBackgroundSolid.
+  ///
+  /// In en, this message translates to:
+  /// **'Solid'**
+  String get windowBackgroundSolid;
+
+  /// No description provided for @windowBackgroundMica.
+  ///
+  /// In en, this message translates to:
+  /// **'Mica'**
+  String get windowBackgroundMica;
+
+  /// No description provided for @windowBackgroundFrosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Frosted'**
+  String get windowBackgroundFrosted;
+
   /// No description provided for @einkModeLabel.
   ///
   /// In en, this message translates to:

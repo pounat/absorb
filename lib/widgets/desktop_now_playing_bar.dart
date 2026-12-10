@@ -10,6 +10,7 @@ import '../l10n/app_localizations.dart';
 import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
 import '../services/sleep_timer_service.dart';
+import '../services/window_backdrop.dart';
 import 'adaptive_modal.dart';
 import 'card_buttons.dart' show SimpleBookmarkSheet;
 import 'sleep_timer_sheet.dart';
@@ -128,7 +129,9 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
     final chapterTitle = player.currentChapter?['title'] as String?;
 
     return Material(
-      color: cs.surfaceContainerLow,
+      color: WindowBackdrop.active
+          ? Colors.transparent
+          : cs.surfaceContainerLow,
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(

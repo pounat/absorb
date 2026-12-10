@@ -1462,6 +1462,22 @@ class AppLocalizationsRo extends AppLocalizations {
       'No glow behind the pages. Pure black in dark mode for OLED screens.';
 
   @override
+  String get windowBackground => 'Window background';
+
+  @override
+  String get windowBackgroundSubtitle =>
+      'What shows behind the sidebar, the title bar and the playing bar';
+
+  @override
+  String get windowBackgroundSolid => 'Solid';
+
+  @override
+  String get windowBackgroundMica => 'Mica';
+
+  @override
+  String get windowBackgroundFrosted => 'Frosted';
+
+  @override
   String get einkModeLabel => 'E-ink mode';
 
   @override

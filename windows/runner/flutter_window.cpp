@@ -29,6 +29,8 @@ bool FlutterWindow::OnCreate() {
       flutter_controller_->engine()->messenger(), GetHandle());
   media_controls_channel_ = std::make_unique<MediaControlsChannel>(
       flutter_controller_->engine()->messenger(), GetHandle());
+  window_backdrop_channel_ = std::make_unique<WindowBackdropChannel>(
+      flutter_controller_->engine()->messenger(), GetHandle());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -44,6 +46,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  window_backdrop_channel_ = nullptr;
   media_controls_channel_ = nullptr;
   audio_window_channel_ = nullptr;
   if (flutter_controller_) {
@@ -70,6 +73,12 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   switch (message) {
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
+      break;
+    case WM_DWMCOLORIZATIONCOLORCHANGED:
+      // Windows restyled the window; the app's own choice goes back on.
+      if (window_backdrop_channel_ && window_backdrop_channel_->Reapply()) {
+        return 0;
+      }
       break;
     case AudioWindowChannel::kDoneMessage:
       if (audio_window_channel_) audio_window_channel_->DrainResults();

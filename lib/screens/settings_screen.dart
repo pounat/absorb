@@ -25,6 +25,7 @@ import '../screens/login_screen.dart';
 import '../screens/app_shell.dart';
 import '../build_info.dart';
 import '../services/update_checker_service.dart';
+import '../services/window_backdrop.dart';
 import '../services/audiobookshelf_update_service.dart';
 import '../widgets/adaptive_modal.dart';
 import '../widgets/update_dialog.dart';
@@ -3042,6 +3043,41 @@ class SettingsScreenState extends State<SettingsScreen> {
       SettingsGroup(
         label: l.settingsGroupGlow,
         children: [
+          if (AppPlatform.isWindows && WindowBackdrop.supported)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.windowBackground, style: tt.titleSmall),
+                  const SizedBox(height: 4),
+                  Text(
+                    l.windowBackgroundSubtitle,
+                    style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<WindowBackdropStyle>(
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(value: WindowBackdropStyle.solid, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.windowBackgroundSolid, maxLines: 1))),
+                        ButtonSegment(value: WindowBackdropStyle.mica, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.windowBackgroundMica, maxLines: 1))),
+                        ButtonSegment(value: WindowBackdropStyle.frosted, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.windowBackgroundFrosted, maxLines: 1))),
+                      ],
+                      selected: {WindowBackdrop.chosen},
+                      onSelectionChanged: (selected) {
+                        WindowBackdrop.choose(selected.first);
+                        setState(() {});
+                      },
+                      style: const ButtonStyle(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           SettingsSwitchTile(
             title: l.flatBackgroundLabel,
             subtitle: l.flatBackgroundSubtitle,
