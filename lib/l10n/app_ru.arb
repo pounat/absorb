@@ -3662,7 +3662,6 @@
   "readerBookmarkDefault": "Закладка",
   "readerNoteTitle": "Заметка",
   "readerNoteHint": "Добавить заметку...",
-  "syncSettingsExperimental": "Экспериментально",
   "syncSettingsConnection": "Подключение",
   "syncSettingsConnectionNotSet": "Ещё не настроено",
   "syncSettingsStatusOff": "Не синхронизируется",
