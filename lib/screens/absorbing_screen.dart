@@ -968,6 +968,13 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                 // stays true while paused but goes false once the engine is
                 // stopped, so a stopped session with items still in the queue
                 // won't show a confusing "Nothing is up next".
+                const upNextStyle = TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                );
+                // The line's place is held whenever the label is turned on,
+                // so the cards stay put as it comes and goes.
+                final holdUpNextLine = _showUpNextLabel && _queueMode != 'off';
                 Widget? upNextLine;
                 if (_player.hasActiveSession &&
                     _showUpNextLabel &&
@@ -977,9 +984,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                   final hasNext = _upNextLabel != null;
                   upNextLine = Text(
                     hasNext ? l.upNext(_upNextLabel!) : l.nothingUpNext,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
+                    style: upNextStyle.copyWith(
                       color: hasNext
                           ? (isDark ? Colors.greenAccent[400] : Colors.green.shade700)
                           : (isDark ? Colors.redAccent[200] : Colors.red.shade700),
@@ -990,19 +995,17 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                   );
                 }
 
-                // Compact landscape header: one row containing the ABSORB branding,
-                // offline icon, page dots, and actions. Skips the large "Absorbing"
-                // title row to give the card more vertical breathing room.
+                // Compact landscape header: one row containing the page name in
+                // small type, offline icon, page dots, and actions, to give the
+                // card more vertical breathing room.
                 final landscapeHeader = Padding(
                   padding: const EdgeInsets.fromLTRB(20, 6, 20, 2),
                   child: Row(
                     children: [
                       Text(
-                        l.appTitle,
-                        style: tt.labelSmall?.copyWith(
-                          color: cs.onSurfaceVariant,
-                          letterSpacing: 4,
-                          fontWeight: FontWeight.w300,
+                        Wording.of(context).absorbingTitle,
+                        style: tt.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -1030,11 +1033,15 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
 
                 final portraitHeader = AbsorbPageHeader(
                   title: Wording.of(context).absorbingTitle,
-                  showBranding: !desktopWorkspace,
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                   trailing: offlineIcon,
                   actions: headerActions,
-                  titleTrailing: desktopWorkspace ? null : upNextLine,
+                  actionsCaption: desktopWorkspace
+                      ? null
+                      : upNextLine ??
+                          (holdUpNextLine
+                              ? const Text(' ', style: upNextStyle)
+                              : null),
                 );
 
                 if (desktopWorkspace) {

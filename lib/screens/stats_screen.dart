@@ -690,7 +690,6 @@ class _StatsScreenState extends State<StatsScreen>
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 900;
-        final desktopWorkspace = isDesktopWorkspace(context);
         final horizontalPadding = isWide ? 32.0 : 20.0;
         return ListView(
           controller: _scrollController,
@@ -722,7 +721,6 @@ class _StatsScreenState extends State<StatsScreen>
                       ),
                     AbsorbPageHeader(
                       title: l.statsTitle,
-                      showBranding: !desktopWorkspace,
                       padding: EdgeInsets.only(top: isWide ? 24 : 12),
                     ),
                     const SizedBox(height: 24),

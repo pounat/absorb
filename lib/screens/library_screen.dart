@@ -3317,16 +3317,12 @@ class LibraryScreenState extends State<LibraryScreen>
       // (we already wrap the whole NestedScrollView in
       // SafeArea above).
       primary: false,
-      // Desktop puts the title beside the header actions instead of under the
-      // ABSORB wordmark, a row shorter; the phone height left an empty band
-      // above the grid there.
-      toolbarHeight: (_isInSearchMode
-              ? 156
-              : ((_filter != LibraryFilter.none ||
-                        _seriesFilter != SeriesFilter.none)
-                    ? 204
-                    : 192)) -
-          (desktop ? 40 : 0),
+      toolbarHeight: _isInSearchMode
+          ? 112
+          : ((_filter != LibraryFilter.none ||
+                    _seriesFilter != SeriesFilter.none)
+                ? 160
+                : 148),
       backgroundColor: scaffoldBg,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -3344,7 +3340,6 @@ class LibraryScreenState extends State<LibraryScreen>
               children: [
                 AbsorbPageHeader(
                   title: l.libraryTitle,
-                  showBranding: !desktop,
                   trailing: OfflineStatusIcon(
                     onTapWhenOnline: () {
                       lib.setManualOffline(true);

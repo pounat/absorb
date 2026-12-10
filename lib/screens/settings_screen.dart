@@ -2056,7 +2056,6 @@ class SettingsScreenState extends State<SettingsScreen> {
           SliverToBoxAdapter(
             child: AbsorbPageHeader(
               title: l.settingsTitle,
-              showBranding: !isDesktopSettings,
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
             ),
           ),

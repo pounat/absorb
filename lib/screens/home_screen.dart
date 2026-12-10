@@ -585,11 +585,10 @@ class HomeScreenState extends State<HomeScreen>
               child: CustomScrollView(
                 controller: _scrollController,
                 slivers: [
-                  // ── Top bar: ABSORB title + page name ──
+                  // ── Top bar: page name ──
                   SliverToBoxAdapter(
                     child: AbsorbPageHeader(
                       title: l.homeTitle,
-                      showBranding: !desktop,
                       trailing: OfflineStatusIcon(
                         onTapWhenOnline: () {
                           lib.setManualOffline(true);
