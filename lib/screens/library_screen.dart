@@ -3067,7 +3067,7 @@ class LibraryScreenState extends State<LibraryScreen>
               canQuickMatch: _canQuickMatchBooks(auth, libWatch),
               canMarkProgress: !libWatch.isPodcastLibrary,
               canDelete: auth.canDelete,
-              canDownload: !AppPlatform.lacksPhonePlugins && !libWatch.isPodcastLibrary,
+              canDownload: !AppPlatform.lacksDownloads && !libWatch.isPodcastLibrary,
               onSelectAll: _toggleSelectAll,
               onClear: _clearSelection,
               onDownload: () => _runBatchAction(

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:background_downloader/background_downloader.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:just_audio/just_audio.dart' show AudioPlayer;
 import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
@@ -2424,7 +2425,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 16),
 
                 // ── Downloads & Storage ──
-                if (!isDesktopSettings)
+                if (!isDesktopSettings || AppPlatform.isWindows)
                 SettingsSectionTile(
                   key: _keyFor('Downloads & Storage'),
                   icon: Icons.download_outlined,
@@ -2625,6 +2626,57 @@ class SettingsScreenState extends State<SettingsScreen> {
   /// 1.00 reads as 1, 1.50 as 1.5.
   String _speedLabel(double speed) => speed.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
 
+  void _showKeyboardShortcuts() {
+    final l = AppLocalizations.of(context)!;
+    final mod = AppPlatform.isMacOS ? 'Cmd' : 'Ctrl';
+    final rows = <(String, String)>[
+      (l.shortcutPlayPause, l.shortcutKeysPlayPause),
+      (l.shortcutSkip, l.shortcutKeysSkip(mod)),
+      (l.shortcutChapter, l.shortcutKeysChapter(mod)),
+      (l.shortcutTabs, l.shortcutKeysTabs(mod)),
+      (l.shortcutSearch, l.shortcutKeysSearch(mod)),
+      (l.settingsTitle, l.shortcutKeysSettings(mod)),
+      (l.shortcutBack, l.shortcutKeysBack),
+    ];
+    showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final cs = Theme.of(ctx).colorScheme;
+        final tt = Theme.of(ctx).textTheme;
+        return AlertDialog(
+          title: Text(l.keyboardShortcuts),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (what, keys) in rows)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: Text(what, style: tt.bodyMedium)),
+                        const SizedBox(width: 16),
+                        Flexible(
+                          child: Text(
+                            keys,
+                            textAlign: TextAlign.end,
+                            style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.ok))],
+        );
+      },
+    );
+  }
+
   /// A section's page title and what goes on it.
   (String, List<Widget> Function(BuildContext))? _sectionPage(String id) {
     final l = AppLocalizations.of(context)!;
@@ -2662,8 +2714,11 @@ class SettingsScreenState extends State<SettingsScreen> {
             context,
             SettingsPage(
               title: title,
+              // The preview is the phone's card, which the desktop layout
+              // never shows.
               pinned: switch (id) {
-                'Appearance' || 'Absorbing Cards' => const AbsorbingCardPreview(),
+                'Appearance' || 'Absorbing Cards' when !isDesktopWorkspace(context) =>
+                  const AbsorbingCardPreview(),
                 _ => null,
               },
               pinnedHeight: AbsorbingCardPreview.height,
@@ -2834,7 +2889,15 @@ class SettingsScreenState extends State<SettingsScreen> {
           ),
           // iPadOS ignores orientation preferences for multitasking
           // apps, so the lock can't work there - hide it on iPad.
-          if (!(AppPlatform.isIOS && MediaQuery.sizeOf(context).shortestSide >= 600)) ...[
+          if (AppPlatform.isDesktop)
+            SettingsTile(
+              title: l.keyboardShortcuts,
+              trailing: Icon(Icons.chevron_right_rounded,
+                  color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+              onTap: _showKeyboardShortcuts,
+            ),
+          if (!AppPlatform.isDesktop &&
+              !(AppPlatform.isIOS && MediaQuery.sizeOf(context).shortestSide >= 600)) ...[
             SettingsSwitchTile(
               title: 'Lock rotation',
               subtitle: _lockPortrait
@@ -3090,6 +3153,7 @@ class SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
       ),
+      if (!AppPlatform.isDesktop || _einkMode)
       SettingsGroup(
         children: [
           SettingsSwitchTile(
@@ -3347,11 +3411,14 @@ class SettingsScreenState extends State<SettingsScreen> {
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
     final lib = context.watch<LibraryProvider>();
+    // The desktop layout shows one card with its own backdrop and no full
+    // screen player, so the settings for those have nothing to change there.
+    final desktop = isDesktopWorkspace(context);
     return [
       SettingsGroup(
         label: l.settingsGroupLook,
         children: [
-          Padding(
+          if (!desktop) Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(l.cardSwipeStyle, style: tt.bodyMedium?.copyWith(color: cs.onSurface)),
@@ -3373,7 +3440,7 @@ class SettingsScreenState extends State<SettingsScreen> {
               )),
             ]),
           ),
-          Padding(
+          if (!desktop) Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(l.cardBackground, style: tt.bodyMedium?.copyWith(color: cs.onSurface)),
@@ -3438,7 +3505,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       SettingsGroup(
         label: l.settingsGroupPlayer,
         children: [
-          SettingsSwitchTile(
+          if (!desktop) SettingsSwitchTile(
             title: l.fullScreenPlayer,
             subtitle: _fullScreenPlayer ? l.fullScreenPlayerOnSubtitle : l.fullScreenPlayerOffSubtitle,
             value: _fullScreenPlayer,
@@ -3511,7 +3578,7 @@ class SettingsScreenState extends State<SettingsScreen> {
               PlayerSettings.setSpeedAdjustedTime(v);
             } : null,
           ),
-          SettingsSwitchTile(
+          if (!AppPlatform.isDesktop) SettingsSwitchTile(
             title: l.keepScreenOnPlayer,
             subtitle: l.keepScreenOnPlayerSubtitle,
             value: _keepScreenOnPlayer,
@@ -4308,6 +4375,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       SettingsGroup(
         label: l.settingsGroupDownloading,
         children: [
+          if (!AppPlatform.isDesktop)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
@@ -4480,6 +4548,7 @@ class SettingsScreenState extends State<SettingsScreen> {
             onTap: () => Navigator.push(context,
               MaterialPageRoute(builder: (_) => const DownloadsScreen())),
           ),
+          if (!AppPlatform.isDesktop)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
@@ -5664,6 +5733,26 @@ class SettingsScreenState extends State<SettingsScreen> {
                 label: Text(l.chooseFolder),
                 onPressed: () async {
                   Navigator.pop(ctx);
+                  if (AppPlatform.isWindows) {
+                    final picked = await FilePicker.platform.getDirectoryPath(
+                        initialDirectory: _downloadLocationLabel);
+                    if (picked == null) return;
+                    if (!await DownloadService.canWriteTo(picked)) {
+                      if (mounted) {
+                        showOverlayToast(context, l.cannotWriteToFolder,
+                            icon: Icons.error_outline_rounded);
+                      }
+                      return;
+                    }
+                    await dl.setCustomDownloadFolder(picked);
+                    final label = await dl.downloadLocationLabel;
+                    if (mounted) {
+                      setState(() => _downloadLocationLabel = label);
+                      showOverlayToast(context, l.downloadLocationSetTo(label),
+                          icon: Icons.folder_outlined);
+                    }
+                    return;
+                  }
                   // Storage Access Framework: the user grants a folder through
                   // the system picker, no storage permission needed.
                   Uri? treeUri;
@@ -5705,8 +5794,23 @@ class SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 8),
 
+            if (AppPlatform.isWindows) ...[
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.open_in_new_rounded),
+                  label: Text(l.openFolder),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    dl.openDownloadFolder();
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+
             // Reset to default button
-            if (dl.customDownloadUri != null)
+            if (dl.customDownloadUri != null || dl.customDownloadFolder != null)
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
@@ -5714,7 +5818,11 @@ class SettingsScreenState extends State<SettingsScreen> {
                   label: Text(l.resetToDefault),
                   onPressed: () async {
                     Navigator.pop(ctx);
-                    await dl.setCustomDownloadUri(null);
+                    if (AppPlatform.isWindows) {
+                      await dl.setCustomDownloadFolder(null);
+                    } else {
+                      await dl.setCustomDownloadUri(null);
+                    }
                     final label = await dl.downloadLocationLabel;
                     if (mounted) {
                       setState(() => _downloadLocationLabel = label);

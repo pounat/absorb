@@ -200,7 +200,15 @@ namespace flutter_inappwebview_plugin
   {
     debugLog("dealloc CustomPlatformView");
     event_sink_ = nullptr;
-    texture_registrar_->UnregisterTexture(texture_id_, nullptr);
+    // Absorb patch: unregistering is not immediate. Flutter's drawing thread
+    // can still be inside the texture callback, which reads the bridge, so
+    // freeing both here crashed the app when a page that was still changing
+    // was closed (a read along playing). They now live until Flutter says the
+    // texture is gone.
+    texture_bridge_->Shutdown();
+    std::shared_ptr<TextureBridge> bridge = std::move(texture_bridge_);
+    std::shared_ptr<flutter::TextureVariant> texture = std::move(flutter_texture_);
+    texture_registrar_->UnregisterTexture(texture_id_, [bridge, texture]() {});
   }
 
   void CustomPlatformView::RegisterEventHandlers()

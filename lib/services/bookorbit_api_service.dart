@@ -7200,6 +7200,137 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     return finished;
   }
 
+  /// Every session in the weeks that touch [year], out of the web's session
+  /// timeline, and how many of those weeks could not be fetched.
+  Future<({List<Map<String, dynamic>> sessions, int missingWeeks})> _yearSessions(int year) async {
+    final now = DateTime.now();
+    final weeks = <({int year, int week})>{};
+    for (var d = DateTime(year); d.year == year && !d.isAfter(now); d = DateTime(d.year, d.month, d.day + 1)) {
+      weeks.add(_isoWeek(d));
+    }
+    final list = weeks.toList();
+    final sessions = <Map<String, dynamic>>[];
+    var missing = 0;
+    for (var i = 0; i < list.length; i += 6) {
+      final batch = list.sublist(i, math.min(i + 6, list.length));
+      for (final got in await Future.wait(batch.map((w) async {
+        try {
+          return await _timelineWeek(w.year, w.week);
+        } catch (e) {
+          debugPrint('[BookOrbit] Year $year: week ${w.year}-${w.week} failed: $e');
+          return null;
+        }
+      }))) {
+        if (got == null) {
+          missing++;
+        } else {
+          sessions.addAll(got);
+        }
+      }
+    }
+    return (sessions: sessions, missingWeeks: missing);
+  }
+
+  /// Reads that ended in [year], out of the reading history. Null when the
+  /// server has no reading history to ask (before BookOrbit 3.6) or it failed.
+  Future<List<YearRead>?> _yearReads(int year) async {
+    final reads = <YearRead>[];
+    try {
+      var offset = 0;
+      while (offset < 2000) {
+        final res = await _boGet('/reading-history', {
+          'year': year,
+          'outcomes': 'completed,skimmed,abandoned',
+          'sort': 'oldest',
+          'offset': offset,
+          'limit': 200,
+        }, const Duration(seconds: 30)) as Map<String, dynamic>;
+        final items = (res['items'] as List<dynamic>? ?? const []).whereType<Map<String, dynamic>>().toList();
+        for (final r in items) {
+          reads.add(YearRead(
+            bookId: r['bookId'] == null ? null : '${r['bookId']}',
+            title: r['title'] as String? ?? '',
+            authors: (r['authors'] as List<dynamic>? ?? const []).whereType<String>().toList(),
+            listening: _isAudioFormat(r['format']),
+            completed: r['outcome'] == 'completed',
+            seconds: (r['seconds'] as num?)?.toInt() ?? 0,
+            rating: (r['rating'] as num?)?.toDouble(),
+            endedOn: DateTime.tryParse(r['endedOn'] as String? ?? ''),
+          ));
+        }
+        offset += items.length;
+        if (items.isEmpty || offset >= ((res['total'] as num?)?.toInt() ?? 0)) break;
+      }
+      return reads;
+    } catch (e) {
+      debugPrint('[BookOrbit] Reading history for $year failed: $e');
+      return null;
+    }
+  }
+
+  /// BookOrbit keeps its own year in review for its own apps, so this one is
+  /// put together from the session timeline and the reading history.
+  @override
+  Future<YearReviewSource?> yearReviewSource(int year) async {
+    try {
+      final (timeline, reads) = await (_yearSessions(year), _yearReads(year)).wait;
+      final sessions = <YearSession>[];
+      final seconds = <String, int>{};
+      for (final s in timeline.sessions) {
+        final start = DateTime.tryParse(s['startedAt'] as String? ?? '')?.toLocal();
+        final id = s['bookId'];
+        if (start == null || id == null) continue;
+        final secs = (s['durationOnDaySeconds'] as num?)?.toInt() ?? 0;
+        sessions.add(YearSession(
+          bookId: '$id',
+          title: s['bookTitle'] as String?,
+          listening: s['mediaBucket'] == 'listening',
+          start: start,
+          seconds: secs,
+        ));
+        if (start.year == year) seconds['$id'] = (seconds['$id'] ?? 0) + secs;
+      }
+
+      // A book still being read has no read ending in the year to name its
+      // authors, so the ones with the most time are looked up.
+      final known = {for (final r in reads ?? const <YearRead>[]) if (r.authors.isNotEmpty) r.bookId};
+      final unnamed = [
+        for (final e in seconds.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
+          if (!known.contains(e.key)) e.key,
+      ].take(12).toList();
+      final authors = <String, List<String>>{};
+      await Future.wait(unnamed.map((id) async {
+        try {
+          final meta = ((await getLibraryItem(id))?['media'] as Map?)?['metadata'] as Map?;
+          final names = [
+            for (final a in (meta?['authors'] as List<dynamic>? ?? const []))
+              if (a is Map && a['name'] is String) a['name'] as String else if (a is String) a,
+          ];
+          final single = meta?['authorName'] as String?;
+          if (names.isNotEmpty) {
+            authors[id] = names;
+          } else if (single != null && single.trim().isNotEmpty) {
+            authors[id] = [single.trim()];
+          }
+        } catch (e) {
+          debugPrint('[BookOrbit] Year $year: authors of $id failed: $e');
+        }
+      }));
+
+      return YearReviewSource(
+        year: year,
+        sessions: sessions,
+        reads: reads ?? const [],
+        authors: authors,
+        finishedCount: reads == null ? await _finishedIn(year) : null,
+        missingWeeks: timeline.missingWeeks,
+      );
+    } catch (e) {
+      debugPrint('[BookOrbit] Year in review for $year failed: $e');
+      return null;
+    }
+  }
+
   /// Year in Review for a server that keeps the activity routes to its own
   /// apps: every week of the year out of the web's session timeline.
   Future<Map<String, dynamic>> _yearFromTimeline(int year) async {
@@ -7209,21 +7340,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       weeks.add(_isoWeek(d));
     }
     if (weeks.isEmpty) return const {};
-    final list = weeks.toList();
-    final sessions = <Map<String, dynamic>>[];
-    for (var i = 0; i < list.length; i += 6) {
-      final batch = list.sublist(i, math.min(i + 6, list.length));
-      for (final got in await Future.wait(batch.map((w) async {
-        try {
-          return await _timelineWeek(w.year, w.week);
-        } catch (e) {
-          debugPrint('[BookOrbit] Year $year: week ${w.year}-${w.week} failed: $e');
-          return const <Map<String, dynamic>>[];
-        }
-      }))) {
-        sessions.addAll(got);
-      }
-    }
+    final sessions = (await _yearSessions(year)).sessions;
     num listen = 0, read = 0;
     var count = 0;
     final activeDays = <String>{};

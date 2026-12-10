@@ -630,8 +630,9 @@ namespace flutter_inappwebview_plugin
               std::string handlerArgs = body.at("args").is_string() ? body.at("args").get<std::string>() : "";
 
               auto callback = std::make_unique<WebViewChannelDelegate::CallJsHandlerCallback>();
-              callback->defaultBehaviour = [this, callHandlerID](const std::optional<const flutter::EncodableValue*> response)
+              callback->defaultBehaviour = [this, callHandlerID, alive = alive_](const std::optional<const flutter::EncodableValue*> response)
                 {
+                  if (!*alive) return;
                   std::string json = "null";
                   // Absorb patch: a handler that returns null on the Dart side
                   // (several internal ones do) arrives as a nullptr here, and
@@ -648,8 +649,9 @@ namespace flutter_inappwebview_plugin
                       delete window." + JAVASCRIPT_BRIDGE_NAME + "[" + std::to_string(callHandlerID) + "]; \
                     }", ContentWorld::page(), nullptr);
                 };
-              callback->error = [this, callHandlerID](const std::string& error_code, const std::string& error_message, const flutter::EncodableValue* error_details)
+              callback->error = [this, callHandlerID, alive = alive_](const std::string& error_code, const std::string& error_message, const flutter::EncodableValue* error_details)
                 {
+                  if (!*alive) return;
                   auto errorMessage = error_code + ", " + error_message;
                   debugLog(errorMessage);
 
@@ -1231,7 +1233,7 @@ namespace flutter_inappwebview_plugin
         }
 
         auto hr = webView->CallDevToolsProtocolMethod(L"Runtime.evaluate", utf8_to_wide(parameters.dump()).c_str(), Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
-          [this, completionHandler](HRESULT errorCode, LPCWSTR returnObjectAsJson)
+          [this, completionHandler, alive = alive_](HRESULT errorCode, LPCWSTR returnObjectAsJson)
           {
             nlohmann::json result;
             if (succeededOrLog(errorCode)) {
@@ -1244,7 +1246,7 @@ namespace flutter_inappwebview_plugin
                   (result["value"].is_null() ? exceptionDetails["text"].get<std::string>() : result["value"].dump());
                 result = nlohmann::json{};
                 debugLog(exceptionDetails.dump());
-                if (channelDelegate) {
+                if (*alive && channelDelegate) {
                   channelDelegate->onConsoleMessage(errorMessage, 3);
                 }
               }
@@ -1298,7 +1300,7 @@ namespace flutter_inappwebview_plugin
         }
 
         auto hr = webView->CallDevToolsProtocolMethod(L"Runtime.evaluate", utf8_to_wide(parameters.dump()).c_str(), Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
-          [this, completionHandler](HRESULT errorCode, LPCWSTR returnObjectAsJson)
+          [this, completionHandler, alive = alive_](HRESULT errorCode, LPCWSTR returnObjectAsJson)
           {
             nlohmann::json result = {
               {"value", nlohmann::json{}},
@@ -1315,7 +1317,7 @@ namespace flutter_inappwebview_plugin
                 result["value"] = nlohmann::json{};
                 result["error"] = errorMessage;
                 debugLog(exceptionDetails.dump());
-                if (channelDelegate) {
+                if (*alive && channelDelegate) {
                   channelDelegate->onConsoleMessage(errorMessage, 3);
                 }
               }
@@ -1872,6 +1874,7 @@ namespace flutter_inappwebview_plugin
   InAppWebView::~InAppWebView()
   {
     debugLog("dealloc InAppWebView");
+    *alive_ = false;
     userContentController = nullptr;
     if (webView) {
       failedLog(webView->Stop());

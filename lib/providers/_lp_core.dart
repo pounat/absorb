@@ -312,7 +312,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   // ── Offline mode ──
 
   Future<void> setManualOffline(bool value) async {
-    if (AppPlatform.lacksPhonePlugins) {
+    if (AppPlatform.lacksDownloads) {
       _manualOffline = false;
       _networkOffline = false;
       return;
@@ -352,7 +352,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   }
 
   Future<void> restoreOfflineMode() async {
-    if (AppPlatform.lacksPhonePlugins) {
+    if (AppPlatform.lacksDownloads) {
       _manualOffline = false;
       _networkOffline = false;
       return;
@@ -416,7 +416,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   }
 
   void setNetworkOffline(bool offline) {
-    if (AppPlatform.lacksPhonePlugins) {
+    if (AppPlatform.lacksDownloads) {
       _networkOffline = false;
       AudioPlayerService().setKnownOffline(false);
       return;
@@ -431,8 +431,10 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
       _stopHealthCheckTimer();
       _buildOfflineSections();
       notifyListeners();
-      AndroidAutoService().refresh(force: true);
-      CarPlayService().refreshTemplates();
+      if (!AppPlatform.lacksPhonePlugins) {
+        AndroidAutoService().refresh(force: true);
+        CarPlayService().refreshTemplates();
+      }
       if (_deviceHasConnectivity && !_manualOffline) {
         _startServerPingTimer();
       }
@@ -457,13 +459,15 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
       } else {
         (this as LibraryProvider).refresh();
       }
-      AndroidAutoService().refresh(force: true);
-      CarPlayService().refreshTemplates();
+      if (!AppPlatform.lacksPhonePlugins) {
+        AndroidAutoService().refresh(force: true);
+        CarPlayService().refreshTemplates();
+      }
     }
   }
 
   void _buildOfflineSections() {
-    if (AppPlatform.lacksPhonePlugins) {
+    if (AppPlatform.lacksDownloads) {
       _personalizedSections = [];
       _errorMessage = null;
       _isLoading = false;
@@ -624,7 +628,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   }
 
   void _injectDownloadedSection() {
-    if (AppPlatform.lacksPhonePlugins) return;
+    if (AppPlatform.lacksDownloads) return;
     final isPodcast = isPodcastLibrary;
     final allDownloads = DownloadService().downloadedItems;
     final downloads = allDownloads.where((dl) {
@@ -3098,7 +3102,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
     List<String>? keys,
     Map<String, Map<String, dynamic>>? meta,
   }) async {
-    if (AppPlatform.lacksPhonePlugins || _api == null || isOffline) return false;
+    if (AppPlatform.lacksDownloads || _api == null || isOffline) return false;
     final wifiOnly = await PlayerSettings.getWifiOnlyDownloads();
     if (wifiOnly) {
       final connectivity = await Connectivity().checkConnectivity();
@@ -3182,7 +3186,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   }
 
   Future<void> catchUpSubscribedPodcasts() async {
-    if (AppPlatform.lacksPhonePlugins ||
+    if (AppPlatform.lacksDownloads ||
         _subscribedPodcasts.isEmpty ||
         _api == null ||
         isOffline) {
@@ -3209,7 +3213,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   }
 
   void _catchUpRollingDownloads() async {
-    if (AppPlatform.lacksPhonePlugins ||
+    if (AppPlatform.lacksDownloads ||
         _api == null ||
         isOffline ||
         _rollingDownloadSeries.isEmpty) {
@@ -3263,7 +3267,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   }
 
   void _checkRollingDownloads(String playingKey) async {
-    if (AppPlatform.lacksPhonePlugins) return;
+    if (AppPlatform.lacksDownloads) return;
     final api = _api;
     if (api == null || isOffline) return;
     // With the "auto series download" default on, a book in a series enables
@@ -3543,7 +3547,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   // queue auto-download that never fired looked identical to one that never
   // ran. Each return now names the gate that stopped it. Strip before beta.
   Future<void> _checkQueueAutoDownloads(String playingKey) async {
-    if (AppPlatform.lacksPhonePlugins) return;
+    if (AppPlatform.lacksDownloads) return;
     try {
       final self = this as LibraryProvider;
       final planGeneration = ++_queueDownloadPlanGeneration;
@@ -3855,7 +3859,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   }
 
   Future<void> _catchUpQueueAutoDownloads() async {
-    if (AppPlatform.lacksPhonePlugins) return;
+    if (AppPlatform.lacksDownloads) return;
     final itemId = AudioPlayerService().currentItemId;
     if (itemId == null) {
       debugPrint(
@@ -3871,7 +3875,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   Future<void> syncQueueAutoDownloads() => _catchUpQueueAutoDownloads();
 
   void _checkAutoDownloadOnStream(String playingKey) async {
-    if (AppPlatform.lacksPhonePlugins || _api == null || isOffline) {
+    if (AppPlatform.lacksDownloads || _api == null || isOffline) {
       return;
     }
     final enabled = await PlayerSettings.getAutoDownloadOnStream();
@@ -3904,7 +3908,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   }
 
   Future<void> _rollingDownloadBook(String bookId, int count) async {
-    if (AppPlatform.lacksPhonePlugins) return;
+    if (AppPlatform.lacksDownloads) return;
     var data = _itemDataWithSeries(bookId);
     var (seriesId, currentSeq) =
         data != null ? _StateMixin._extractSeries(data) : (null, null);
@@ -3994,7 +3998,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   }
 
   Future<void> _rollingDownloadPodcast(String compoundKey, int count) async {
-    if (AppPlatform.lacksPhonePlugins) return;
+    if (AppPlatform.lacksDownloads) return;
     final showId = compoundKey.substring(0, 36);
     final episodeId = compoundKey.substring(37);
 

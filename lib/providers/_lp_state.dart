@@ -328,7 +328,7 @@ mixin _StateMixin on ChangeNotifier {
   /// cover changes on the server.
   Future<void> _refreshSavedCover(String id, int ts) async {
     final api = _api;
-    if (api == null || AppPlatform.lacksPhonePlugins) return;
+    if (api == null || AppPlatform.lacksDownloads) return;
     if (!await DownloadService().refreshCoverIfStale(api, id, ts)) return;
     AndroidAutoService.notifyItemUpdated(id, DateTime.now().millisecondsSinceEpoch);
     AudioPlayerService().refreshArtwork(id);

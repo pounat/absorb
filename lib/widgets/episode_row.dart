@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../providers/library_provider.dart';
 import '../services/download_service.dart';
 import '../utils/app_platform.dart';
+import '../utils/desktop_right_click.dart';
 import '../utils/media_card_gesture_policy.dart';
 import 'episode_detail_sheet.dart';
 
@@ -86,7 +87,14 @@ class _EpisodeRowState extends State<EpisodeRow> {
       }
     }
 
-    return InkWell(
+    return RightClickAction(
+      onRightClick: () => EpisodeDetailSheet.showQuick(
+        context,
+        widget.podcastItem,
+        ep,
+        sourcePlaylistId: widget.sourcePlaylistId,
+      ),
+      child: InkWell(
       onTap: () {
         EpisodeDetailSheet.show(
           context,
@@ -180,7 +188,7 @@ class _EpisodeRowState extends State<EpisodeRow> {
                                 style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant.withValues(alpha: 0.6)),
                               ),
                             ),
-                          if (!AppPlatform.lacksPhonePlugins) ListenableBuilder(
+                          if (!AppPlatform.lacksDownloads) ListenableBuilder(
                             listenable: DownloadService(),
                             builder: (_, __) {
                               final downloaded = DownloadService().isDownloaded(dlKey);
@@ -202,7 +210,7 @@ class _EpisodeRowState extends State<EpisodeRow> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // Download button (reactive)
-                    if (!AppPlatform.lacksPhonePlugins) ListenableBuilder(
+                    if (!AppPlatform.lacksDownloads) ListenableBuilder(
                       listenable: DownloadService(),
                       builder: (_, __) {
                         final dl = DownloadService();
@@ -261,7 +269,7 @@ class _EpisodeRowState extends State<EpisodeRow> {
           ],
         ),
       ),
-    );
+    ));
   }
 }
 

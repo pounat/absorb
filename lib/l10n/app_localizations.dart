@@ -4452,6 +4452,300 @@ abstract class AppLocalizations {
   /// **'Show hidden'**
   String get breqShowHidden;
 
+  /// No description provided for @yirShareYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your year'**
+  String get yirShareYear;
+
+  /// No description provided for @yirLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get yirLayout;
+
+  /// No description provided for @yirLayoutHighlights.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get yirLayoutHighlights;
+
+  /// No description provided for @yirLayoutCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers'**
+  String get yirLayoutCovers;
+
+  /// No description provided for @yirLayoutTopBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Top books'**
+  String get yirLayoutTopBooks;
+
+  /// No description provided for @yirLayoutMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Months'**
+  String get yirLayoutMonths;
+
+  /// No description provided for @yirShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape'**
+  String get yirShape;
+
+  /// No description provided for @yirShapeSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Square'**
+  String get yirShapeSquare;
+
+  /// No description provided for @yirShapeTall.
+  ///
+  /// In en, this message translates to:
+  /// **'Tall'**
+  String get yirShapeTall;
+
+  /// No description provided for @yirColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get yirColor;
+
+  /// No description provided for @yirColorApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App color'**
+  String get yirColorApp;
+
+  /// No description provided for @yirLightBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Light background'**
+  String get yirLightBackground;
+
+  /// No description provided for @yirShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get yirShow;
+
+  /// No description provided for @yirShowSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening and reading split'**
+  String get yirShowSplit;
+
+  /// No description provided for @yirShowMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Absorb name'**
+  String get yirShowMark;
+
+  /// No description provided for @yirCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get yirCount;
+
+  /// No description provided for @yirCountAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get yirCountAll;
+
+  /// No description provided for @yirCountListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening'**
+  String get yirCountListening;
+
+  /// No description provided for @yirCountReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get yirCountReading;
+
+  /// No description provided for @yirShortBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out short books'**
+  String get yirShortBooks;
+
+  /// No description provided for @yirShortBooksHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Books with less time than this in the year are left out.'**
+  String get yirShortBooksHelp;
+
+  /// No description provided for @yirShortOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep all'**
+  String get yirShortOff;
+
+  /// No description provided for @yirHoursListened.
+  ///
+  /// In en, this message translates to:
+  /// **'hours listened'**
+  String get yirHoursListened;
+
+  /// No description provided for @yirHoursRead.
+  ///
+  /// In en, this message translates to:
+  /// **'hours read'**
+  String get yirHoursRead;
+
+  /// No description provided for @yirHoursBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'hours listening and reading'**
+  String get yirHoursBoth;
+
+  /// No description provided for @yirBooksFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Books finished'**
+  String get yirBooksFinished;
+
+  /// No description provided for @yirDaysActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Days active'**
+  String get yirDaysActive;
+
+  /// No description provided for @yirLongestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest streak'**
+  String get yirLongestStreak;
+
+  /// No description provided for @yirTopMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Top month'**
+  String get yirTopMonth;
+
+  /// No description provided for @yirListened.
+  ///
+  /// In en, this message translates to:
+  /// **'Listened'**
+  String get yirListened;
+
+  /// No description provided for @yirTopAuthors.
+  ///
+  /// In en, this message translates to:
+  /// **'Top authors'**
+  String get yirTopAuthors;
+
+  /// No description provided for @yirTopBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Top book'**
+  String get yirTopBook;
+
+  /// No description provided for @yirShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get yirShare;
+
+  /// No description provided for @yirSavePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Save picture'**
+  String get yirSavePicture;
+
+  /// No description provided for @yirSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Downloads'**
+  String get yirSaved;
+
+  /// No description provided for @yirPictureFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t make the picture'**
+  String get yirPictureFailed;
+
+  /// No description provided for @yirMissingWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Some weeks didn\'t load, so the times may be short.'**
+  String get yirMissingWeeks;
+
+  /// No description provided for @yirUnderMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Under {n} min'**
+  String yirUnderMinutes(int n);
+
+  /// No description provided for @yirUnderHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Under 1 hour} other{Under {n} hours}}'**
+  String yirUnderHours(int n);
+
+  /// No description provided for @yirDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 day} other{{n} days}}'**
+  String yirDays(int n);
+
+  /// No description provided for @yirBooksFinishedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 book finished} other{{n} books finished}}'**
+  String yirBooksFinishedCount(int n);
+
+  /// No description provided for @yirDurH.
+  ///
+  /// In en, this message translates to:
+  /// **'{h}h'**
+  String yirDurH(int h);
+
+  /// No description provided for @yirDurHM.
+  ///
+  /// In en, this message translates to:
+  /// **'{h}h {m}m'**
+  String yirDurHM(int h, int m);
+
+  /// No description provided for @yirDurM.
+  ///
+  /// In en, this message translates to:
+  /// **'{m}m'**
+  String yirDurM(int m);
+
+  /// No description provided for @yirLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load {year}'**
+  String yirLoadFailed(int year);
+
+  /// No description provided for @yirNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in {year} yet'**
+  String yirNothing(int year);
+
+  /// No description provided for @breqSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get breqSort;
+
+  /// No description provided for @breqSortStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'By status'**
+  String get breqSortStatus;
+
+  /// No description provided for @breqSortDate.
+  ///
+  /// In en, this message translates to:
+  /// **'By date'**
+  String get breqSortDate;
+
   /// No description provided for @breqHidden.
   ///
   /// In en, this message translates to:
@@ -6773,6 +7067,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose folder'**
   String get chooseFolder;
+
+  /// No description provided for @openFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open folder'**
+  String get openFolder;
 
   /// No description provided for @chooseDownloadFolder.
   ///
@@ -9233,6 +9533,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Watch and phone don\'t match'**
   String get watchVersionMismatchTitle;
+
+  /// No description provided for @keyboardShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard shortcuts'**
+  String get keyboardShortcuts;
+
+  /// No description provided for @shortcutPlayPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Play or pause'**
+  String get shortcutPlayPause;
+
+  /// No description provided for @shortcutSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip back or forward'**
+  String get shortcutSkip;
+
+  /// No description provided for @shortcutChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous or next chapter'**
+  String get shortcutChapter;
+
+  /// No description provided for @shortcutTabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch tabs'**
+  String get shortcutTabs;
+
+  /// No description provided for @shortcutSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get shortcutSearch;
+
+  /// No description provided for @shortcutBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get shortcutBack;
+
+  /// No description provided for @shortcutKeysPlayPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get shortcutKeysPlayPause;
+
+  /// No description provided for @shortcutKeysSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'{mod} + Left or Right'**
+  String shortcutKeysSkip(String mod);
+
+  /// No description provided for @shortcutKeysChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'{mod} + Shift + Left or Right'**
+  String shortcutKeysChapter(String mod);
+
+  /// No description provided for @shortcutKeysTabs.
+  ///
+  /// In en, this message translates to:
+  /// **'{mod} + 1 to 5'**
+  String shortcutKeysTabs(String mod);
+
+  /// No description provided for @shortcutKeysSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'{mod} + F'**
+  String shortcutKeysSearch(String mod);
+
+  /// No description provided for @shortcutKeysSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'{mod} + comma'**
+  String shortcutKeysSettings(String mod);
+
+  /// No description provided for @shortcutKeysBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Alt + Left, or the mouse\'s back button'**
+  String get shortcutKeysBack;
 
   /// No description provided for @watchVersionOlderBody.
   ///
@@ -23140,6 +23524,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy path'**
   String get fileInfoCopyPath;
+
+  /// No description provided for @fileInfoSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy'**
+  String get fileInfoSave;
+
+  /// No description provided for @fileInfoSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the file'**
+  String get fileInfoSaveFailed;
 
   /// No description provided for @fileInfoDeleteTitle.
   ///

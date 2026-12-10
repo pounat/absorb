@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -60,6 +61,7 @@ import '../services/bookorbit_notification_socket.dart';
 import '../services/server_notifications.dart';
 import '../services/ebook_cache.dart';
 import '../widgets/action_pill.dart';
+import '../widgets/adaptive_modal.dart' show DesktopPointer;
 import '../widgets/book_detail_sheet.dart' show showBookDetailSheet;
 import '../widgets/ebook_router.dart';
 import '../widgets/nav_hold_options.dart';
@@ -91,7 +93,9 @@ import '../widgets/update_dialog.dart';
 import '../widgets/overlay_toast.dart';
 import '../widgets/tints.dart';
 import '../utils/app_platform.dart';
+import '../utils/desktop_right_click.dart';
 import '../utils/desktop_workspace.dart';
+import '../utils/local_path.dart';
 
 class AppShell extends StatefulWidget {
   final bool startOnAbsorbing;
@@ -609,6 +613,10 @@ class _AppShellState extends State<AppShell>
     }
     _paneNavigatorObserver = _PaneNavigatorObserver(_syncPaneRouteState);
     DesktopWorkspaceNavigator.register(() => _paneNavigatorKey.currentState);
+    if (AppPlatform.isDesktop) {
+      FocusManager.instance.addEarlyKeyEventHandler(_onDesktopKey);
+      GestureBinding.instance.pointerRouter.addGlobalRoute(_onDesktopPointer);
+    }
     DesktopWorkspaceNavigator.exitGuardChanges.addListener(
       _onDesktopExitGuardChanged,
     );
@@ -901,6 +909,10 @@ class _AppShellState extends State<AppShell>
 
   @override
   void dispose() {
+    if (AppPlatform.isDesktop) {
+      FocusManager.instance.removeEarlyKeyEventHandler(_onDesktopKey);
+      GestureBinding.instance.pointerRouter.removeGlobalRoute(_onDesktopPointer);
+    }
     _incomingNotifications?.cancel();
     _fadeController.dispose();
     _detachNavBarListener();
@@ -968,7 +980,7 @@ class _AppShellState extends State<AppShell>
     _lastCoverItemId = itemId;
 
     final ImageProvider provider;
-    if (coverUrl.startsWith('/')) {
+    if (isLocalFilePath(coverUrl)) {
       provider = FileImage(File(coverUrl));
     } else {
       provider = CachedNetworkImageProvider(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
@@ -1296,6 +1308,120 @@ class _AppShellState extends State<AppShell>
         );
       },
     );
+  }
+
+  /// A mouse's back button goes back a page, as it does in a browser.
+  /// It also notes where each press landed, for menus to open there.
+  void _onDesktopPointer(PointerEvent event) {
+    if (event is! PointerDownEvent) return;
+    if (event.kind == PointerDeviceKind.mouse && event.buttons & kBackMouseButton != 0) {
+      _desktopBack();
+      return;
+    }
+    DesktopPointer.notePress(event.position);
+    if (event.kind == PointerDeviceKind.mouse && event.buttons == kSecondaryMouseButton) {
+      _desktopRightClick(event);
+    }
+  }
+
+  Offset? _rightClickAt;
+
+  /// A right click does what holding does on a phone, right away.
+  void _desktopRightClick(PointerDownEvent event) {
+    final hold = desktopHoldActionAt(event.position, event.viewId);
+    if (hold == null) return;
+    _rightClickAt = event.position;
+    try {
+      hold();
+    } finally {
+      _rightClickAt = null;
+    }
+  }
+
+  /// Closes whatever is on top, a dialog or a page, and otherwise does what
+  /// [_handleBack] does.
+  void _desktopBack() {
+    if (!mounted) return;
+    unawaited(Navigator.of(context, rootNavigator: true).maybePop());
+  }
+
+  /// Desktop keyboard shortcuts. Seen before the focused widget, so Space
+  /// pauses the book instead of pressing whichever button was clicked last.
+  /// Listed for the user in Settings, General, Keyboard shortcuts.
+  KeyEventResult _onDesktopKey(KeyEvent event) {
+    if (event is! KeyDownEvent || !mounted) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final keys = HardwareKeyboard.instance;
+    if (key == LogicalKeyboardKey.browserBack ||
+        (keys.isAltPressed && key == LogicalKeyboardKey.arrowLeft)) {
+      _desktopBack();
+      return KeyEventResult.handled;
+    }
+    // The rest stay out of the way of typing, and of dialogs and the reader,
+    // which have their own keys.
+    final typing = _typingIn(FocusManager.instance.primaryFocus);
+    if (typing) return KeyEventResult.ignored;
+    if (ModalRoute.of(context)?.isCurrent == false) return KeyEventResult.ignored;
+
+    final command = keys.isControlPressed || keys.isMetaPressed;
+    if (!command) {
+      if (key == LogicalKeyboardKey.space &&
+          !keys.isAltPressed &&
+          !keys.isShiftPressed &&
+          _player.hasBook) {
+        unawaited(_player.togglePlayPause(fromUi: true));
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
+    if (keys.isAltPressed) return KeyEventResult.ignored;
+
+    if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.arrowRight) {
+      if (!_player.hasBook) return KeyEventResult.ignored;
+      final forward = key == LogicalKeyboardKey.arrowRight;
+      if (keys.isShiftPressed) {
+        unawaited(forward ? _player.skipToNextChapter() : _player.skipToPreviousChapter());
+      } else {
+        unawaited(_desktopSkip(forward));
+      }
+      return KeyEventResult.handled;
+    }
+    if (keys.isShiftPressed) return KeyEventResult.ignored;
+
+    final tab = switch (key) {
+      LogicalKeyboardKey.digit1 => 0,
+      LogicalKeyboardKey.digit2 => 1,
+      LogicalKeyboardKey.digit3 => 2,
+      LogicalKeyboardKey.digit4 => _statsTabShown ? 3 : null,
+      LogicalKeyboardKey.digit5 || LogicalKeyboardKey.comma => 4,
+      _ => null,
+    };
+    if (tab != null) {
+      _navigateTo(tab);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.keyF) {
+      _openSearch();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  // Focus sits on a node the text box builds inside itself, so the box is
+  // an ancestor of the focused widget, never the widget itself.
+  static bool _typingIn(FocusNode? node) {
+    final at = node?.context;
+    if (at == null) return false;
+    return at.widget is EditableText || at.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  Future<void> _desktopSkip(bool forward) async {
+    final libraryId = _player.currentLibraryId;
+    if (forward) {
+      await _player.skipForward(await PlayerSettings.getEffectiveForwardSkip(libraryId: libraryId));
+    } else {
+      await _player.skipBackward(await PlayerSettings.getEffectiveBackSkip(libraryId: libraryId));
+    }
   }
 
   void _handleBack(bool didPop, Object? _) {
@@ -1966,8 +2092,9 @@ class _AppShellState extends State<AppShell>
       // NavigationBar has no per-destination long-press, so map the press x
       // to a destination slot. Plain taps pass through untouched.
       child: GestureDetector(
-        onLongPressStart: (details) =>
-            _onNavLongPress(details.localPosition.dx, destinations.length),
+        // A right click reports the middle of the bar, not where it landed.
+        onLongPressStart: (details) => _onNavLongPress(
+            _rightClickAt?.dx ?? details.localPosition.dx, destinations.length),
         child: _buildNavigationBar(
           context,
           selected: _selectedDest(lib, podcastsShown),

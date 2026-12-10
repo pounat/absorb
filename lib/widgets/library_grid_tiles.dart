@@ -25,6 +25,7 @@ import 'author_books_sheet.dart';
 import '../utils/app_platform.dart';
 import '../utils/media_card_gesture_policy.dart';
 import '../utils/desktop_workspace.dart';
+import '../utils/local_path.dart';
 
 // ═══════════════════════════════════════════════════════════════
 // Grid book tile (cover + title + author)
@@ -365,7 +366,7 @@ class _GridBookTileState extends State<GridBookTile> {
         ? (tileWidth * MediaQuery.devicePixelRatioOf(context)).round()
         : coverGridDecodeWidth(context);
     if (!isSquare) {
-      if (coverUrl.startsWith('/')) {
+      if (isLocalFilePath(coverUrl)) {
         return Image.file(File(coverUrl), fit: BoxFit.cover,
             cacheWidth: decodeWidth,
             errorBuilder: (_, __, ___) => placeholder);
@@ -379,7 +380,7 @@ class _GridBookTileState extends State<GridBookTile> {
     // offscreen blur layer per tile, which piles up GPU memory on dense grids
     // and gets the app OOM-killed mid-scroll - a tiny decode stretched to size
     // looks the same under the scrim at tile sizes and costs nothing.
-    if (coverUrl.startsWith('/')) {
+    if (isLocalFilePath(coverUrl)) {
       return Stack(fit: StackFit.expand, children: [
         Image.file(File(coverUrl), fit: BoxFit.cover, cacheWidth: 32,
             errorBuilder: (_, __, ___) => const SizedBox.shrink()),
@@ -538,7 +539,7 @@ class _StackedCovers extends StatelessWidget {
     if (url == null) return _placeholder();
     final decodeWidth = coverGridDecodeWidth(context);
     // Series stacked covers are always cropped to fit - no blur padding needed
-    if (url.startsWith('/')) {
+    if (isLocalFilePath(url)) {
       return Image.file(File(url), fit: BoxFit.cover,
           cacheWidth: decodeWidth,
           errorBuilder: (_, __, ___) => _placeholder());

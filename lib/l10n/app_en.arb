@@ -1178,6 +1178,121 @@
   "breqReady": "Ready in your library",
   "breqSomethingWrong": "Something went wrong",
   "breqShowHidden": "Show hidden",
+  "yirShareYear": "Share your year",
+  "yirLayout": "Layout",
+  "yirLayoutHighlights": "Highlights",
+  "yirLayoutCovers": "Covers",
+  "yirLayoutTopBooks": "Top books",
+  "yirLayoutMonths": "Months",
+  "yirShape": "Shape",
+  "yirShapeSquare": "Square",
+  "yirShapeTall": "Tall",
+  "yirColor": "Color",
+  "yirColorApp": "App color",
+  "yirLightBackground": "Light background",
+  "yirShow": "Show",
+  "yirShowSplit": "Listening and reading split",
+  "yirShowMark": "Absorb name",
+  "yirCount": "Count",
+  "yirCountAll": "Everything",
+  "yirCountListening": "Listening",
+  "yirCountReading": "Reading",
+  "yirShortBooks": "Leave out short books",
+  "yirShortBooksHelp": "Books with less time than this in the year are left out.",
+  "yirShortOff": "Keep all",
+  "yirHoursListened": "hours listened",
+  "yirHoursRead": "hours read",
+  "yirHoursBoth": "hours listening and reading",
+  "yirBooksFinished": "Books finished",
+  "yirDaysActive": "Days active",
+  "yirLongestStreak": "Longest streak",
+  "yirTopMonth": "Top month",
+  "yirListened": "Listened",
+  "yirTopAuthors": "Top authors",
+  "yirTopBook": "Top book",
+  "yirShare": "Share",
+  "yirSavePicture": "Save picture",
+  "yirSaved": "Saved to Downloads",
+  "yirPictureFailed": "Couldn't make the picture",
+  "yirMissingWeeks": "Some weeks didn't load, so the times may be short.",
+  "yirUnderMinutes": "Under {n} min",
+  "@yirUnderMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "yirUnderHours": "{n, plural, =1{Under 1 hour} other{Under {n} hours}}",
+  "@yirUnderHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "yirDays": "{n, plural, =1{1 day} other{{n} days}}",
+  "@yirDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "yirBooksFinishedCount": "{n, plural, =1{1 book finished} other{{n} books finished}}",
+  "@yirBooksFinishedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "yirDurH": "{h}h",
+  "@yirDurH": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "yirDurHM": "{h}h {m}m",
+  "@yirDurHM": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "yirDurM": "{m}m",
+  "@yirDurM": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "yirLoadFailed": "Couldn't load {year}",
+  "@yirLoadFailed": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "yirNothing": "Nothing in {year} yet",
+  "@yirNothing": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "breqSort": "Sort",
+  "breqSortStatus": "By status",
+  "breqSortDate": "By date",
   "breqHidden": "Hidden",
   "breqMineEmpty": "You haven't requested any books yet.",
   "breqAllEmpty": "No requests yet.",
@@ -1967,6 +2082,7 @@
   "currentLocation": "Current location",
   "existingDownloadsWarning": "Existing downloads stay in their current location. Only new downloads use the new path.",
   "chooseFolder": "Choose folder",
+  "openFolder": "Open folder",
   "chooseDownloadFolder": "Choose download folder",
   "storagePermissionDenied": "Storage permission permanently denied - enable it in app settings",
   "openSettings": "Open Settings",
@@ -2624,6 +2740,55 @@
   "cardBackgroundSolid": "Solid",
   "cardBackgroundTonal": "Tonal",
   "watchVersionMismatchTitle": "Watch and phone don't match",
+  "keyboardShortcuts": "Keyboard shortcuts",
+  "shortcutPlayPause": "Play or pause",
+  "shortcutSkip": "Skip back or forward",
+  "shortcutChapter": "Previous or next chapter",
+  "shortcutTabs": "Switch tabs",
+  "shortcutSearch": "Search",
+  "shortcutBack": "Go back",
+  "shortcutKeysPlayPause": "Space",
+  "shortcutKeysSkip": "{mod} + Left or Right",
+  "@shortcutKeysSkip": {
+    "placeholders": {
+      "mod": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutKeysChapter": "{mod} + Shift + Left or Right",
+  "@shortcutKeysChapter": {
+    "placeholders": {
+      "mod": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutKeysTabs": "{mod} + 1 to 5",
+  "@shortcutKeysTabs": {
+    "placeholders": {
+      "mod": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutKeysSearch": "{mod} + F",
+  "@shortcutKeysSearch": {
+    "placeholders": {
+      "mod": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutKeysSettings": "{mod} + comma",
+  "@shortcutKeysSettings": {
+    "placeholders": {
+      "mod": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutKeysBack": "Alt + Left, or the mouse's back button",
   "watchVersionOlderBody": "Absorb on your watch is older than on this phone. Turn on Auto update in the watch app's settings, or install the new watch app.",
   "watchVersionNewerBody": "Absorb on your watch is newer than on this phone. Update Absorb on this phone so the two match.",
   "cardBackgroundHydroDip": "Hydro dip",
@@ -7299,6 +7464,8 @@
   "fileInfoRequestedBySomeone": "Requested by someone else",
   "fileInfoOwnedSeparately": "In your library as a separate book",
   "fileInfoCopyPath": "Copy path",
+  "fileInfoSave": "Save a copy",
+  "fileInfoSaveFailed": "Couldn't save the file",
   "fileInfoDeleteTitle": "Delete file?",
   "fileInfoDeletePrompt": "\"{name}\" will be deleted from the server. This can't be undone.",
   "@fileInfoDeletePrompt": {"placeholders": {"name": {"type": "String"}}},

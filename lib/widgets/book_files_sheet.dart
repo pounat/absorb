@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'expressive.dart';
 
 import 'package:flutter/material.dart';
@@ -13,9 +14,13 @@ import '../services/api_service.dart';
 import '../services/book_requests.dart';
 import '../services/bookorbit_mapper.dart';
 import '../services/ebook_cache.dart';
+import '../services/file_export.dart';
 import '../services/narrated_books.dart';
+import '../services/narration_service.dart';
+import '../utils/app_platform.dart';
 import '../utils/duration_format.dart';
 import '../utils/file_size.dart';
+import '../utils/share_origin.dart';
 import 'adaptive_modal.dart';
 import 'book_detail_sheet.dart' show showBookDetailSheet;
 import 'overlay_toast.dart';
@@ -196,7 +201,88 @@ class _BookFilesBodyState extends State<_BookFilesBody> {
   @override
   void initState() {
     super.initState();
+    FileExportJob.instance.addListener(_saveChanged);
     _loadMissing();
+  }
+
+  void _saveChanged() {
+    if (mounted) setState(() {});
+  }
+
+  String _saveKey(String fileId) => '${_item['id']}/$fileId';
+
+  @override
+  void dispose() {
+    FileExportJob.instance.removeListener(_saveChanged);
+    super.dispose();
+  }
+
+  bool get _canSave {
+    final auth = context.read<AuthProvider?>();
+    final api = auth?.apiService;
+    if (api == null || AppPlatform.isWeb) return false;
+    if (context.read<LibraryProvider?>()?.isOffline ?? true) return false;
+    final id = _item['id'];
+    if (id is! String || ApiService.isBookDockItem(id)) return false;
+    return api.isBookOrbit || auth!.canDownload;
+  }
+
+  /// Saves a copy of one file to a place picked each time. A read along EPUB
+  /// can go whole or as its text alone. The save carries on with this sheet
+  /// closed.
+  Future<void> _saveFile(_FileEntry entry) async {
+    final itemId = _item['id'];
+    final fileId = entry.id;
+    final api = context.read<AuthProvider?>()?.apiService;
+    final job = FileExportJob.instance;
+    if (itemId is! String || fileId == null || api == null || job.busy) return;
+    final l = AppLocalizations.of(context)!;
+    final origin = shareOriginFor(context);
+    var name = (entry.name.isEmpty ? fileId : entry.name).replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    var size = entry.size;
+    Future<void> Function(File out, void Function(double) onProgress, bool Function() stopped) fetch =
+        (out, onProgress, stopped) async {
+      await api.ensureMediaReady();
+      final headers = await api.renewedMediaHeaders();
+      await FileExport.download(api.buildFileUrl(itemId, fileId), headers, out,
+          onProgress: onProgress, cancelled: stopped);
+    };
+
+    final asEbook = <String, dynamic>{'ino': fileId, 'ebookFormat': entry.format};
+    if (entry.kind == _FileKind.ebook && NarrationService.instance.isNarratedEpub(api, itemId, asEbook)) {
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l.fileInfoSave),
+          content: Text(l.ebookSaveNarratedBody),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.cancel)),
+            TextButton(onPressed: () => Navigator.pop(ctx, 'full'), child: Text(l.ebookSaveWithNarration)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, 'text'), child: Text(l.ebookSaveTextOnly)),
+          ],
+        ),
+      );
+      if (choice == null || !mounted) return;
+      if (choice == 'text') {
+        name = '${name.replaceAll(RegExp(r'\.[^.]+$'), '')} - Text Only.epub';
+        size = null;
+        fetch = (out, _, _) async {
+          await api.ensureMediaReady();
+          await NarrationService.instance.writeTextOnlyCopy(api, itemId, asEbook, out);
+        };
+      }
+    }
+
+    unawaited(job.run(
+      key: _saveKey(fileId),
+      fileName: name,
+      size: size,
+      dialogTitle: l.fileInfoSave,
+      savedMessage: l.ebookSaved(name),
+      failedMessage: l.fileInfoSaveFailed,
+      shareOrigin: origin,
+      fetch: fetch,
+    ));
   }
 
   Future<void> _loadMissing() async {
@@ -448,6 +534,8 @@ class _BookFilesBodyState extends State<_BookFilesBody> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final canDelete = _canDelete;
+    final canSave = _canSave;
+    final job = FileExportJob.instance;
     return [
       const SizedBox(height: 20),
       Row(children: [
@@ -467,6 +555,10 @@ class _BookFilesBodyState extends State<_BookFilesBody> {
           entry: f,
           specs: _specs(context, f).where((s) => !shared.contains(s)).toList(),
           deleting: f.id != null && f.id == _deleting,
+          saving: f.id != null && _saveKey(f.id!) == job.key,
+          saveProgress: job.progress,
+          onStopSave: job.stop,
+          onSave: canSave && f.id != null && !job.busy ? () => _saveFile(f) : null,
           onDelete: canDelete && f.id != null ? () => _deleteFile(f) : null,
         ),
     ];
@@ -507,8 +599,21 @@ class _FileTile extends StatelessWidget {
   final _FileEntry entry;
   final List<String> specs;
   final bool deleting;
+  final bool saving;
+  final double? saveProgress;
+  final VoidCallback? onStopSave;
+  final VoidCallback? onSave;
   final VoidCallback? onDelete;
-  const _FileTile({required this.entry, required this.specs, this.deleting = false, this.onDelete});
+  const _FileTile({
+    required this.entry,
+    required this.specs,
+    this.deleting = false,
+    this.saving = false,
+    this.saveProgress,
+    this.onStopSave,
+    this.onSave,
+    this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -536,6 +641,7 @@ class _FileTile extends StatelessWidget {
             }
           };
     final onDelete = this.onDelete;
+    final onSave = this.onSave;
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onLongPress: copyPath,
@@ -567,7 +673,20 @@ class _FileTile extends StatelessWidget {
               padding: EdgeInsets.all(12),
               child: SizedBox(width: 16, height: 16, child: AdaptiveSpinner(strokeWidth: 2)),
             )
-          else if (onDelete != null)
+          else if (saving)
+            IconButton(
+              tooltip: l.cancel,
+              onPressed: onStopSave,
+              icon: SizedBox(
+                width: 24,
+                height: 24,
+                child: Stack(alignment: Alignment.center, children: [
+                  Positioned.fill(child: CircularProgressIndicator(strokeWidth: 2, value: saveProgress)),
+                  Icon(Icons.close_rounded, size: 14, color: cs.onSurfaceVariant),
+                ]),
+              ),
+            )
+          else if (onSave != null || onDelete != null)
             PopupMenuButton<VoidCallback>(
               tooltip: l.moreActions,
               icon: Icon(Icons.more_vert_rounded, size: 20, color: cs.onSurfaceVariant),
@@ -575,6 +694,15 @@ class _FileTile extends StatelessWidget {
               constraints: const BoxConstraints(minWidth: 160),
               onSelected: (action) => action(),
               itemBuilder: (_) => [
+                if (onSave != null)
+                  PopupMenuItem(
+                    value: onSave,
+                    child: Row(children: [
+                      const Icon(Icons.save_alt_rounded, size: 18),
+                      const SizedBox(width: 12),
+                      Text(l.fileInfoSave),
+                    ]),
+                  ),
                 if (copyPath != null)
                   PopupMenuItem(
                     value: copyPath,
@@ -584,6 +712,7 @@ class _FileTile extends StatelessWidget {
                       Text(l.fileInfoCopyPath),
                     ]),
                   ),
+                if (onDelete != null)
                 PopupMenuItem(
                   value: onDelete,
                   child: Row(children: [

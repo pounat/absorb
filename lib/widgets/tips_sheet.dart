@@ -133,7 +133,7 @@ void showTipsSheet(BuildContext context) {
               title: l.tipsSheetSeriesQueueModeTitle,
               desc: l.tipsSheetSeriesQueueModeDesc,
             ),
-            if (!AppPlatform.lacksPhonePlugins)
+            if (!AppPlatform.lacksDownloads)
               _tipCard(cs, tt,
                 icon: Icons.cloud_off_rounded,
                 title: l.tipsSheetOfflineModeTitle,

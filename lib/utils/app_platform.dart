@@ -21,4 +21,8 @@ abstract final class AppPlatform {
   /// notifications - exist on Android and iOS only. The browser and, for now,
   /// the desktop OSes run without them and take the web code paths.
   static bool get lacksPhonePlugins => isWeb || isDesktop;
+
+  /// No downloads and no offline mode: the browser, and the computers the
+  /// download code has not been tried on. Phones and Windows have both.
+  static bool get lacksDownloads => isWeb || (isDesktop && !isWindows);
 }

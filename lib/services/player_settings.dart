@@ -5,6 +5,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'narrated_books.dart';
 import 'scoped_prefs.dart';
+import '../utils/app_platform.dart';
 import '../widgets/card_button_config.dart';
 
 typedef QueueModeSnapshot = ({
@@ -236,8 +237,9 @@ class PlayerSettings {
   static Future<void> setDeleteFromFileSystem(bool value) =>
       _set('deleteFromFileSystem', value);
 
+  // A computer on a cable is not on WiFi, and has no mobile data to save.
   static Future<bool> getWifiOnlyDownloads() =>
-      _get('wifiOnlyDownloads', false);
+      AppPlatform.isDesktop ? Future.value(false) : _get('wifiOnlyDownloads', false);
   static Future<void> setWifiOnlyDownloads(bool value) =>
       _set('wifiOnlyDownloads', value);
 

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../utils/desktop_workspace.dart';
 import 'desktop_wheel_scroll_region.dart';
@@ -8,6 +10,26 @@ enum DialogWidthClass {
 
   const DialogWidthClass(this.width);
   final double width;
+}
+
+/// Where the mouse last pressed, so a menu can open beside the click instead
+/// of across the window from it. The app shell notes every press on desktop.
+abstract final class DesktopPointer {
+  static Offset? _position;
+  static DateTime? _at;
+
+  static void notePress(Offset position) {
+    _position = position;
+    _at = DateTime.now();
+  }
+
+  /// The press that just opened something. Null when the last one was long
+  /// enough ago that the keyboard more likely did.
+  static Offset? get recentPress {
+    final at = _at;
+    if (at == null || DateTime.now().difference(at) > const Duration(seconds: 4)) return null;
+    return _position;
+  }
 }
 
 /// Marks which surface a modal's content is rendered in so shared content can
@@ -122,9 +144,10 @@ Future<T?> showAdaptiveSheetDialog<T>({
   );
 }
 
-/// Intrinsic-height action menu / picker: plain bottom sheet on mobile, small
-/// centered dialog on the desktop workspace. Set [desktopScrollWrap] false
-/// when the content manages its own scrolling.
+/// Intrinsic-height action menu / picker: plain bottom sheet on mobile. On
+/// the desktop workspace it is a small panel that opens where the mouse
+/// clicked, or in the middle of the window when the keyboard opened it. Set
+/// [desktopScrollWrap] false when the content manages its own scrolling.
 Future<T?> showAdaptiveActionMenu<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -140,9 +163,11 @@ Future<T?> showAdaptiveActionMenu<T>({
   BoxConstraints? constraints,
 }) {
   if (isDesktopWorkspace(context)) {
+    final anchor = DesktopPointer.recentPress;
     return showDesktopModalDialog<T>(
       context: context,
-      maxWidth: desktopWidth,
+      anchor: anchor,
+      maxWidth: anchor == null ? desktopWidth : math.min(desktopWidth, 380),
       maxHeightFraction: desktopMaxHeightFraction,
       closeButton: false,
       backgroundColor: backgroundColor,
@@ -191,7 +216,8 @@ Future<T?> showDesktopSheetDialog<T>({
 
 /// Centered dialog with the shared desktop modal chrome (matches the
 /// settings surfaces). Always presents on the root navigator so it covers
-/// the whole window.
+/// the whole window. With an [anchor] it is a menu instead: its corner sits
+/// at that point, kept inside the window, with nothing dimmed behind it.
 Future<T?> showDesktopModalDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -200,6 +226,7 @@ Future<T?> showDesktopModalDialog<T>({
   bool closeButton = true,
   Color? backgroundColor,
   bool isDismissible = true,
+  Offset? anchor,
   void Function(Route<dynamic>)? onRouteCaptured,
   void Function(Route<dynamic>)? onRouteDisposed,
 }) {
@@ -209,6 +236,56 @@ Future<T?> showDesktopModalDialog<T>({
   final bg = backgroundColor == null || backgroundColor == Colors.transparent
       ? cs.surfaceContainerHigh
       : backgroundColor;
+  final shape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(anchor == null ? 20 : 16),
+    side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.4)),
+  );
+  Widget body(BuildContext dialogContext) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(dialogContext).height * maxHeightFraction,
+        ),
+        child: SizedBox(
+          width: maxWidth,
+          child: _DesktopDialogBody(
+            builder: builder,
+            closeButton: closeButton,
+            onRouteCaptured: onRouteCaptured,
+            onRouteDisposed: onRouteDisposed,
+          ),
+        ),
+      );
+  if (anchor != null) {
+    return showDialog<T>(
+      context: context,
+      useRootNavigator: true,
+      barrierDismissible: isDismissible,
+      barrierColor: Colors.transparent,
+      builder: (dialogContext) => DesktopWheelScrollRegion(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: isDismissible
+                  ? () => Navigator.of(dialogContext).maybePop()
+                  : null,
+            ),
+            CustomSingleChildLayout(
+              delegate: _MenuAtPointLayout(anchor),
+              child: Material(
+                color: bg,
+                elevation: 12,
+                shadowColor: Colors.black,
+                clipBehavior: Clip.antiAlias,
+                shape: shape,
+                child: body(dialogContext),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
   return showDialog<T>(
     context: context,
     useRootNavigator: true,
@@ -227,30 +304,46 @@ Future<T?> showDesktopModalDialog<T>({
             backgroundColor: bg,
             clipBehavior: Clip.antiAlias,
             insetPadding: const EdgeInsets.all(24),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.4)),
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight:
-                    MediaQuery.sizeOf(dialogContext).height * maxHeightFraction,
-              ),
-              child: SizedBox(
-                width: maxWidth,
-                child: _DesktopDialogBody(
-                  builder: builder,
-                  closeButton: closeButton,
-                  onRouteCaptured: onRouteCaptured,
-                  onRouteDisposed: onRouteDisposed,
-                ),
-              ),
-            ),
+            shape: shape,
+            child: body(dialogContext),
           ),
         ],
       ),
     ),
   );
+}
+
+/// Puts a menu's corner at [anchor]: below and to the right of it when there
+/// is room, flipped to the left or pushed up when there isn't.
+class _MenuAtPointLayout extends SingleChildLayoutDelegate {
+  const _MenuAtPointLayout(this.anchor);
+
+  final Offset anchor;
+
+  static const _margin = 12.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints.loose(Size(
+        math.max(0, constraints.maxWidth - _margin * 2),
+        math.max(0, constraints.maxHeight - _margin * 2),
+      ));
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    var x = anchor.dx;
+    if (x + childSize.width > size.width - _margin) x = anchor.dx - childSize.width;
+    var y = anchor.dy;
+    if (y + childSize.height > size.height - _margin) {
+      y = size.height - _margin - childSize.height;
+    }
+    final maxX = math.max(_margin, size.width - _margin - childSize.width);
+    final maxY = math.max(_margin, size.height - _margin - childSize.height);
+    return Offset(x.clamp(_margin, maxX), y.clamp(_margin, maxY));
+  }
+
+  @override
+  bool shouldRelayout(_MenuAtPointLayout oldDelegate) => oldDelegate.anchor != anchor;
 }
 
 class _SheetDialogScrollHost extends StatefulWidget {

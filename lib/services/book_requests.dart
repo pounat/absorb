@@ -63,6 +63,17 @@ bool canCancelBookRequest(String status) => !const {'rejected', 'cancelled', 'av
 bool isSettledBookRequest(String status) =>
     const {'rejected', 'cancelled', 'available', 'failed'}.contains(status);
 
+/// Where a request goes in a list sorted by what it is waiting on: approval
+/// first, then a download, then a review, then the finished ones.
+int bookRequestStatusRank(String status) => switch (status) {
+      'pending' => 0,
+      'approved' || 'failed' => 1,
+      'searching' || 'grabbed' || 'downloading' || 'importing' => 2,
+      'needs_review' => 3,
+      'available' => 4,
+      _ => 5,
+    };
+
 /// The server is moving these along by itself, so a list showing one is
 /// worth refreshing.
 bool isBookRequestWorking(String status) =>

@@ -26,6 +26,7 @@ import '../widgets/glass_look.dart';
 import '../services/screen_wake.dart';
 import '../widgets/overlay_toast.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/local_path.dart';
 
 class CarModeScreen extends StatefulWidget {
   /// How many car mode screens are up. The shell reads it so that playback
@@ -169,7 +170,7 @@ class _CarModeScreenState extends State<CarModeScreen> {
 
   bool get _isLocalCover {
     final url = _getCoverUrl(context);
-    return url != null && url.startsWith('/');
+    return url != null && isLocalFilePath(url);
   }
 
   /// Starts the cover's accent and blurred backdrop the first time a cover is
@@ -177,7 +178,7 @@ class _CarModeScreenState extends State<CarModeScreen> {
   void _ensureCoverLook(String? url, Map<String, String> headers) {
     if (url == null || url == _lookFor || PlayerSettings.einkMode) return;
     _lookFor = url;
-    final ImageProvider provider = url.startsWith('/')
+    final ImageProvider provider = isLocalFilePath(url)
         ? FileImage(File(url))
         : CachedNetworkImageProvider(
             url,

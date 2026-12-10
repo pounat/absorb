@@ -34,6 +34,7 @@ import '../services/api_service.dart';
 import '../utils/duration_format.dart';
 import '../utils/app_platform.dart';
 import '../utils/series_number_match.dart';
+import '../utils/local_path.dart';
 
 /// Show a bottom sheet with all books in a series, sorted by sequence.
 /// Can be called from any screen.
@@ -128,7 +129,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     if (url.isEmpty || _coverSchemeUrl == url || PlayerSettings.einkMode) return;
     _coverSchemeUrl = url;
     final brightness = Theme.of(context).brightness;
-    final ImageProvider provider = url.startsWith('/')
+    final ImageProvider provider = isLocalFilePath(url)
         ? FileImage(File(url))
         : CachedNetworkImageProvider(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, url, headers: context.read<LibraryProvider>().mediaHeaders);
     final known = CoverAccents.known(url);
@@ -1043,7 +1044,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
   Widget _coverImage(LibraryProvider lib, String bookId) {
     final url = lib.getCoverUrl(bookId);
     if (url == null || url.isEmpty) return const ColoredBox(color: Colors.black26);
-    if (url.startsWith('/')) return Image.file(File(url), fit: BoxFit.cover);
+    if (isLocalFilePath(url)) return Image.file(File(url), fit: BoxFit.cover);
     return CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
       imageUrl: url,
       httpHeaders: lib.mediaHeaders,
@@ -1213,7 +1214,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
       if (dl.isDownloaded(book['id'] as String? ?? '')) downloaded++;
     }
     // Nothing downloads in a browser, so neither download pill shows there.
-    final allDownloaded = AppPlatform.lacksPhonePlugins || downloaded == _books.length;
+    final allDownloaded = AppPlatform.lacksDownloads || downloaded == _books.length;
     final hasSeriesId = widget.seriesId != null && widget.seriesId!.isNotEmpty;
     return [
                 // Only once the up next book is past the first few rows.
@@ -1222,7 +1223,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
                     icon: Icons.keyboard_double_arrow_down_rounded,
                     label: l.seriesJumpToUpNext,
                     onTap: _jumpToUpNext),
-                if (!AppPlatform.lacksPhonePlugins && hasSeriesId)
+                if (!AppPlatform.lacksDownloads && hasSeriesId)
                   ActionPillData(
                     icon: _autoDownloadEnabled ? Icons.downloading_rounded : Icons.download_outlined,
                     label: _autoDownloadEnabled ? l.turnAutoDownloadOff : l.turnAutoDownloadOn,
@@ -1285,7 +1286,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
   }
 
   Future<void> _downloadAll() async {
-    if (AppPlatform.lacksPhonePlugins) return;
+    if (AppPlatform.lacksDownloads) return;
     final auth = context.read<AuthProvider>();
     final api = auth.apiService;
     if (api == null) return;
@@ -1569,10 +1570,10 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     final isFinished = lib.getProgressData(bookId)?['isFinished'] == true;
     final isSkimmed = lib.getProgressData(bookId)?['skimmed'] == true;
     final isDownloaded =
-        !AppPlatform.lacksPhonePlugins && DownloadService().isDownloaded(bookId);
+        !AppPlatform.lacksDownloads && DownloadService().isDownloaded(bookId);
     final isDownloading =
-        !AppPlatform.lacksPhonePlugins && DownloadService().isDownloading(bookId);
-    final downloadPct = AppPlatform.lacksPhonePlugins
+        !AppPlatform.lacksDownloads && DownloadService().isDownloading(bookId);
+    final downloadPct = AppPlatform.lacksDownloads
         ? 0
         : (DownloadService().downloadProgress(bookId) * 100)
             .clamp(0, 100)
@@ -1619,7 +1620,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
                   child: Stack(children: [
                     Positioned.fill(
                       child: coverUrl != null
-                          ? (!AppPlatform.lacksPhonePlugins && coverUrl.startsWith('/')
+                          ? (!AppPlatform.lacksDownloads && isLocalFilePath(coverUrl)
                               ? Image.file(File(coverUrl), fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => _placeholder(cs))
                               : CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 

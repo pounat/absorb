@@ -2112,7 +2112,9 @@ function setupRenditionBlocking() {
 
     // Override display() - this is what actually changes the page
     rendition.display = function (cfi) {
-      if (hasActiveSelection()) {
+      // A resize has to draw its page whatever else is going on: see
+      // holdSpotThroughResize.
+      if (hasActiveSelection() && !window.__absorbResizeDisplaying) {
         console.log('Blocked display() - selection active, cfi:', cfi);
         if (window.__absorbLogMoves) blindNotify("absorbAutoScrollLog", "display blocked by a selection " + cfi);
         return Promise.resolve(rendition.location);
@@ -2156,6 +2158,11 @@ function holdSpotThroughResize(r) {
     resizing++;
     resizeAt = Date.now();
     window.__absorbResizeDisplaying = true;
+    // epub.js has thrown the old pages away by now, and a selection went
+    // with them. Left standing, it blocked the display below, and the reader
+    // sat blank with no place in the book until something else moved it,
+    // which is how resizing a desktop window lost the spot.
+    if (hasActiveSelection()) clearSelection();
     // The relocated event for this display comes a couple of frames after it
     // resolves.
     var settle = function () {

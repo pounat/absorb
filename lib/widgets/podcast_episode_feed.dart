@@ -20,6 +20,7 @@ import 'episode_list_sheet.dart';
 import 'episode_row.dart';
 import 'overlay_toast.dart';
 import 'swipe_action.dart';
+import '../utils/local_path.dart';
 
 bool podcastEpisodeMatchesFilter(
   String filter, {
@@ -429,7 +430,7 @@ class _PodcastEpisodeFeedState extends State<PodcastEpisodeFeed> {
       child: url == null
           ? placeholder
           // Downloaded shows resolve to a local file path.
-          : !AppPlatform.lacksPhonePlugins && url.startsWith('/')
+          : !AppPlatform.lacksDownloads && isLocalFilePath(url)
           ? Image.file(
               File(url),
               width: 48,
@@ -458,7 +459,7 @@ class _PodcastEpisodeFeedState extends State<PodcastEpisodeFeed> {
       _filter,
       progress: progress,
       finished: finished,
-      downloaded: !AppPlatform.lacksPhonePlugins &&
+      downloaded: !AppPlatform.lacksDownloads &&
           DownloadService().isDownloaded('$showId-$epId'),
       subscribed: lib.isPodcastSubscribed(showId),
     );
@@ -512,7 +513,7 @@ class _PodcastEpisodeFeedState extends State<PodcastEpisodeFeed> {
   }
 
   Future<void> _downloadEpisode(Map<String, dynamic> ep) async {
-    if (AppPlatform.lacksPhonePlugins) return;
+    if (AppPlatform.lacksDownloads) return;
     final api = context.read<AuthProvider>().apiService;
     if (api == null) return;
     final showId = _showIdOf(ep);
@@ -619,7 +620,7 @@ class _PodcastEpisodeFeedState extends State<PodcastEpisodeFeed> {
                         ('unplayed', l.filterUnplayed),
                         ('inprogress', l.inProgress),
                         ('finished', l.filterFinished),
-                        if (!AppPlatform.lacksPhonePlugins) ('downloaded', l.downloaded),
+                        if (!AppPlatform.lacksDownloads) ('downloaded', l.downloaded),
                       ]) ...[
                         ChoiceChip(
                           label: Text(label),

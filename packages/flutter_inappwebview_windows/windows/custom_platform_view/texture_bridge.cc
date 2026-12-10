@@ -95,6 +95,25 @@ namespace flutter_inappwebview_plugin
     StopInternal();
   }
 
+  void TextureBridge::Shutdown()
+  {
+    const std::lock_guard<std::mutex> lock(mutex_);
+    StopInternal();
+    frame_available_ = nullptr;
+    surface_size_changed_ = nullptr;
+    if (frame_pool_) {
+      if (auto closable = frame_pool_.try_as<ABI::Windows::Foundation::IClosable>()) {
+        closable->Close();
+      }
+      frame_pool_ = nullptr;
+    }
+    if (capture_item_) {
+      capture_item_->remove_Closed(on_closed_token_);
+      capture_item_ = nullptr;
+    }
+    last_frame_ = nullptr;
+  }
+
   void TextureBridge::StopInternal()
   {
     if (is_running_) {

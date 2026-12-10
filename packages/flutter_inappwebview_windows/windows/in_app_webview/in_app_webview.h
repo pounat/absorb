@@ -193,6 +193,9 @@ namespace flutter_inappwebview_plugin
     VirtualKeyState virtualKeys_;
 
     std::map<UINT64, std::shared_ptr<NavigationAction>> navigationActions_ = {};
+    // Absorb patch: answers from Dart and from the page can arrive after the
+    // view is gone; the callbacks check this before touching it.
+    std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
     std::shared_ptr<NavigationAction> lastNavigationAction_;
     bool isLoading_ = false;
     std::string pageFrameId_;

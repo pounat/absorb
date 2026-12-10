@@ -34,6 +34,21 @@ void SaveWindowPlacement(HWND window) {
   if (!GetWindowPlacement(window, &placement)) {
     return;
   }
+  // A window snapped to half the screen, or stretched to the top and bottom
+  // edges, still reports the size it had before that as its normal one, and
+  // would come back at that size. So what is saved for a window that is not
+  // maximized or minimized is where it really is. The placement is in
+  // workspace coordinates, which start at the monitor's work area.
+  RECT actual;
+  MONITORINFO monitor = {};
+  monitor.cbSize = sizeof(monitor);
+  if (placement.showCmd == SW_SHOWNORMAL && GetWindowRect(window, &actual) &&
+      GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST),
+                      &monitor)) {
+    OffsetRect(&actual, monitor.rcMonitor.left - monitor.rcWork.left,
+               monitor.rcMonitor.top - monitor.rcWork.top);
+    placement.rcNormalPosition = actual;
+  }
   HKEY key = nullptr;
   if (RegCreateKeyExW(HKEY_CURRENT_USER, kRegistryKey, 0, nullptr, 0,
                       KEY_SET_VALUE, nullptr, &key, nullptr) != ERROR_SUCCESS) {

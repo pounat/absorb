@@ -49,6 +49,7 @@ import '../utils/app_platform.dart';
 import '../utils/media_card_gesture_policy.dart';
 import '../widgets/cover_glow.dart';
 import '../widgets/tints.dart';
+import '../utils/local_path.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -974,7 +975,7 @@ class HomeScreenState extends State<HomeScreen>
                           lib.selectedLibraryId != ApiService.bookDockLibraryId)),
               canMarkProgress: !lib.isPodcastLibrary,
               canDelete: auth.canDelete && !lib.isOffline,
-              canDownload: !AppPlatform.lacksPhonePlugins && !lib.isPodcastLibrary,
+              canDownload: !AppPlatform.lacksDownloads && !lib.isPodcastLibrary,
               onSelectAll: _toggleSelectAll,
               onClear: _clearSelection,
               onDownload: () => _runBatchAction(
@@ -1092,7 +1093,7 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
     );
     if (coverUrl == null) return fallback;
 
-    final isLocal = coverUrl.startsWith('/');
+    final isLocal = isLocalFilePath(coverUrl);
     Widget image({required BoxFit fit}) {
       if (isLocal) {
         return Image.file(
@@ -1145,7 +1146,7 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
       return;
     }
     final ImageProvider provider;
-    if (coverUrl.startsWith('/')) {
+    if (isLocalFilePath(coverUrl)) {
       provider = FileImage(File(coverUrl));
     } else {
       provider = CachedNetworkImageProvider(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 

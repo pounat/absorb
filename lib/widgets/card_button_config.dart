@@ -66,9 +66,9 @@ final Set<String> _hiddenButtons = {
   if (AppPlatform.lacksPhonePlugins || !AppPlatform.isIOS) 'airplay',
   if (AppPlatform.lacksPhonePlugins) ...{
     'car',
-    'download',
     'equalizer',
   },
+  if (AppPlatform.lacksDownloads) 'download',
   if (AppPlatform.isWeb) 'ebook',
   if (!AppPlatform.isTv) 'night',
   // On a TV: no casting from it, no car, nothing to type or read, nowhere

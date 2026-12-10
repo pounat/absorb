@@ -6,6 +6,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
@@ -861,7 +862,13 @@ class _RequestList extends StatefulWidget {
 
 class _RequestListState extends State<_RequestList> with AutomaticKeepAliveClientMixin {
   static const _pageSize = 25;
+  // Sorting by status reads the whole list, in the biggest pages the server
+  // gives, and stops here; Load more brings in anything past it.
+  static const _statusPageSize = 100;
+  static const _statusMaxPages = 5;
+  static const _sortKey = 'book_request_sort';
 
+  bool _byStatus = true;
   List<BookRequest> _items = [];
   int _total = 0;
   int _pages = 1;
@@ -879,13 +886,66 @@ class _RequestListState extends State<_RequestList> with AutomaticKeepAliveClien
   @override
   void initState() {
     super.initState();
-    reload();
+    _start();
+  }
+
+  Future<void> _start() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _byStatus = prefs.getString(_sortKey) != 'date';
+    } catch (_) {}
+    if (mounted) reload();
   }
 
   @override
   void dispose() {
     _poll?.cancel();
     super.dispose();
+  }
+
+  void _setSort(bool byStatus) {
+    if (byStatus == _byStatus) return;
+    setState(() => _byStatus = byStatus);
+    reload();
+    SharedPreferences.getInstance()
+        .then((p) => p.setString(_sortKey, byStatus ? 'status' : 'date'))
+        .catchError((_) => false);
+  }
+
+  /// Every request, since the ones waiting on something can be old enough
+  /// to sit pages down in the server's newest first order.
+  Future<({List<BookRequest> items, int total, int pages})?> _fetchForStatusOrder() async {
+    final items = <BookRequest>[];
+    final seen = <Object>{};
+    var total = 0;
+    var pages = 0;
+    while (pages < _statusMaxPages) {
+      final page = await widget.api.bookRequests(
+        all: widget.all,
+        page: pages + 1,
+        limit: _statusPageSize,
+        includeDismissed: _showHidden,
+      );
+      if (page == null) {
+        if (pages == 0) return null;
+        break;
+      }
+      pages++;
+      total = page.total;
+      items.addAll(page.items.where((r) => seen.add(r.id)));
+      if (page.items.isEmpty || items.length >= total) break;
+    }
+    return (items: items, total: total, pages: pages);
+  }
+
+  /// [_items] by what each is waiting on, newest first within a status.
+  List<BookRequest> get _shown {
+    if (!_byStatus) return _items;
+    final place = {for (var i = 0; i < _items.length; i++) _items[i].id: i};
+    return [..._items]..sort((a, b) {
+        final byRank = bookRequestStatusRank(a.status) - bookRequestStatusRank(b.status);
+        return byRank != 0 ? byRank : place[a.id]! - place[b.id]!;
+      });
   }
 
   String? get _myId => context.read<AuthProvider>().userId;
@@ -899,13 +959,22 @@ class _RequestListState extends State<_RequestList> with AutomaticKeepAliveClien
         _failed = false;
       });
     }
+    final byStatus = _byStatus;
     // A quiet refresh covers everything already loaded, in one go.
     final limit = quiet ? math.min(100, math.max(_pageSize, _items.length)) : _pageSize;
-    final page = await widget.api.bookRequests(
-      all: widget.all,
-      limit: limit,
-      includeDismissed: _showHidden,
-    );
+    final page = byStatus
+        ? await _fetchForStatusOrder()
+        : await widget.api.bookRequests(
+            all: widget.all,
+            limit: limit,
+            includeDismissed: _showHidden,
+          ).then((p) => p == null
+              ? null
+              : (
+                  items: p.items,
+                  total: p.total,
+                  pages: (p.items.length / _pageSize).ceil().clamp(1, 1 << 20),
+                ));
     if (!mounted || generation != _generation) return;
     setState(() {
       _loading = false;
@@ -914,7 +983,7 @@ class _RequestListState extends State<_RequestList> with AutomaticKeepAliveClien
       } else {
         _items = page.items;
         _total = page.total;
-        _pages = (page.items.length / _pageSize).ceil().clamp(1, 1 << 20);
+        _pages = page.pages;
       }
     });
     _schedulePoll();
@@ -926,7 +995,7 @@ class _RequestListState extends State<_RequestList> with AutomaticKeepAliveClien
     final page = await widget.api.bookRequests(
       all: widget.all,
       page: _pages + 1,
-      limit: _pageSize,
+      limit: _byStatus ? _statusPageSize : _pageSize,
       includeDismissed: _showHidden,
     );
     if (!mounted || generation != _generation) return;
@@ -1234,6 +1303,15 @@ class _RequestListState extends State<_RequestList> with AutomaticKeepAliveClien
               child: Text(l.breqCount(_total),
                   style: tt.labelLarge?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
             ),
+            PopupMenuButton<bool>(
+              tooltip: l.breqSort,
+              icon: Icon(Icons.sort_rounded, color: cs.onSurfaceVariant),
+              onSelected: _setSort,
+              itemBuilder: (_) => [
+                CheckedPopupMenuItem(value: true, checked: _byStatus, child: Text(l.breqSortStatus)),
+                CheckedPopupMenuItem(value: false, checked: !_byStatus, child: Text(l.breqSortDate)),
+              ],
+            ),
             if (!widget.all)
               FilterChip(
                 label: Text(l.breqShowHidden),
@@ -1251,7 +1329,7 @@ class _RequestListState extends State<_RequestList> with AutomaticKeepAliveClien
               child: Text(widget.all ? l.breqAllEmpty : l.breqMineEmpty,
                   textAlign: TextAlign.center, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
             ),
-          for (final r in _items) _row(context, r),
+          for (final r in _shown) _row(context, r),
           if (_items.length < _total)
             Center(
               child: _loadingMore

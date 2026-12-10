@@ -936,7 +936,7 @@ class _AuthGateState extends State<AuthGate> {
 
     // Downloads must be loaded before the audio handler so getChildren()
     // can serve the Android Auto browse tree immediately.
-    if (!AppPlatform.lacksPhonePlugins) {
+    if (!AppPlatform.lacksDownloads) {
       debugPrint('[Init] DownloadService... (${sw.elapsedMilliseconds}ms)');
       try {
         await DownloadService().init().timeout(const Duration(seconds: 8));

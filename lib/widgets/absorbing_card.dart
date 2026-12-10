@@ -33,6 +33,7 @@ import '../main.dart' show colorSourceNotifier, useColorEverywhereNotifier, manu
 import '../utils/app_platform.dart';
 import '../utils/desktop_workspace.dart';
 import 'stable_cached_network_image.dart';
+import '../utils/local_path.dart';
 
 /// [fullScreen] is a card shown as the full player on its own, for a book
 /// with no card on the Absorbing page to grow out of.
@@ -376,7 +377,7 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
 
   String? _coverIdentity(String? coverUrl, LibraryProvider lib) {
     if (coverUrl == null) return null;
-    if (coverUrl.startsWith('/')) return coverUrl;
+    if (isLocalFilePath(coverUrl)) return coverUrl;
     return stableCoverCacheKey(
       coverUrl,
       updatedAt: _coverUpdatedAt(lib),
@@ -761,7 +762,7 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
     }
     final headers = lib.mediaHeaders;
     final ImageProvider provider;
-    if (coverUrl.startsWith('/')) {
+    if (isLocalFilePath(coverUrl)) {
       provider = FileImage(File(coverUrl));
     } else {
       provider = CachedNetworkImageProvider(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
@@ -946,16 +947,19 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
   /// slot on the Absorbing page, or lifted up and growing into the full
   /// player. It is one widget either way, which is what lets it grow and
   /// shrink with nothing swapped in between.
-  /// The cover's own tone for the card's buttons, when the Expressive look
-  /// is on over the Tonal background. Null leaves the buttons as they are.
+  /// The cover's own tone for the card's buttons on the Tonal background,
+  /// under the Button background setting: Solid is the full tone, Subtle a
+  /// see-through one, and Clear none. Null leaves the buttons as they are.
   Color? _buttonTone(BuildContext context) {
-    if (!expressiveNotifier.value || _cardBackground != 'tonal' || PlayerSettings.einkMode) return null;
+    if (_cardBackground != 'tonal' || PlayerSettings.einkMode) return null;
     if (widget.presentation == AbsorbingCardPresentation.desktop) return null;
+    if (_buttonFill == 'clear') return null;
     final cs = _coverScheme ?? Theme.of(context).colorScheme;
-    return tonalButtonFill(
+    final tone = tonalButtonFill(
       _backgroundCoverColor ?? cs.primary,
       dark: Theme.of(context).brightness == Brightness.dark,
     );
+    return _buttonFill == 'solid' ? tone : tone.withValues(alpha: 0.55);
   }
 
   Widget _buildBody(BuildContext context) {
@@ -970,7 +974,7 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
     final lib = context.watch<LibraryProvider>();
     final coverUrl = lib.getCoverUrl(_itemId, width: 1200);
     final coverIdentity = _coverIdentity(coverUrl, lib);
-    final isLocalCover = coverUrl?.startsWith('/') ?? false;
+    final isLocalCover = coverUrl != null && isLocalFilePath(coverUrl);
     _maybeRefetchOnServerChange(lib);
     // For podcast episodes, look up progress by compound key (itemId-episodeId)
     final progress = (_episodeId != null)

@@ -77,6 +77,7 @@ import 'ebook_router.dart';
 import '../utils/duration_format.dart';
 import '../utils/url_file_download.dart';
 import '../utils/share_origin.dart';
+import '../utils/local_path.dart';
 
 // ─── BOOK DETAIL BOTTOM SHEET ───────────────────────────────
 
@@ -658,7 +659,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     _coverSchemeUrl = url;
     final brightness = Theme.of(context).brightness;
     final ImageProvider provider;
-    if (url.startsWith('/')) {
+    if (isLocalFilePath(url)) {
       provider = FileImage(File(url));
     } else {
       final lib = context.read<LibraryProvider>();
@@ -844,7 +845,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             ),
             clipBehavior: Clip.antiAlias,
             child: _squareCovers
-                ? (_coverUrl!.startsWith('/')
+                ? (isLocalFilePath(_coverUrl!)
                     ? BlurPaddedCover(
                         blurChild: Image.file(File(_coverUrl!), fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) => const SizedBox.shrink()),
@@ -1315,7 +1316,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           Expanded(child: _webDownloadButton(context, cs, l, auth)),
           const SizedBox(width: 8),
         ],
-        if (!isEbookOnly && !AppPlatform.lacksPhonePlugins) ...[
+        if (!isEbookOnly && !AppPlatform.lacksDownloads) ...[
           Expanded(child: DownloadWideButton(itemId: widget.itemId, coverUrl: _coverUrl, title: title, author: authorName, accent: accent)),
           const SizedBox(width: 8),
         ],
@@ -1347,7 +1348,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             ]),
           ),
         )),
-        if (!AppPlatform.lacksPhonePlugins && isEbookOnly && !_lookingForNarration && ebookFile != null && canReadEbook(ebookFile)) ...[
+        if (!AppPlatform.lacksDownloads && isEbookOnly && !_lookingForNarration && ebookFile != null && canReadEbook(ebookFile)) ...[
           const SizedBox(width: 8),
           // For ebook-only books the big button above is already "Read", so this
           // slot is the offline download (matching the audiobook download
@@ -2005,7 +2006,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         else if (!isEbookOnly)
           Row(children: [
             Expanded(child: _quickAbsorbButton(context, cs, tt, auth, accent, onAccent, title, authorName, duration, chapters, isFinished, progress)),
-            if (!AppPlatform.lacksPhonePlugins) ...[
+            if (!AppPlatform.lacksDownloads) ...[
               const SizedBox(width: 10),
               Expanded(child: DownloadWideButton(itemId: widget.itemId, coverUrl: _coverUrl, title: title, author: authorName, accent: accent)),
             ],
@@ -2089,13 +2090,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         if (!AppPlatform.isWeb && ebookFile != null && canReadEbook(ebookFile)) {
           add(Icons.menu_book_rounded, l.readEbook, () => _openEbookReader(context, auth, ebookFile, title));
         }
-        // Save/Send push the file elsewhere, which needs the server's own file
-        // entry (with ino) - the cache-synthesized fallback can't serve them.
+        // Sending pushes the file elsewhere, which needs the server's own file
+        // entry (with ino) - the cache-synthesized fallback can't serve it.
         final serverEbookFile = resolveEbookFile(_item);
-        if (!AppPlatform.lacksPhonePlugins && serverEbookFile != null) {
-          add(_ebookSaved ? Icons.download_done_rounded : Icons.save_alt_rounded,
-            l.ebookSaveToDevice, () => _saveEbook(context, auth, exportEbookFile(_item) ?? serverEbookFile, title));
-        }
         if (!AppPlatform.lacksPhonePlugins &&
             serverEbookFile != null &&
             auth.ereaderDevices.isNotEmpty) {
@@ -2177,7 +2174,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     if (url == null) {
       img = Container(color: cs.surfaceContainerHighest,
         child: Icon(Icons.headphones_rounded, size: 24, color: cs.onSurfaceVariant.withValues(alpha: 0.4)));
-    } else if (url.startsWith('/')) {
+    } else if (isLocalFilePath(url)) {
       img = Image.file(File(url), fit: BoxFit.cover,
         errorBuilder: (_, __, ___) => Container(color: cs.surfaceContainerHighest));
     } else {

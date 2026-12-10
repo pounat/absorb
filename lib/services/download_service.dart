@@ -316,6 +316,12 @@ String _sanitizePath(String name) {
   if (s.isEmpty) s = 'Unknown';
   // Limit length to avoid filesystem issues
   if (s.length > 100) s = s.substring(0, 100).trim();
+  // Windows drops dots and spaces from the end of a name, and the folder
+  // made would then not be the one the files are looked for in.
+  if (AppPlatform.isWindows) {
+    s = s.replaceAll(RegExp(r'[. ]+$'), '');
+    if (s.isEmpty) s = 'Unknown';
+  }
   return s;
 }
 
@@ -538,6 +544,7 @@ class DownloadService extends ChangeNotifier {
       final groupPath = await _iosAppGroupAudioBase();
       if (groupPath != null) return groupPath;
     }
+    if (Platform.isWindows) return _windowsFolder ?? await defaultDownloadFolder;
     final appDir = await getApplicationDocumentsDirectory();
     return '${appDir.path}/downloads';
   }
@@ -546,8 +553,76 @@ class DownloadService extends ChangeNotifier {
   /// Covers are stored here even when audio uses a custom external path,
   /// because external storage may have permission restrictions.
   Future<String> get _internalBasePath async {
+    // On Windows the documents directory is the user's own Documents folder.
+    if (Platform.isWindows) {
+      return '${_slashed((await getApplicationSupportDirectory()).path)}/downloads';
+    }
     final appDir = await getApplicationDocumentsDirectory();
     return '${appDir.path}/downloads';
+  }
+
+  /// Where a download's files are plain files under one folder that is given
+  /// as a full path: the iPhone's shared container, and a folder on Windows
+  /// the user can open and choose.
+  static bool get _fullPathDownloads => Platform.isIOS || Platform.isWindows;
+
+  static const _windowsFolderKey = 'windows_download_folder';
+  String? _windowsFolder;
+
+  /// Paths are kept with forward slashes, which Windows takes as well, so
+  /// the rest of this file can split and join them one way.
+  static String _slashed(String path) => path.replaceAll(r'\', '/');
+
+  /// The folder picked on Windows, or null while the default is in use.
+  String? get customDownloadFolder => _windowsFolder;
+
+  /// Music is the one personal folder Windows does not sync to OneDrive by
+  /// default; books in Documents would go up to the cloud.
+  Future<String> get defaultDownloadFolder async {
+    final home = Platform.environment['USERPROFILE'];
+    if (home != null && home.isNotEmpty) return '${_slashed(home)}/Music/Absorb';
+    return '${_slashed((await getApplicationDocumentsDirectory()).path)}/Absorb';
+  }
+
+  /// Sets the Windows download folder for downloads from now on; the ones
+  /// already made stay where they are and keep playing. Null is the default.
+  Future<void> setCustomDownloadFolder(String? folder) async {
+    final cleaned = folder == null ? null : _slashed(folder).replaceAll(RegExp(r'/+$'), '');
+    _windowsFolder = (cleaned == null || cleaned.isEmpty) ? null : cleaned;
+    final prefs = await SharedPreferences.getInstance();
+    if (_windowsFolder != null) {
+      await prefs.setString(_windowsFolderKey, _windowsFolder!);
+    } else {
+      await prefs.remove(_windowsFolderKey);
+    }
+    notifyListeners();
+  }
+
+  /// Shows the download folder in File Explorer.
+  Future<void> openDownloadFolder() async {
+    final folder = await downloadBasePath;
+    try {
+      final dir = Directory(folder);
+      if (!dir.existsSync()) dir.createSync(recursive: true);
+      await Process.start('explorer.exe', [folder.replaceAll('/', r'\')]);
+    } catch (e) {
+      debugPrint('[Download] open folder failed: $e');
+    }
+  }
+
+  /// Whether [folder] can be written to, tried with a small file.
+  static Future<bool> canWriteTo(String folder) async {
+    try {
+      final dir = Directory(folder);
+      if (!dir.existsSync()) dir.createSync(recursive: true);
+      final probe = File('${dir.path}/.absorb_write_test');
+      await probe.writeAsString('');
+      await probe.delete();
+      return true;
+    } catch (e) {
+      debugPrint('[Download] cannot write to $folder: $e');
+      return false;
+    }
   }
 
   /// Set the Android SAF custom download folder. Pass null to revert to default.
@@ -564,6 +639,7 @@ class DownloadService extends ChangeNotifier {
 
   /// Get a human-readable label for the current download location.
   Future<String> get downloadLocationLabel async {
+    if (AppPlatform.isWindows) return (await downloadBasePath).replaceAll('/', r'\');
     final uri = _customDownloadUri;
     if (uri != null && uri.isNotEmpty) return _friendlySafLabel(uri);
     return 'App Internal Storage (Default)';
@@ -683,6 +759,7 @@ class DownloadService extends ChangeNotifier {
 
   /// Get device storage info: {totalBytes, availableBytes}. Returns null on failure.
   static Future<Map<String, int>?> getDeviceStorage() async {
+    if (AppPlatform.lacksPhonePlugins) return null;
     try {
       final result = await _storageChannel.invokeMethod('getDeviceStorage');
       if (result is Map) {
@@ -1091,7 +1168,7 @@ class DownloadService extends ChangeNotifier {
       _queue.map((q) => _downloads[q.itemId]).whereType<DownloadInfo>().toList();
 
   Future<void> init() {
-    if (AppPlatform.lacksPhonePlugins) {
+    if (AppPlatform.lacksDownloads) {
       _initialized = true;
       return Future.value();
     }
@@ -1118,6 +1195,7 @@ class DownloadService extends ChangeNotifier {
   Future<void> _initialize() async {
     final prefs = await SharedPreferences.getInstance();
     _customDownloadUri = prefs.getString('custom_download_uri');
+    if (Platform.isWindows) _windowsFolder = prefs.getString(_windowsFolderKey);
     // Legacy raw-path custom folders can't be converted to a SAF content URI
     // without a fresh user pick, and we no longer hold the storage permission
     // to write them. Drop the old setting so new downloads use SAF or internal.
@@ -1295,6 +1373,13 @@ class DownloadService extends ChangeNotifier {
     // or kill, leaving downloads stuck. Exception: background isolates must NOT
     // use the foreground service (see backgroundIsolateMode) - the app's next
     // real start reconfigures back to always.
+    if (Platform.isWindows) {
+      try {
+        await FileDownloader().configure(globalConfig: [(Config.holdingQueue, (6, 4, null))]);
+      } catch (e) {
+        debugPrint('[Download] download queue config failed: $e');
+      }
+    }
     if (Platform.isAndroid) {
       try {
         await FileDownloader().configure(
@@ -1596,6 +1681,15 @@ class DownloadService extends ChangeNotifier {
     notifyListeners();
   }
 
+  static bool _driveThere(String path) {
+    if (path.length < 3 || path[1] != ':') return true;
+    try {
+      return Directory(path.substring(0, 3)).existsSync();
+    } catch (_) {
+      return true;
+    }
+  }
+
   /// Validate that downloaded files still exist on disk and clean up orphans.
   /// Runs in background so it doesn't block app startup.
   Future<void> _validateDownloads() async {
@@ -1611,6 +1705,8 @@ class DownloadService extends ChangeNotifier {
           // No cheap existence check for a SAF content URI; assume present and
           // let a real playback failure surface a re-download instead.
           if (isContentUri(path)) continue;
+          // A drive that is unplugged has not lost the book.
+          if (Platform.isWindows && !_driveThere(path)) continue;
           try {
             final exists = await File(path).exists()
                 .timeout(const Duration(seconds: 3));
@@ -1638,10 +1734,13 @@ class DownloadService extends ChangeNotifier {
         final internalBase = await _internalBasePath;
         for (final id in orphanIds) {
           debugPrint('[Download] Cleaning up orphaned entry: $id');
-          try {
-            final dir = Directory('$basePath/$id');
-            if (await dir.exists()) await dir.delete(recursive: true);
-          } catch (_) {}
+          // A folder with this name in a folder the user picked is not ours.
+          if (!Platform.isWindows) {
+            try {
+              final dir = Directory('$basePath/$id');
+              if (await dir.exists()) await dir.delete(recursive: true);
+            } catch (_) {}
+          }
           try {
             final coverDir = Directory('$internalBase/$id');
             if (await coverDir.exists()) await coverDir.delete(recursive: true);
@@ -1843,7 +1942,7 @@ class DownloadService extends ChangeNotifier {
     // that block, since the user asked for it back.
     bool automatic = false,
   }) async {
-    if (AppPlatform.lacksPhonePlugins) {
+    if (AppPlatform.lacksDownloads) {
       return 'Downloads are not available in the browser.';
     }
     if (shouldStart?.call() == false) return null;
@@ -2231,11 +2330,12 @@ class DownloadService extends ChangeNotifier {
           ? '${_sanitizePath(author)}/${_sanitizePath(title)}'
           : _sanitizePath(title);
       if (_folderTakenByOther(nestedName, itemId)) {
-        nestedName = '$nestedName (${itemId.substring(itemId.length - 8)})';
+        nestedName = '$nestedName (${_idTail(itemId)})';
       }
       String? relDir; // Android: relative to applicationDocuments
-      if (Platform.isIOS) {
+      if (_fullPathDownloads) {
         final basePath = await downloadBasePath;
+        nestedName = _clearOfForeignFiles(basePath, nestedName, itemId);
         bookDir = Directory('$basePath/$nestedName');
       } else {
         final appDir = await getApplicationDocumentsDirectory();
@@ -2333,7 +2433,7 @@ class DownloadService extends ChangeNotifier {
       for (int i = 0; i < files.length; i++) {
         final meta = jsonEncode({'itemId': itemId, 'i': i, 'n': files.length});
         final Task task;
-        if (Platform.isIOS) {
+        if (_fullPathDownloads) {
           task = DownloadTask(
             taskId: _taskId(itemId, i),
             url: files[i].url,
@@ -2429,12 +2529,14 @@ class DownloadService extends ChangeNotifier {
           ? '${_sanitizePath(author)}/${_sanitizePath(title)}'
           : _sanitizePath(title);
       if (_folderTakenByOther(nestedName, itemId)) {
-        nestedName = '$nestedName (${itemId.substring(itemId.length - 8)})';
+        nestedName = '$nestedName (${_idTail(itemId)})';
       }
       final Directory bookDir;
       String? relDir;
-      if (Platform.isIOS) {
-        bookDir = Directory('${await downloadBasePath}/$nestedName');
+      if (_fullPathDownloads) {
+        final basePath = await downloadBasePath;
+        nestedName = _clearOfForeignFiles(basePath, nestedName, itemId);
+        bookDir = Directory('$basePath/$nestedName');
       } else {
         final appDir = await getApplicationDocumentsDirectory();
         relDir = 'downloads/$nestedName';
@@ -2508,7 +2610,7 @@ class DownloadService extends ChangeNotifier {
       final errorNotif = TaskNotification(l?.downloadNotifFailedTitle ?? 'Download Failed', title);
       final meta = jsonEncode({'itemId': itemId, 'i': 0, 'n': 1});
       final DownloadTask task;
-      if (Platform.isIOS) {
+      if (_fullPathDownloads) {
         task = DownloadTask(
           taskId: _taskId(itemId, 0),
           url: url,
@@ -3086,6 +3188,10 @@ class DownloadService extends ChangeNotifier {
     }
   }
 
+  /// Puts one file into a folder the user just picked on Android.
+  Future<bool> moveIntoPickedFolder(Uri folder, String filename, String tempPath) async =>
+      await _moveBookToSaf(folder.toString(), '', [filename], [tempPath]) != null;
+
   static bool _isSessionLink(String url) =>
       Uri.tryParse(url)?.path.contains('/public/session/') ?? false;
 
@@ -3377,14 +3483,50 @@ class DownloadService extends ChangeNotifier {
   Future<void> _cleanupBookDir(String? bookDir, String itemId) async {
     if (bookDir == null || isContentUri(bookDir)) return;
     if (_dirSharedWithOther(bookDir, itemId)) return;
-    final dir = Directory(bookDir);
     try {
-      if (dir.existsSync()) {
-        dir.deleteSync(recursive: true);
-        final parent = dir.parent;
-        if (parent.existsSync() && parent.listSync().isEmpty) parent.deleteSync();
+      if (Platform.isWindows) {
+        for (final path in _pending[itemId]?.expectedPaths ?? const <String>[]) {
+          final file = File(path);
+          if (file.existsSync()) file.deleteSync();
+        }
+      }
+      await _removeOwnDir(Directory(bookDir));
+    } catch (_) {}
+  }
+
+  /// Removes a book folder Absorb made, and its author folder once that is
+  /// empty. On Windows the folder sits among the user's own files, so it only
+  /// goes when nothing is left in it, and the download folder itself stays.
+  Future<void> _removeOwnDir(Directory dir) async {
+    if (!dir.existsSync()) return;
+    if (!Platform.isWindows) {
+      dir.deleteSync(recursive: true);
+      final parent = dir.parent;
+      if (parent.existsSync() && parent.listSync().isEmpty) parent.deleteSync();
+      return;
+    }
+    if (dir.listSync().isNotEmpty) return;
+    dir.deleteSync();
+    final parent = dir.parent;
+    final base = (await downloadBasePath).toLowerCase();
+    if (_slashed(parent.path).toLowerCase() == base) return;
+    if (parent.existsSync() && parent.listSync().isEmpty) parent.deleteSync();
+  }
+
+  static String _idTail(String itemId) =>
+      itemId.length > 8 ? itemId.substring(itemId.length - 8) : itemId;
+
+  /// In a folder the user picked, a book folder that already holds files is
+  /// theirs, so the download goes beside it and never on top of it.
+  String _clearOfForeignFiles(String basePath, String nestedName, String itemId) {
+    if (!Platform.isWindows) return nestedName;
+    try {
+      final dir = Directory('$basePath/$nestedName');
+      if (dir.existsSync() && dir.listSync().isNotEmpty) {
+        return '$nestedName (Absorb ${_idTail(itemId)})';
       }
     } catch (_) {}
+    return nestedName;
   }
 
   /// True when another download already lives in [nestedName] ("Author/Title").
@@ -3625,12 +3767,9 @@ class DownloadService extends ChangeNotifier {
           await FileDownloader().uri.deleteFile(Uri.parse(dirPath));
         } catch (_) {}
       } else if (dirPath != null && Directory(dirPath).existsSync()) {
-        Directory(dirPath).deleteSync(recursive: true);
-        // Clean up empty parent (Author folder) if it's now empty
-        final parent = Directory(dirPath).parent;
-        if (parent.existsSync() && parent.listSync().isEmpty) {
-          parent.deleteSync();
-        }
+        await _removeOwnDir(Directory(dirPath));
+      } else if (Platform.isWindows) {
+        // No folders named by id were ever made here.
       } else {
         // Legacy fallback: UUID-based directory
         final basePath = await downloadBasePath;

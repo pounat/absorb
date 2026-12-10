@@ -33,6 +33,7 @@ import '../utils/app_platform.dart';
 import 'android_auto_service.dart';
 import '../utils/server_url.dart';
 import '../utils/percent_escapes.dart';
+import 'year_review.dart';
 
 part 'bookorbit_api_service.dart';
 part 'bookorbit_admin_api.dart';
@@ -4413,6 +4414,10 @@ class ApiService {
   }
 
   /// GET /api/me/stats/year/:year — the signed-in user's year-in-review stats.
+  /// What a shareable year in review is built from. Null where the server
+  /// can't supply it or the fetch failed.
+  Future<YearReviewSource?> yearReviewSource(int year) async => null;
+
   Future<Map<String, dynamic>?> getMyYearStats(int year) async {
     try {
       final r = await _authGet(Uri.parse('$_cleanBaseUrl/api/me/stats/year/$year'),
