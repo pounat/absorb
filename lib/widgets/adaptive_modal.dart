@@ -10,11 +10,13 @@ import 'glass_look.dart';
 /// Opens a bottom sheet. It is [showModalBottomSheet] with the same options,
 /// and every sheet in the app goes through it so the iOS glass look can
 /// change them all in one place: with that look on, a sheet slides up the
-/// way iOS sheets do, and with [glass] it is a floating glass panel too.
+/// way iOS sheets do, and one that would have been a solid color is a
+/// floating glass panel too.
 ///
-/// Leave [glass] off for a sheet that fills the screen behind its content,
-/// such as one built around a full-height draggable sheet; wrap the content
-/// itself in a [GlassSheetFrame] there.
+/// A sheet opened with a clear background draws its own surface, so it is
+/// left alone unless [glass] says the panel may go round all of it. One that
+/// fills the screen behind its content, such as a full-height draggable
+/// sheet, wraps the content itself in a [GlassSheetFrame] instead.
 ///
 /// On Windows with a window material on, a sheet that would have been a
 /// solid color is frosted over what is behind it.
@@ -44,7 +46,8 @@ Future<T?> showAppSheet<T>({
       (glassLook && transitionAnimationController == null && !MediaQuery.disableAnimationsOf(context)
           ? glassSheetMotion
           : null);
-  if (WindowBackdrop.active && (backgroundColor == null || backgroundColor.a > 0)) {
+  final solid = backgroundColor == null || backgroundColor.a > 0;
+  if (WindowBackdrop.active && solid) {
     final theme = Theme.of(context);
     final sheetTheme = theme.bottomSheetTheme;
     final outline = shape ?? sheetTheme.shape;
@@ -77,7 +80,7 @@ Future<T?> showAppSheet<T>({
       sheetAnimationStyle: motion,
     );
   }
-  if (!glass || !glassLook) {
+  if (!glassLook || !(glass || solid)) {
     return showModalBottomSheet<T>(
       context: context,
       builder: builder,
