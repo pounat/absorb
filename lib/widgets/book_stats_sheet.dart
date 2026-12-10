@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../services/book_stats_service.dart';
+import 'adaptive_modal.dart';
 
 /// Listening stats for one book: always the reader's own, plus a server-wide
 /// picture for admins (who listened, who finished, how long altogether).
@@ -17,7 +18,7 @@ Future<void> showBookStatsSheet(
   required String title,
   String? episodeId,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,

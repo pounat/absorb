@@ -25,6 +25,7 @@ import 'lyrics_overlay.dart';
 import 'card_edge_progress_bar.dart';
 import 'cover_pattern.dart';
 import 'card_progress_bar.dart';
+import '../services/native_tab_bar.dart';
 import 'card_playback_controls.dart';
 import 'card_buttons.dart';
 import 'expressive.dart';
@@ -198,6 +199,7 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
   bool _moreInline = false;
   bool _rectangleCovers = false;
   bool _chapterButtonsOnBar = false;
+  bool _titleUnderCover = false;
   bool _coverPlayButton = false;
   // TVs get the plain cover color: the blurred cover is too much for their
   // graphics to move smoothly.
@@ -400,6 +402,7 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
     ChromecastService().addListener(_onCastChanged);
     DownloadService().addListener(_onDownloadChanged);
     PlayerSettings.settingsChanged.addListener(_reloadButtonOrder);
+    NativeTabBar.active.addListener(_onLookChanged);
     _colorSettings.addListener(_onColorSettings);
     _reloadButtonOrder();
     if (AppPlatform.isTv && _fullScreen) {
@@ -450,6 +453,11 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
 
   String _buttonFill = PlayerSettings.cardButtonFill;
 
+  // The iOS glass look was switched on or off: the card draws differently.
+  void _onLookChanged() {
+    if (mounted) setState(() {});
+  }
+
   void _reloadButtonOrder() {
     // The buttons read the fill themselves; the card only has to redraw them.
     if (mounted && PlayerSettings.cardButtonFill != _buttonFill) {
@@ -494,6 +502,9 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
     });
     PlayerSettings.getChapterButtonsOnBar().then((v) {
       if (mounted && v != _chapterButtonsOnBar) setState(() => _chapterButtonsOnBar = v);
+    });
+    PlayerSettings.getCardTitleUnderCover().then((v) {
+      if (mounted && v != _titleUnderCover) setState(() => _titleUnderCover = v);
     });
     _loadSavedSpeed();
   }
@@ -690,6 +701,7 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
     _liftTick.dispose();
     widget.player.removeListener(_onPlaybackMoved);
     PlayerSettings.settingsChanged.removeListener(_reloadButtonOrder);
+    NativeTabBar.active.removeListener(_onLookChanged);
     _colorSettings.removeListener(_onColorSettings);
     ChromecastService().removeListener(_onCastChanged);
     DownloadService().removeListener(_onDownloadChanged);
@@ -1275,6 +1287,19 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
                 ),
               );
 
+          // The title and author under the cover, when that is switched on.
+          // They take their room from the cover, which ends up a little
+          // smaller and higher.
+          final showTitleBlock = _titleUnderCover && !desktopPresentation;
+          final titleScale = textScale.clamp(1.0, 1.3).toDouble();
+          final titleBlock = showTitleBlock ? 50.0 * titleScale : 0.0;
+          final underCoverEpisode = _episodeId == null
+              ? null
+              : (_isActive ? widget.player.currentEpisodeTitle : _recentEpisode?['title'] as String?);
+          final underCoverTitle =
+              underCoverEpisode?.trim().isNotEmpty == true ? underCoverEpisode! : _title;
+          final underCoverLine = _episodeId != null && _title.trim().isNotEmpty ? _title : _author;
+
           final coverArea = Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: ListenableBuilder(
@@ -1285,7 +1310,7 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
                           ? (constraints.maxWidth * 0.9).clamp(0.0, 780.0).toDouble()
                           : constraints.maxWidth * (wide ? 0.85 + 0.1 * g : 0.95);
                       final rawH = constraints.maxHeight.isFinite ? constraints.maxHeight : maxW;
-                      final maxH = rawH - 24;
+                      final maxH = (rawH - 24 - titleBlock).clamp(0.0, double.infinity).toDouble();
                       double coverW, coverH;
                       if (_rectangleCovers) {
                         coverW = maxW;
@@ -1435,7 +1460,24 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
                                       color: coverPlaying ? Colors.transparent : Colors.black.withValues(alpha: 0.25),
                                     ),
                                     child: Center(
-                                      child: coverLoading
+                                      // The real card gets the system's glass. The
+                                      // settings preview is scaled down and can't hold
+                                      // one, so it gets a drawn copy.
+                                      child: glassCard && !widget.preview
+                                          ? NativeGlassPlayButton(size: 72, iconSize: 28, playing: coverPlaying, loading: coverLoading)
+                                          : coverLoading && glassCard
+                                          ? const GlassDisc(
+                                              size: 72,
+                                              child: Padding(
+                                                padding: EdgeInsets.all(16),
+                                                child: AdaptiveSpinner(strokeWidth: 3, color: Colors.white),
+                                              ),
+                                            )
+                                          : glassCard
+                                          // Glass can't blur the cover from inside a fade, so
+                                          // the button thins itself out while playing.
+                                          ? CoverPlayButton(size: 72, iconSize: 40, playing: coverPlaying, accent: accent)
+                                          : coverLoading
                                           ? Container(
                                               width: 65, height: 65,
                                               decoration: BoxDecoration(
@@ -1467,6 +1509,39 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
                         ),
                       ),
                       ),
+                      if (showTitleBlock)
+                        SizedBox(
+                          width: coverW,
+                          height: titleBlock,
+                          child: MediaQuery(
+                            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                // Each line sits centered when it fits and
+                                // scrolls sideways when it is too long.
+                                MarqueeText(
+                                  text: underCoverTitle,
+                                  style: (tt.titleMedium ?? const TextStyle()).copyWith(
+                                    color: cs.onSurface,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 17 * titleScale,
+                                    height: 1.2,
+                                  ),
+                                ),
+                                if (underCoverLine.isNotEmpty)
+                                  MarqueeText(
+                                    text: underCoverLine,
+                                    style: (tt.bodyMedium ?? const TextStyle()).copyWith(
+                                      color: cs.onSurfaceVariant,
+                                      fontSize: 13 * titleScale,
+                                      height: 1.25,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
                       const Spacer(flex: 2),
                       ]);
                     },
@@ -1529,7 +1604,7 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
                             tt,
                             showAll: desktopPresentation,
                           ),
-                          if (!desktopPresentation && !_moreInline) ...[
+                          if (!desktopPresentation && !_moreInline && !glassCard) ...[
                           const SizedBox(height: 6),
                           Center(
                             child: ListenableBuilder(
@@ -1737,10 +1812,10 @@ class AbsorbingCardState extends State<AbsorbingCard> with AutomaticKeepAliveCli
           return CustomMultiChildLayout(
             delegate: _CardColumnLayout(
               grow: g,
-              coverNeed: (_rectangleCovers ? coverMaxW * 1.5 : coverMaxW) + 24,
+              coverNeed: (_rectangleCovers ? coverMaxW * 1.5 : coverMaxW) + 24 + titleBlock,
               gapAboveScrubber: compact ? 6 : 10,
               gapAboveControls: compact ? 6 : 10,
-              gapAboveButtons: compact ? 6 : 12,
+              gapAboveButtons: glassCard ? (compact ? 14 : 24) : (compact ? 6 : 12),
               gapBelowStats: 10 * g,
               edgeInset: statsInset * edgeG,
               grownBy: gridScale > 1.01 ? gridScale : 1.0,

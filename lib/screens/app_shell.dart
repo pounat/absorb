@@ -61,7 +61,7 @@ import '../services/bookorbit_notification_socket.dart';
 import '../services/server_notifications.dart';
 import '../services/ebook_cache.dart';
 import '../widgets/action_pill.dart';
-import '../widgets/adaptive_modal.dart' show DesktopPointer;
+import '../widgets/adaptive_modal.dart' show DesktopPointer, showAppSheet;
 import '../widgets/book_detail_sheet.dart' show showBookDetailSheet;
 import '../widgets/ebook_router.dart';
 import '../widgets/nav_hold_options.dart';
@@ -2245,7 +2245,7 @@ class _AppShellState extends State<AppShell>
     // place; setup mode always offers everything.
     var ids = forRun ? await _launcherIds(admin) : <String>[];
     if (!mounted) return null;
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppSheet<String>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -2376,7 +2376,7 @@ class _AppShellState extends State<AppShell>
     final l = AppLocalizations.of(context)!;
     final i = ids.indexOf(id);
     if (i < 0) return null;
-    final action = await showModalBottomSheet<String>(
+    final action = await showAppSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
@@ -2479,7 +2479,7 @@ class _AppShellState extends State<AppShell>
   }
 
   Future<String?> _showNavHoldSubSheet(List<(String, IconData, String)> items) {
-    return showModalBottomSheet<String>(
+    return showAppSheet<String>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,

@@ -1800,7 +1800,7 @@ class _ChapterEditBodyState extends State<ChapterEditBody>
     // First pass is the scrubber's own window around the marker.
     final half = _windowSeconds / 2;
     final local = marker - offset;
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

@@ -347,7 +347,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
       'episode': l.episodeListSortEpisode,
       'fileName': l.episodeListSortFileName,
     };
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(

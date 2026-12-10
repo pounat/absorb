@@ -24,6 +24,7 @@ import '../services/ebook_annotation_service.dart';
 import '../services/volume_key_service.dart';
 import 'ebook_router.dart' show ebookExt;
 import 'overlay_toast.dart';
+import 'adaptive_modal.dart';
 
 const _imageExts = {'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'};
 
@@ -458,7 +459,7 @@ class _ComicReaderViewState extends State<ComicReaderView> with WidgetsBindingOb
 
   void _showBookmarks() {
     final l = AppLocalizations.of(context)!;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -596,7 +597,7 @@ class _ComicReaderViewState extends State<ComicReaderView> with WidgetsBindingOb
 
   void _showSettings() {
     final l = AppLocalizations.of(context)!;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(

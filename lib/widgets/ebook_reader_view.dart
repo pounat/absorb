@@ -2775,7 +2775,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
 
   Future<void> _showHighlightMenu(EbookAnnotation annotation) async {
     final l = AppLocalizations.of(context)!;
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (ctx) {
@@ -7929,7 +7929,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   Future<void> _showAutoScrollSleepSheet() async {
     final l = AppLocalizations.of(context)!;
     Timer? ticker;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
@@ -8072,7 +8072,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   /// sense with the book open, on the app surface like the speed sheet.
   void _showReaderControls() {
     final accent = Theme.of(context).colorScheme.primary;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       backgroundColor: Colors.transparent,
       useSafeArea: true,
@@ -8229,7 +8229,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
           label: l.bookmarks,
           tint: null,
           enabled: player.hasBook && player.currentItemId == widget.itemId,
-          onTap: () => showModalBottomSheet(
+          onTap: () => showAppSheet(
                 context: context,
                 backgroundColor: Colors.transparent,
                 isScrollControlled: true,
@@ -8452,7 +8452,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     final api = context.read<AuthProvider>().apiService;
     final coverUrl = api?.getCoverUrl(widget.itemId);
     if (cast.isCasting && cast.castingItemId == widget.itemId) {
-      showModalBottomSheet(
+      showAppSheet(
         context: context,
         backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
         shape: const RoundedRectangleBorder(

@@ -18,6 +18,7 @@ import '../widgets/book_detail_sheet.dart';
 import '../widgets/book_request_library_picker.dart';
 import '../widgets/overlay_toast.dart';
 import 'book_request_release_screen.dart';
+import '../widgets/adaptive_modal.dart';
 
 /// BookOrbit book requests: ask for a book the library doesn't have, follow
 /// your requests, and (for managers) approve or reject everyone's. Picking a
@@ -303,7 +304,7 @@ Future<({Map<String, int?> libraries, String note})?> showBookRequestSheet(
   final noteCtrl = TextEditingController();
   final libraries = <String, int?>{for (final k in kinds) k: null};
   final pair = kinds.length > 1;
-  return showModalBottomSheet<({Map<String, int?> libraries, String note})>(
+  return showAppSheet<({Map<String, int?> libraries, String note})>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -1498,7 +1499,7 @@ class _RequestListState extends State<_RequestList> with AutomaticKeepAliveClien
         (label: l.breqDelete, icon: Icons.delete_outline_rounded, run: () => _act(r, BookRequestAction.delete), danger: true),
     ];
 
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

@@ -59,6 +59,8 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardScrubbers, [l.cardScrubbersBothSubtitle, l.cardScrubbersChapterSubtitle, l.cardScrubbersLockedSubtitle]),
     SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.bookBarChapterMarks, [l.bookBarChapterMarksSubtitle]),
     SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.chapterButtonsOnBar, [l.chapterButtonsOnBarSubtitle]),
+    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardTitleUnderCover, [l.cardTitleUnderCoverSubtitle]),
+    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardControlShapes, [l.cardControlShapesSubtitle]),
     SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.speedAdjustedTime, [l.speedAdjustedTimeOnSubtitle, l.speedAdjustedTimeOffSubtitle]),
     if (!AppPlatform.isDesktop)
       SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.keepScreenOnPlayer, [l.keepScreenOnPlayerSubtitle]),

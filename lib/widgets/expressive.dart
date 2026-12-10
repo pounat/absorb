@@ -363,6 +363,25 @@ class CoverPlayButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (glassCard && !expressiveNotifier.value) {
+      // Glass while paused, thinning to a faint ring while playing so the
+      // cover shows.
+      return TweenAnimationBuilder<double>(
+        tween: Tween(end: playing ? 0.0 : 1.0),
+        duration: const Duration(milliseconds: 220),
+        builder: (context, t, _) => GlassDisc(
+          size: size,
+          strength: t,
+          child: Center(
+            child: MorphingPlayIcon(
+              playing: playing,
+              size: iconSize,
+              color: Colors.white.withValues(alpha: 0.35 + 0.65 * t),
+            ),
+          ),
+        ),
+      );
+    }
     // On iOS glass the play icon morphs into the pause icon. It draws from
     // its top-left corner, so it needs centering in the circle.
     final Widget icon = glassLook && !expressiveNotifier.value
@@ -658,7 +677,7 @@ class ExpressiveListItem extends StatelessWidget {
     this.accent,
   });
 
-  static bool get on => expressiveNotifier.value && !PlayerSettings.einkMode;
+  static bool get on => (expressiveNotifier.value || glassLook) && !PlayerSettings.einkMode;
 
   /// How much taller a row is drawn this way.
   static double get extraHeight => on ? connectedGap : 0;
@@ -690,6 +709,7 @@ class ExpressiveListItem extends StatelessWidget {
 /// A card button's corners. Outside a connected row this is the plain
 /// [radius] all round.
 BorderRadius cardButtonCorners(BuildContext context, double radius) {
+  if (GlassBarScope.of(context)) return BorderRadius.circular(100);
   final slot = ExpressiveGroupSlot.maybeOf(context);
   if (slot == null) return BorderRadius.circular(radius);
   if (slot.pill) return BorderRadius.circular(slot.outer);
@@ -835,8 +855,21 @@ class CardTones extends InheritedWidget {
   bool updateShouldNotify(CardTones old) => old.fill != fill;
 }
 
+/// Marks the buttons inside the card's glass bar. The bar is their surface,
+/// so each one drops its own fill and edge and only lights up when it is on.
+class GlassBarScope extends InheritedWidget {
+  const GlassBarScope({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<GlassBarScope>() != null;
+
+  @override
+  bool updateShouldNotify(GlassBarScope old) => false;
+}
+
 /// A soft tonal shape drawn behind a player control, so the skip and chapter
-/// buttons read as chunky controls next to the play button.
+/// buttons read as chunky controls next to the play button. Under the iOS
+/// glass look it is a glass circle instead.
 class ExpressiveControlBox extends StatelessWidget {
   final double width;
   final double height;
@@ -857,7 +890,18 @@ class ExpressiveControlBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The card's own controls can go without their shapes.
+    if (this.color == null && !PlayerSettings.cardControlShapes) {
+      return SizedBox(width: width, height: height, child: child);
+    }
     if (!expressiveNotifier.value) {
+      if (glassCard && this.color == null) {
+        return SizedBox(
+          width: width,
+          height: height,
+          child: DecoratedBox(decoration: glassDecoration(context), child: child),
+        );
+      }
       return SizedBox(width: width, height: height, child: child);
     }
     final color = this.color ??

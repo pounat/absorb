@@ -26,6 +26,7 @@ import '../utils/app_platform.dart';
 import '../utils/media_card_gesture_policy.dart';
 import '../utils/desktop_workspace.dart';
 import '../utils/local_path.dart';
+import 'adaptive_modal.dart';
 
 // ═══════════════════════════════════════════════════════════════
 // Grid book tile (cover + title + author)
@@ -1112,7 +1113,7 @@ Future<void> showSeriesScanMenu(
   if (!context.mounted) return;
   final l = AppLocalizations.of(context)!;
   final cs = Theme.of(context).colorScheme;
-  showModalBottomSheet(
+  showAppSheet(
     context: context,
     backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
     shape: const RoundedRectangleBorder(

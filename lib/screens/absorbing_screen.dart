@@ -29,6 +29,7 @@ import '../services/wording.dart';
 import '../utils/absorbing_list.dart';
 import '../utils/desktop_workspace.dart';
 import '../widgets/cover_glow.dart';
+import '../widgets/adaptive_modal.dart';
 
 const double _kAbsorbingDesktopPanelRailWidth = 48;
 const double _kAbsorbingDesktopPanelDividerWidth = 1;
@@ -1490,7 +1491,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     final media = MediaQuery.of(context);
     final needsMoreRoom =
         media.size.height < 600 || media.textScaler.scale(1) > 1.2;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

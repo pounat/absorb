@@ -52,6 +52,7 @@ import '../services/wording.dart';
 import '../services/native_tab_bar.dart';
 import '../services/chromecast_service.dart';
 import '../widgets/expressive.dart';
+import '../widgets/glass_look.dart';
 import '../utils/app_platform.dart';
 import '../utils/share_origin.dart';
 import '../widgets/settings_search.dart';
@@ -281,6 +282,8 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _speedAdjustedTime = true;
   bool _bookBarChapterMarks = false;
   bool _chapterButtonsOnBar = false;
+  bool _cardTitleUnderCover = false;
+  bool _cardControlShapes = true;
   int _forwardSkip = 30;
   int _backSkip = 10;
   bool _skipChapterBarrier = true;
@@ -1325,6 +1328,8 @@ class SettingsScreenState extends State<SettingsScreen> {
     final cardButtonFill = await PlayerSettings.getCardButtonFill();
     final bookBarChapterMarks = await PlayerSettings.getBookBarChapterMarks();
     final chapterButtonsOnBar = await PlayerSettings.getChapterButtonsOnBar();
+    final cardTitleUnderCover = await PlayerSettings.getCardTitleUnderCover();
+    final cardControlShapes = await PlayerSettings.getCardControlShapes();
     final flatBackground = await PlayerSettings.getFlatBackground();
     final showAudibleRating = await PlayerSettings.getShowAudibleRating();
     final showSubtitles = await PlayerSettings.getShowSubtitles();
@@ -1505,6 +1510,8 @@ class SettingsScreenState extends State<SettingsScreen> {
       _cardButtonFill = cardButtonFill;
       _bookBarChapterMarks = bookBarChapterMarks;
       _chapterButtonsOnBar = chapterButtonsOnBar;
+      _cardTitleUnderCover = cardTitleUnderCover;
+      _cardControlShapes = cardControlShapes;
       _coverPlayButton = coverPlay;
       _cardBackground = cardBg;
       _cardSwipeStyle = cardSwipeStyle;
@@ -1584,7 +1591,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
 
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -1653,7 +1660,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
 
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -1745,7 +1752,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final l = AppLocalizations.of(context)!;
     const codes = ['', 'en', 'de', 'fr', 'pl', 'zh'];
 
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -3456,6 +3463,9 @@ class SettingsScreenState extends State<SettingsScreen> {
               ),
             ]),
           ),
+          // Under the iOS glass look the card's buttons are glass, which this
+          // setting has no say over.
+          if (!glassCard)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Column(
@@ -3558,6 +3568,26 @@ class SettingsScreenState extends State<SettingsScreen> {
             onChanged: _loaded ? (v) {
               setState(() => _bookBarChapterMarks = v);
               PlayerSettings.setBookBarChapterMarks(v);
+            } : null,
+          ),
+          // Only the Expressive and iOS glass looks draw these shapes.
+          if (_materialExpressive || glassCard)
+            SettingsSwitchTile(
+              title: l.cardControlShapes,
+              subtitle: l.cardControlShapesSubtitle,
+              value: _cardControlShapes,
+              onChanged: _loaded ? (v) {
+                setState(() => _cardControlShapes = v);
+                PlayerSettings.setCardControlShapes(v);
+              } : null,
+            ),
+          SettingsSwitchTile(
+            title: l.cardTitleUnderCover,
+            subtitle: l.cardTitleUnderCoverSubtitle,
+            value: _cardTitleUnderCover,
+            onChanged: _loaded ? (v) {
+              setState(() => _cardTitleUnderCover = v);
+              PlayerSettings.setCardTitleUnderCover(v);
             } : null,
           ),
           SettingsSwitchTile(
@@ -5593,7 +5623,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final api = context.read<AuthProvider>().apiService;
     final legacyCount = dl.legacyExternalDownloads.length;
 
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       backgroundColor: cs.surface,
       shape: const RoundedRectangleBorder(
@@ -6310,7 +6340,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   void _accountOptions(BuildContext context, SavedAccount account) {
     final cs = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       backgroundColor: cs.surfaceContainerHigh,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),

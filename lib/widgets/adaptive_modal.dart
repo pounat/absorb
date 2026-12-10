@@ -3,6 +3,88 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../utils/desktop_workspace.dart';
 import 'desktop_wheel_scroll_region.dart';
+import 'glass_look.dart';
+
+/// Opens a bottom sheet. It is [showModalBottomSheet] with the same options,
+/// and every sheet in the app goes through it so the iOS glass look can
+/// change them all in one place: with that look on, a sheet slides up the
+/// way iOS sheets do, and with [glass] it is a floating glass panel too.
+///
+/// Leave [glass] off for a sheet that fills the screen behind its content,
+/// such as one built around a full-height draggable sheet; wrap the content
+/// itself in a [GlassSheetFrame] there.
+Future<T?> showAppSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  Color? backgroundColor,
+  String? barrierLabel,
+  double? elevation,
+  ShapeBorder? shape,
+  Clip? clipBehavior,
+  BoxConstraints? constraints,
+  Color? barrierColor,
+  bool isScrollControlled = false,
+  bool useRootNavigator = false,
+  bool isDismissible = true,
+  bool enableDrag = true,
+  bool? showDragHandle,
+  bool useSafeArea = false,
+  RouteSettings? routeSettings,
+  AnimationController? transitionAnimationController,
+  Offset? anchorPoint,
+  AnimationStyle? sheetAnimationStyle,
+  bool glass = false,
+}) {
+  final motion = sheetAnimationStyle ??
+      (glassLook && transitionAnimationController == null && !MediaQuery.disableAnimationsOf(context)
+          ? glassSheetMotion
+          : null);
+  if (!glass || !glassLook) {
+    return showModalBottomSheet<T>(
+      context: context,
+      builder: builder,
+      backgroundColor: backgroundColor,
+      barrierLabel: barrierLabel,
+      elevation: elevation,
+      shape: shape,
+      clipBehavior: clipBehavior,
+      constraints: constraints,
+      barrierColor: barrierColor,
+      isScrollControlled: isScrollControlled,
+      useRootNavigator: useRootNavigator,
+      isDismissible: isDismissible,
+      enableDrag: enableDrag,
+      showDragHandle: showDragHandle,
+      useSafeArea: useSafeArea,
+      routeSettings: routeSettings,
+      transitionAnimationController: transitionAnimationController,
+      anchorPoint: anchorPoint,
+      sheetAnimationStyle: motion,
+    );
+  }
+  final handle = showDragHandle ??
+      Theme.of(context).bottomSheetTheme.showDragHandle ??
+      false;
+  return showModalBottomSheet<T>(
+    context: context,
+    builder: (ctx) => GlassSheetFrame(fill: backgroundColor, handle: handle, child: Builder(builder: builder)),
+    backgroundColor: Colors.transparent,
+    barrierLabel: barrierLabel,
+    elevation: 0,
+    constraints: constraints,
+    barrierColor: barrierColor ?? Colors.black.withValues(alpha: 0.3),
+    isScrollControlled: isScrollControlled,
+    useRootNavigator: useRootNavigator,
+    isDismissible: isDismissible,
+    enableDrag: enableDrag,
+    showDragHandle: false,
+    useSafeArea: useSafeArea,
+    routeSettings: routeSettings,
+    transitionAnimationController: transitionAnimationController,
+    anchorPoint: anchorPoint,
+    sheetAnimationStyle: motion,
+  );
+}
 
 enum DialogWidthClass {
   action(480),
@@ -126,20 +208,33 @@ Future<T?> showAdaptiveSheetDialog<T>({
       isDismissible: isDismissible,
     );
   }
-  return showModalBottomSheet<T>(
+  // The draggable sheet fills the screen behind its content, so the glass
+  // panel goes round the content itself.
+  final glass = glassLook;
+  final handle = showDragHandle;
+  return showAppSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: useSafeArea,
-    backgroundColor: backgroundColor,
+    backgroundColor: glass ? Colors.transparent : backgroundColor,
+    elevation: glass ? 0 : null,
+    barrierColor: glass ? Colors.black.withValues(alpha: 0.3) : null,
     isDismissible: isDismissible,
-    showDragHandle: showDragHandle,
+    showDragHandle: glass ? false : showDragHandle,
     builder: (ctx) => DraggableScrollableSheet(
       expand: expand,
       initialChildSize: initialChildSize,
       minChildSize: minChildSize,
       maxChildSize: maxChildSize,
       snap: snap,
-      builder: (c, sc) => ModalSurface(desktop: false, child: builder(c, sc)),
+      builder: (c, sc) {
+        if (!glass) return ModalSurface(desktop: false, child: builder(c, sc));
+        return GlassSheetFrame(
+          fill: backgroundColor,
+          handle: handle,
+          child: ModalSurface(desktop: false, child: Builder(builder: (inner) => builder(inner, sc))),
+        );
+      },
     ),
   );
 }
@@ -177,8 +272,9 @@ Future<T?> showAdaptiveActionMenu<T>({
           : builder,
     );
   }
-  return showModalBottomSheet<T>(
+  return showAppSheet<T>(
     context: context,
+    glass: true,
     isScrollControlled: isScrollControlled,
     useSafeArea: useSafeArea,
     backgroundColor: backgroundColor,
@@ -186,7 +282,7 @@ Future<T?> showAdaptiveActionMenu<T>({
     isDismissible: isDismissible,
     showDragHandle: showDragHandle,
     constraints: constraints,
-    builder: (ctx) => ModalSurface(desktop: false, child: builder(ctx)),
+    builder: (ctx) => ModalSurface(desktop: false, child: Builder(builder: builder)),
   );
 }
 

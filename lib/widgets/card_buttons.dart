@@ -67,6 +67,9 @@ double _inkAlpha(double normal, double eink) =>
 /// the tint laid over it when the button is lit.
 Color _buttonFill(BuildContext context, ColorScheme cs, Color tint, double normal, double eink,
     {bool neutral = false}) {
+  if (GlassBarScope.of(context)) {
+    return neutral ? Colors.transparent : tint.withValues(alpha: 0.24);
+  }
   final tone = CardTones.fillOf(context);
   if (tone != null) {
     return neutral ? tone : Color.alphaBlend(tint.withValues(alpha: 0.3), tone);
@@ -83,7 +86,7 @@ Color _buttonFill(BuildContext context, ColorScheme cs, Color tint, double norma
 /// A card button's edge; Clear drops it with the fill, and so does a button
 /// filled with the cover's tone.
 Color _buttonEdge(BuildContext context, Color tint, double normal, double eink) =>
-    PlayerSettings.cardButtonFill == 'clear' || CardTones.fillOf(context) != null
+    PlayerSettings.cardButtonFill == 'clear' || CardTones.fillOf(context) != null || GlassBarScope.of(context)
         ? Colors.transparent
         : tint.withValues(alpha: _inkAlpha(normal, eink));
 
@@ -315,6 +318,102 @@ class _TimerGrowRowState extends State<_TimerGrowRow> {
       );
 }
 
+/// How tall a button is inside the glass bar, and how big its icon.
+const double _barButton = 40;
+const double _barIcon = 22;
+
+/// The card's buttons under the iOS glass look: one glass bar holding them
+/// all in a single row. Up to six share the width; past that the row slides
+/// sideways, fading at whichever end has more to show.
+class _GlassButtonBar extends StatefulWidget {
+  final List<Widget> children;
+  final double buttonHeight;
+
+  const _GlassButtonBar({required this.children, required this.buttonHeight});
+
+  @override
+  State<_GlassButtonBar> createState() => _GlassButtonBarState();
+}
+
+class _GlassButtonBarState extends State<_GlassButtonBar> {
+  static const _fits = 6;
+  final _scroll = ScrollController();
+  bool _moreBefore = false;
+  bool _moreAfter = true;
+
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final pos = _scroll.position;
+    final before = pos.pixels > 2;
+    final after = pos.pixels < pos.maxScrollExtent - 2;
+    if (before != _moreBefore || after != _moreAfter) {
+      setState(() {
+        _moreBefore = before;
+        _moreAfter = after;
+      });
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n = widget.children.length;
+    final Widget row;
+    if (n <= _fits) {
+      row = Row(children: [for (final child in widget.children) Expanded(child: child)]);
+    } else {
+      row = LayoutBuilder(builder: (context, constraints) {
+        // Five and a half show, so the cut one says there are more.
+        final slot = constraints.maxWidth / 5.5;
+        final rtl = Directionality.of(context) == TextDirection.rtl;
+        final fadeStart = rtl ? _moreAfter : _moreBefore;
+        final fadeEnd = rtl ? _moreBefore : _moreAfter;
+        return SizedBox(
+          height: widget.buttonHeight,
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (rect) => LinearGradient(
+              colors: [
+                fadeStart ? Colors.transparent : Colors.black,
+                Colors.black,
+                Colors.black,
+                fadeEnd ? Colors.transparent : Colors.black,
+              ],
+              stops: const [0, 0.14, 0.84, 1],
+            ).createShader(rect),
+            child: ListView(
+              controller: _scroll,
+              scrollDirection: Axis.horizontal,
+              physics: const ClampingScrollPhysics(),
+              padding: EdgeInsets.zero,
+              children: [
+                for (final child in widget.children) SizedBox(width: slot, child: child),
+              ],
+            ),
+          ),
+        );
+      });
+    }
+    return Container(
+      padding: const EdgeInsets.all(3),
+      clipBehavior: Clip.antiAlias,
+      decoration: glassDecoration(context),
+      child: GlassBarScope(child: row),
+    );
+  }
+}
+
 // ─── WIDE GLASS BUTTON (for 2-column grid) ─────────────────
 
 class CardWideButton extends StatelessWidget {
@@ -342,9 +441,10 @@ class CardWideButton extends StatelessWidget {
     if (child != null) return child!;
     final cs = Theme.of(context).colorScheme;
     final enabled = isActive || alwaysEnabled;
-    final iconSize = compact ? 13.0 : (large ? 20.0 : 16.0);
+    final inBar = GlassBarScope.of(context);
+    final iconSize = inBar ? _barIcon : (compact ? 13.0 : (large ? 20.0 : 16.0));
     final fontSize = compact ? 10.0 : (large ? 13.0 : 11.0);
-    final vPad = compact ? 8.0 : (large ? 14.0 : 10.0);
+    final vPad = inBar ? (_barButton - _barIcon - 2) / 2 : (compact ? 8.0 : (large ? 14.0 : 10.0));
     final radius = compact ? 10.0 : (large ? 14.0 : 12.0);
     final showIconOnly = compact || iconsOnly;
     final fgColor = highlighted
@@ -481,8 +581,9 @@ class CardSleepButtonInline extends StatelessWidget {
         }
 
         // Same height as the other buttons: icon, padding and border.
-        final h = compact ? 31.0 : (large ? 50.0 : 38.0);
-        final iconSz = compact ? 13.0 : (large ? 20.0 : 16.0);
+        final inBar = GlassBarScope.of(context);
+        final h = inBar ? _barButton : (compact ? 31.0 : (large ? 50.0 : 38.0));
+        final iconSz = inBar ? _barIcon : (compact ? 13.0 : (large ? 20.0 : 16.0));
         final fontSize = compact ? 10.0 : (large ? (active && isTime ? 15.0 : 14.0) : (active && isTime ? 13.0 : 12.0));
         final radius = compact ? 10.0 : (large ? 14.0 : 12.0);
         // Grown into a pill by its row, there is room for the icon as well.
@@ -594,8 +695,9 @@ class CardDownloadButtonInline extends StatelessWidget {
         }
 
         // Same height as the other buttons: icon, padding and border.
-        final h = compact ? 31.0 : (large ? 50.0 : 38.0);
-        final iconSz = compact ? 13.0 : (large ? 20.0 : 16.0);
+        final inBar = GlassBarScope.of(context);
+        final h = inBar ? _barButton : (compact ? 31.0 : (large ? 50.0 : 38.0));
+        final iconSz = inBar ? _barIcon : (compact ? 13.0 : (large ? 20.0 : 16.0));
         final fontSize = compact ? 10.0 : (large ? 14.0 : 12.0);
         final radius = compact ? 10.0 : (large ? 14.0 : 12.0);
 
@@ -723,11 +825,12 @@ class _CardBookmarkButtonInlineState extends State<CardBookmarkButtonInline> {
     final cp = widget.compact;
     final lg = widget.large;
     final active = widget.isActive || _isCasting;
-    final iconSz = cp ? 13.0 : (lg ? 22.0 : 18.0);
+    final inBar = GlassBarScope.of(context);
+    final iconSz = inBar ? _barIcon : (cp ? 13.0 : (lg ? 22.0 : 18.0));
     final fontSize = cp ? 10.0 : (lg ? 14.0 : 12.0);
     // Same height as the other buttons: it came out a little shorter when it
     // sized itself from its own icon and padding.
-    final h = cp ? 31.0 : (lg ? 50.0 : 38.0);
+    final h = inBar ? _barButton : (cp ? 31.0 : (lg ? 50.0 : 38.0));
     final radius = cp ? 10.0 : (lg ? 14.0 : 12.0);
     final sh = widget.short;
     final label = cp ? (_count > 0 ? '$_count' : l.bookmark) : sh ? l.bookmarks : (_count > 0 ? l.bookmarksWithCount(_count) : l.bookmark);
@@ -835,8 +938,9 @@ class _CardSpeedButtonInlineState extends State<CardSpeedButtonInline> {
     final cs = Theme.of(context).colorScheme;
     final cast = ChromecastService();
     // Same height as the other buttons: icon, padding and border.
-    final h = widget.compact ? 31.0 : (widget.large ? 50.0 : 38.0);
-    final iconSz = widget.compact ? 13.0 : (widget.large ? 20.0 : 16.0);
+    final inBar = GlassBarScope.of(context);
+    final h = inBar ? _barButton : (widget.compact ? 31.0 : (widget.large ? 50.0 : 38.0));
+    final iconSz = inBar ? _barIcon : (widget.compact ? 13.0 : (widget.large ? 20.0 : 16.0));
     final fontSize = widget.compact ? 10.0 : (widget.large ? 15.0 : 13.0);
     final radius = widget.compact ? 10.0 : (widget.large ? 14.0 : 12.0);
     return ListenableBuilder(
@@ -1669,7 +1773,9 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                 ),
               ]),
             ),
-            // Toggles
+            // The glass bar picks icons or names by how many buttons there
+            // are and always carries More, so neither switch applies there.
+            if (!glassCard)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
               child: Wrap(spacing: 8, runSpacing: 4, children: [
@@ -2137,11 +2243,33 @@ class CardActionDelegate {
         .where((id) => !showAll || buttonDefById(id) != null)
         .where((id) => showChaptersAction || id != 'chapters')
         .toList();
+    // The glass bar has no More chip under it, so More rides at its end.
+    final glassBar = glassCard && !showAll;
+    if (glassBar && !ids.contains('_more')) ids.add('_more');
     final n = ids.length;
     if (n == 0) return [];
 
     final compact = false;
     final short = iconsOnly || n >= 3;
+
+    if (glassBar) {
+      // Up to three have room for their names; more than that are icons.
+      final icons = n > 3;
+      return [
+        _GlassButtonBar(
+          buttonHeight: _barButton,
+          children: [
+            for (final id in ids)
+              KeyedSubtree(
+                key: ValueKey('card-action-$id'),
+                child: id == '_more'
+                    ? _buildInlineMoreButton(accent, short: short, icons: icons, inBar: true)
+                    : buildCardButton(id, accent, tt, short: short, iconsOnly: icons),
+              ),
+          ],
+        ),
+      ];
+    }
 
     final table = iconsOnly ? _iconRows : _labelRows;
     final rowSizes = showAll
@@ -2195,15 +2323,16 @@ class CardActionDelegate {
     return rows;
   }
 
-  Widget _buildInlineMoreButton(Color accent, {bool compact = false, bool short = false}) {
+  Widget _buildInlineMoreButton(Color accent, {bool compact = false, bool short = false, bool? icons, bool inBar = false}) {
+    final iconsOnly = icons ?? this.iconsOnly;
     final cs = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
     final large = MediaQuery.sizeOf(context).height > 700;
     // Same height as the other buttons: icon, padding and border.
-        final h = compact ? 31.0 : (large ? 50.0 : 38.0);
-    final iconSz = compact ? 13.0 : (large ? 20.0 : 16.0);
+    final h = inBar ? _barButton : (compact ? 31.0 : (large ? 50.0 : 38.0));
+    final iconSz = inBar ? _barIcon : (compact ? 13.0 : (large ? 20.0 : 16.0));
     final fontSize = compact ? 10.0 : (large ? 13.0 : 11.0);
-    final vPad = compact ? 8.0 : (large ? 14.0 : 10.0);
+    final vPad = inBar ? (_barButton - _barIcon - 2) / 2 : (compact ? 8.0 : (large ? 14.0 : 10.0));
     final radius = compact ? 10.0 : (large ? 14.0 : 12.0);
     return ListenableBuilder(
       listenable: ChromecastService(),

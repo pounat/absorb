@@ -100,6 +100,8 @@ class BackupService {
       'cardButtonFill': await PlayerSettings.getCardButtonFill(),
       'bookBarChapterMarks': await PlayerSettings.getBookBarChapterMarks(),
       'chapterButtonsOnBar': await PlayerSettings.getChapterButtonsOnBar(),
+      'cardTitleUnderCover': await PlayerSettings.getCardTitleUnderCover(),
+      'cardControlShapes': await PlayerSettings.getCardControlShapes(),
       'coverPlayButton': await PlayerSettings.getCoverPlayButton(),
       'whenFinished': await PlayerSettings.getWhenFinished(),
       'sleepRewindSeconds': await PlayerSettings.getSleepRewindSeconds(),
@@ -683,6 +685,8 @@ class BackupService {
     if (s['cardButtonFill'] != null) PlayerSettings.setCardButtonFill(s['cardButtonFill'] as String);
     if (s['bookBarChapterMarks'] is bool) PlayerSettings.setBookBarChapterMarks(s['bookBarChapterMarks'] as bool);
     if (s['chapterButtonsOnBar'] is bool) PlayerSettings.setChapterButtonsOnBar(s['chapterButtonsOnBar'] as bool);
+    if (s['cardTitleUnderCover'] is bool) PlayerSettings.setCardTitleUnderCover(s['cardTitleUnderCover'] as bool);
+    if (s['cardControlShapes'] is bool) PlayerSettings.setCardControlShapes(s['cardControlShapes'] as bool);
     if (s['coverPlayButton'] != null) PlayerSettings.setCoverPlayButton(s['coverPlayButton'] as bool);
     if (s['sleepRewindSeconds'] != null) PlayerSettings.setSleepRewindSeconds(s['sleepRewindSeconds'] as int);
     if (s['sleepTimerTab'] != null) PlayerSettings.setSleepTimerTab(s['sleepTimerTab'] as int);

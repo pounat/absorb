@@ -6,11 +6,12 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../services/api_service.dart';
 import '../services/book_requests.dart';
+import 'adaptive_modal.dart';
 
 /// Picks the library book that already fills [request]. Returns its id, or
 /// null when the sheet is closed without a pick.
 Future<String?> showBookRequestLibraryPicker(BuildContext context, ApiService api, BookRequest request) {
-  return showModalBottomSheet<String>(
+  return showAppSheet<String>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

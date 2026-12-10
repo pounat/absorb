@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../utils/desktop_workspace.dart';
 import 'adaptive_modal.dart';
 import 'books_sheet_shared.dart';
+import 'glass_look.dart';
 import 'grow_from_origin.dart';
 
 const int maxSheetDepth = 3;
@@ -54,12 +55,18 @@ Future<T?> showStackableSheet<T>({
   final origin = growOriginOf(context);
   final growing = ValueNotifier(true);
 
-  return showModalBottomSheet<T>(
+  // Under the glass look the sheet is a floating glass panel. One growing out
+  // of a cover keeps that motion; the rest slide up.
+  final glass = glassLook;
+  return showAppSheet<T>(
     context: context,
     isScrollControlled: true,
     enableDrag: true,
     useSafeArea: useSafeArea,
-    backgroundColor: backgroundColor ?? (showHandle ? null : Colors.transparent),
+    backgroundColor: glass ? Colors.transparent : backgroundColor ?? (showHandle ? null : Colors.transparent),
+    elevation: glass ? 0 : null,
+    barrierColor: glass ? Colors.black.withValues(alpha: 0.3) : null,
+    sheetAnimationStyle: origin != null ? const AnimationStyle() : null,
     // Sheets are capped narrower than a landscape screen; cover grids inside
     // size their columns from the sheet, not the screen.
     builder: (_) => GrowFromOrigin(
@@ -71,6 +78,8 @@ Future<T?> showStackableSheet<T>({
           minChildSize: minChildSize,
           maxChildSize: maxChildSize,
           showHandle: showHandle,
+          glass: glass,
+          glassFill: backgroundColor,
           // Swiped down, the sheet is already at the bottom of the screen,
           // so it leaves from there instead of shrinking back to the cover.
           onSwipedAway: () => growing.value = false,
@@ -86,6 +95,8 @@ class _StackableSheet extends StatefulWidget {
   final double minChildSize;
   final double maxChildSize;
   final bool showHandle;
+  final bool glass;
+  final Color? glassFill;
   final VoidCallback? onSwipedAway;
   final Widget Function(BuildContext, ScrollController) builder;
 
@@ -94,6 +105,8 @@ class _StackableSheet extends StatefulWidget {
     required this.minChildSize,
     required this.maxChildSize,
     required this.showHandle,
+    this.glass = false,
+    this.glassFill,
     this.onSwipedAway,
     required this.builder,
   });
@@ -145,6 +158,13 @@ class _StackableSheetState extends State<_StackableSheet> {
       snap: true,
       expand: false,
       builder: (ctx, scrollController) {
+        if (widget.glass) {
+          return GlassSheetFrame(
+            fill: widget.glassFill,
+            handle: widget.showHandle,
+            child: Builder(builder: (inner) => widget.builder(inner, scrollController)),
+          );
+        }
         final content = widget.builder(ctx, scrollController);
         if (widget.showHandle) {
           final cs = Theme.of(context).colorScheme;

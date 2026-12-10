@@ -2970,6 +2970,30 @@ abstract class AppLocalizations {
   /// **'Show where each chapter ends on the book progress bar'**
   String get bookBarChapterMarksSubtitle;
 
+  /// No description provided for @cardControlShapes.
+  ///
+  /// In en, this message translates to:
+  /// **'Shapes around the controls'**
+  String get cardControlShapes;
+
+  /// No description provided for @cardControlShapesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put a shape behind the skip and chapter buttons on the card'**
+  String get cardControlShapesSubtitle;
+
+  /// No description provided for @cardTitleUnderCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Title under the cover'**
+  String get cardTitleUnderCover;
+
+  /// No description provided for @cardTitleUnderCoverSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the title and author on the card, below the cover'**
+  String get cardTitleUnderCoverSubtitle;
+
   /// No description provided for @chapterButtonsOnBar.
   ///
   /// In en, this message translates to:

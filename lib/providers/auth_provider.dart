@@ -1579,6 +1579,7 @@ class AuthProvider extends ChangeNotifier {
     PlayerSettings.mp3IndexSeeking = await PlayerSettings.getMp3IndexSeeking();
     PlayerSettings.coverSize = await PlayerSettings.getCoverSize();
     PlayerSettings.cardButtonFill = await PlayerSettings.getCardButtonFill();
+    PlayerSettings.cardControlShapes = await PlayerSettings.getCardControlShapes();
 
     // The look of the app is kept per account too, and was only read at
     // startup: the theme, colors and Material 3 Expressive shapes stayed the

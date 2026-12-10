@@ -1029,6 +1029,19 @@ class PlayerSettings {
 
   /// Whether the previous and next chapter buttons sit at the ends of the
   /// chapter bar instead of in the row of skip buttons.
+  /// Whether the card's skip and chapter buttons get a shape behind them
+  /// under the Expressive and iOS glass looks. Cached for builders.
+  static bool cardControlShapes = true;
+  static Future<bool> getCardControlShapes() => _get('cardControlShapes', true);
+  static Future<void> setCardControlShapes(bool value) async {
+    cardControlShapes = value;
+    await _set('cardControlShapes', value, notify: true);
+  }
+
+  static Future<bool> getCardTitleUnderCover() => _get('cardTitleUnderCover', false);
+  static Future<void> setCardTitleUnderCover(bool value) =>
+      _set('cardTitleUnderCover', value, notify: true);
+
   static Future<bool> getChapterButtonsOnBar() => _get('chapterButtonsOnBar', false);
   static Future<void> setChapterButtonsOnBar(bool value) =>
       _set('chapterButtonsOnBar', value, notify: true);

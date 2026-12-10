@@ -27,6 +27,7 @@ import '../services/screen_wake.dart';
 import '../widgets/overlay_toast.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/local_path.dart';
+import '../widgets/adaptive_modal.dart';
 
 class CarModeScreen extends StatefulWidget {
   /// How many car mode screens are up. The shell reads it so that playback
@@ -366,7 +367,7 @@ class _CarModeScreenState extends State<CarModeScreen> {
 
   void _showSpeedSheet() {
     final player = widget.player;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       backgroundColor: Colors.transparent,
       useSafeArea: true,

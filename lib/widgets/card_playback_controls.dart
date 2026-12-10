@@ -34,13 +34,15 @@ class CardChapterStepButton extends StatelessWidget {
           child: Container(
             width: height * 1.5,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: CardTones.fillOf(context) ?? cs.onSurface.withValues(alpha: 0.08),
-              borderRadius: BorderRadiusDirectional.horizontal(
-                start: next ? inner : outer,
-                end: next ? outer : inner,
-              ).resolve(Directionality.of(context)),
-            ),
+            decoration: glassCard
+                ? glassDecoration(context)
+                : BoxDecoration(
+                    color: CardTones.fillOf(context) ?? cs.onSurface.withValues(alpha: 0.08),
+                    borderRadius: BorderRadiusDirectional.horizontal(
+                      start: next ? inner : outer,
+                      end: next ? outer : inner,
+                    ).resolve(Directionality.of(context)),
+                  ),
             child: Icon(
               next ? Icons.skip_next_rounded : Icons.skip_previous_rounded,
               size: height * 0.74,
@@ -81,6 +83,7 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
   bool _longSkip = false;
   int _longBackSkip = 60;
   int _longForwardSkip = 60;
+  bool _shapes = PlayerSettings.cardControlShapes;
 
   @override void initState() {
     super.initState();
@@ -89,6 +92,9 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
   }
 
   void _loadSkipSettings() {
+    if (mounted && PlayerSettings.cardControlShapes != _shapes) {
+      setState(() => _shapes = PlayerSettings.cardControlShapes);
+    }
     PlayerSettings.getEffectiveBackSkip(libraryId: widget.libraryId).then((v) { if (mounted && v != _backSkip) setState(() => _backSkip = v); });
     PlayerSettings.getEffectiveForwardSkip(libraryId: widget.libraryId).then((v) { if (mounted && v != _forwardSkip) setState(() => _forwardSkip = v); });
     PlayerSettings.getLongSkipButtons().then((v) { if (mounted && v != _longSkip) setState(() => _longSkip = v); });
@@ -204,6 +210,22 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
           child: loading
               ? SizedBox(width: spinnerSize, height: spinnerSize, child: AdaptiveSpinner(strokeWidth: 2, color: onFill))
               : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: iconSize, color: onFill),
+        ),
+      );
+    }
+    if (glassCard) {
+      // A glass circle a little brighter than the skips beside it, so play
+      // still reads as the main control.
+      final ink = cs.onSurface;
+      return Pressable(focusCircle: true,
+        onTap: onTap,
+        focusNode: widget.playFocusNode,
+        child: Container(
+          width: s, height: s,
+          decoration: glassDecoration(context, strength: 1.6),
+          child: loading
+              ? Center(child: SizedBox(width: spinnerSize, height: spinnerSize, child: AdaptiveSpinner(strokeWidth: 2, color: ink)))
+              : Center(child: MorphingPlayIcon(playing: playing, size: iconSize, color: ink)),
         ),
       );
     }

@@ -26,6 +26,7 @@ import '../widgets/series_books_sheet.dart';
 import '../widgets/stackable_sheet.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/tints.dart';
+import '../widgets/adaptive_modal.dart';
 
 class UpcomingReleasesScreen extends StatefulWidget {
   /// Opens the Scan series chooser as soon as the screen is up, for entry
@@ -173,7 +174,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     const options = [1, 2, 3, 0];
-    await showModalBottomSheet(
+    await showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
@@ -336,7 +337,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final report = _service.lastReport;
-    await showModalBottomSheet(
+    await showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
@@ -438,7 +439,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
         : age == 1
             ? l.upcomingReleasesScannedYesterday
             : l.upcomingReleasesScannedDaysAgo(age);
-    await showModalBottomSheet(
+    await showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
@@ -641,7 +642,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
     final l = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    return showModalBottomSheet<bool>(
+    return showAppSheet<bool>(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
@@ -2007,7 +2008,7 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
     final cs = Theme.of(context).colorScheme;
     final isAlways = _alwaysScan.contains(s.seriesId);
     final isNever = _neverScan.contains(s.seriesId);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(

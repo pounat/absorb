@@ -20,6 +20,7 @@ import 'api_service.dart';
 import 'bookorbit_media_proxy.dart';
 import 'server_backend.dart';
 import 'download_service.dart';
+import 'native_tab_bar.dart';
 import 'progress_sync_service.dart';
 import 'scoped_prefs.dart';
 import 'user_account_service.dart';
@@ -148,6 +149,8 @@ class HomeWidgetService {
     final player = AudioPlayerService();
     player.addListener(_onPlayerChanged);
     SleepTimerService().addListener(_onSleepChanged);
+    // The iPhone widgets take the glass look along with the app.
+    NativeTabBar.active.addListener(_scheduleUpdate);
 
     // Listen for widget click actions (e.g. play/pause button)
     _clickSub = HomeWidget.widgetClicked.listen(_onWidgetClicked);
@@ -808,6 +811,7 @@ class HomeWidgetService {
     );
 
     await HomeWidget.saveWidgetData<bool>('widget_has_book', hasBook);
+    await HomeWidget.saveWidgetData<bool>('widget_glass', NativeTabBar.active.value);
 
     // Push user's skip durations so the widget shows them on the buttons.
     final skipBack = await PlayerSettings.getEffectiveBackSkip(

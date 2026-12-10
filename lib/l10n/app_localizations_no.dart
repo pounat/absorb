@@ -1585,6 +1585,20 @@ class AppLocalizationsNo extends AppLocalizations {
       'Show where each chapter ends on the book progress bar';
 
   @override
+  String get cardControlShapes => 'Shapes around the controls';
+
+  @override
+  String get cardControlShapesSubtitle =>
+      'Put a shape behind the skip and chapter buttons on the card';
+
+  @override
+  String get cardTitleUnderCover => 'Title under the cover';
+
+  @override
+  String get cardTitleUnderCoverSubtitle =>
+      'Show the title and author on the card, below the cover';
+
+  @override
   String get chapterButtonsOnBar => 'Chapter buttons on the chapter bar';
 
   @override
