@@ -5984,8 +5984,6 @@
   "readerNoteHint": "Notiz hinzufügen...",
   "backupAndSync": "Sicherung und Synchronisierung",
   "backupAndSyncSubtitle": "Erstellen Sie eine Sicherungsdatei oder halten Sie die Einstellungen geräteübergreifend synchron.",
-  "syncSettingsExperimental": "Experimentell",
-  "syncSettingsExperimentalBody": "Die Synchronisierungsfunktion ist neu und befindet sich noch in der Entwicklung. Wenn auf zwei Geräten während einer Zeit der Trennung Änderungen vorgenommen werden, können die Änderungen auf einer der Seiten verloren gehen. Bewahren Sie daher eine Sicherungsdatei als verlässliche Kopie auf.",
   "syncSettingsNeedServer": "Brauchst du einen Server?",
   "syncSettingsNeedServerSub": "Jeder WebDAV-Server funktioniert. Nextcloud ist eine kostenlose, selbst gehostete Lösung.",
   "syncSettingsConnection": "Verbindung",
