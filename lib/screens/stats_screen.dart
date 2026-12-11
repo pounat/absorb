@@ -17,6 +17,7 @@ import '../services/device_time_zone.dart';
 import '../services/scoped_prefs.dart';
 import '../services/user_account_service.dart';
 import '../utils/desktop_workspace.dart';
+import '../utils/stats_calendar.dart';
 import '../widgets/absorb_page_header.dart';
 import '../widgets/absorb_slider.dart';
 import '../widgets/adaptive_modal.dart';
@@ -2276,8 +2277,8 @@ class _StatsScreenState extends State<StatsScreen>
   double _monthSeconds(Map<String, dynamic> dailyMap) {
     final now = DateTime.now();
     double total = 0;
-    for (int i = 0; i < 30; i++) {
-      total += _daySeconds(dailyMap, _dateKey(now.subtract(Duration(days: i))));
+    for (final day in calendarMonthDays(now)) {
+      total += _daySeconds(dailyMap, _dateKey(day));
     }
     return total;
   }
