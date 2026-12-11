@@ -160,6 +160,8 @@ services:
 
 Set `SERVER_URL` to wherever the container can reach your server (its IP and port, or its container name if they share a Docker network). Then open the container's address instead of the server's: `http://your-host:8080/` is your server like always, and `http://your-host:8080/absorb/` is Absorb.
 
+Want Absorb at the bare address, with no `/absorb/`? Add `ABSORB_AT_ROOT: "true"` under `environment` and `http://your-host:8080/` is Absorb. That is handy for a port of its own or a subdomain like `absorb.example.com`. `/absorb/` keeps working too. Leave it off if your server's own web page should still show at that address.
+
 It works the same on a home network address, over Tailscale, or behind a reverse proxy (point the proxy at this container instead of at the server). The web version is new, so for now it is only on the `beta` tag.
 
 Already run a reverse proxy and don't want another container? Every release has an `absorb-<version>-web.zip`. Unzip it and serve it at `/absorb/` on the same site as your server. In Caddy that looks like this:

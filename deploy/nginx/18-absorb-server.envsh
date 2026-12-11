@@ -3,3 +3,34 @@
 # front of. ABS_UPSTREAM is the older name for the same setting.
 ABSORB_SERVER="${SERVER_URL:-${ABS_UPSTREAM:-http://audiobookshelf:80}}"
 export ABSORB_SERVER="${ABSORB_SERVER%/}"
+
+# ABSORB_AT_ROOT=true also serves Absorb at the bare address, with no
+# /absorb/ in it: its own files are answered here and everything else still
+# goes to the server. The rules are made from the files in the image, so a
+# new build needs no change here. A folder only answers for the files it
+# has, since a server can use the same folder name (BookOrbit has /assets/).
+ABSORB_ROOT_RULES='# ABSORB_AT_ROOT is off: / is the server.'
+case "${ABSORB_AT_ROOT:-}" in
+  1 | true | TRUE | True | yes | on)
+    absorb_dir=/usr/share/nginx/html/absorb
+    absorb_file="root $absorb_dir; add_header Cache-Control \"no-cache\";"
+    absorb_page="$absorb_file sub_filter '<base href=\"/absorb/\">' '<base href=\"/\">'; sub_filter_once on; try_files /index.html =404;"
+    ABSORB_ROOT_RULES="location = / { $absorb_page }
+    location @absorb_server { proxy_pass $ABSORB_SERVER; }"
+    for absorb_entry in "$absorb_dir"/*; do
+      absorb_name="${absorb_entry##*/}"
+      if [ -d "$absorb_entry" ]; then
+        ABSORB_ROOT_RULES="$ABSORB_ROOT_RULES
+    location ^~ /$absorb_name/ { $absorb_file try_files \$uri @absorb_server; }"
+      elif [ "$absorb_name" = index.html ]; then
+        ABSORB_ROOT_RULES="$ABSORB_ROOT_RULES
+    location = /index.html { $absorb_page }"
+      else
+        ABSORB_ROOT_RULES="$ABSORB_ROOT_RULES
+    location = /$absorb_name { $absorb_file }"
+      fi
+    done
+    unset absorb_dir absorb_file absorb_page absorb_entry absorb_name
+    ;;
+esac
+export ABSORB_ROOT_RULES
