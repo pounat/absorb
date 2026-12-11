@@ -14,6 +14,8 @@ server {
     server_name _;
 
     root /usr/share/nginx/html;
+    # Redirects stay on whatever address and port the browser used.
+    absolute_redirect off;
     client_max_body_size 10240M;
 
     gzip on;
@@ -33,20 +35,16 @@ server {
         return 308 /absorb/;
     }
 
-    location = /absorb/index.html {
-        add_header Cache-Control "no-cache";
-    }
-
-    location = /absorb/flutter_service_worker.js {
-        add_header Cache-Control "no-cache";
-    }
-
+    # The files keep their names between builds, so the browser checks for a
+    # newer copy each time instead of holding on to an old one after an update.
     location ^~ /absorb/ {
+        add_header Cache-Control "no-cache";
         try_files $uri $uri/ /absorb/index.html;
     }
 
     location / {
-        proxy_pass ${ABS_UPSTREAM};
+        proxy_pass ${ABSORB_SERVER};
+        proxy_ssl_server_name on;
         proxy_http_version 1.1;
         proxy_set_header Host $http_host;
         proxy_set_header X-Real-IP $remote_addr;

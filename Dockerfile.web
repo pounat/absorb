@@ -1,6 +1,8 @@
-FROM debian:bookworm-slim AS build
+# The build stage always runs on the machine doing the build, so one build
+# can make images for both x86 and ARM servers.
+FROM --platform=$BUILDPLATFORM debian:bookworm-slim AS build
 
-ARG FLUTTER_VERSION=3.44.0
+ARG FLUTTER_VERSION=3.47.0
 
 ENV PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:${PATH}" \
     PUB_CACHE=/tmp/pub-cache
@@ -30,10 +32,15 @@ RUN flutter pub get \
         --no-web-resources-cdn \
         --no-wasm-dry-run
 
+# Just the built files, for the zip on each release:
+#   docker buildx build -f Dockerfile.web --target files --output type=local,dest=out .
+FROM scratch AS files
+
+COPY --from=build /src/build/web /
+
 FROM nginx:1.28-alpine
 
-ENV ABS_UPSTREAM=http://audiobookshelf:80
-
+COPY --chmod=755 deploy/nginx/18-absorb-server.envsh /docker-entrypoint.d/18-absorb-server.envsh
 COPY deploy/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /src/build/web /usr/share/nginx/html/absorb
 

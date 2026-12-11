@@ -1,0 +1,5 @@
+#!/bin/sh
+# SERVER_URL is the Audiobookshelf or BookOrbit address this container sits in
+# front of. ABS_UPSTREAM is the older name for the same setting.
+ABSORB_SERVER="${SERVER_URL:-${ABS_UPSTREAM:-http://audiobookshelf:80}}"
+export ABSORB_SERVER="${ABSORB_SERVER%/}"

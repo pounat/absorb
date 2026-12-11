@@ -569,10 +569,27 @@ jobs:
           VERSION_TAG: ${{ needs.prepare.outputs.tag }}
         run: gh release upload "$VERSION_TAG" build/installer/*.exe --clobber
 
+  # The browser version, built by web-image.yml: a zip of the files for people
+  # who serve it from their own reverse proxy, and a Docker image that serves
+  # it at /absorb/ in front of an Audiobookshelf or BookOrbit server. Every
+  # build gets its own version tag and moves "beta"; "latest" only moves on a
+  # full release. Unlike the draft release, a pushed image tag is live right away.
+  web:
+    name: Web
+    needs: prepare
+    permissions:
+      contents: write
+      packages: write
+    uses: ./.github/workflows/web-image.yml
+    with:
+      tags: ${{ needs.prepare.outputs.pre == 'true' && format('{0} beta', needs.prepare.outputs.tag) || format('{0} beta latest', needs.prepare.outputs.tag) }}
+      release_tag: ${{ needs.prepare.outputs.tag }}
+      fname: ${{ needs.prepare.outputs.fname }}
+
   # Single Discord ping once every platform finishes, success or fail.
   notify:
     name: Notify Discord (finished)
-    needs: [prepare, android, ios, windows, wear]
+    needs: [prepare, android, ios, windows, wear, web]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -586,8 +603,9 @@ jobs:
           IOS_RESULT: ${{ needs.ios.result }}
           WINDOWS_RESULT: ${{ needs.windows.result }}
           WEAR_RESULT: ${{ needs.wear.result }}
+          WEB_RESULT: ${{ needs.web.result }}
         run: |
-          if [ "$ANDROID_RESULT" = "success" ] && [ "$IOS_RESULT" = "success" ] && [ "$WINDOWS_RESULT" = "success" ] && [ "$WEAR_RESULT" = "success" ]; then
+          if [ "$ANDROID_RESULT" = "success" ] && [ "$IOS_RESULT" = "success" ] && [ "$WINDOWS_RESULT" = "success" ] && [ "$WEAR_RESULT" = "success" ] && [ "$WEB_RESULT" = "success" ]; then
             TITLE="Build successful"
             COLOR=3066993
           else
@@ -596,5 +614,5 @@ jobs:
           fi
           curl -sS -X POST "$DISCORD_WEBHOOK_URL" \
             -H "Content-Type: application/json" \
-            -d "{\"embeds\":[{\"title\":\"$TITLE\",\"description\":\"**All Platforms Release** v$VERSION (android: $ANDROID_RESULT, ios: $IOS_RESULT, windows: $WINDOWS_RESULT, wear: $WEAR_RESULT)\\n[Build log]($RUN_URL)\",\"color\":$COLOR}]}" \
+            -d "{\"embeds\":[{\"title\":\"$TITLE\",\"description\":\"**All Platforms Release** v$VERSION (android: $ANDROID_RESULT, ios: $IOS_RESULT, windows: $WINDOWS_RESULT, wear: $WEAR_RESULT, web: $WEB_RESULT)\\n[Build log]($RUN_URL)\",\"color\":$COLOR}]}" \
             > /dev/null 2>&1 || true

@@ -1,0 +1,89 @@
+name: Web Image
+
+# Builds the browser version and pushes its Docker image to
+# ghcr.io/<owner>/absorb-web. Run it by hand to get a web build out between
+# releases (`gh workflow run web-image.yml -f tags=beta`). all-release.yml
+# calls it too, and has it add a zip of the web files to the draft release.
+#
+# Unlike a draft release, a pushed image tag is live right away.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: "Image tags to push, separated by spaces"
+        required: false
+        type: string
+        default: beta
+  workflow_call:
+    inputs:
+      tags:
+        description: "Image tags to push, separated by spaces"
+        required: true
+        type: string
+      release_tag:
+        description: "Draft release that gets the zip of the web files"
+        required: false
+        type: string
+        default: ""
+      fname:
+        description: "Start of the zip's file name"
+        required: false
+        type: string
+        default: absorb
+
+jobs:
+  web:
+    name: Web (Docker image)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the web files
+        run: |
+          docker buildx create --use
+          docker buildx build --file Dockerfile.web --target files \
+            --output type=local,dest=web-out .
+          test -f web-out/main.dart.js
+
+      - name: Upload the zip to GitHub draft release
+        if: inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION_TAG: ${{ inputs.release_tag }}
+          FNAME: ${{ inputs.fname }}
+        run: |
+          (cd web-out && zip -qr "../${FNAME}-web.zip" .)
+          gh release upload "$VERSION_TAG" "${FNAME}-web.zip" --clobber
+
+      - name: Build the Docker image and push it
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_TAGS: ${{ inputs.tags }}
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/absorb-web"
+          TAGS=()
+          for tag in $IMAGE_TAGS; do
+            # Release tags start with a v, image tags do not.
+            tag=$(printf '%s' "$tag" | sed 's/^v\([0-9]\)/\1/')
+            if ! printf '%s' "$tag" | grep -Eq '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$'; then
+              echo "Not a usable image tag: $tag"
+              exit 1
+            fi
+            TAGS+=(--tag "$IMAGE:$tag")
+          done
+          if [ "${#TAGS[@]}" -eq 0 ]; then
+            echo "No image tags given."
+            exit 1
+          fi
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker buildx build --file Dockerfile.web \
+            --platform linux/amd64,linux/arm64 \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.description=Absorb in a browser, served at /absorb/ in front of an Audiobookshelf or BookOrbit server" \
+            --label "org.opencontainers.image.licenses=GPL-3.0" \
+            "${TAGS[@]}" --push .
