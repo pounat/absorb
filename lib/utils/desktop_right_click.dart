@@ -27,7 +27,7 @@ VoidCallback? desktopHoldActionAt(Offset position, int viewId) {
   return null;
 }
 
-/// Gives [child] a right click action on desktop. For the covers and rows
+/// Gives [child] a right click action on a computer. For the covers and rows
 /// whose hold is switched off there in favor of hover buttons.
 class RightClickAction extends StatelessWidget {
   final VoidCallback? onRightClick;
@@ -37,7 +37,7 @@ class RightClickAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (onRightClick == null || !AppPlatform.isDesktop) return child;
+    if (onRightClick == null || !AppPlatform.lacksPhonePlugins) return child;
     return Semantics(onLongPress: onRightClick, child: child);
   }
 }

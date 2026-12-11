@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show File, Platform;
+import 'dart:io' show File;
 import 'package:audio_service/audio_service.dart';
 
 import 'package:flutter/foundation.dart';
@@ -16,6 +16,7 @@ import 'scoped_prefs.dart';
 import 'user_account_service.dart';
 import '../l10n/app_localizations.dart';
 import '../main.dart' show rootNavigatorKey;
+import '../utils/app_platform.dart';
 
 // ─── Media ID scheme ─────────────────────────────────────────────────
 //
@@ -253,7 +254,7 @@ class AndroidAutoService {
       await _refreshDownloaded();
       _childrenCache.remove(AutoMediaIds.downloads);
       _childrenCache.remove(AutoMediaIds.root);
-      if (Platform.isAndroid) {
+      if (AppPlatform.isAndroid) {
         try {
           // ignore: deprecated_member_use
           await AudioServiceBackground.notifyChildrenChanged(AutoMediaIds.downloads);
@@ -442,7 +443,7 @@ class AndroidAutoService {
     } finally {
       _isRefreshing = false;
       _invalidateRefreshSensitiveChildren();
-      if (Platform.isAndroid) {
+      if (AppPlatform.isAndroid) {
         // Notify every refresh-sensitive tab, not just root: the head unit
         // only re-queries nodes it's told about, so a root-only notify left
         // the Continue tab showing its pre-refresh (often empty) contents.
@@ -509,7 +510,7 @@ class AndroidAutoService {
     } catch (e) {
       debugPrint('[AutoBrowse] notifyItemUpdated listener threw: $e');
     }
-    if (Platform.isAndroid) {
+    if (AppPlatform.isAndroid) {
       // ignore: deprecated_member_use
       unawaited(AudioServiceBackground
           .notifyChildrenChanged(AutoMediaIds.root)
@@ -520,7 +521,7 @@ class AndroidAutoService {
   /// A car sort setting changed, so every cached list may be in the old order.
   static void browseOrderChanged() {
     _instance._childrenCache.clear();
-    if (Platform.isAndroid) {
+    if (AppPlatform.isAndroid) {
       // ignore: deprecated_member_use
       unawaited(AudioServiceBackground
           .notifyChildrenChanged(AutoMediaIds.root)
@@ -574,7 +575,7 @@ class AndroidAutoService {
         } catch (_) {}
       }
       String coverUrl;
-      if (Platform.isIOS && dl.localCoverPath != null && dl.localCoverPath!.isNotEmpty) {
+      if (AppPlatform.isIOS && dl.localCoverPath != null && dl.localCoverPath!.isNotEmpty) {
         coverUrl = Uri.file(dl.localCoverPath!).toString();
         final ts = _itemUpdatedAt[coverKey];
         if (ts != null) coverUrl = '$coverUrl?ts=$ts';

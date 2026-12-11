@@ -24,7 +24,7 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     if (AppPlatform.isWindows)
       SettingSearchEntry('Appearance', l.sectionAppearance, l.windowBackground, [l.windowBackgroundSubtitle, l.windowBackgroundMica, l.windowBackgroundFrosted]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.flatBackgroundLabel, [l.flatBackgroundSubtitle]),
-    if (!AppPlatform.isDesktop)
+    if (!AppPlatform.lacksPhonePlugins)
       SettingSearchEntry('Appearance', l.sectionAppearance, l.einkModeLabel, [l.einkModeSubtitle]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.glowStrengthLabel, const []),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.appColorLabel, [l.appColorSoftCover, l.appColorTrueCover, l.appColorMine, l.appColorSoftCoverDescription, l.appColorTrueCoverDescription, l.appColorMineDescription, l.colorSourceCustom]),
@@ -37,9 +37,9 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     SettingSearchEntry('Appearance', l.sectionAppearance, l.coverSize, [l.coverSizeSubtitle, l.coverSizeSmall, l.coverSizeMedium, l.coverSizeLarge]),
     SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardButtonFill, [l.cardButtonFillSubtitle, l.cardButtonFillClear, l.cardButtonFillSubtle, l.cardButtonFillSolid]),
     SettingSearchEntry('General', l.sectionGeneral, 'Classic wording', const ['Using "Play", "Now Playing", "Finished"', 'Using "Absorb", "Absorbing", "Fully Absorbed"']),
-    if (AppPlatform.isDesktop)
+    if (AppPlatform.lacksPhonePlugins)
       SettingSearchEntry('General', l.sectionGeneral, l.keyboardShortcuts, const []),
-    if (!AppPlatform.isDesktop && !(AppPlatform.isIOS && MediaQuery.sizeOf(context).shortestSide >= 600))
+    if (!AppPlatform.lacksPhonePlugins && !(AppPlatform.isIOS && MediaQuery.sizeOf(context).shortestSide >= 600))
       SettingSearchEntry('General', l.sectionGeneral, 'Lock rotation', const ['Screen stays in portrait', 'Screen can rotate with the device']),
 
     // ── Customize Stats ──
@@ -64,7 +64,7 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardTitleUnderCover, [l.cardTitleUnderCoverSubtitle]),
     SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardControlShapes, [l.cardControlShapesSubtitle]),
     SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.speedAdjustedTime, [l.speedAdjustedTimeOnSubtitle, l.speedAdjustedTimeOffSubtitle]),
-    if (!AppPlatform.isDesktop)
+    if (!AppPlatform.lacksPhonePlugins)
       SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.keepScreenOnPlayer, [l.keepScreenOnPlayerSubtitle]),
     SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, w.mergeLibraries, [w.mergeLibrariesOnSubtitle, w.mergeLibrariesOffSubtitle, l.settingsMergeImpliedByPodcastTab]),
     SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.queueMode, [l.queueModeMergedSubtitle, l.queueModeBooks, l.queueModePodcasts, l.queueModeOff, l.queueModeManual, l.queueModeAuto, l.queueModeSeriesLabel, l.queueModeShowLabel, l.queueModePlaylist]),

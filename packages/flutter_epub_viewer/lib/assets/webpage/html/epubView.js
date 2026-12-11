@@ -2232,6 +2232,12 @@ function setTurnStyle(style) {
   turnStyle = style === "none" || style === "curl" ? style : "slide";
 }
 
+// Absorb patch: the reader can leave page turns to taps alone.
+var turnBySwipe = true;
+function setTurnBySwipe(on) {
+  turnBySwipe = !!on;
+}
+
 function finishTurnSlide() {
   if (turnSlide) turnSlide.finish();
 }
@@ -2320,7 +2326,7 @@ var turnDrag = null;
 var turnDragFromApp = false;
 function turnDragBegin(x, y, at) {
   turnDrag = null;
-  if (turnStyle === "curl" || scrolledFlow() || blindRendition || glideActive) return;
+  if (!turnBySwipe || turnStyle === "curl" || scrolledFlow() || blindRendition || glideActive) return;
   if (!rendition || !rendition.manager) return;
   turnDrag = { x0: x, y0: y, at: at, moving: false, track: [] };
 }
@@ -2378,6 +2384,9 @@ function turnDragRelease(x, cancelled) {
     pending = { base: g.base, from: c.scrollLeft };
     turnFromDrag = pending;
   }
+  // Absorb patch: tell the reader a finger turned the page, so read along
+  // stops following until asked back. In a browser nothing else sees it.
+  try { window.flutter_inappwebview.callHandler('absorbUserSwipe', forward); } catch (e) {}
   if (forward) rendition.next(); else rendition.prev();
   // A turn that never picked the drag up (a selection blocked it) leaves
   // the page between pages: put it back.

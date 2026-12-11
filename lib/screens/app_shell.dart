@@ -73,6 +73,7 @@ import '../services/carplay_service.dart';
 import '../widgets/absorbing_card.dart' show AbsorbingCard;
 import '../widgets/desktop_account_button.dart';
 import '../services/window_backdrop.dart';
+import '../services/web_address.dart';
 import '../widgets/desktop_collapsible_sidebar.dart';
 import '../widgets/desktop_now_playing_bar.dart';
 import '../widgets/admin_task_indicator.dart';
@@ -210,7 +211,8 @@ class _PaneNavigatorObserver extends NavigatorObserver {
 }
 
 class _AppShellState extends State<AppShell>
-    with WidgetsBindingObserver, TickerProviderStateMixin {
+    with WidgetsBindingObserver, TickerProviderStateMixin
+    implements WebAddressHost {
   static _AppShellState? _instance;
   static const _desktopSidebarPinnedKey = 'desktop_sidebar_pinned';
 
@@ -460,6 +462,74 @@ class _AppShellState extends State<AppShell>
     }
   }
 
+  int? _addressIndex;
+
+  /// Tells the browser's address which tab is showing.
+  void _reportAddressTab() {
+    if (!mounted || !AppPlatform.isWeb) return;
+    _addressIndex = _currentIndex;
+    WebAddress.instance.tabShown(
+      WebLocation.tabs[_currentIndex],
+      section: _currentIndex == 4 ? _settingsKey.currentState?.addressSection : null,
+    );
+  }
+
+  @override
+  Future<void> showTab(String tab, {String? section}) async {
+    final index = WebLocation.tabs.indexOf(tab);
+    if (index < 0 || !mounted || (index == 3 && !_statsTabShown)) return;
+    if (index != _currentIndex) {
+      if (!await _navigateToAfterPaneReset(index)) return;
+      // The tabs fade over, so the new one is not showing yet.
+      for (var i = 0; i < 20 && mounted && _currentIndex != index; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      }
+    }
+    if (!mounted) return;
+    if (index == 4) {
+      for (var i = 0; i < 10 && mounted && _settingsKey.currentState == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      }
+      if (!mounted) return;
+      _settingsKey.currentState?.showAddressSection(section);
+    }
+    _reportAddressTab();
+  }
+
+  @override
+  void openPopup(String popup) {
+    if (!mounted) return;
+    final bookId = WebLocation.bookIdOf(popup);
+    final readerId = WebLocation.readerIdOf(popup);
+    if (bookId != null) {
+      showBookDetailSheet(context, bookId);
+    } else if (readerId != null) {
+      unawaited(openReaderForItem(context, readerId));
+    } else if (popup == WebLocation.adminPopup) {
+      _openAdminInPane();
+    }
+  }
+
+  void _openAdminInPane() {
+    if (_adminRouteOpen) return;
+    final navigator = _paneNavigatorKey.currentState;
+    if (navigator == null) return;
+    final auth = context.read<AuthProvider>();
+    final allowed = auth.isBookOrbit ? auth.bookOrbitAdmin?.any == true : auth.isAdmin;
+    if (!allowed) return;
+    _adminRouteOpen = true;
+    final route = MaterialPageRoute<void>(
+      builder: (_) => auth.isBookOrbit
+          ? const BookOrbitAdminScreen()
+          : AdminScreen(taskTracker: _serverTaskTracker),
+    );
+    WebAddress.instance.opened(route, WebLocation.adminPopup);
+    unawaited(navigator.push(route).whenComplete(() {
+      _adminRouteOpen = false;
+      WebAddress.instance.closed(route);
+    }));
+  }
+
   void _syncPlayerOnScreen() {
     PlayerScreenWake.onScreen.value = _currentIndex == 2 || _expandedIsOpen;
   }
@@ -615,7 +685,7 @@ class _AppShellState extends State<AppShell>
     }
     _paneNavigatorObserver = _PaneNavigatorObserver(_syncPaneRouteState);
     DesktopWorkspaceNavigator.register(() => _paneNavigatorKey.currentState);
-    if (AppPlatform.isDesktop) {
+    if (AppPlatform.lacksPhonePlugins) {
       FocusManager.instance.addEarlyKeyEventHandler(_onDesktopKey);
       GestureBinding.instance.pointerRouter.addGlobalRoute(_onDesktopPointer);
     }
@@ -632,6 +702,13 @@ class _AppShellState extends State<AppShell>
     _ensurePageBuilt(_currentIndex);
     _syncPlayerOnScreen();
     _playerHadBook = _player.hasBook;
+    if (AppPlatform.isWeb) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _reportAddressTab();
+        WebAddress.instance.attach(this);
+      });
+    }
     _wasPlaying = _player.isPlaying;
     _lastItemId = _player.currentItemId;
     WidgetsBinding.instance.addObserver(this);
@@ -912,7 +989,8 @@ class _AppShellState extends State<AppShell>
   @override
   void dispose() {
     WindowBackdrop.style.removeListener(_onWindowBackdropChanged);
-    if (AppPlatform.isDesktop) {
+    WebAddress.instance.detach(this);
+    if (AppPlatform.lacksPhonePlugins) {
       FocusManager.instance.removeEarlyKeyEventHandler(_onDesktopKey);
       GestureBinding.instance.pointerRouter.removeGlobalRoute(_onDesktopPointer);
     }
@@ -1266,6 +1344,10 @@ class _AppShellState extends State<AppShell>
 
   @override
   Widget build(BuildContext context) {
+    if (AppPlatform.isWeb && _addressIndex != null && _addressIndex != _currentIndex) {
+      _addressIndex = _currentIndex;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reportAddressTab());
+    }
     if (AppPlatform.lacksPhonePlugins) {
       final taskAccess = context.select<AuthProvider, (bool, Object?)>(
         (auth) => (auth.isAdmin, auth.apiService),
@@ -1315,9 +1397,13 @@ class _AppShellState extends State<AppShell>
 
   /// A mouse's back button goes back a page, as it does in a browser.
   /// It also notes where each press landed, for menus to open there.
+  /// In a browser, going back is the browser's own: its back button, the
+  /// mouse's and Alt + Left all arrive as a back press already.
   void _onDesktopPointer(PointerEvent event) {
     if (event is! PointerDownEvent) return;
-    if (event.kind == PointerDeviceKind.mouse && event.buttons & kBackMouseButton != 0) {
+    if (!AppPlatform.isWeb &&
+        event.kind == PointerDeviceKind.mouse &&
+        event.buttons & kBackMouseButton != 0) {
       _desktopBack();
       return;
     }
@@ -1355,8 +1441,9 @@ class _AppShellState extends State<AppShell>
     if (event is! KeyDownEvent || !mounted) return KeyEventResult.ignored;
     final key = event.logicalKey;
     final keys = HardwareKeyboard.instance;
-    if (key == LogicalKeyboardKey.browserBack ||
-        (keys.isAltPressed && key == LogicalKeyboardKey.arrowLeft)) {
+    if (!AppPlatform.isWeb &&
+        (key == LogicalKeyboardKey.browserBack ||
+            (keys.isAltPressed && key == LogicalKeyboardKey.arrowLeft))) {
       _desktopBack();
       return KeyEventResult.handled;
     }
@@ -1368,6 +1455,14 @@ class _AppShellState extends State<AppShell>
 
     final command = keys.isControlPressed || keys.isMetaPressed;
     if (!command) {
+      // Browsers keep Ctrl and a number for their own tabs, so the app's
+      // tabs are on Alt there.
+      if (AppPlatform.isWeb && keys.isAltPressed && !keys.isShiftPressed) {
+        final tab = _tabForKey(key);
+        if (tab == null) return KeyEventResult.ignored;
+        _navigateTo(tab);
+        return KeyEventResult.handled;
+      }
       if (key == LogicalKeyboardKey.space &&
           !keys.isAltPressed &&
           !keys.isShiftPressed &&
@@ -1391,14 +1486,7 @@ class _AppShellState extends State<AppShell>
     }
     if (keys.isShiftPressed) return KeyEventResult.ignored;
 
-    final tab = switch (key) {
-      LogicalKeyboardKey.digit1 => 0,
-      LogicalKeyboardKey.digit2 => 1,
-      LogicalKeyboardKey.digit3 => 2,
-      LogicalKeyboardKey.digit4 => _statsTabShown ? 3 : null,
-      LogicalKeyboardKey.digit5 || LogicalKeyboardKey.comma => 4,
-      _ => null,
-    };
+    final tab = key == LogicalKeyboardKey.comma ? 4 : _tabForKey(key);
     if (tab != null) {
       _navigateTo(tab);
       return KeyEventResult.handled;
@@ -1409,6 +1497,15 @@ class _AppShellState extends State<AppShell>
     }
     return KeyEventResult.ignored;
   }
+
+  int? _tabForKey(LogicalKeyboardKey key) => switch (key) {
+    LogicalKeyboardKey.digit1 => 0,
+    LogicalKeyboardKey.digit2 => 1,
+    LogicalKeyboardKey.digit3 => 2,
+    LogicalKeyboardKey.digit4 => _statsTabShown ? 3 : null,
+    LogicalKeyboardKey.digit5 => 4,
+    _ => null,
+  };
 
   // Focus sits on a node the text box builds inside itself, so the box is
   // an ancestor of the focused widget, never the widget itself.
@@ -1630,19 +1727,7 @@ class _AppShellState extends State<AppShell>
     final showAdmin = auth.isBookOrbit
         ? auth.bookOrbitAdmin?.any == true
         : auth.isAdmin;
-    void openAdmin() {
-      if (_adminRouteOpen) return;
-      final navigator = _paneNavigatorKey.currentState;
-      if (navigator == null) return;
-      _adminRouteOpen = true;
-      unawaited(navigator
-          .push(MaterialPageRoute<void>(
-            builder: (_) => auth.isBookOrbit
-                ? const BookOrbitAdminScreen()
-                : AdminScreen(taskTracker: _serverTaskTracker),
-          ))
-          .whenComplete(() => _adminRouteOpen = false));
-    }
+    void openAdmin() => _openAdminInPane();
 
     void openAccountMenu() {
       final wasBuilt = _pages[4] != null;

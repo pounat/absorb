@@ -10,6 +10,7 @@ import '../services/ebook_cache.dart';
 import '../services/image_epub.dart';
 import '../services/narration_service.dart';
 import '../services/server_backend.dart';
+import '../services/web_address.dart';
 import 'comic_reader_view.dart';
 import 'ebook_reader_view.dart';
 import 'pdf_reader_view.dart';
@@ -39,6 +40,19 @@ Future<void> openHighlightInReader(
   BuildContext context, {
   required String itemId,
   required String cfi,
+  String? title,
+  bool playNarration = false,
+}) =>
+    _openReaderById(context, itemId: itemId, cfi: cfi, title: title, playNarration: playNarration);
+
+/// Opens a book's ebook where reading left off, knowing only its id.
+Future<void> openReaderForItem(BuildContext context, String itemId) =>
+    _openReaderById(context, itemId: itemId);
+
+Future<void> _openReaderById(
+  BuildContext context, {
+  required String itemId,
+  String? cfi,
   String? title,
   bool playNarration = false,
 }) async {
@@ -115,9 +129,13 @@ Future<void> openEbookReader(
         icon: Icons.menu_book_outlined);
     return;
   }
-  await Navigator.of(context, rootNavigator: true).push(
-    MaterialPageRoute(builder: (_) => viewer),
-  );
+  final route = MaterialPageRoute<void>(builder: (_) => viewer);
+  WebAddress.instance.opened(route, WebLocation.readerPopup(itemId));
+  try {
+    await Navigator.of(context, rootNavigator: true).push(route);
+  } finally {
+    WebAddress.instance.closed(route);
+  }
 }
 
 /// Gets an EPUB onto the phone, then opens it in the EPUB reader, or in the

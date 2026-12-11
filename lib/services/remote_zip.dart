@@ -4,7 +4,11 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart' show Inflate;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
+
+import '../utils/range_client_stub.dart' if (dart.library.js_interop) '../utils/range_client_web.dart';
 
 /// One file inside a [RemoteZip].
 class RemoteZipEntry {
@@ -81,7 +85,7 @@ class RemoteZip {
   /// not every server takes a range counted from the end (BookOrbit sends
   /// the whole file for `bytes=-N`).
   static Future<RemoteZip> open(Uri url, {Map<String, String> headers = const {}, http.Client? client}) async {
-    final c = client ?? http.Client();
+    final c = client ?? rangeClient();
     final (_, total) = await _range(c, url, headers, '0-0');
     if (total <= 0) throw RemoteZipException('server sent no file length');
     final (tail, _) = await _range(c, url, headers, '${max(0, total - (22 + 65535))}-${total - 1}');
@@ -191,11 +195,15 @@ class RemoteZip {
     return at;
   }
 
+  /// Unpacks a compressed file's bytes. A browser has no built-in way.
+  static Uint8List inflate(Uint8List raw) =>
+      kIsWeb ? Inflate(raw).getBytes() : Uint8List.fromList(ZLibDecoder(raw: true).convert(raw));
+
   /// The whole of one (small) file.
   Future<Uint8List> read(RemoteZipEntry e) async {
     final raw = await bytes(await dataOffset(e), e.compressedSize);
     if (e.method == 0) return raw;
-    if (e.method == 8) return Uint8List.fromList(ZLibDecoder(raw: true).convert(raw));
+    if (e.method == 8) return inflate(raw);
     throw RemoteZipException('${e.name} uses compression method ${e.method}');
   }
 

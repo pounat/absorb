@@ -10705,6 +10705,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get readerPageTurn => 'Page turn';
 
   @override
+  String get readerTurnInput => 'Turn pages with';
+
+  @override
+  String get readerTurnInputBoth => 'Taps and swipes';
+
+  @override
+  String get readerTurnInputTap => 'Taps';
+
+  @override
+  String get readerTurnInputSwipe => 'Swipes';
+
+  @override
   String get readerPageTurnNone => 'None';
 
   @override

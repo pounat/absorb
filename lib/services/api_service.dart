@@ -1219,6 +1219,21 @@ class ApiService {
     }
   }
 
+  /// Whether [serverUrl] answers the way only Audiobookshelf does. Stricter
+  /// than [pingServer]: another server's web app can answer any path with
+  /// its own page and a 200.
+  static Future<bool> looksLikeAudiobookshelf(String serverUrl) async {
+    final url = serverUrl.endsWith('/') ? '${serverUrl}ping' : '$serverUrl/ping';
+    try {
+      final response = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) return false;
+      final data = jsonDecode(response.body);
+      return data is Map && data['success'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Ping the server and report why it failed, for the login screen. The
   /// plain [pingServer] collapses every failure into a single false, which
   /// leaves users (and us) blind when a server reachable in a browser won't
@@ -2263,11 +2278,16 @@ class ApiService {
   /// one played.
   static String get clientName {
     if (AppPlatform.isTv) return 'Absorb TV';
+    if (AppPlatform.isWeb) return 'Absorb Web';
     if (AppPlatform.isWindows) return 'Absorb Windows';
     if (AppPlatform.isMacOS) return 'Absorb Mac';
     if (AppPlatform.isLinux) return 'Absorb Linux';
     return 'Absorb';
   }
+
+  /// The player sessions are marked with on the server. Only a label there:
+  /// a browser says what Audiobookshelf's own web player says.
+  static String get mediaPlayerName => AppPlatform.isWeb ? 'html5' : 'exo-player';
 
   /// The device descriptor ABS attaches to playback sessions. Shared by the
   /// /play session calls and the client-owned local-session calls.
@@ -2304,9 +2324,7 @@ class ApiService {
         'deviceInfo': _deviceInfo,
         'forceDirectPlay': !forceTranscode,
         'forceTranscode': forceTranscode,
-        // Match what the native ABS Android app sends so the server treats us
-        // as a known ExoPlayer client and picks direct-play correctly.
-        'mediaPlayer': 'exo-player',
+        'mediaPlayer': mediaPlayerName,
         'supportedMimeTypes': [
           'audio/flac',
           'audio/mpeg',
@@ -2489,7 +2507,7 @@ class ApiService {
       final body = {
         ...session,
         'deviceInfo': reading ? _readingDeviceInfo : _deviceInfo,
-        'mediaPlayer': reading ? readingMediaPlayer : 'exo-player',
+        'mediaPlayer': reading ? readingMediaPlayer : mediaPlayerName,
         'playMethod': session['playMethod'] ?? 3, // LOCAL unless streamed
       };
       final resp = await _authPost(
@@ -2524,7 +2542,7 @@ class ApiService {
     try {
       final body = {
         'sessions': sessions
-            .map((s) => {...s, 'mediaPlayer': 'exo-player', 'playMethod': s['playMethod'] ?? 3})
+            .map((s) => {...s, 'mediaPlayer': mediaPlayerName, 'playMethod': s['playMethod'] ?? 3})
             .toList(),
         'deviceInfo': _deviceInfo,
       };
@@ -3063,7 +3081,7 @@ class ApiService {
           'deviceInfo': _deviceInfo,
           'forceDirectPlay': !forceTranscode,
           'forceTranscode': forceTranscode,
-          'mediaPlayer': 'exo-player',
+          'mediaPlayer': mediaPlayerName,
           'supportedMimeTypes': [
             'audio/flac',
             'audio/mpeg',

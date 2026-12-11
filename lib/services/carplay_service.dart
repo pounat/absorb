@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_carplay/flutter_carplay.dart';
@@ -8,6 +7,7 @@ import 'api_service.dart';
 import 'audio_player_service.dart';
 import 'carplay_image_url.dart';
 import 'server_backend.dart';
+import '../utils/app_platform.dart';
 
 /// Manages Apple CarPlay browse tree and playback integration.
 /// Mirrors the Android Auto layout: 3 tabs (Continue, Library, Downloads)
@@ -36,7 +36,7 @@ class CarPlayService {
   Future<void>? _inFlightBuild;
 
   void init() {
-    if (!Platform.isIOS || _initialized) return;
+    if (!AppPlatform.isIOS || _initialized) return;
     _initialized = true;
     _flutterCarplay.addListenerOnConnectionChange(_onConnectionChange);
     _nowPlayingChannel.setMethodCallHandler(_handleNativeCall);

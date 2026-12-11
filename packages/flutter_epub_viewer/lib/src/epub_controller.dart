@@ -48,6 +48,12 @@ class EpubController {
         source: 'window.setTurnStyle && setTurnStyle(${jsonEncode(style)})');
   }
 
+  /// Whether a sideways drag turns the page.
+  Future<void> setTurnBySwipe(bool on) async {
+    await webViewController?.evaluateJavascript(
+        source: 'window.setTurnBySwipe && setTurnBySwipe($on)');
+  }
+
   ///Moves to previous page in epub view
   prev() {
     checkEpubLoaded();

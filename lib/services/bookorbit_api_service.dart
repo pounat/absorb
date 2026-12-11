@@ -273,7 +273,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
         ...customHeaders,
         'Content-Type': 'application/json',
         if (!kIsWeb) 'User-Agent': ApiService.userAgent,
-        if (refreshToken.startsWith(_webRefreshPrefix))
+        if (!kIsWeb && refreshToken.startsWith(_webRefreshPrefix))
           'Cookie': 'refresh_token=${refreshToken.substring(_webRefreshPrefix.length)}',
       };
 
@@ -927,7 +927,9 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
         return (null, r.statusCode);
       }
       final data = jsonDecode(r.body) as Map<String, dynamic>;
-      final cookie = _refreshCookie(r);
+      // A browser keeps this cookie out of the app's reach and sends it by
+      // itself, so there the stored value is only the marker.
+      final cookie = kIsWeb ? '' : _refreshCookie(r);
       return (
         await _loginShape(serverUrl, data, customHeaders, cookie == null ? null : '$_webRefreshPrefix$cookie'),
         200,
@@ -6060,7 +6062,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       'coverPath': media['coverPath'],
       'duration': overlay.duration,
       'playMethod': 0,
-      'mediaPlayer': 'exo-player',
+      'mediaPlayer': ApiService.mediaPlayerName,
       'deviceInfo': _deviceInfo,
       'date': '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
       'timeListening': 0,
@@ -6104,7 +6106,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       'coverPath': media['coverPath'],
       'duration': media['duration'],
       'playMethod': 0,
-      'mediaPlayer': 'exo-player',
+      'mediaPlayer': ApiService.mediaPlayerName,
       'deviceInfo': _deviceInfo,
       'date': '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
       'timeListening': 0,

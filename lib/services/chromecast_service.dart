@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -15,6 +14,7 @@ import 'local_session_service.dart';
 import 'narrated_books.dart';
 import 'narration_stream.dart';
 import 'progress_sync_service.dart';
+import '../utils/app_platform.dart';
 
 enum CastConnectionState { disconnected, connecting, connected }
 class ChromecastService extends ChangeNotifier {
@@ -244,7 +244,7 @@ class ChromecastService extends ChangeNotifier {
   Future<void> _setForegroundService(bool active, {bool keepRelay = false}) async {
     _relayStopTimer?.cancel();
     if (!active && !keepRelay) unawaited(CastRelay.instance.stop());
-    if (!Platform.isAndroid) return;
+    if (!AppPlatform.isAndroid) return;
     if (active == _foregroundServiceActive) return;
     _foregroundServiceActive = active;
     try {
@@ -272,7 +272,7 @@ class ChromecastService extends ChangeNotifier {
       const appId = GoogleCastDiscoveryCriteria.kDefaultApplicationId;
       debugPrint('[Cast] Using appId: $appId');
       final GoogleCastOptions options;
-      if (Platform.isIOS) {
+      if (AppPlatform.isIOS) {
         options = IOSGoogleCastOptions(
           GoogleCastDiscoveryCriteriaInitialize.initWithApplicationID(appId),
         );

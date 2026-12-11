@@ -7,8 +7,10 @@ import 'dart:ui';
 // needs the explicit cupertino import to compile.
 // ignore: unnecessary_import
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'services/web_address.dart';
 import 'package:app_links/app_links.dart';
 import 'package:provider/provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -22,7 +24,9 @@ import 'providers/auth_provider.dart';
 import 'providers/library_provider.dart';
 import 'services/audio_player_service.dart';
 import 'services/api_service.dart';
+import 'utils/memory_files.dart';
 import 'services/narration_service.dart';
+import 'services/narration_stream.dart';
 import 'services/download_service.dart';
 import 'services/progress_sync_service.dart';
 import 'services/local_session_service.dart';
@@ -262,6 +266,11 @@ void main(List<String> args) async {
   if (runWebViewTitleBarWidget(args)) return;
   if (!AppPlatform.isWeb) HttpOverrides.global = _CertOverrides();
   final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+  // A right click opens the app's own menus, as it does on Windows.
+  if (AppPlatform.isWeb) unawaited(BrowserContextMenu.disableContextMenu());
+  WebAddress.instance.start();
+  useMemoryFilesInBrowser();
+  unawaited(NarrationStream.instance.startInBrowser());
   ReadListenSync.instance.start();
   WindowsMediaControls.instance.start();
   unawaited(WindowBackdrop.load());
@@ -848,6 +857,32 @@ class _AuthGateState extends State<AuthGate> {
         final info = await DeviceInfoPlugin().iosInfo;
         ApiService.deviceManufacturer = 'Apple';
         ApiService.deviceModel = info.utsname.machine;
+      } else if (AppPlatform.isWindows) {
+        // Audiobookshelf names a device by maker and model, and writes
+        // "Unknown" for a missing maker.
+        ApiService.deviceManufacturer = 'Microsoft';
+        ApiService.deviceModel = (await DeviceInfoPlugin().windowsInfo).productName;
+      } else if (AppPlatform.isWeb) {
+        final info = await DeviceInfoPlugin().webBrowserInfo;
+        final (maker, browser) = switch (info.browserName) {
+          BrowserName.chrome => ('Google', 'Chrome'),
+          BrowserName.edge => ('Microsoft', 'Edge'),
+          BrowserName.firefox => ('Mozilla', 'Firefox'),
+          BrowserName.safari => ('Apple', 'Safari'),
+          BrowserName.opera => ('Opera', 'Browser'),
+          BrowserName.samsungInternet => ('Samsung', 'Internet'),
+          _ => ('Web', 'Browser'),
+        };
+        ApiService.deviceManufacturer = maker;
+        final system = switch (defaultTargetPlatform) {
+          TargetPlatform.windows => 'Windows',
+          TargetPlatform.macOS => 'Mac',
+          TargetPlatform.linux => 'Linux',
+          TargetPlatform.android => 'Android',
+          TargetPlatform.iOS => 'iPhone or iPad',
+          _ => null,
+        };
+        ApiService.deviceModel = system == null ? browser : '$browser on $system';
       }
     } catch (_) {}
 

@@ -57,6 +57,10 @@ class _LoginScreenState extends State<LoginScreen>
   String _protocol = 'https://';
   ServerBackend _backend = ServerBackend.audiobookshelf;
 
+  /// In a browser the app is served by the server it signs in to, so the
+  /// server says which kind it is and the choice only shows if it cannot.
+  bool _backendFromServer = AppPlatform.isWeb;
+
   // Server validation state
   bool _serverValid = false;
   bool _serverChecking = false;
@@ -114,8 +118,10 @@ class _LoginScreenState extends State<LoginScreen>
           _setInitialHeaders(account?.customHeaders ?? auth.customHeaders);
           setState(() => _backend = account?.backend ?? auth.backend);
           _prefillLogin(serverUrl, account?.username ?? auth.username ?? '');
+          unawaited(_findBackendFromServer(serverUrl));
           return;
         }
+        setState(() => _backendFromServer = false);
       }
       if (account != null) {
         _setInitialHeaders(account.customHeaders);
@@ -135,6 +141,28 @@ class _LoginScreenState extends State<LoginScreen>
         _prefillLogin(serverUrl, auth.username ?? '');
       }
     });
+  }
+
+  Future<void> _findBackendFromServer(String serverUrl) async {
+    ServerBackend? found;
+    if ((await BookOrbitApiService.probe(serverUrl)).ok) {
+      found = ServerBackend.bookorbit;
+    } else if (await ApiService.looksLikeAudiobookshelf(serverUrl)) {
+      found = ServerBackend.audiobookshelf;
+    }
+    if (!mounted) return;
+    if (found == null) {
+      setState(() => _backendFromServer = false);
+      return;
+    }
+    if (found == _backend) return;
+    setState(() {
+      _backend = found!;
+      _oidcConfig = null;
+      _loginError = null;
+      _apiKeyController.clear();
+    });
+    _revalidateServer();
   }
 
   void _prefillLogin(String serverUrl, String username) {
@@ -682,8 +710,10 @@ class _LoginScreenState extends State<LoginScreen>
                                     _buildSignedOutSyncNote(cs),
                                     const SizedBox(height: 12),
                                   ],
-                                  _buildBackendPicker(cs),
-                                  const SizedBox(height: 14),
+                                  if (!_backendFromServer) ...[
+                                    _buildBackendPicker(cs),
+                                    const SizedBox(height: 14),
+                                  ],
 
                                   if (!AppPlatform.isWeb) _buildInputField(
                                     controller: _serverController,

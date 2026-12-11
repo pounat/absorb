@@ -1,9 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import '../utils/app_platform.dart';
 
 /// iOS only: present the system dictionary (UIReferenceLibraryViewController -
 /// offline, the user's own downloaded dictionaries, any language). Android has
@@ -13,7 +13,7 @@ class NativeDictionary {
   static const _channel = MethodChannel('com.absorb.equalizer');
 
   static Future<bool> define(String word) async {
-    if (!Platform.isIOS) return false;
+    if (!AppPlatform.isIOS) return false;
     try {
       final ok = await _channel.invokeMethod<bool>('defineWord', {'word': word});
       return ok ?? false;

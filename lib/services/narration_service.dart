@@ -6,7 +6,7 @@ import 'dart:math';
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
+import '../utils/memory_files.dart';
 
 import 'api_service.dart';
 import 'audio_file_duration.dart';
@@ -176,7 +176,7 @@ class NarrationService {
   }
 
   Future<File> _file(String itemId) async {
-    final base = await getApplicationSupportDirectory();
+    final base = await appSupportFolder();
     final dir = Directory('${base.path}/narration');
     if (!dir.existsSync()) dir.createSync(recursive: true);
     return File('${dir.path}/$itemId.v2.json');

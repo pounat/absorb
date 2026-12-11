@@ -15,6 +15,7 @@ import 'home_widget_service.dart';
 import 'progress_sync_service.dart';
 import 'siri_matcher.dart';
 import 'sleep_timer_service.dart';
+import '../utils/app_platform.dart';
 
 /// Siri on iOS. Native code forwards the media intent ("Play Dune on Absorb")
 /// and the App Shortcuts here; this side picks the book, plays it, keeps the
@@ -44,7 +45,7 @@ class SiriService {
   DateTime? _progressAt;
 
   Future<void> init() async {
-    if (_initialized || !Platform.isIOS) return;
+    if (_initialized || !AppPlatform.isIOS) return;
     _initialized = true;
     _channel.setMethodCallHandler(_onCall);
     try {
@@ -585,7 +586,7 @@ class SiriService {
   // Siri permission
 
   Future<String> authorizationStatus() async {
-    if (!Platform.isIOS) return 'unsupported';
+    if (!AppPlatform.isIOS) return 'unsupported';
     try {
       return await _channel.invokeMethod<String>('authorizationStatus') ?? 'notDetermined';
     } catch (_) {
@@ -594,7 +595,7 @@ class SiriService {
   }
 
   Future<String> requestAuthorization() async {
-    if (!Platform.isIOS) return 'unsupported';
+    if (!AppPlatform.isIOS) return 'unsupported';
     try {
       final status = await _channel.invokeMethod<String>('requestAuthorization') ?? 'notDetermined';
       if (status == 'authorized') scheduleCatalogUpdate(delay: Duration.zero);

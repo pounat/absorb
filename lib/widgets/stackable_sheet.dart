@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/web_address.dart';
 import '../utils/desktop_workspace.dart';
 import 'adaptive_modal.dart';
 import 'books_sheet_shared.dart';
@@ -15,6 +16,10 @@ final List<Route<dynamic>> _activeSheetRoutes = [];
 /// Stack is capped at [maxSheetDepth] - opening beyond that evicts the oldest sheet.
 /// On the desktop workspace the sheet presents as a centered dialog instead;
 /// the stack cap applies across both presentations.
+///
+/// [address] is the sheet's part of the page address in a browser, such as
+/// `book/<id>`, for sheets that can be reached by Back, Forward or a
+/// bookmark.
 Future<T?> showStackableSheet<T>({
   required BuildContext context,
   required Widget Function(BuildContext, ScrollController) builder,
@@ -25,6 +30,7 @@ Future<T?> showStackableSheet<T>({
   bool useSafeArea = false,
   bool showHandle = false,
   double desktopWidth = 720,
+  String? address,
 }) {
   FocusManager.instance.primaryFocus?.unfocus();
 
@@ -45,8 +51,8 @@ Future<T?> showStackableSheet<T>({
       builder: (ctx, sc) => CoverGridScope(child: builder(ctx, sc)),
       maxWidth: desktopWidth,
       backgroundColor: backgroundColor,
-      onRouteCaptured: _activeSheetRoutes.add,
-      onRouteDisposed: _activeSheetRoutes.remove,
+      onRouteCaptured: (route) => _sheetOpened(route, address),
+      onRouteDisposed: _sheetClosed,
     );
   }
 
@@ -83,11 +89,22 @@ Future<T?> showStackableSheet<T>({
           // Swiped down, the sheet is already at the bottom of the screen,
           // so it leaves from there instead of shrinking back to the cover.
           onSwipedAway: () => growing.value = false,
+          address: address,
           builder: builder,
         ),
       ),
     ),
   );
+}
+
+void _sheetOpened(Route<dynamic> route, String? address) {
+  _activeSheetRoutes.add(route);
+  if (address != null) WebAddress.instance.opened(route, address);
+}
+
+void _sheetClosed(Route<dynamic> route) {
+  _activeSheetRoutes.remove(route);
+  WebAddress.instance.closed(route);
 }
 
 class _StackableSheet extends StatefulWidget {
@@ -98,6 +115,7 @@ class _StackableSheet extends StatefulWidget {
   final bool glass;
   final Color? glassFill;
   final VoidCallback? onSwipedAway;
+  final String? address;
   final Widget Function(BuildContext, ScrollController) builder;
 
   const _StackableSheet({
@@ -108,6 +126,7 @@ class _StackableSheet extends StatefulWidget {
     this.glass = false,
     this.glassFill,
     this.onSwipedAway,
+    this.address,
     required this.builder,
   });
 
@@ -127,14 +146,14 @@ class _StackableSheetState extends State<_StackableSheet> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _ownRoute = ModalRoute.of(context);
       if (_ownRoute != null) {
-        _activeSheetRoutes.add(_ownRoute!);
+        _sheetOpened(_ownRoute!, widget.address);
       }
     });
   }
 
   @override
   void dispose() {
-    if (_ownRoute != null) _activeSheetRoutes.remove(_ownRoute!);
+    if (_ownRoute != null) _sheetClosed(_ownRoute!);
     _controller.removeListener(_onSizeChanged);
     _controller.dispose();
     super.dispose();

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +15,9 @@ import 'media_overlay.dart';
 import 'narration_service.dart';
 import 'remote_zip.dart';
 import '../utils/percent_escapes.dart';
+import '../utils/app_platform.dart';
+import '../utils/range_client_stub.dart' if (dart.library.js_interop) '../utils/range_client_web.dart';
+import '../utils/track_blobs_stub.dart' if (dart.library.js_interop) '../utils/track_blobs_web.dart';
 
 /// What the player needs to stream a narration: one loopback URL per audio
 /// file, and the book laid out the way a download's is.
@@ -57,6 +61,13 @@ class _Book {
 ///
 /// The port and path secret are kept across launches like the BookOrbit
 /// proxy's; the secret keeps other apps on the device off the session.
+///
+/// A browser can't run that 127.0.0.1 server. On https (and localhost) a
+/// service worker, web/narration_sw.js, does the same job. Browsers refuse
+/// service workers on a plain http address, and a compressed file can't be
+/// read in pieces anywhere, so there each file is fetched whole just before
+/// it plays and handed to the player from the browser's own storage, with
+/// the next one fetched a little ahead.
 class NarrationStream {
   NarrationStream._();
   static final NarrationStream instance = NarrationStream._();
@@ -78,15 +89,21 @@ class NarrationStream {
   // starting a second one into the same file.
   final Map<String, Future<File>> _pulls = {};
 
-  String get _prefix => 'http://127.0.0.1:$_port/$_secret';
+  // Never fetched: the player swaps it for the file in memory before loading.
+  static const _browserPrefix = 'http://narration.absorb.invalid';
+  final Map<String, Future<String>> _blobs = {};
+  http.Client? _browserClient;
+  Timer? _ahead;
 
-  bool owns(String url) => _port > 0 && url.startsWith(_prefix);
+  String get _prefix => kIsWeb ? _browserPrefix : 'http://127.0.0.1:$_port/$_secret';
+
+  bool owns(String url) => (kIsWeb || _port > 0) && url.startsWith(_prefix);
 
   /// Gets [itemId]'s narration ready to stream from the start of the track
   /// that [startTime] falls in. Null when it can't: not an Audiobookshelf
   /// narrated EPUB, or the server couldn't be read.
   Future<NarrationStreamSource?> open(ApiService api, String itemId, {double startTime = 0}) async {
-    if (api.isBookOrbit || kIsWeb) return null;
+    if (api.isBookOrbit) return null;
     final started = DateTime.now();
     RemoteZip? zip;
     try {
@@ -145,7 +162,7 @@ class NarrationStream {
   /// the EPUB can't be read in ranges or a file isn't in it.
   Future<List<String>?> serveFromEpub(ApiService api, String itemId, Uri epub, List<OverlayTrack> tracks,
       {double startTime = 0}) async {
-    if (kIsWeb || tracks.isEmpty) return null;
+    if (tracks.isEmpty) return null;
     final started = DateTime.now();
     RemoteZip? zip;
     try {
@@ -181,12 +198,24 @@ class NarrationStream {
 
   /// Makes [itemId] the book being served and hands back its URLs.
   Future<List<String>> _serve(String itemId, Uri url, List<_Track> tracks, List<OverlayTrack> overlay, int first) async {
+    if (kIsWeb) {
+      final book = _Book(itemId, url, tracks, Directory('/absorb/narration_stream'));
+      _books
+        ..clear()
+        ..[itemId] = book;
+      _keepBlobs(book, const {});
+      setTrackResolver(_resolveInBrowser);
+      return [
+        for (var i = 0; i < tracks.length; i++)
+          '$_prefix/${Uri.encodeComponent(itemId)}/$i/${Uri.encodeComponent(_fileName(overlay[i].href))}',
+      ];
+    }
     final base = await getTemporaryDirectory();
     final root = Directory('${base.path}/narration_stream');
     // Pulled files are only kept for the book that is streaming.
     if (root.existsSync()) {
       for (final d in root.listSync().whereType<Directory>()) {
-        if (d.path.split(Platform.pathSeparator).last != _safe(itemId)) {
+        if (d.path.split(AppPlatform.pathSeparator).last != _safe(itemId)) {
           try {
             d.deleteSync(recursive: true);
           } catch (_) {}
@@ -205,6 +234,111 @@ class NarrationStream {
       for (var i = 0; i < tracks.length; i++)
         '$_prefix/${Uri.encodeComponent(itemId)}/$i/${Uri.encodeComponent(_fileName(overlay[i].href))}',
     ];
+  }
+
+  /// The player is about to load [uri]. One of this book's files becomes an
+  /// address it can play from memory; anything else is left alone.
+  Future<Uri> _resolveInBrowser(Uri uri) async {
+    if (!uri.toString().startsWith(_browserPrefix)) return uri;
+    final parts = uri.pathSegments;
+    final book = parts.length >= 2 ? _books[parts[0]] : null;
+    final index = parts.length >= 2 ? int.tryParse(parts[1]) : null;
+    if (book == null || index == null || index < 0 || index >= book.tracks.length) {
+      throw RemoteZipException('that narration is no longer open');
+    }
+    final t = book.tracks[index];
+    if (t.entry.stored && trackWorkerReady) {
+      _ahead?.cancel();
+      _keepBlobs(book, const {});
+      final at = await _dataOffset(book, t);
+      return Uri.base.resolve('__narration/$index/${parts.length > 2 ? Uri.encodeComponent(parts[2]) : 'audio'}').replace(
+        queryParameters: {'u': book.url.toString(), 'o': '$at', 'n': '${t.size}', 'm': t.mime},
+      );
+    }
+    _keepBlobs(book, {index, index + 1});
+    final address = await _blob(book, index);
+    // The next file comes down a little later, so playback can roll into it.
+    _ahead?.cancel();
+    if (index + 1 < book.tracks.length) {
+      _ahead = Timer(const Duration(seconds: 15), () {
+        if (identical(_books[book.itemId], book)) {
+          unawaited(_blob(book, index + 1).then<void>((_) {}, onError: (Object _) {}));
+        }
+      });
+    }
+    return Uri.parse(address);
+  }
+
+  /// One file of the narration, fetched whole and held in memory.
+  Future<String> _blob(_Book book, int index) {
+    final key = '${book.itemId}/$index';
+    final running = _blobs[key];
+    if (running != null) return running;
+    final fetch = () async {
+      final t = book.tracks[index];
+      final started = DateTime.now();
+      if (t.entry.method != 0 && t.entry.method != 8) {
+        throw RemoteZipException('${t.entry.name} uses compression method ${t.entry.method}');
+      }
+      final at = await _dataOffset(book, t);
+      Future<({int status, String? address, int size})> fetch(Map<String, String> headers) =>
+          fetchBlobUrl(book.url, headers, at, t.entry.compressedSize, t.mime, deflated: t.entry.method == 8);
+      var got = await fetch(await _freshHeaders());
+      if (got.status == 401) got = await fetch(await _freshHeaders(renew: true));
+      final address = got.address;
+      if (address == null) {
+        throw RemoteZipException('server answered ${got.status} to a range request');
+      }
+      if (got.size != t.size) {
+        dropBlobUrl(address);
+        throw RemoteZipException('${t.entry.name} came out ${got.size} bytes, not ${t.size}');
+      }
+      debugPrint('[NarrationStream] fetched ${t.entry.name} (${t.size} bytes) in '
+          '${DateTime.now().difference(started).inMilliseconds}ms');
+      return address;
+    }();
+    _blobs[key] = fetch;
+    fetch.then<void>((_) {}, onError: (Object e) {
+      debugPrint('[NarrationStream] ${book.itemId} file $index failed: $e');
+      if (identical(_blobs[key], fetch)) _blobs.remove(key);
+    });
+    return fetch;
+  }
+
+  /// Starts the browser's streaming helper. Does nothing anywhere else.
+  Future<void> startInBrowser() async {
+    if (kIsWeb) await startTrackWorker((renew) => _freshHeaders(renew: renew));
+  }
+
+  /// Lets go of every file in memory but [book]'s [keep].
+  void _keepBlobs(_Book book, Set<int> keep) {
+    final wanted = {for (final i in keep) '${book.itemId}/$i'};
+    for (final key in _blobs.keys.toList()) {
+      if (wanted.contains(key)) continue;
+      _blobs.remove(key)?.then<void>(dropBlobUrl, onError: (Object _) {});
+    }
+  }
+
+  Future<Uint8List> _bytesInBrowser(Uri url, int start, int count) async {
+    final client = _browserClient ??= rangeClient();
+    Future<http.StreamedResponse> send(Map<String, String> headers) => client
+        .send(http.Request('GET', url)
+          ..headers.addAll(headers)
+          ..headers['Range'] = 'bytes=$start-${start + count - 1}')
+        .timeout(const Duration(seconds: 30));
+
+    var res = await send(await _freshHeaders());
+    if (res.statusCode == 401) {
+      await res.stream.listen(null).cancel().catchError((_) {});
+      res = await send(await _freshHeaders(renew: true));
+    }
+    if (res.statusCode != 206) {
+      await res.stream.listen(null).cancel().catchError((_) {});
+      throw RemoteZipException('server answered ${res.statusCode} to a range request');
+    }
+    final body = await res.stream.toBytes().timeout(const Duration(minutes: 10));
+    if (body.length != count) throw RemoteZipException('short read: ${body.length} of $count bytes');
+    return body;
   }
 
   static int _trackAt(List<OverlayTrack> tracks, double seconds) {
@@ -277,6 +411,7 @@ class NarrationStream {
   }
 
   Future<Uint8List> _bytes(Uri url, int start, int count) async {
+    if (kIsWeb) return _bytesInBrowser(url, start, count);
     final (_, res) = await _upstream(url, start, start + count - 1);
     final out = BytesBuilder(copy: false);
     await for (final chunk in res) {
@@ -338,6 +473,7 @@ class NarrationStream {
   Future<void> ensureRunning() => _starting ??= _ensure().whenComplete(() => _starting = null);
 
   Future<void> _ensure() async {
+    if (kIsWeb) return;
     final server = _server;
     if (server != null) {
       if (await _portAnswers(_port, _secret)) return;

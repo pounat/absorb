@@ -67,6 +67,8 @@ dependencies:
 
   # Downloads & offline
   path_provider: ^2.1.1
+  # Files kept in memory, for the reader in a browser.
+  file: ^7.0.0
   connectivity_plus: ^6.0.3
   # Native background downloads (iOS background URLSession, Android foreground service)
   background_downloader: ^9.0.0
@@ -110,6 +112,7 @@ dependencies:
   # Log sharing
   share_plus: ^10.0.0
   web: ^1.1.1
+  just_audio_web: any
   app_links: ^7.2.1
   qr_flutter: ^4.1.0
 
@@ -161,6 +164,14 @@ dependency_overrides:
   # crashed the Windows app whenever the reader loaded a book.
   flutter_inappwebview_windows:
     path: packages/flutter_inappwebview_windows
+  # Vendored to add what the reader needs in a browser: the stock web version
+  # cannot take calls from the page or wait on a script.
+  flutter_inappwebview_web:
+    path: packages/flutter_inappwebview_web
+  # Vendored so a narration track can be pulled out of its EPUB just before
+  # the browser plays it.
+  just_audio_web:
+    path: packages/just_audio_web
 
 flutter:
   generate: true

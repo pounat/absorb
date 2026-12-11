@@ -1,11 +1,11 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/app_platform.dart';
 
 /// What the watch app last said about itself.
 class WatchAppInfo {
@@ -57,7 +57,7 @@ class WatchUpdateService {
   static const _warnedKey = 'watch_update_warned';
   static const _lookupEvery = Duration(hours: 3);
 
-  static bool get _supported => available && !kIsWeb && Platform.isAndroid;
+  static bool get _supported => available && !kIsWeb && AppPlatform.isAndroid;
 
   /// Null when no watch running a recent enough Absorb has been heard from.
   static Future<WatchAppInfo?> watchApp() async {

@@ -73,6 +73,7 @@ import 'absorb_wave_icon.dart';
 import 'adaptive_modal.dart';
 import 'book_dock_join_sheet.dart';
 import 'stackable_sheet.dart';
+import '../services/web_address.dart';
 import 'ebook_router.dart';
 import '../utils/duration_format.dart';
 import '../utils/url_file_download.dart';
@@ -97,6 +98,7 @@ void showBookDetailSheet(
     useSafeArea: true,
     initialChildSize: 0.85,
     maxChildSize: 0.95,
+    address: WebLocation.bookPopup(itemId),
     builder: (ctx, sc) => _BookDetailSheetContent(
       itemId: itemId,
       scrollController: sc,

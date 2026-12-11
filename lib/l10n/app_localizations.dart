@@ -18317,6 +18317,30 @@ abstract class AppLocalizations {
   /// **'Page turn'**
   String get readerPageTurn;
 
+  /// No description provided for @readerTurnInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn pages with'**
+  String get readerTurnInput;
+
+  /// No description provided for @readerTurnInputBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Taps and swipes'**
+  String get readerTurnInputBoth;
+
+  /// No description provided for @readerTurnInputTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Taps'**
+  String get readerTurnInputTap;
+
+  /// No description provided for @readerTurnInputSwipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipes'**
+  String get readerTurnInputSwipe;
+
   /// No description provided for @readerPageTurnNone.
   ///
   /// In en, this message translates to:

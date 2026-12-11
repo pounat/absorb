@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'player_settings.dart';
+import '../utils/app_platform.dart';
 
 enum TranslatorKind { app, apple, web }
 
@@ -35,7 +35,7 @@ class TranslateService {
 
   static final _translatorApp = RegExp(r'translat|deepl|papago|reverso', caseSensitive: false);
 
-  static bool get _apple => appleOverride ?? Platform.isIOS;
+  static bool get _apple => appleOverride ?? AppPlatform.isIOS;
 
   static Future<List<Translator>> available() async {
     final apps = <Translator>[];

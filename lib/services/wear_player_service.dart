@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'audio_player_service.dart';
@@ -10,6 +9,7 @@ import 'download_service.dart';
 import 'home_widget_service.dart';
 import 'sleep_timer_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/app_platform.dart';
 
 /// Pushes the active playback snapshot to the paired Wear OS companion
 /// (AbsorbWear) via the Wearable Data Layer.
@@ -25,7 +25,7 @@ class WearPlayerService {
   static const MethodChannel _channel =
       MethodChannel('com.barnabas.absorb/wear_player');
 
-  bool get _supported => !kIsWeb && Platform.isAndroid;
+  bool get _supported => !kIsWeb && AppPlatform.isAndroid;
 
   bool _listening = false;
   String? _chaptersPublishedFor;

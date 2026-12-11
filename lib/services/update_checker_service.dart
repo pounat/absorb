@@ -13,6 +13,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'audio_player_service.dart';
 import 'update_policy.dart';
+import '../utils/app_platform.dart';
 
 class UpdateInfo {
   final String latestVersion;
@@ -72,11 +73,11 @@ class UpdateCheckerService {
 
   static bool _updatesFromGitHub() {
     if (kIsWeb) return false;
-    if (Platform.isAndroid) return const bool.fromEnvironment('GITHUB_BUILD');
-    if (!Platform.isWindows) return false;
+    if (AppPlatform.isAndroid) return const bool.fromEnvironment('GITHUB_BUILD');
+    if (!AppPlatform.isWindows) return false;
     try {
       final dir = File(Platform.resolvedExecutable).parent.path;
-      return File('$dir${Platform.pathSeparator}unins000.exe').existsSync();
+      return File('$dir${AppPlatform.pathSeparator}unins000.exe').existsSync();
     } catch (_) {
       return false;
     }
@@ -85,7 +86,7 @@ class UpdateCheckerService {
   static Future<String> currentInstalledVersion() async {
     final packageInfo = await PackageInfo.fromPlatform();
     int? baseBuildNumber;
-    if (!kIsWeb && Platform.isAndroid) {
+    if (!kIsWeb && AppPlatform.isAndroid) {
       try {
         baseBuildNumber =
             await _updateChannel.invokeMethod<int>('getBaseBuildNumber');
@@ -159,7 +160,7 @@ class UpdateCheckerService {
       }
 
       List<String> supportedAbis = const [];
-      if (!kIsWeb && Platform.isAndroid) {
+      if (!kIsWeb && AppPlatform.isAndroid) {
         try {
           supportedAbis =
               (await DeviceInfoPlugin().androidInfo).supportedAbis;
@@ -167,7 +168,7 @@ class UpdateCheckerService {
           debugPrint('[UpdateChecker] ABI detection failed: $error');
         }
       }
-      final onWindows = !kIsWeb && Platform.isWindows;
+      final onWindows = !kIsWeb && AppPlatform.isWindows;
       var selectedAsset = onWindows
           ? selectWindowsUpdateAsset(releaseAssets)
           : selectAndroidUpdateAsset(
@@ -257,8 +258,8 @@ class UpdateInstaller {
     UpdateInfo info, {
     required void Function(int received, int total) onProgress,
   }) async {
-    if (Platform.isWindows) return _installOnWindows(info, onProgress);
-    if (!Platform.isAndroid) {
+    if (AppPlatform.isWindows) return _installOnWindows(info, onProgress);
+    if (!AppPlatform.isAndroid) {
       return const UpdateInstallResult(UpdateInstallStatus.launchFailed, 'Not supported here');
     }
 

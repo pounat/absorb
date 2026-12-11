@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
+import '../utils/memory_files.dart';
 import 'api_service.dart';
 
 /// File extension (with leading dot) for an ABS ebookFile, or '' if unknown.
@@ -75,7 +75,7 @@ bool hasEbookFile(Map<String, dynamic>? item) {
 Directory? _ebookCacheDirHandle;
 
 Future<Directory> _ebookCacheDir() async {
-  final base = await getApplicationSupportDirectory();
+  final base = await appSupportFolder();
   final dir = Directory('${base.path}/ebook_cache');
   if (!dir.existsSync()) dir.createSync(recursive: true);
   _ebookCacheDirHandle = dir;

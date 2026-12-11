@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'stats_screen.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import '../services/web_address.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -572,6 +574,32 @@ class SettingsScreenState extends State<SettingsScreen> {
   void _jumpToSection(String section) => _openSection(section);
 
   String _desktopSection = 'General';
+
+  static const _addressSections = [
+    'General', 'Appearance', 'Absorbing Cards', 'Customize Stats', 'Playback',
+    'Sleep Timer', 'Downloads & Storage', 'Library', 'Issues & Support', 'Advanced',
+  ];
+
+  /// The section's part of the page address in a browser, while the
+  /// sections sit beside their settings. General is the settings tab itself.
+  String? get addressSection =>
+      mounted && isDesktopWorkspace(context) && _desktopSection != 'General'
+          ? WebLocation.slug(_desktopSection)
+          : null;
+
+  /// Shows the section an address names; General when it names none.
+  void showAddressSection(String? slug) {
+    if (!mounted) return;
+    final id = slug == null
+        ? 'General'
+        : _addressSections.firstWhere((s) => WebLocation.slug(s) == slug, orElse: () => '');
+    if (id.isEmpty || _sectionPage(id) == null) return;
+    if (isDesktopWorkspace(context)) {
+      if (id != _desktopSection) _openSection(id);
+    } else if (slug != null) {
+      _openSection(id);
+    }
+  }
 
   bool _whatsNewOn = true;
 
@@ -2479,7 +2507,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 16),
 
                 // ── Downloads & Storage ──
-                if (!isDesktopSettings || AppPlatform.isWindows)
+                if (!AppPlatform.lacksDownloads && (!isDesktopSettings || AppPlatform.isWindows))
                 SettingsSectionTile(
                   key: _keyFor('Downloads & Storage'),
                   icon: Icons.download_outlined,
@@ -2674,12 +2702,14 @@ class SettingsScreenState extends State<SettingsScreen> {
 
   void _showKeyboardShortcuts() {
     final l = AppLocalizations.of(context)!;
-    final mod = AppPlatform.isMacOS ? 'Cmd' : 'Ctrl';
+    final mac = AppPlatform.isMacOS ||
+        (AppPlatform.isWeb && defaultTargetPlatform == TargetPlatform.macOS);
+    final mod = mac ? 'Cmd' : 'Ctrl';
     final rows = <(String, String)>[
       (l.shortcutPlayPause, l.shortcutKeysPlayPause),
       (l.shortcutSkip, l.shortcutKeysSkip(mod)),
       (l.shortcutChapter, l.shortcutKeysChapter(mod)),
-      (l.shortcutTabs, l.shortcutKeysTabs(mod)),
+      (l.shortcutTabs, l.shortcutKeysTabs(AppPlatform.isWeb ? 'Alt' : mod)),
       (l.shortcutSearch, l.shortcutKeysSearch(mod)),
       (l.settingsTitle, l.shortcutKeysSettings(mod)),
       (l.shortcutBack, l.shortcutKeysBack),
@@ -2815,6 +2845,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     if (id == 'Siri') _refreshSiriStatus();
     if (isDesktopWorkspace(context)) {
       setState(() => _desktopSection = id);
+      WebAddress.instance.tabShown('settings', section: addressSection);
       if (_settingsScrollController.hasClients) {
         _settingsScrollController.jumpTo(0);
       }
@@ -3008,14 +3039,14 @@ class SettingsScreenState extends State<SettingsScreen> {
           ),
           // iPadOS ignores orientation preferences for multitasking
           // apps, so the lock can't work there - hide it on iPad.
-          if (AppPlatform.isDesktop)
+          if (AppPlatform.lacksPhonePlugins)
             SettingsTile(
               title: l.keyboardShortcuts,
               trailing: Icon(Icons.chevron_right_rounded,
                   color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
               onTap: _showKeyboardShortcuts,
             ),
-          if (!AppPlatform.isDesktop &&
+          if (!AppPlatform.lacksPhonePlugins &&
               !(AppPlatform.isIOS && MediaQuery.sizeOf(context).shortestSide >= 600)) ...[
             SettingsSwitchTile(
               title: 'Lock rotation',
@@ -3307,7 +3338,7 @@ class SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
       ),
-      if (!AppPlatform.isDesktop || _einkMode)
+      if (!AppPlatform.lacksPhonePlugins || _einkMode)
       SettingsGroup(
         children: [
           SettingsSwitchTile(
@@ -3755,7 +3786,7 @@ class SettingsScreenState extends State<SettingsScreen> {
               PlayerSettings.setSpeedAdjustedTime(v);
             } : null,
           ),
-          if (!AppPlatform.isDesktop) SettingsSwitchTile(
+          if (!AppPlatform.lacksPhonePlugins) SettingsSwitchTile(
             title: l.keepScreenOnPlayer,
             subtitle: l.keepScreenOnPlayerSubtitle,
             value: _keepScreenOnPlayer,

@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'api_service.dart';
 import 'book_track_resolver.dart';
+import '../utils/app_platform.dart';
 
 /// Outcome of a clip export. [tempPath] is a freshly written .m4a in the temp
 /// dir that the caller should hand to a save/share sheet and then delete.
@@ -60,7 +60,7 @@ class ClipExportService {
     // iOS can't extract a clip from a remote URL (neither AVAssetExportSession
     // nor AVAssetReader handle it). Rather than silently download a whole file,
     // ask the user to download the book first.
-    if (!track.local && Platform.isIOS) {
+    if (!track.local && AppPlatform.isIOS) {
       throw ClipExportException('book must be downloaded', code: 'needs_download');
     }
 

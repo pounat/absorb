@@ -11,6 +11,10 @@ abstract final class AppPlatform {
   static bool get isLinux => !kIsWeb && Platform.isLinux;
 
   static bool get isDesktop => isMacOS || isWindows || isLinux;
+
+  /// What sits between folders in a path. A browser has no real files; the
+  /// ones kept in memory there use a slash.
+  static String get pathSeparator => kIsWeb ? '/' : Platform.pathSeparator;
   static bool get isMobile => isAndroid || isIOS;
 
   /// An Android TV or Google TV, driven by a remote. Set at startup from the
