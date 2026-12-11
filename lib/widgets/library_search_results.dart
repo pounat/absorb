@@ -38,6 +38,8 @@ class BookResultTile extends StatelessWidget {
     final l = AppLocalizations.of(context)!;
 
     final itemId = item['id'] as String?;
+    final detailSelected =
+        itemId != null && BookDetailPaneScope.of(context)?.selectedBookId == itemId;
     final media = item['media'] as Map<String, dynamic>? ?? {};
     final metadata = media['metadata'] as Map<String, dynamic>? ?? {};
     final title = metadata['title'] as String? ?? l.unknown;
@@ -66,7 +68,10 @@ class BookResultTile extends StatelessWidget {
       child: Card(
         elevation: 0,
         color: cs.surfaceContainerHigh,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: detailSelected ? BorderSide(color: cs.primary) : BorderSide.none,
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () {

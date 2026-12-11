@@ -7942,7 +7942,12 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
         bottom: min(prev.bottom, pad.bottom),
       );
     }
-    return _viewerPadding!;
+    if (!AppPlatform.isIOS) return _viewerPadding!;
+    // The active display can move its system areas to a side without changing
+    // the window size. Follow its current insets while keeping vertical
+    // pagination stable when transient controls appear.
+    final safe = MediaQuery.viewPaddingOf(context);
+    return _viewerPadding!.copyWith(left: safe.left, right: safe.right);
   }
 
   Widget _buildViewerArea(Widget viewer) {
@@ -9134,8 +9139,8 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
           // screen so ten colors get room to be a decent size.
           if (_selectionRect != null && _selectionCfi != null)
             Positioned(
-              left: 12,
-              right: 12,
+              left: MediaQuery.paddingOf(context).left + 12,
+              right: MediaQuery.paddingOf(context).right + 12,
               bottom: MediaQuery.of(context).padding.bottom + 16,
               child: Center(
                 child: ConstrainedBox(
@@ -9161,8 +9166,8 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                             ],
                           ),
                           const SizedBox(height: 4),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          Wrap(
+                            alignment: WrapAlignment.spaceEvenly,
                             children: [
                               IconButton(
                                 icon: Icon(Icons.copy_rounded, color: cs.onSurfaceVariant),

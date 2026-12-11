@@ -62,7 +62,9 @@ import '../services/server_notifications.dart';
 import '../services/ebook_cache.dart';
 import '../widgets/action_pill.dart';
 import '../widgets/adaptive_modal.dart' show DesktopPointer, showAppSheet;
-import '../widgets/book_detail_sheet.dart' show showBookDetailSheet;
+import '../widgets/book_detail_sheet.dart'
+    show BookDetailPane, BookDetailPaneScope, showBookDetailSheet;
+import '../widgets/ios_library_workspace.dart';
 import '../widgets/ebook_router.dart';
 import '../widgets/nav_hold_options.dart';
 import '../widgets/sleep_timer_sheet.dart';
@@ -257,6 +259,12 @@ class _AppShellState extends State<AppShell>
   String? _glassSignature;
   bool _glassCovered = false;
   bool _glassHiddenSent = false;
+  bool _iosExpanded = false;
+  bool _iosDetailCoversBrowsing = false;
+  bool get _glassNavVisible =>
+      _glassNav && !_iosExpanded && !_iosDetailCoversBrowsing;
+  String? _workspaceBookId;
+  (String?, String?, String?)? _workspaceBookSource;
 
   // Lazily build tabs so startup on Absorbing does not initialize Home/Library
   // work until the user actually visits those tabs.
@@ -758,7 +766,7 @@ class _AppShellState extends State<AppShell>
     if (!glassWanted) _glassNavFailed = false;
     if (glass != _glassNav) {
       setState(() => _glassNav = glass);
-      NativeTabBar.active.value = glass;
+      NativeTabBar.active.value = _glassNavVisible;
       if (!glass) _dropGlassNav();
     }
     if (enabled != _podcastTabEnabled ||
@@ -807,13 +815,13 @@ class _AppShellState extends State<AppShell>
   }
 
   void _onGlassTabHeld(String id) {
-    if (!mounted || !_glassNav) return;
+    if (!mounted || !_glassNavVisible) return;
     HapticFeedback.mediumImpact();
     unawaited(_runNavHold(id));
   }
 
   void _onGlassTabSelected(String id) {
-    if (!mounted || !_glassNav) return;
+    if (!mounted || !_glassNavVisible) return;
     final podcastsShown = _podcastsShown(context.read<LibraryProvider>());
     final dest = _destTabs(podcastsShown).indexOf(id);
     if (dest < 0) return;
@@ -824,7 +832,7 @@ class _AppShellState extends State<AppShell>
   /// when a page or sheet covers the tabs. It stays put while a list scrolls:
   /// the content passes underneath, which is the point of the glass.
   void _pushGlassHidden() {
-    if (!_glassNav) return;
+    if (!_glassNavVisible) return;
     final hidden = _glassCovered;
     NativeTabBar.shownPage.value = hidden ? null : _currentIndex;
     if (hidden == _glassHiddenSent) return;
@@ -870,7 +878,7 @@ class _AppShellState extends State<AppShell>
       dark,
     ].join(';');
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted || !_glassNav) return;
+      if (!mounted || !_glassNavVisible) return;
       _glassCovered = covered;
       _pushGlassHidden();
       if (signature == _glassSignature) return;
@@ -881,7 +889,7 @@ class _AppShellState extends State<AppShell>
         tintArgb: tint,
         dark: dark,
       );
-      if (!mounted || !_glassNav) return;
+      if (!mounted || !_glassNavVisible) return;
       if (height == null) {
         // The native bar could not be shown: go back to the Flutter one
         // rather than leave the app with no tabs.
@@ -1382,6 +1390,8 @@ class _AppShellState extends State<AppShell>
                   allowPinnedSidebar: desktopRequested &&
                       usesExtendedDesktopSidebar(workspaceTier),
                 )
+              : AppPlatform.isIOS
+              ? _buildIOSWorkspace(context, constraints)
               : Scaffold(
                   extendBody: _glassNav || _floatingNav,
                   body: _floatingNav
@@ -1394,6 +1404,222 @@ class _AppShellState extends State<AppShell>
                 ),
         );
       },
+    );
+  }
+
+  (String?, String?, String?) _bookSource(
+    AuthProvider auth,
+    LibraryProvider library,
+  ) => (auth.serverUrl, auth.userId, library.selectedLibraryId);
+
+  bool _openWorkspaceBook(String itemId) {
+    if (!_iosExpanded || _currentIndex != 1) return false;
+    final lib = context.read<LibraryProvider>();
+    if (lib.isPodcastLibrary) return false;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _workspaceBookId = itemId;
+      _workspaceBookSource = _bookSource(context.read<AuthProvider>(), lib);
+    });
+    return true;
+  }
+
+  void _closeWorkspaceBook() => setState(() {
+    _workspaceBookId = null;
+    _workspaceBookSource = null;
+  });
+
+  Widget _buildIOSWorkspace(BuildContext context, BoxConstraints constraints) {
+    final lib = context.watch<LibraryProvider>();
+    final auth = context.watch<AuthProvider>();
+    final mq = MediaQuery.of(context);
+    final expanded = useExpandedIOSWorkspace(
+      constraints.constrain(mq.size),
+      mq.viewPadding,
+    );
+    final sourceMatches = _workspaceBookSource == _bookSource(auth, lib);
+    final bookLibraryActive = _currentIndex == 1 && !lib.isPodcastLibrary;
+    final selectedBook = sourceMatches && bookLibraryActive
+        ? _workspaceBookId
+        : null;
+    if (!sourceMatches && _workspaceBookId != null) {
+      _workspaceBookId = null;
+      _workspaceBookSource = null;
+    }
+    final compactDetails = !expanded && selectedBook != null;
+    if (_iosExpanded != expanded || _iosDetailCoversBrowsing != compactDetails) {
+      _iosExpanded = expanded;
+      _iosDetailCoversBrowsing = compactDetails;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (_iosExpanded || _iosDetailCoversBrowsing) {
+          if (_glassNav) _dropGlassNav();
+        } else {
+          NativeTabBar.active.value = _glassNavVisible;
+        }
+        // Some pages use the presence of the overlay to decide their insets.
+        setState(() {});
+      });
+    }
+    final showBottomNav = !expanded && !compactDetails;
+    if (!showBottomNav) NativeTabBar.floatingPill = false;
+    return Scaffold(
+      extendBody: showBottomNav && (_glassNavVisible || _floatingNav),
+      body: IOSLibraryWorkspace(
+        expanded: expanded,
+        showDetails: bookLibraryActive && (expanded || selectedBook != null),
+        hasSelectedBook: selectedBook != null,
+        navigation: expanded ? _buildIOSRail(context, lib) : const SizedBox(),
+        browsing: BookDetailPaneScope(
+          openBook: _openWorkspaceBook,
+          selectedBookId: selectedBook,
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (event) =>
+                showBottomNav && _floatingNav && _onPageScroll(event),
+            child: _buildPageStack(context),
+          ),
+        ),
+        details: _buildIOSDetails(context, selectedBook),
+      ),
+      bottomNavigationBar: showBottomNav ? _buildBottomNav(context) : null,
+    );
+  }
+
+  Widget _buildIOSRail(BuildContext context, LibraryProvider lib) {
+    final podcastsShown = _podcastsShown(lib);
+    final destinations = _buildDestinations(context, podcastsShown);
+    final selected = _selectedDest(lib, podcastsShown);
+    final tabs = _destTabs(podcastsShown);
+    final colors = Theme.of(context).colorScheme;
+    return SafeArea(
+      child: Material(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(24),
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          children: [
+            for (var index = 0; index < destinations.length; index++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Semantics(
+                  selected: index == selected,
+                  button: true,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => _selectDestination(index, podcastsShown),
+                    onLongPress: () {
+                      HapticFeedback.mediumImpact();
+                      unawaited(_runNavHold(tabs[index]));
+                    },
+                    child: Ink(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        color: index == selected
+                            ? colors.secondaryContainer
+                            : Colors.transparent,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconTheme(
+                            data: IconThemeData(
+                              color: index == selected
+                                  ? colors.onSecondaryContainer
+                                  : colors.onSurfaceVariant,
+                            ),
+                            child: index == selected
+                                ? destinations[index].selectedIcon ??
+                                      destinations[index].icon
+                                : destinations[index].icon,
+                          ),
+                          Text(
+                            destinations[index].label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: index == selected
+                                  ? colors.onSecondaryContainer
+                                  : colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIOSDetails(BuildContext context, String? itemId) {
+    final theme = Theme.of(context);
+    final label = AppLocalizations.of(context)!.bookDetailsLabel;
+    final colors = theme.colorScheme;
+    final panel = SafeArea(
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(start: _iosExpanded ? 8 : 0),
+        child: Material(
+          color: colors.surfaceContainerLow,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(_iosExpanded ? 24 : 0),
+            side: _iosExpanded
+                ? BorderSide(color: colors.outlineVariant)
+                : BorderSide.none,
+          ),
+          child: Column(
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(label, style: theme.textTheme.titleMedium),
+                        ),
+                      ),
+                      if (itemId != null)
+                        IconButton(
+                          tooltip: MaterialLocalizations.of(context)
+                              .closeButtonTooltip,
+                          onPressed: _closeWorkspaceBook,
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: itemId == null
+                    ? Center(
+                        child: Icon(
+                          Icons.auto_stories_outlined,
+                          size: 52,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      )
+                    : BookDetailPane(
+                        key: ValueKey(itemId),
+                        itemId: itemId,
+                        onClose: _closeWorkspaceBook,
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return ColoredBox(
+      color: _iosExpanded ? Colors.transparent : colors.surfaceContainerLow,
+      child: panel,
     );
   }
 
@@ -1528,6 +1754,11 @@ class _AppShellState extends State<AppShell>
 
   void _handleBack(bool didPop, Object? _) {
     if (didPop) return;
+
+    if (_iosDetailCoversBrowsing) {
+      _closeWorkspaceBook();
+      return;
+    }
 
     if (AppPlatform.lacksPhonePlugins) {
       final pane = _paneNavigatorKey.currentState;
@@ -2145,7 +2376,7 @@ class _AppShellState extends State<AppShell>
   }
 
   /// Material 3 Expressive floats the tabs over the page as a pill.
-  bool get _floatingNav => expressiveNotifier.value && !einkModeNotifier.value && !_glassNav;
+  bool get _floatingNav => expressiveNotifier.value && !einkModeNotifier.value && !_glassNavVisible;
 
   Widget _buildBottomNav(BuildContext context) {
     NativeTabBar.floatingPill = _floatingNav;
@@ -2202,7 +2433,7 @@ class _AppShellState extends State<AppShell>
     final lib = context.watch<LibraryProvider>();
     final podcastsShown = _podcastsShown(lib);
     final destinations = _buildDestinations(context, podcastsShown);
-    if (_glassNav) {
+    if (_glassNavVisible) {
       _syncGlassNav(lib, podcastsShown, destinations);
       return SizedBox(height: _glassNavHeight);
     }
