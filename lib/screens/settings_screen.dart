@@ -50,13 +50,15 @@ import '../services/settings_sync_service.dart';
 import '../screens/change_password_screen.dart';
 import '../screens/auth_sessions_screen.dart';
 import '../screens/transcription_settings_screen.dart';
-import '../main.dart' show applyThemeMode, applyTrustAllCerts, applyFlatBackground, applyColorSource, applyManualSeed, applyGradientIntensity, applyUseColorEverywhere, applyTrueCoverColors, applyEinkModeTheme, applyOrientationLock, localeNotifier, flatNotifier, snappyTransitionsNotifier;
+import '../main.dart' show applyThemeMode, applyTrustAllCerts, applyFlatBackground, applyTonalBackground, applyTonalStrength, applyColorSource, applyManualSeed, applyGradientIntensity, applyUseColorEverywhere, applyTrueCoverColors, applyEinkModeTheme, applyOrientationLock, localeNotifier, flatNotifier, snappyTransitionsNotifier;
 import '../services/wording.dart';
 import '../services/native_tab_bar.dart';
 import '../services/chromecast_service.dart';
 import '../widgets/expressive.dart';
 import '../widgets/glass_look.dart';
 import '../utils/app_platform.dart';
+import '../utils/tonal_scheme.dart';
+import '../utils/wallpaper_color.dart';
 import '../utils/share_origin.dart';
 import '../widgets/settings_search.dart';
 import '../widgets/settings_tiles.dart';
@@ -123,7 +125,7 @@ class _SettingsAdaptiveFrame extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          width: 224,
+          width: 248,
           child: Material(
             color: cs.surface.withValues(alpha: 0.38),
             child: ListView(
@@ -218,14 +220,18 @@ class _SettingsSideRow extends StatelessWidget {
                   color: selected ? cs.primary : cs.onSurfaceVariant,
                 ),
                 const SizedBox(width: 11),
+                // A long name is drawn a little smaller instead of cut off.
                 Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: tt.bodyMedium?.copyWith(
-                      color: selected ? cs.onSurface : cs.onSurfaceVariant,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: tt.bodyMedium?.copyWith(
+                        color: selected ? cs.onSurface : cs.onSurfaceVariant,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
                     ),
                   ),
                 ),
@@ -374,6 +380,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _showSubtitles = false;
   String _coverSize = 'medium';
   String _cardButtonFill = 'subtle';
+  String _cardButtonShape = '';
   // Per-library overrides shown in the Library section, scoped to whichever
   // library is currently selected (scales to accounts with many libraries -
   // no giant list, just "whatever you're browsing right now").
@@ -391,9 +398,14 @@ class SettingsScreenState extends State<SettingsScreen> {
   double _progressTextScale = 1.0;
   String _themeMode = 'dark';
   bool _flatBackground = false;
+  bool _tonalBackground = false;
+  double _tonalStrength = tonalStrengthDefault;
   bool _einkMode = false;
   String _colorSource = 'dynamic';
   int _manualSeed = 0xFF7C6FBF;
+  bool _manualSeedWallpaper = false;
+  // Null on a device with no wallpaper color, which hides the choice.
+  Color? _wallpaperColor;
   double _gradientIntensity = 0.06;
   bool _useColorEverywhere = false;
   bool _trueCoverColors = false;
@@ -761,9 +773,13 @@ class SettingsScreenState extends State<SettingsScreen> {
     unawaited(context.read<LibraryProvider>().syncQueueAutoDownloads());
   }
 
-  void _setManualColor(int argb) {
-    setState(() => _manualSeed = argb);
+  void _setManualColor(int argb, {bool fromWallpaper = false}) {
+    setState(() {
+      _manualSeed = argb;
+      _manualSeedWallpaper = fromWallpaper;
+    });
     PlayerSettings.setManualSeedColor(argb);
+    PlayerSettings.setManualSeedWallpaper(fromWallpaper);
     applyManualSeed(argb);
   }
 
@@ -805,10 +821,18 @@ class SettingsScreenState extends State<SettingsScreen> {
       spacing: 12,
       runSpacing: 12,
       children: [
+        if (_wallpaperColor case final wallpaper?)
+          _swatch(
+            color: wallpaper,
+            selected: _manualSeedWallpaper,
+            tooltip: l.colorSourceWallpaper,
+            icon: Icons.wallpaper_rounded,
+            onTap: () => _setManualColor(wallpaper.toARGB32(), fromWallpaper: true),
+          ),
         for (final preset in kThemePresets)
           _swatch(
             color: preset.color,
-            selected: _manualSeed == preset.color.toARGB32(),
+            selected: !_manualSeedWallpaper && _manualSeed == preset.color.toARGB32(),
             tooltip: preset.name,
             onTap: () => _setManualColor(preset.color.toARGB32()),
           ),
@@ -837,8 +861,15 @@ class SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _swatch({required Color color, required bool selected, required String tooltip, required VoidCallback onTap}) {
+  Widget _swatch({
+    required Color color,
+    required bool selected,
+    required String tooltip,
+    required VoidCallback onTap,
+    IconData? icon,
+  }) {
     final cs = Theme.of(context).colorScheme;
+    final onColor = ThemeData.estimateBrightnessForColor(color) == Brightness.dark ? Colors.white : Colors.black;
     return Tooltip(
       message: tooltip,
       child: InkWell(
@@ -856,9 +887,8 @@ class SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           child: selected
-              ? Icon(Icons.check_rounded, size: 20,
-                  color: ThemeData.estimateBrightnessForColor(color) == Brightness.dark ? Colors.white : Colors.black)
-              : null,
+              ? Icon(Icons.check_rounded, size: 20, color: onColor)
+              : (icon == null ? null : Icon(icon, size: 18, color: onColor.withValues(alpha: 0.8))),
         ),
       ),
     );
@@ -1383,11 +1413,16 @@ class SettingsScreenState extends State<SettingsScreen> {
     final mp3IndexSeek = await PlayerSettings.getMp3IndexSeeking();
     final coverSize = await PlayerSettings.getCoverSize();
     final cardButtonFill = await PlayerSettings.getCardButtonFill();
+    final cardButtonShape = await PlayerSettings.getCardButtonShape();
     final bookBarChapterMarks = await PlayerSettings.getBookBarChapterMarks();
     final chapterButtonsOnBar = await PlayerSettings.getChapterButtonsOnBar();
     final cardTitleUnderCover = await PlayerSettings.getCardTitleUnderCover();
     final cardControlShapes = await PlayerSettings.getCardControlShapes();
     final flatBackground = await PlayerSettings.getFlatBackground();
+    final tonalBackground = await PlayerSettings.getTonalBackground();
+    final tonalStrength = await PlayerSettings.getTonalStrength();
+    final manualSeedWallpaper = await PlayerSettings.getManualSeedWallpaper();
+    final wallpaperColor = await WallpaperColor.read();
     final showAudibleRating = await PlayerSettings.getShowAudibleRating();
     final showSubtitles = await PlayerSettings.getShowSubtitles();
     final showEbookBadge = await PlayerSettings.getShowEbookBadge();
@@ -1541,6 +1576,10 @@ class SettingsScreenState extends State<SettingsScreen> {
       _mp3IndexSeeking = mp3IndexSeek;
       _themeMode = theme == 'oled' ? 'dark' : theme;
       _flatBackground = flatBackground;
+      _tonalBackground = tonalBackground;
+      _tonalStrength = tonalStrength.clamp(0.0, 1.0);
+      _manualSeedWallpaper = manualSeedWallpaper && wallpaperColor != null;
+      _wallpaperColor = wallpaperColor;
       _einkMode = einkMode;
       _colorSource = colorSource == 'manual' ? 'manual' : 'dynamic';
       _manualSeed = manualSeed;
@@ -1565,6 +1604,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       _showSubtitles = showSubtitles;
       _coverSize = coverSize;
       _cardButtonFill = cardButtonFill;
+      _cardButtonShape = cardButtonShape;
       _bookBarChapterMarks = bookBarChapterMarks;
       _chapterButtonsOnBar = chapterButtonsOnBar;
       _cardTitleUnderCover = cardTitleUnderCover;
@@ -2263,7 +2303,11 @@ class SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
 
-                if (auth.isBookOrbit && (_boNotificationsOn || _boAchievementsOn == true))
+                // On a computer every section is a page with this area over
+                // it, so the two tiles show on the first page only.
+                if (auth.isBookOrbit &&
+                    (_boNotificationsOn || _boAchievementsOn == true) &&
+                    (!isDesktopSettings || _desktopSection == 'General'))
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                     child: Row(children: [
@@ -2906,6 +2950,23 @@ class SettingsScreenState extends State<SettingsScreen> {
     applyTrueCoverColors(choice == 'true');
   }
 
+  /// The app's style: gray pages with a glow of color, every surface a shade
+  /// of the color, or flat with no color at all.
+  String get _appStyle => _flatBackground ? 'flat' : (_tonalBackground ? 'tonal' : 'glow');
+
+  void _setAppStyle(String choice) {
+    final flat = choice == 'flat';
+    final tonal = choice == 'tonal';
+    setState(() {
+      _flatBackground = flat;
+      _tonalBackground = tonal;
+    });
+    PlayerSettings.setFlatBackground(flat);
+    PlayerSettings.setTonalBackground(tonal);
+    applyFlatBackground(flat);
+    applyTonalBackground(tonal);
+  }
+
   String _appColorName(AppLocalizations l) => switch (_appColor) {
         'mine' => l.appColorMine,
         'true' => l.appColorTrueCover,
@@ -3184,7 +3245,7 @@ class SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
       SettingsGroup(
-        label: l.settingsGroupGlow,
+        label: l.settingsGroupStyle,
         children: [
           if (AppPlatform.isWindows && WindowBackdrop.supported)
             Padding(
@@ -3221,17 +3282,55 @@ class SettingsScreenState extends State<SettingsScreen> {
                 ],
               ),
             ),
-          SettingsSwitchTile(
-            title: l.flatBackgroundLabel,
-            subtitle: l.flatBackgroundSubtitle,
-            value: _flatBackground,
-            onChanged: _loaded ? (v) {
-              setState(() => _flatBackground = v);
-              PlayerSettings.setFlatBackground(v);
-              applyFlatBackground(v);
-            } : null,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.appStyleLabel, style: tt.titleSmall),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: 'glow', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.appStyleGlow, maxLines: 1))),
+                      ButtonSegment(value: 'tonal', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.appStyleTonal, maxLines: 1))),
+                      ButtonSegment(value: 'flat', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.appStyleFlat, maxLines: 1))),
+                    ],
+                    selected: {_appStyle},
+                    onSelectionChanged: _loaded ? (selected) => _setAppStyle(selected.first) : null,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  switch (_appStyle) {
+                    'flat' => l.flatBackgroundSubtitle,
+                    'tonal' => l.appStyleTonalDescription,
+                    _ => l.appStyleGlowDescription,
+                  },
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
+              ],
+            ),
           ),
-          if (!_flatBackground)
+          if (_appStyle == 'tonal')
+            SettingsSliderTile(
+              title: l.tonalStrengthLabel,
+              value: '${(_tonalStrength * 100).round()}%',
+              slider: Slider(
+                value: _tonalStrength,
+                onChanged: _loaded ? (v) {
+                  setState(() => _tonalStrength = v);
+                  applyTonalStrength(v);
+                } : null,
+                onChangeEnd: (v) => PlayerSettings.setTonalStrength(v),
+              ),
+            ),
+          if (_appStyle == 'glow')
             SettingsSliderTile(
               title: l.glowStrengthLabel,
               value: _gradientIntensity <= 0
@@ -3679,6 +3778,46 @@ class SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
+          // The glass look has its own bar of buttons, and a TV its own row.
+          if (!glassCard && !AppPlatform.isTv)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.cardButtonShape, style: tt.titleSmall),
+                const SizedBox(height: 4),
+                Text(
+                  l.cardButtonShapeSubtitle,
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: 'pills', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardButtonShapePills, maxLines: 1))),
+                      ButtonSegment(value: 'round', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardButtonShapeRound, maxLines: 1))),
+                    ],
+                    selected: {
+                      _cardButtonShape.isEmpty
+                          ? (isDesktopWorkspace(context) ? 'round' : 'pills')
+                          : _cardButtonShape,
+                    },
+                    onSelectionChanged: _loaded ? (selected) {
+                      final v = selected.first;
+                      setState(() => _cardButtonShape = v);
+                      PlayerSettings.setCardButtonShape(v);
+                    } : null,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           SettingsSwitchTile(
             title: l.coverPlayPause,
             subtitle: _coverPlayButton ? l.coverPlayPauseOnSubtitle : l.coverPlayPauseOffSubtitle,
@@ -3748,8 +3887,9 @@ class SettingsScreenState extends State<SettingsScreen> {
               PlayerSettings.setBookBarChapterMarks(v);
             } : null,
           ),
-          // Only the Expressive and iOS glass looks draw these shapes.
-          if (_materialExpressive || glassCard)
+          // The Expressive and iOS glass looks draw these shapes, and the
+          // desktop player has plain ones.
+          if (_materialExpressive || glassCard || isDesktopWorkspace(context))
             SettingsSwitchTile(
               title: l.cardControlShapes,
               subtitle: l.cardControlShapesSubtitle,
@@ -3973,6 +4113,8 @@ class SettingsScreenState extends State<SettingsScreen> {
                 await PlayerSettings.setCardButtonVisibleCount(PlayerSettings.defaultButtonVisibleCount);
                 await PlayerSettings.setCardIconsOnly(false);
                 await PlayerSettings.setCardMoreInline(false);
+                await PlayerSettings.setCardButtonShape('');
+                if (mounted) setState(() => _cardButtonShape = '');
                 if (mounted) showOverlayToast(context, l.buttonGridReset, icon: Icons.restart_alt_rounded);
               } : null,
               icon: Icon(Icons.restart_alt_rounded, size: 16, color: cs.onSurfaceVariant),
@@ -3987,15 +4129,23 @@ class SettingsScreenState extends State<SettingsScreen> {
   List<Widget> _mediaControlsGroups(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
+    // On a computer this switch is about the player along the bottom.
+    final bottomPlayer = isDesktopWorkspace(context);
     return [
       SettingsGroup(
         label: l.settingsGroupLockScreen,
         children: [
           SettingsSwitchTile(
-            title: AppPlatform.isIOS
-                ? l.chapterProgressInNotificationIos
-                : l.chapterProgressInNotification,
-            subtitle: _notifChapterProgress
+            title: bottomPlayer
+                ? l.chapterProgressInNowPlayingBar
+                : AppPlatform.isIOS
+                    ? l.chapterProgressInNotificationIos
+                    : l.chapterProgressInNotification,
+            subtitle: bottomPlayer
+                ? (_notifChapterProgress
+                    ? l.chapterProgressInNowPlayingBarOnSubtitle
+                    : l.chapterProgressInNowPlayingBarOffSubtitle)
+                : _notifChapterProgress
                   ? (AppPlatform.isIOS
                       ? l.chapterProgressOnSubtitleIos
                       : l.chapterProgressOnSubtitle)

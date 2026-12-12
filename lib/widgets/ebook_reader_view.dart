@@ -66,6 +66,7 @@ import 'card_button_config.dart' show buttonDefById, localizedCardButtonLabel;
 import 'card_buttons.dart'
     show CardSpeedSheet, MoreMenuItem, SimpleBookmarkSheet, showInactiveToast;
 import 'card_chapters_sheet.dart';
+import 'tints.dart';
 import 'chromecast_button.dart';
 import 'equalizer_sheet.dart';
 import 'sleep_timer_sheet.dart';
@@ -3158,6 +3159,27 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
 
   void _showChapterList() {
     final cs = Theme.of(context).colorScheme;
+    // The list opens with the current chapter second from the top. Rows are
+    // held to one height so that spot can be worked out before they exist.
+    const rowHeight = 48.0;
+    final current = _currentChapterTitle == null
+        ? -1
+        : _chapters.indexWhere((c) => c.title.trim() == _currentChapterTitle);
+    final scroll = ScrollController();
+    // Placed once the list has its size, so a short book is not scrolled
+    // past its end.
+    void place(int triesLeft) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!scroll.hasClients) {
+          if (triesLeft > 0) place(triesLeft - 1);
+          return;
+        }
+        final target = max(0, current - 1) * rowHeight;
+        scroll.jumpTo(min(target, scroll.position.maxScrollExtent));
+      });
+    }
+
+    if (current > 1) place(3);
     showAdaptiveActionMenu(
       context: context,
       backgroundColor: cs.surface,
@@ -3175,14 +3197,20 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
             ),
             Flexible(
               child: ListView.builder(
+                controller: scroll,
                 shrinkWrap: true,
+                itemExtent: rowHeight,
                 itemCount: _chapters.length,
                 itemBuilder: (ctx, i) {
                   final ch = _chapters[i];
                   return ListTile(
                     title: Text(ch.title.trim(), maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: cs.onSurface)),
+                        style: TextStyle(
+                            color: cs.onSurface,
+                            fontWeight: i == current ? FontWeight.w600 : null)),
                     dense: true,
+                    selected: i == current,
+                    selectedTileColor: cs.primary.withValues(alpha: Tints.soft),
                     onTap: () {
                       Navigator.pop(ctx);
                       _navigateToChapter(ch.href);
@@ -3194,7 +3222,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
           ],
         ),
       ),
-    );
+    ).whenComplete(scroll.dispose);
   }
 
   void _showSettingsSheet() {

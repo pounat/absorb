@@ -1342,8 +1342,7 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
           child: InkWell(
             onTap: widget.selectionMode && widget.onSelectionToggle != null
                 ? widget.onSelectionToggle
-                : gesturePolicy.continueListeningTapOpensDetails ||
-                      widget.tapOpensDetails
+                : widget.tapOpensDetails
                 ? openDetails
                 : resume,
             onLongPress:

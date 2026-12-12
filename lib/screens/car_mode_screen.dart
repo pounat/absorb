@@ -21,6 +21,7 @@ import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
 import '../services/bookmark_service.dart';
 import '../utils/cover_accent.dart';
+import '../utils/tonal_scheme.dart';
 import '../widgets/card_buttons.dart';
 import '../widgets/glass_look.dart';
 import '../services/screen_wake.dart';
@@ -248,7 +249,12 @@ class _CarModeScreenState extends State<CarModeScreen> {
   /// to apply everywhere, else the cover's, else the app's own.
   ColorScheme _schemeFor(Brightness brightness) {
     if (colorSourceNotifier.value == 'manual' && useColorEverywhereNotifier.value) {
-      return manualColorScheme(manualSeedNotifier.value, brightness);
+      // The picked color is drawn as picked, and a deep one does not read
+      // on this screen's black (or white, in light).
+      return readableAccentOn(
+        manualColorScheme(manualSeedNotifier.value, brightness),
+        brightness == Brightness.dark ? Colors.black : Colors.white,
+      );
     }
     final seed = _coverSeed;
     if (seed != null) return schemeFromCover(seed, brightness);

@@ -12,6 +12,8 @@ import '../services/ebook_cache.dart';
 import '../services/progress_sync_service.dart';
 import '../services/volume_key_service.dart';
 import 'adaptive_modal.dart';
+import 'open_at_row.dart';
+import 'tints.dart';
 
 /// Full-screen PDF reader. PDFs are fixed-layout, so this is deliberately
 /// simpler than the EPUB reader (no font/margin/theme reflow): page scrolling,
@@ -175,6 +177,7 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
       ),
     );
 
+    final opening = OpenAtRow();
     showAdaptiveActionMenu<void>(
       context: context,
       backgroundColor: cs.surface,
@@ -184,6 +187,7 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
+        opening.place();
         if (!ModalSurface.isDesktopOf(ctx)) {
           return SafeArea(
             child: Column(
@@ -193,7 +197,7 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
                 Flexible(
                   child: ListView(
                     shrinkWrap: true,
-                    children: _outlineTiles(_outline, ctx, 0),
+                    children: _outlineTiles(ctx, opening.anchor),
                   ),
                 ),
               ],
@@ -209,7 +213,7 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
                 Expanded(
                   child: ListView(
                     controller: scrollController,
-                    children: _outlineTiles(_outline, ctx, 0),
+                    children: _outlineTiles(ctx, opening.anchor),
                   ),
                 ),
               ],
@@ -220,26 +224,43 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
     );
   }
 
-  List<Widget> _outlineTiles(List<PdfOutlineNode> nodes, BuildContext ctx, int depth) {
+  List<Widget> _outlineTiles(BuildContext ctx, GlobalKey anchor) {
     final cs = Theme.of(ctx).colorScheme;
-    final out = <Widget>[];
-    for (final n in nodes) {
-      final title = n.title.trim();
-      if (title.isNotEmpty) {
-        out.add(ListTile(
+    final rows = <({PdfOutlineNode node, int depth})>[];
+    void walk(List<PdfOutlineNode> nodes, int depth) {
+      for (final n in nodes) {
+        if (n.title.trim().isNotEmpty) rows.add((node: n, depth: depth));
+        walk(n.children, depth + 1);
+      }
+    }
+
+    walk(_outline, 0);
+    // The current chapter is the last one that starts on or before this page.
+    var current = -1;
+    for (var i = 0; i < rows.length; i++) {
+      final page = rows[i].node.dest?.pageNumber;
+      if (page != null && page <= _page) current = i;
+    }
+    final anchorAt = OpenAtRow.rowAbove(current);
+    return [
+      for (var i = 0; i < rows.length; i++)
+        ListTile(
+          key: i == anchorAt ? anchor : null,
           dense: true,
-          contentPadding: EdgeInsets.only(left: 16.0 + depth * 16, right: 16),
-          title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: cs.onSurface)),
+          selected: i == current,
+          selectedTileColor: cs.primary.withValues(alpha: Tints.soft),
+          contentPadding: EdgeInsets.only(left: 16.0 + rows[i].depth * 16, right: 16),
+          title: Text(rows[i].node.title.trim(), maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  color: cs.onSurface,
+                  fontWeight: i == current ? FontWeight.w600 : null)),
           onTap: () {
             Navigator.pop(ctx);
-            if (n.dest != null) _controller.goToDest(n.dest);
+            final dest = rows[i].node.dest;
+            if (dest != null) _controller.goToDest(dest);
           },
-        ));
-      }
-      if (n.children.isNotEmpty) out.addAll(_outlineTiles(n.children, ctx, depth + 1));
-    }
-    return out;
+        ),
+    ];
   }
 
   @override

@@ -10,6 +10,7 @@ import 'absorbing_shared.dart';
 import 'adaptive_modal.dart';
 import 'expressive.dart';
 import 'tints.dart';
+import 'tonal_book_theme.dart';
 
 void showChaptersSheet({
   required BuildContext context,
@@ -58,10 +59,10 @@ void showChaptersSheet({
       final l = AppLocalizations.of(ctx)!;
       return Container(
         decoration: BoxDecoration(
-          color: Theme.of(context).bottomSheetTheme.backgroundColor,
+          color: PopupCover.themeFor(context).bottomSheetTheme.backgroundColor,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border(
-            top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.2), width: 1),
+            top: BorderSide(color: PopupCover.themeFor(context).colorScheme.outlineVariant.withValues(alpha: 0.2), width: 1),
           ),
         ),
         child: Column(
@@ -124,6 +125,15 @@ class CardChaptersList extends StatelessWidget {
   final ScrollController? scrollController;
   final bool closeOnSelection;
 
+  /// Just the chapter's name and length on each row.
+  final bool plain;
+
+  /// Called once a chapter has been picked.
+  final VoidCallback? onSelected;
+
+  /// The height of one row, for scrolling the list to a chapter.
+  static double get rowHeight => 48.0 + ExpressiveListItem.extraHeight;
+
   const CardChaptersList({
     super.key,
     required this.accent,
@@ -137,6 +147,8 @@ class CardChaptersList extends StatelessWidget {
     this.itemId,
     this.scrollController,
     this.closeOnSelection = false,
+    this.plain = false,
+    this.onSelected,
   });
 
   @override
@@ -160,9 +172,14 @@ class CardChaptersList extends StatelessWidget {
         final tt = Theme.of(context).textTheme;
         final cs = Theme.of(context).colorScheme;
         final l = AppLocalizations.of(context)!;
+        final accent = popupAccent(context, this.accent);
 
         return ListView.builder(
           controller: scrollController,
+          // The pop-up list opens scrolled to the current chapter, so its
+          // rows are held to the height that scroll is worked out with. A
+          // desktop draws list rows shorter than a phone does.
+          itemExtent: plain ? rowHeight : null,
           itemCount: chapters.length,
           itemBuilder: (_, i) {
             final chapter = chapters[i] as Map<String, dynamic>;
@@ -170,8 +187,9 @@ class CardChaptersList extends StatelessWidget {
                 chapter['title'] as String? ?? l.chapterNumber(i + 1);
             final start = (chapter['start'] as num?)?.toDouble() ?? 0;
             final end = (chapter['end'] as num?)?.toDouble() ?? 0;
-            final isCurrent =
-                isPlaybackActive && position >= start && position < end;
+            final isCurrent = (isPlaybackActive || plain) &&
+                position >= start &&
+                position < end;
             final isFinished = isPlaybackActive && position >= end;
             final percent = totalDuration > 0
                 ? (end / totalDuration * 100).round()
@@ -186,7 +204,7 @@ class CardChaptersList extends StatelessWidget {
               dense: true,
               selected: isCurrent,
               selectedTileColor: ExpressiveListItem.on ? Colors.transparent : accent.withValues(alpha: Tints.faint),
-              leading: SizedBox(
+              leading: plain ? null : SizedBox(
                 width: 28,
                 child: isFinished
                     ? Icon(
@@ -207,6 +225,8 @@ class CardChaptersList extends StatelessWidget {
               ),
               title: Text(
                 chapterTitle,
+                maxLines: plain ? 1 : null,
+                overflow: plain ? TextOverflow.ellipsis : null,
                 style: tt.bodyMedium?.copyWith(
                   fontWeight: isCurrent ? FontWeight.w600 : FontWeight.w400,
                   color: isCurrent
@@ -219,7 +239,7 @@ class CardChaptersList extends StatelessWidget {
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  if (!plain) Text(
                     '$percent%',
                     style: tt.labelSmall?.copyWith(
                       color: isCurrent
@@ -229,7 +249,7 @@ class CardChaptersList extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  if (!plain) const SizedBox(width: 8),
                   Text(
                     fmtDur((end - start) / displaySpeed),
                     style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
@@ -261,6 +281,7 @@ class CardChaptersList extends StatelessWidget {
         player.seekTo(seekPosition);
       }
       if (closeOnSelection && context.mounted) Navigator.pop(context);
+      onSelected?.call();
       return;
     }
 
@@ -288,6 +309,7 @@ class CardChaptersList extends StatelessWidget {
     final auth = context.read<AuthProvider>();
     final lib = context.read<LibraryProvider>();
     if (closeOnSelection) Navigator.pop(context);
+    onSelected?.call();
     final api = auth.apiService;
     if (api == null) return;
 

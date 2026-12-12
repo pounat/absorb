@@ -21,6 +21,7 @@ import '../utils/app_platform.dart';
 import '../utils/duration_format.dart';
 import '../utils/file_size.dart';
 import '../utils/share_origin.dart';
+import '../utils/url_file_download.dart';
 import 'adaptive_modal.dart';
 import 'book_detail_sheet.dart' show showBookDetailSheet;
 import 'overlay_toast.dart';
@@ -220,7 +221,7 @@ class _BookFilesBodyState extends State<_BookFilesBody> {
   bool get _canSave {
     final auth = context.read<AuthProvider?>();
     final api = auth?.apiService;
-    if (api == null || AppPlatform.isWeb) return false;
+    if (api == null) return false;
     if (context.read<LibraryProvider?>()?.isOffline ?? true) return false;
     final id = _item['id'];
     if (id is! String || ApiService.isBookDockItem(id)) return false;
@@ -240,6 +241,7 @@ class _BookFilesBodyState extends State<_BookFilesBody> {
     final origin = shareOriginFor(context);
     var name = (entry.name.isEmpty ? fileId : entry.name).replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
     var size = entry.size;
+    var textOnly = false;
     Future<void> Function(File out, void Function(double) onProgress, bool Function() stopped) fetch =
         (out, onProgress, stopped) async {
       await api.ensureMediaReady();
@@ -264,6 +266,7 @@ class _BookFilesBodyState extends State<_BookFilesBody> {
       );
       if (choice == null || !mounted) return;
       if (choice == 'text') {
+        textOnly = true;
         name = '${name.replaceAll(RegExp(r'\.[^.]+$'), '')} - Text Only.epub';
         size = null;
         fetch = (out, _, _) async {
@@ -271,6 +274,29 @@ class _BookFilesBodyState extends State<_BookFilesBody> {
           await NarrationService.instance.writeTextOnlyCopy(api, itemId, asEbook, out);
         };
       }
+    }
+
+    // A browser saves the file itself, straight from the server.
+    if (AppPlatform.isWeb) {
+      var started = false;
+      try {
+        await api.ensureMediaReady();
+        if (!textOnly) {
+          started = await downloadUrlFile(Uri.parse(api.buildFileUrl(itemId, fileId)), name: name);
+        } else if (api.buildReaderEbookUrl(itemId, fileId) != api.buildEbookUrl(itemId, fileId)) {
+          // BookOrbit hands the book over without its audio.
+          started = await downloadUrlFile(Uri.parse(api.buildReaderEbookUrl(itemId, fileId)), name: name);
+        } else {
+          started = await downloadBytesFile(
+              await NarrationService.instance.textOnlyCopyBytes(api, itemId, asEbook), name);
+        }
+      } catch (e) {
+        debugPrint('[FileInfo] Save in the browser failed: $e');
+      }
+      if (!started && mounted) {
+        showOverlayToast(context, l.fileInfoSaveFailed, icon: Icons.error_outline_rounded);
+      }
+      return;
     }
 
     unawaited(job.run(

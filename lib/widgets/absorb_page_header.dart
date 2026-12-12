@@ -30,6 +30,8 @@ class AbsorbPageHeader extends StatelessWidget {
     this.actionsCaption,
   });
 
+  static const _gap = 12.0;
+
   @override
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
@@ -58,15 +60,28 @@ class AbsorbPageHeader extends StatelessWidget {
           )..layout();
           final titleWidth = painter.width;
           final titleLine = math.max(painter.height, 32.0);
+          // The letters sit below the middle of their line, by an amount
+          // that depends on the font, so what is beside the title centers
+          // on the letters and not on the line.
+          final fontSize = MediaQuery.textScalerOf(context)
+              .scale(titleStyle?.fontSize ?? 28);
+          final lettersMiddle = (titleLine - painter.height) / 2 +
+              painter.computeDistanceToActualBaseline(TextBaseline.alphabetic) -
+              fontSize * 0.33;
+          final drop = (lettersMiddle - titleLine / 2).clamp(-4.0, 6.0);
           painter.dispose();
-          final beside = trailing != null ? 36.0 : 0.0;
+          // An icon beside the title carries 8 of padding on each side, so
+          // these leave the same space either side of it as between two
+          // actions when the line is full.
+          final beside = trailing != null ? _gap - 8 + 36.0 : 0.0;
+          final leastGap = trailing != null ? _gap - 8 : _gap;
           final titleRoom = math.max(
             0.0,
             hasEnd ? constraints.maxWidth * 0.6 : constraints.maxWidth - beside,
           );
           final titleBox = math.min(titleWidth, titleRoom);
           final endRoom =
-              math.max(0.0, constraints.maxWidth - titleBox - beside - 12);
+              math.max(0.0, constraints.maxWidth - titleBox - beside - leastGap);
 
           // The title's line sits at the top of the header on every page.
           // Whatever is beside it centers on that line, and anything taller
@@ -84,8 +99,8 @@ class AbsorbPageHeader extends StatelessWidget {
                 ),
               ),
               if (trailing != null) ...[
-                const SizedBox(width: 8),
-                _OnTitleLine(lineHeight: titleLine, child: trailing!),
+                const SizedBox(width: _gap - 8),
+                _OnTitleLine(lineHeight: titleLine, drop: drop, child: trailing!),
               ],
               const Spacer(),
               if (hasEnd)
@@ -98,12 +113,13 @@ class AbsorbPageHeader extends StatelessWidget {
                       if (hasActions)
                         _OnTitleLine(
                           lineHeight: titleLine,
+                          drop: drop,
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerRight,
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
-                              spacing: 8,
+                              spacing: _gap,
                               children: headerActions,
                             ),
                           ),
@@ -122,29 +138,44 @@ class AbsorbPageHeader extends StatelessWidget {
   }
 }
 
-/// Centers its child on a line of [lineHeight] that starts at its own top.
-/// A taller child spills above the top and adds only its lower half to the
-/// height, so the line stays where it is.
+/// Centers its child on a line of [lineHeight] that starts at its own top,
+/// [drop] lower than the line's middle. A taller child spills above the top
+/// and adds only what hangs under the line to the height, so the line stays
+/// where it is.
 class _OnTitleLine extends SingleChildRenderObjectWidget {
-  const _OnTitleLine({required this.lineHeight, required Widget super.child});
+  const _OnTitleLine({
+    required this.lineHeight,
+    required this.drop,
+    required Widget super.child,
+  });
 
   final double lineHeight;
+  final double drop;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderOnTitleLine(lineHeight);
+      _RenderOnTitleLine(lineHeight, drop);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderOnTitleLine renderObject,
   ) {
-    renderObject.lineHeight = lineHeight;
+    renderObject
+      ..lineHeight = lineHeight
+      ..drop = drop;
   }
 }
 
 class _RenderOnTitleLine extends RenderShiftedBox {
-  _RenderOnTitleLine(this._lineHeight) : super(null);
+  _RenderOnTitleLine(this._lineHeight, this._drop) : super(null);
+
+  double _drop;
+  set drop(double value) {
+    if (value == _drop) return;
+    _drop = value;
+    markNeedsLayout();
+  }
 
   double _lineHeight;
   set lineHeight(double value) {
@@ -157,8 +188,8 @@ class _RenderOnTitleLine extends RenderShiftedBox {
       BoxConstraints(maxWidth: constraints.maxWidth);
 
   Size _sizeFor(BoxConstraints constraints, Size child) {
-    final spill = math.max(0.0, (child.height - _lineHeight) / 2);
-    return constraints.constrain(Size(child.width, _lineHeight + spill));
+    final bottom = (_lineHeight + child.height) / 2 + _drop;
+    return constraints.constrain(Size(child.width, math.max(_lineHeight, bottom)));
   }
 
   @override
@@ -179,7 +210,7 @@ class _RenderOnTitleLine extends RenderShiftedBox {
     size = _sizeFor(constraints, box.size);
     (box.parentData! as BoxParentData).offset = Offset(
       size.width - box.size.width,
-      (_lineHeight - box.size.height) / 2,
+      (_lineHeight - box.size.height) / 2 + _drop,
     );
   }
 }

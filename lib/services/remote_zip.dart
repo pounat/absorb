@@ -240,6 +240,29 @@ class RemoteZip {
   /// server's bytes as they are (no recompression). Neighbouring files come
   /// down in one request.
   Future<void> writeCopy(File out, bool Function(RemoteZipEntry e) keep) async {
+    final part = File('${out.path}.part');
+    final raf = await part.open(mode: FileMode.write);
+    try {
+      await _copy((data, start, end) => raf.writeFrom(data, start, end), keep);
+    } finally {
+      await raf.close();
+    }
+    if (out.existsSync()) await out.delete();
+    await part.rename(out.path);
+  }
+
+  /// The same copy held in memory, for a browser, which has no files. Meant
+  /// for a copy that leaves the big files out.
+  Future<Uint8List> copyBytes(bool Function(RemoteZipEntry e) keep) async {
+    final out = BytesBuilder();
+    await _copy((data, start, end) => out.add(Uint8List.sublistView(data, start, end)), keep);
+    return out.takeBytes();
+  }
+
+  Future<void> _copy(
+    FutureOr<void> Function(Uint8List data, int start, int end) add,
+    bool Function(RemoteZipEntry e) keep,
+  ) async {
     final ordered = [...entries]..sort((a, b) => a.headerOffset.compareTo(b.headerOffset));
     final spans = <(RemoteZipEntry, int, int)>[];
     for (var i = 0; i < ordered.length; i++) {
@@ -247,49 +270,41 @@ class RemoteZip {
       final end = i + 1 < ordered.length ? ordered[i + 1].headerOffset : centralOffset;
       if (keep(e)) spans.add((e, e.headerOffset, end));
     }
-    final part = File('${out.path}.part');
-    final raf = await part.open(mode: FileMode.write);
     final central = BytesBuilder(copy: false);
     var written = 0;
-    try {
-      var i = 0;
-      while (i < spans.length) {
-        // Batch spans that follow one another on the server, up to 8MB.
-        var j = i;
-        while (j + 1 < spans.length && spans[j + 1].$2 == spans[j].$3 && spans[j + 1].$3 - spans[i].$2 < 8 << 20) {
-          j++;
-        }
-        final data = await bytes(spans[i].$2, spans[j].$3 - spans[i].$2);
-        for (var k = i; k <= j; k++) {
-          final (e, s, end) = spans[k];
-          final rel = s - spans[i].$2;
-          await raf.writeFrom(data, rel, rel + (end - s));
-          final rec = Uint8List.fromList(e.centralRecord);
-          final rd = ByteData.sublistView(rec);
-          if (e.offsetInZip64) {
-            rd.setUint64(e.offsetFieldAt, written, Endian.little);
-          } else {
-            rd.setUint32(e.offsetFieldAt, written, Endian.little);
-          }
-          central.add(rec);
-          written += end - s;
-        }
-        i = j + 1;
+    var i = 0;
+    while (i < spans.length) {
+      // Batch spans that follow one another on the server, up to 8MB.
+      var j = i;
+      while (j + 1 < spans.length && spans[j + 1].$2 == spans[j].$3 && spans[j + 1].$3 - spans[i].$2 < 8 << 20) {
+        j++;
       }
-      final cd = central.takeBytes();
-      await raf.writeFrom(cd);
-      final eocd = ByteData(22)
-        ..setUint32(0, 0x06054b50, Endian.little)
-        ..setUint16(8, min(spans.length, 0xFFFF), Endian.little)
-        ..setUint16(10, min(spans.length, 0xFFFF), Endian.little)
-        ..setUint32(12, cd.length, Endian.little)
-        ..setUint32(16, written, Endian.little);
-      await raf.writeFrom(eocd.buffer.asUint8List());
-    } finally {
-      await raf.close();
+      final data = await bytes(spans[i].$2, spans[j].$3 - spans[i].$2);
+      for (var k = i; k <= j; k++) {
+        final (e, s, end) = spans[k];
+        final rel = s - spans[i].$2;
+        await add(data, rel, rel + (end - s));
+        final rec = Uint8List.fromList(e.centralRecord);
+        final rd = ByteData.sublistView(rec);
+        if (e.offsetInZip64) {
+          rd.setUint64(e.offsetFieldAt, written, Endian.little);
+        } else {
+          rd.setUint32(e.offsetFieldAt, written, Endian.little);
+        }
+        central.add(rec);
+        written += end - s;
+      }
+      i = j + 1;
     }
-    if (out.existsSync()) await out.delete();
-    await part.rename(out.path);
+    final cd = central.takeBytes();
+    await add(cd, 0, cd.length);
+    final eocd = ByteData(22)
+      ..setUint32(0, 0x06054b50, Endian.little)
+      ..setUint16(8, min(spans.length, 0xFFFF), Endian.little)
+      ..setUint16(10, min(spans.length, 0xFFFF), Endian.little)
+      ..setUint32(12, cd.length, Endian.little)
+      ..setUint32(16, written, Endian.little);
+    await add(eocd.buffer.asUint8List(), 0, 22);
   }
 
   void close() => _client.close();

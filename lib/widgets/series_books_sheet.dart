@@ -25,6 +25,7 @@ import 'book_detail_sheet.dart';
 import 'library_grid_tiles.dart';
 import 'episode_list_sheet.dart';
 import 'stackable_sheet.dart';
+import 'tonal_book_theme.dart';
 import '../services/upcoming_releases_service.dart';
 import 'audible_series_sheet.dart';
 import 'action_pill.dart';
@@ -52,16 +53,18 @@ void showSeriesBooksSheet(BuildContext context, {
     context: context,
     // The sheet draws its own handle inside the cover-tinted header.
     showHandle: false,
-    builder: (ctx, scrollController) => SeriesBooksSheet(
-      seriesName: seriesName,
-      seriesId: seriesId,
-      books: books,
-      itemIds: itemIds,
-      serverUrl: serverUrl,
-      token: token,
-      libraryId: libraryId,
-      scrollController: scrollController,
-      parentSeriesId: parentSeriesId,
+    builder: (ctx, scrollController) => TonalBookTheme(
+      child: SeriesBooksSheet(
+        seriesName: seriesName,
+        seriesId: seriesId,
+        books: books,
+        itemIds: itemIds,
+        serverUrl: serverUrl,
+        token: token,
+        libraryId: libraryId,
+        scrollController: scrollController,
+        parentSeriesId: parentSeriesId,
+      ),
     ),
   );
 }
@@ -135,11 +138,15 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     final known = CoverAccents.known(url);
     if (known != null) {
       _coverScheme = schemeFromCover(known, brightness);
-      if (mounted) setState(() {});
+      if (mounted) {
+        TonalBookTheme.setCover(context, known);
+        setState(() {});
+      }
       return;
     }
     CoverAccents.seed(url, provider).then((seed) {
       if (seed == null || !mounted) return;
+      TonalBookTheme.setCover(context, seed);
       setState(() => _coverScheme = schemeFromCover(seed, brightness));
     }).catchError((e) {
       debugPrint('[SeriesSheet] palette failed: $e');
@@ -1377,11 +1384,14 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     _jumpTargetIndex = nextUp == null ? -1 : _books.indexOf(nextUp);
     final schemeBook = nextUp ?? (_books.isNotEmpty ? _books.first : null);
     if (schemeBook != null) _maybeDeriveScheme(lib.getCoverUrl(schemeBook['id'] as String? ?? '') ?? '');
-    final accent = PlayerSettings.einkMode ? cs.primary : (_coverScheme?.primary ?? cs.primary);
-    final onAccent = PlayerSettings.einkMode ? cs.onPrimary : (_coverScheme?.onPrimary ?? cs.onPrimary);
+    // Under the Tonal background the sheet's theme is already in the cover's
+    // color, with an accent that reads on it.
+    final coverScheme = tonalLook ? null : _coverScheme;
+    final accent = PlayerSettings.einkMode ? cs.primary : (coverScheme?.primary ?? cs.primary);
+    final onAccent = PlayerSettings.einkMode ? cs.onPrimary : (coverScheme?.onPrimary ?? cs.onPrimary);
     final tint = PlayerSettings.einkMode
         ? Colors.transparent
-        : (_coverScheme?.primaryContainer ?? cs.primaryContainer).withValues(alpha: 0.35);
+        : (coverScheme?.primaryContainer ?? cs.primaryContainer).withValues(alpha: 0.35);
 
     final bg = Theme.of(context).bottomSheetTheme.backgroundColor ?? cs.surface;
     final listPad = EdgeInsets.fromLTRB(16, 0, 16, 24 + MediaQuery.of(context).viewPadding.bottom);

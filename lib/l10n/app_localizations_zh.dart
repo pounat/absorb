@@ -704,6 +704,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get absorbingManageQueue => '管理队列';
 
   @override
+  String get miniPlayer => 'Mini player';
+
+  @override
+  String get miniPlayerBack => 'Back to Absorb';
+
+  @override
   String get desktopAbsorbingQueueHint =>
       'Use Add to Absorbing on a book or episode to put it here. Items play in this order.';
 
@@ -1445,6 +1451,29 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get flatBackgroundSubtitle =>
       'No glow behind the pages. Pure black in dark mode for OLED screens.';
+
+  @override
+  String get appStyleLabel => 'Style';
+
+  @override
+  String get appStyleGlow => 'Glow';
+
+  @override
+  String get appStyleTonal => 'Tonal';
+
+  @override
+  String get appStyleFlat => 'Flat';
+
+  @override
+  String get appStyleGlowDescription =>
+      'Gray pages with a soft glow of color at the top';
+
+  @override
+  String get appStyleTonalDescription =>
+      'Pages, bars and sheets all take the color';
+
+  @override
+  String get tonalStrengthLabel => 'Tonal strength';
 
   @override
   String get windowBackground => 'Window background';
@@ -12030,6 +12059,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coverSlotBook => 'Book cover';
 
   @override
+  String get cardButtonShape => 'Button shape';
+
+  @override
+  String get cardButtonShapeSubtitle =>
+      'Wide pills in a grid, or round buttons with their names under them';
+
+  @override
+  String get cardButtonShapePills => 'Pills';
+
+  @override
+  String get cardButtonShapeRound => 'Round';
+
+  @override
   String get cardButtonFill => 'Button background';
 
   @override
@@ -15475,6 +15517,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsGroupGlow => 'Glow';
+
+  @override
+  String get settingsGroupStyle => 'Style';
 
   @override
   String get glowStrengthLabel => 'Glow strength';

@@ -1,4 +1,5 @@
 import '../utils/app_platform.dart';
+import '../utils/wallpaper_color.dart';
 import '../widgets/expressive.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -242,11 +243,20 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
   Future<void> _restoreSettings(BuildContext context) async {
     final l = AppLocalizations.of(context)!;
     try {
-      final result = await FilePicker.platform.pickFiles(type: FileType.any);
-      if (result == null || result.files.single.path == null) return;
-
-      final file = File(result.files.single.path!);
-      final jsonStr = await file.readAsString();
+      // A browser hands over the file's contents, never a path.
+      final result = await FilePicker.platform.pickFiles(type: FileType.any, withData: AppPlatform.isWeb);
+      if (result == null) return;
+      final picked = result.files.single;
+      final String jsonStr;
+      if (AppPlatform.isWeb) {
+        final bytes = picked.bytes;
+        if (bytes == null) return;
+        jsonStr = utf8.decode(bytes);
+      } else {
+        final path = picked.path;
+        if (path == null) return;
+        jsonStr = await File(path).readAsString();
+      }
       final data = jsonDecode(jsonStr) as Map<String, dynamic>;
 
       if (data['version'] == null) {
@@ -329,8 +339,14 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
         applyThemeMode(theme);
       }
       if (settings?['flatBackground'] is bool) applyFlatBackground(settings!['flatBackground'] as bool);
+      if (settings?['tonalBackground'] is bool) applyTonalBackground(settings!['tonalBackground'] as bool);
+      if (settings?['tonalStrength'] is num) applyTonalStrength((settings!['tonalStrength'] as num).toDouble());
       if (settings?['colorSource'] is String) applyColorSource(settings!['colorSource'] as String);
       if (settings?['manualSeedColor'] is int) applyManualSeed(settings!['manualSeedColor'] as int);
+      if (settings?['manualSeedWallpaper'] == true) {
+        final wallpaper = await WallpaperColor.read();
+        if (wallpaper != null) applyManualSeed(wallpaper.toARGB32());
+      }
       if (settings?['gradientIntensity'] is num) applyGradientIntensity((settings!['gradientIntensity'] as num).toDouble());
       if (settings?['useColorEverywhere'] is bool) applyUseColorEverywhere(settings!['useColorEverywhere'] as bool);
       if (settings?['trueCoverColors'] is bool) applyTrueCoverColors(settings!['trueCoverColors'] as bool);

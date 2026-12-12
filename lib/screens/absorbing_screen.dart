@@ -17,7 +17,7 @@ import '../widgets/absorb_page_header.dart';
 import '../main.dart'
     show flatNotifier, rootNavigatorKey;
 import '../widgets/absorbing_card.dart';
-import '../widgets/card_chapters_sheet.dart';
+import '../services/mini_window.dart';
 import '../widgets/offline_status_icon.dart';
 import '../widgets/overlay_toast.dart';
 import '../widgets/series_books_sheet.dart';
@@ -37,24 +37,6 @@ const double _kAbsorbingDesktopPlayerHorizontalPadding = 24;
 
 double absorbingQueuePaneWidth(double paneWidth) =>
     (paneWidth * 0.32).clamp(340.0, 400.0).toDouble();
-
-double absorbingDesktopPlayerLayoutWidth(double paneWidth) =>
-    (paneWidth -
-            absorbingQueuePaneWidth(paneWidth) -
-            _kAbsorbingDesktopPanelRailWidth -
-            _kAbsorbingDesktopPanelDividerWidth -
-            _kAbsorbingDesktopPlayerHorizontalPadding)
-        .clamp(0.0, double.infinity)
-        .toDouble();
-
-bool shouldUseCompactAbsorbingSidePanel(double paneWidth) =>
-    absorbingDesktopPlayerLayoutWidth(paneWidth) <
-    kAbsorbingDesktopRowLayoutWidth;
-
-bool shouldOpenAbsorbingSidePanelByDefault(double paneWidth) =>
-    !shouldUseCompactAbsorbingSidePanel(paneWidth);
-
-enum DesktopAbsorbingPanelTab { chapters, queue }
 
 class AbsorbingScreen extends StatefulWidget {
   const AbsorbingScreen({super.key});
@@ -256,15 +238,8 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
   }
 
   final _desktopQueueScrollController = ScrollController();
-  bool? _desktopPanelOpen;
-  DesktopAbsorbingPanelTab _desktopPanelTab = DesktopAbsorbingPanelTab.chapters;
-  AbsorbingChapterData? _desktopChapterData;
-  String? _desktopVisibleItemKey;
-
-  void _handleDesktopChapterData(AbsorbingChapterData data) {
-    if (!mounted || data.itemKey != _desktopVisibleItemKey) return;
-    setState(() => _desktopChapterData = data);
-  }
+  bool _desktopPanelOpen = false;
+  final _desktopPanelGroup = Object();
 
   String? _lastPlayingId;
   String? _lastPlayingEpisodeId;
@@ -903,8 +878,28 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                               ),
                       ),
                     ),
-                  if (!desktopWorkspace && books.isNotEmpty) ...[
-                    const SizedBox(width: 8),
+                  if (desktopWorkspace && MiniWindow.supported)
+                    Tooltip(
+                      message: l.miniPlayer,
+                      child: GestureDetector(
+                        key: const ValueKey('desktop-mini-player-button'),
+                        onTap: MiniWindow.enter,
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: subtleBg,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: subtleBorder),
+                          ),
+                          child: Icon(
+                            Icons.picture_in_picture_alt_rounded,
+                            size: 18,
+                            color: muted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (!desktopWorkspace && books.isNotEmpty)
                     GestureDetector(
                       onTap: () => _showReorderSheet(context, lib, books),
                       child: Container(
@@ -953,7 +948,6 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                         ),
                       ),
                     ),
-                  ],
                 ];
 
                 final pageDots = books.length > 1
@@ -1009,9 +1003,9 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 4),
                       offlineIcon,
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 4),
                       Expanded(
                         child: LayoutBuilder(
                           builder: (context, middle) => Row(
@@ -1027,7 +1021,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      ...headerActions,
+                      Row(mainAxisSize: MainAxisSize.min, spacing: 12, children: headerActions),
                     ],
                   ),
                 );
@@ -1060,7 +1054,6 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                             : LayoutBuilder(
                                 builder: (context, constraints) {
                                   if (books.isEmpty) {
-                                    _desktopVisibleItemKey = null;
                                     return _emptyState(
                                       cs,
                                       tt,
@@ -1070,26 +1063,10 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                   }
 
                                   final currentKey = _absorbingKey(books[0]);
-                                  _desktopVisibleItemKey = currentKey;
-                                  final panelOpen = _desktopPanelOpen ??=
-                                      shouldOpenAbsorbingSidePanelByDefault(
-                                        constraints.maxWidth,
-                                      );
+                                  final panelOpen = _desktopPanelOpen;
                                   final panelWidth = absorbingQueuePaneWidth(
                                     constraints.maxWidth,
                                   );
-                                  final playerLayoutWidth =
-                                      absorbingDesktopPlayerLayoutWidth(
-                                        constraints.maxWidth,
-                                      );
-                                  final compactPanel =
-                                      shouldUseCompactAbsorbingSidePanel(
-                                        constraints.maxWidth,
-                                      );
-                                  final chapterData =
-                                      _desktopChapterData?.itemKey == currentKey
-                                      ? _desktopChapterData
-                                      : null;
                                   final playerPane = Expanded(
                                     child: Padding(
                                       padding: const EdgeInsets.fromLTRB(
@@ -1106,11 +1083,6 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                         player: _player,
                                         presentation:
                                             AbsorbingCardPresentation.desktop,
-                                        spaciousDesktopLayout:
-                                            playerLayoutWidth >=
-                                            kAbsorbingSpaciousDesktopLayoutWidth,
-                                        onChapterDataChanged:
-                                            _handleDesktopChapterData,
                                       ),
                                     ),
                                   );
@@ -1120,7 +1092,9 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                       alignment: Alignment.topCenter,
                                       child: Padding(
                                         padding: const EdgeInsets.only(top: 20),
-                                        child: IconButton(
+                                        child: TapRegion(
+                                          groupId: _desktopPanelGroup,
+                                          child: IconButton(
                                           key: const ValueKey(
                                             'desktop-absorbing-panel-toggle',
                                           ),
@@ -1136,7 +1110,8 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                           icon: Icon(
                                             panelOpen
                                                 ? Icons.chevron_right_rounded
-                                                : Icons.chevron_left_rounded,
+                                                : Icons.queue_music_rounded,
+                                          ),
                                           ),
                                         ),
                                       ),
@@ -1162,7 +1137,6 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                             CrossAxisAlignment.stretch,
                                         children: [
                                           playerPane,
-                                          SizedBox(width: visibleWidth),
                                           const SizedBox(
                                             width:
                                                 _kAbsorbingDesktopPanelDividerWidth,
@@ -1201,11 +1175,8 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                     },
                                     child: _buildDesktopSidePanel(
                                       context,
-                                      opaque: compactPanel,
-                                      chapterData: chapterData,
                                       queuePanel: _AbsorbingQueuePanel(
                                         embedded: true,
-                                        showHeader: false,
                                         keys: books.map(_absorbingKey).toList(),
                                         books: books,
                                         lib: lib,
@@ -1381,111 +1352,33 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
       ? '${_player.currentItemId}-${_player.currentEpisodeId}'
       : _player.currentItemId;
 
+  /// The queue floats over the player, which keeps its place and size
+  /// under it. A click anywhere else puts it away.
   Widget _buildDesktopSidePanel(
     BuildContext context, {
-    required bool opaque,
-    required AbsorbingChapterData? chapterData,
     required Widget queuePanel,
   }) {
     final cs = Theme.of(context).colorScheme;
-    final l = AppLocalizations.of(context)!;
-    final chaptersPanel = chapterData == null
-        ? Center(
-            child: AdaptiveSpinner(
-              strokeWidth: 2,
-              color: cs.onSurface.withValues(alpha: 0.24),
-            ),
-          )
-        : chapterData.chapters.isEmpty
-        ? Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                chapterData.episodeId == null
-                    ? l.noChaptersBook
-                    : l.noChaptersPodcast,
-                textAlign: TextAlign.center,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-              ),
-            ),
-          )
-        : CardChaptersList(
-            accent: cs.primary,
-            chapters: chapterData.chapters,
-            totalDuration: chapterData.totalDuration,
-            currentPosition: chapterData.currentPosition,
-            isPlaybackActive: chapterData.isPlaybackActive,
-            isCastingThis: chapterData.isCastingThis,
-            displaySpeed: chapterData.displaySpeed,
-            player: _player,
-            itemId: chapterData.itemId,
-          );
-
-    return Material(
-      color: opaque
-          ? cs.surface.withValues(alpha: 0.98)
-          : cs.surfaceContainerLow.withValues(alpha: 0.88),
-      elevation: opaque ? 10 : 2,
-      shadowColor: Colors.black.withValues(alpha: 0.35),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.42)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-            child: SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<DesktopAbsorbingPanelTab>(
-                key: const ValueKey('desktop-absorbing-panel-tabs'),
-                segments: [
-                  ButtonSegment(
-                    value: DesktopAbsorbingPanelTab.chapters,
-                    icon: const Icon(Icons.format_list_numbered_rounded),
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(l.chapters, maxLines: 1),
-                    ),
-                  ),
-                  ButtonSegment(
-                    value: DesktopAbsorbingPanelTab.queue,
-                    icon: const Icon(Icons.queue_music_rounded),
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(l.absorbingManageQueue, maxLines: 1),
-                    ),
-                  ),
-                ],
-                selected: {_desktopPanelTab},
-                showSelectedIcon: false,
-                onSelectionChanged: (selection) {
-                  if (selection.isEmpty) return;
-                  setState(() => _desktopPanelTab = selection.first);
-                },
-              ),
-            ),
-          ),
-          Divider(height: 1, color: cs.outlineVariant.withValues(alpha: 0.45)),
-          Expanded(
-            child: IndexedStack(
-              index: _desktopPanelTab.index,
-              children: [
-                KeyedSubtree(
-                  key: const ValueKey('desktop-absorbing-chapters-panel'),
-                  child: chaptersPanel,
-                ),
-                KeyedSubtree(
-                  key: const ValueKey('desktop-absorbing-queue-panel'),
-                  child: queuePanel,
-                ),
-              ],
-            ),
-          ),
-        ],
+    return TapRegion(
+      groupId: _desktopPanelGroup,
+      onTapOutside: (_) {
+        if (!_desktopPanelOpen) return;
+        if (ModalRoute.of(context)?.isCurrent == false) return;
+        setState(() => _desktopPanelOpen = false);
+      },
+      child: Material(
+        color: cs.surface.withValues(alpha: 0.98),
+        elevation: 10,
+        shadowColor: Colors.black.withValues(alpha: 0.35),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.42)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: KeyedSubtree(
+          key: const ValueKey('desktop-absorbing-queue-panel'),
+          child: queuePanel,
+        ),
       ),
     );
   }
@@ -1619,7 +1512,6 @@ class _AbsorbingQueuePanel extends StatefulWidget {
   /// True when the panel lives inline in the desktop workspace instead of a
   /// bottom sheet: no sheet chrome, no self-pops, reorders commit instantly.
   final bool embedded;
-  final bool showHeader;
 
   const _AbsorbingQueuePanel({
     required this.keys,
@@ -1633,7 +1525,6 @@ class _AbsorbingQueuePanel extends StatefulWidget {
     required this.onQueueModeChanged,
     required this.currentItemId,
     this.embedded = false,
-    this.showHeader = true,
   });
 
   @override
@@ -2112,8 +2003,7 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
               ),
             ),
           // Header
-          if (widget.showHeader)
-            Padding(
+          Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
               child: Row(
                 children: [

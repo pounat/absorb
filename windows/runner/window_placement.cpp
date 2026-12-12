@@ -5,6 +5,9 @@ namespace {
 constexpr wchar_t kRegistryKey[] = L"Software\\Barnabas\\Absorb";
 constexpr wchar_t kRegistryValue[] = L"WindowPlacement";
 
+bool holding = false;
+WINDOWPLACEMENT held = {};
+
 }  // namespace
 
 bool LoadWindowPlacement(WINDOWPLACEMENT* placement) {
@@ -28,11 +31,11 @@ bool LoadWindowPlacement(WINDOWPLACEMENT* placement) {
   return true;
 }
 
-void SaveWindowPlacement(HWND window) {
+bool ReadWindowPlacement(HWND window, WINDOWPLACEMENT* out) {
   WINDOWPLACEMENT placement = {};
   placement.length = sizeof(placement);
   if (!GetWindowPlacement(window, &placement)) {
-    return;
+    return false;
   }
   // A window snapped to half the screen, or stretched to the top and bottom
   // edges, still reports the size it had before that as its normal one, and
@@ -48,6 +51,22 @@ void SaveWindowPlacement(HWND window) {
     OffsetRect(&actual, monitor.rcMonitor.left - monitor.rcWork.left,
                monitor.rcMonitor.top - monitor.rcWork.top);
     placement.rcNormalPosition = actual;
+  }
+  *out = placement;
+  return true;
+}
+
+void HoldWindowPlacement(const WINDOWPLACEMENT* placement) {
+  holding = placement != nullptr;
+  if (placement) held = *placement;
+}
+
+void SaveWindowPlacement(HWND window) {
+  WINDOWPLACEMENT placement = {};
+  if (holding) {
+    placement = held;
+  } else if (!ReadWindowPlacement(window, &placement)) {
+    return;
   }
   HKEY key = nullptr;
   if (RegCreateKeyExW(HKEY_CURRENT_USER, kRegistryKey, 0, nullptr, 0,

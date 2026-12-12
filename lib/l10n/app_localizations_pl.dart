@@ -718,6 +718,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get absorbingManageQueue => 'Zarządzaj kolejką';
 
   @override
+  String get miniPlayer => 'Mini player';
+
+  @override
+  String get miniPlayerBack => 'Back to Absorb';
+
+  @override
   String get desktopAbsorbingQueueHint =>
       'Użyj opcji Dodaj do Absorbing przy książce lub odcinku, aby umieścić ją tutaj. Pozycje są odtwarzane w tej kolejności.';
 
@@ -1471,6 +1477,29 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get flatBackgroundSubtitle =>
       'Usuń gradient tła. Czysta czerń w trybie ciemnym dla ekranów OLED.';
+
+  @override
+  String get appStyleLabel => 'Style';
+
+  @override
+  String get appStyleGlow => 'Glow';
+
+  @override
+  String get appStyleTonal => 'Tonal';
+
+  @override
+  String get appStyleFlat => 'Flat';
+
+  @override
+  String get appStyleGlowDescription =>
+      'Gray pages with a soft glow of color at the top';
+
+  @override
+  String get appStyleTonalDescription =>
+      'Pages, bars and sheets all take the color';
+
+  @override
+  String get tonalStrengthLabel => 'Tonal strength';
 
   @override
   String get windowBackground => 'Window background';
@@ -12365,6 +12394,19 @@ class AppLocalizationsPl extends AppLocalizations {
   String get coverSlotBook => 'Okładka książki';
 
   @override
+  String get cardButtonShape => 'Button shape';
+
+  @override
+  String get cardButtonShapeSubtitle =>
+      'Wide pills in a grid, or round buttons with their names under them';
+
+  @override
+  String get cardButtonShapePills => 'Pills';
+
+  @override
+  String get cardButtonShapeRound => 'Round';
+
+  @override
   String get cardButtonFill => 'Tło przycisków';
 
   @override
@@ -15895,6 +15937,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get settingsGroupGlow => 'Glow';
+
+  @override
+  String get settingsGroupStyle => 'Style';
 
   @override
   String get glowStrengthLabel => 'Glow strength';

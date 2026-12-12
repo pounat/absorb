@@ -867,6 +867,18 @@ class GlassBarScope extends InheritedWidget {
   bool updateShouldNotify(GlassBarScope old) => false;
 }
 
+/// Marks the desktop player's controls, which get a plain circle behind each
+/// one in place of the Expressive shapes that only Android draws.
+class PlainControlShapes extends InheritedWidget {
+  const PlainControlShapes({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PlainControlShapes>() != null;
+
+  @override
+  bool updateShouldNotify(PlainControlShapes old) => false;
+}
+
 /// A soft tonal shape drawn behind a player control, so the skip and chapter
 /// buttons read as chunky controls next to the play button. Under the iOS
 /// glass look it is a glass circle instead.
@@ -900,6 +912,28 @@ class ExpressiveControlBox extends StatelessWidget {
           width: width,
           height: height,
           child: DecoratedBox(decoration: glassDecoration(context), child: child),
+        );
+      }
+      if (this.color == null && PlainControlShapes.of(context)) {
+        final side = math.min(width, height) * 0.84;
+        return SizedBox(
+          width: width,
+          height: height,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: side,
+                height: side,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: CardTones.fillOf(context) ??
+                      Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+                ),
+              ),
+              child,
+            ],
+          ),
         );
       }
       return SizedBox(width: width, height: height, child: child);

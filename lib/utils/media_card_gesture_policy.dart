@@ -4,6 +4,4 @@ class MediaCardGesturePolicy {
   final bool isWeb;
 
   bool get allowsLongPressShortcuts => !isWeb;
-
-  bool get continueListeningTapOpensDetails => isWeb;
 }

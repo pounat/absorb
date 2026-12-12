@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -854,8 +855,10 @@ class SettingsSyncService {
   /// exception type is the useful half - a name that does not resolve, a
   /// refused connection and a rejected certificate all read the same once
   /// they have been flattened to a sentence.
-  static String _err(Object e, Uri uri, String method) =>
-      '$method $uri\n${e.runtimeType}: $e';
+  static String _err(Object e, Uri uri, String method) => '$method $uri\n${e.runtimeType}: $e'
+      '${kIsWeb ? '\nIn a browser the request goes out from this page, not from the Absorb container. '
+          'The browser has to reach that address, and the WebDAV server has to allow requests '
+          'from this site (CORS), or the browser blocks them.' : ''}';
 
   Future<Map<String, String>?> _authHeaders() async {
     final user = await getUsername();

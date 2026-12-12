@@ -1404,6 +1404,18 @@ abstract class AppLocalizations {
   /// **'Manage Queue'**
   String get absorbingManageQueue;
 
+  /// No description provided for @miniPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Mini player'**
+  String get miniPlayer;
+
+  /// No description provided for @miniPlayerBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Absorb'**
+  String get miniPlayerBack;
+
   /// No description provided for @desktopAbsorbingQueueHint.
   ///
   /// In en, this message translates to:
@@ -2735,6 +2747,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No glow behind the pages. Pure black in dark mode for OLED screens.'**
   String get flatBackgroundSubtitle;
+
+  /// No description provided for @appStyleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get appStyleLabel;
+
+  /// No description provided for @appStyleGlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Glow'**
+  String get appStyleGlow;
+
+  /// No description provided for @appStyleTonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Tonal'**
+  String get appStyleTonal;
+
+  /// No description provided for @appStyleFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get appStyleFlat;
+
+  /// No description provided for @appStyleGlowDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Gray pages with a soft glow of color at the top'**
+  String get appStyleGlowDescription;
+
+  /// No description provided for @appStyleTonalDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages, bars and sheets all take the color'**
+  String get appStyleTonalDescription;
+
+  /// No description provided for @tonalStrengthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tonal strength'**
+  String get tonalStrengthLabel;
 
   /// No description provided for @windowBackground.
   ///
@@ -20843,6 +20897,30 @@ abstract class AppLocalizations {
   /// **'Book cover'**
   String get coverSlotBook;
 
+  /// No description provided for @cardButtonShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Button shape'**
+  String get cardButtonShape;
+
+  /// No description provided for @cardButtonShapeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wide pills in a grid, or round buttons with their names under them'**
+  String get cardButtonShapeSubtitle;
+
+  /// No description provided for @cardButtonShapePills.
+  ///
+  /// In en, this message translates to:
+  /// **'Pills'**
+  String get cardButtonShapePills;
+
+  /// No description provided for @cardButtonShapeRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round'**
+  String get cardButtonShapeRound;
+
   /// No description provided for @cardButtonFill.
   ///
   /// In en, this message translates to:
@@ -26344,6 +26422,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Glow'**
   String get settingsGroupGlow;
+
+  /// No description provided for @settingsGroupStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get settingsGroupStyle;
 
   /// No description provided for @glowStrengthLabel.
   ///

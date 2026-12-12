@@ -5479,6 +5479,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       k == _key('listening-stats') ||
       k.startsWith(_key('activity-day-')) ||
       k.startsWith(_key('timeline-')) ||
+      k.startsWith(_key('book-sessions-')) ||
       k.startsWith(_key('year-stats-')));
 
   /// The file a listen is logged against: the audiobook's first file, or
@@ -6853,6 +6854,36 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     };
   }
 
+  /// A day's sessions come without where in the book they began and ended.
+  /// The book's own session list has that, so it is read for each book here
+  /// and copied over. A session it does not reach stays without. Sessions
+  /// counted as reading are looked up too: listening to an EPUB that reads
+  /// itself aloud is filed that way.
+  Future<void> _addSessionSpots(List<Map<String, dynamic>> sessions) async {
+    final books = {for (final s in sessions) '${s['libraryItemId']}'};
+    final spots = <Object?, Map<String, dynamic>>{};
+    await Future.wait(books.map((id) async {
+      try {
+        final res = await _cached('book-sessions-$id', const Duration(minutes: 1),
+            () => _itemListeningSessions(id, const {'itemsPerPage': '100'}));
+        for (final s in (res['sessions'] as List<dynamic>).whereType<Map<String, dynamic>>()) {
+          spots[s['id']] = s;
+          // The two lists do not always share an id; the start does not move.
+          spots['$id@${s['startedAt']}'] = s;
+        }
+      } catch (e) {
+        debugPrint('[BookOrbit] Session spots for $id not read: $e');
+      }
+    }));
+    for (final s in sessions) {
+      final spot = spots[s['id']] ?? spots['${s['libraryItemId']}@${s['startedAt']}'];
+      if (spot == null) continue;
+      for (final k in const ['startTime', 'currentTime', 'duration']) {
+        if (spot[k] != null) s[k] = spot[k];
+      }
+    }
+  }
+
   /// Sessions across every book, newest first. BookOrbit lists sessions by
   /// day rather than overall, so the days with any activity are read newest
   /// first until the page is full. A session that runs past midnight shows
@@ -6897,6 +6928,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     final sessions = [
       for (final s in newestFirst().skip(page * perPage).take(perPage)) _activitySession(s, items, devices),
     ];
+    await _addSessionSpots(sessions);
     return {
       'sessions': sessions,
       'page': page,
@@ -6916,10 +6948,12 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
             const {};
       } catch (_) {}
       final devices = await _sessionDevices();
-      return [
+      final sessions = [
         for (final s in (res['sessions'] as List<dynamic>? ?? const []).whereType<Map<String, dynamic>>())
           {..._activitySession(s, items, devices), 'date': key},
       ]..sort((a, b) => ((b['updatedAt'] as num?) ?? 0).compareTo((a['updatedAt'] as num?) ?? 0));
+      await _addSessionSpots(sessions);
+      return sessions;
     } catch (e) {
       debugPrint('[BookOrbit] Sessions for $day failed: $e');
       return null;

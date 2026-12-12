@@ -532,6 +532,20 @@ class NarrationService {
     }
   }
 
+  /// The same text-only copy held in memory, for a browser to save.
+  Future<Uint8List> textOnlyCopyBytes(ApiService api, String itemId, Map<String, dynamic> ebookFile) async {
+    final ino = ebookFile['ino'] as String?;
+    if (ino == null) throw RemoteZipException('no ebook file');
+    final zip = api.isBookOrbit
+        ? await RemoteZip.open(Uri.parse(api.buildEbookUrl(itemId, ino)))
+        : await RemoteZip.open(Uri.parse(api.buildFileUrl(itemId, ino)), headers: api.mediaHeaders);
+    try {
+      return stripNarrationFromEpub(await zip.copyBytes((e) => !isNarrationEntry(e.name)));
+    } finally {
+      zip.close();
+    }
+  }
+
   /// Narration already on the phone as the book's audio.
   bool hasLocalAudio(String itemId) =>
       (DownloadService().getLocalPaths(itemId)?.isNotEmpty ?? false);

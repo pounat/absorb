@@ -2,8 +2,17 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../main.dart' show colorSourceNotifier, coverSeedNotifier, gradientIntensityNotifier, trueCoverColorsNotifier;
+import '../main.dart'
+    show
+        colorSourceNotifier,
+        coverSeedNotifier,
+        einkModeNotifier,
+        flatNotifier,
+        gradientIntensityNotifier,
+        tonalNotifier,
+        trueCoverColorsNotifier;
 import '../utils/cover_accent.dart';
+import 'tonal_book_theme.dart';
 
 /// The soft glow at the top of the main screens, in the color of the book
 /// that's playing, calmed down unless True cover colors is on (the app color
@@ -12,6 +21,7 @@ import '../utils/cover_accent.dart';
 /// [scrolled] is how far the page has scrolled, so the glow goes up with it
 /// instead of sitting behind everything. [height] is how tall the glow is,
 /// for the small copy in the Appearance preview; a page leaves it out.
+/// The Tonal style has no glow: its pages are the color already.
 class CoverGlow extends StatelessWidget {
   final double scrolled;
   final double? height;
@@ -21,8 +31,17 @@ class CoverGlow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([coverSeedNotifier, colorSourceNotifier, gradientIntensityNotifier, trueCoverColorsNotifier]),
+      listenable: Listenable.merge([
+        coverSeedNotifier,
+        colorSourceNotifier,
+        gradientIntensityNotifier,
+        trueCoverColorsNotifier,
+        tonalNotifier,
+        flatNotifier,
+        einkModeNotifier,
+      ]),
       builder: (context, _) {
+        if (tonalLook) return const SizedBox.shrink();
         final cs = Theme.of(context).colorScheme;
         final dark = Theme.of(context).brightness == Brightness.dark;
         final cover = colorSourceNotifier.value == 'manual' ? null : coverSeedNotifier.value;

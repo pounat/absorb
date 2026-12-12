@@ -11,6 +11,7 @@ add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
   "main.cpp"
   "media_controls_channel.cpp"
+  "mini_window_channel.cpp"
   "utils.cpp"
   "win32_window.cpp"
   "window_backdrop_channel.cpp"

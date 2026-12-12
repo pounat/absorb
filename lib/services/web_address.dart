@@ -14,12 +14,13 @@ class WebLocation {
   const WebLocation(this.tab, {this.section, this.popup});
 
   static const tabs = ['home', 'library', 'absorbing', 'stats', 'settings'];
-  static const _popupKinds = ['book', 'read', 'admin'];
+  static const _popupKinds = ['book', 'read', 'admin', 'page'];
 
   final String tab;
   final String? section;
 
-  /// `book/<id>` or `admin`.
+  /// `book/<id>`, `read/<id>`, `admin`, or `page/<n>` for a page that has no
+  /// address of its own.
   final String? popup;
 
   String get base => section == null ? '/$tab' : '/$tab/$section';
@@ -35,6 +36,13 @@ class WebLocation {
 
   static String? readerIdOf(String popup) =>
       popup.startsWith('read/') ? Uri.decodeComponent(popup.substring(5)) : null;
+
+  /// A page with no address of its own, the [depth]th one open. It holds a
+  /// place in the browser's history so Back closes it; nothing can be opened
+  /// from it.
+  static String unnamedPage(int depth) => 'page/$depth';
+
+  static bool isUnnamedPage(String popup) => popup.startsWith('page/');
 
   /// `Downloads & Storage` as `downloads-storage`.
   static String slug(String name) => name
@@ -57,7 +65,7 @@ class WebLocation {
       if (section.isEmpty || section == 'general') section = null;
     }
     String? popup;
-    if (parts.length == 2 && (parts.first == 'book' || parts.first == 'read')) {
+    if (parts.length == 2 && (parts.first == 'book' || parts.first == 'read' || parts.first == 'page')) {
       popup = '${parts.first}/${parts[1]}';
     } else if (parts.length == 1 && parts.first == 'admin') {
       popup = adminPopup;
@@ -78,7 +86,7 @@ abstract class WebAddressHost {
 class _Popup {
   _Popup(this.route, this.path);
   final Route<dynamic> route;
-  final String path;
+  String path;
 }
 
 /// Keeps the browser's address in step with where the app is, so Back and
@@ -99,6 +107,9 @@ class WebAddress with WidgetsBindingObserver {
         _goBackInBrowser = back ?? historyBack;
 
   static final WebAddress instance = WebAddress();
+
+  /// Goes on the navigator that full pages are pushed on.
+  static final WebAddressPages pages = WebAddressPages();
 
   final bool enabled;
   final void Function(String path, bool replace) _reportTo;
@@ -183,7 +194,24 @@ class WebAddress with WidgetsBindingObserver {
   /// A pop-up with an address opened.
   void opened(Route<dynamic> route, String popup) {
     if (!enabled) return;
-    _popups.add(_Popup(route, popup));
+    final known = _popups.indexWhere((p) => identical(p.route, route));
+    if (known >= 0) {
+      _popups[known].path = popup;
+    } else {
+      _popups.add(_Popup(route, popup));
+    }
+    _sync();
+  }
+
+  /// A page, sheet, box or menu opened over the app. One that did not come
+  /// through [opened] gets a place in the browser's history anyway, so Back
+  /// closes it rather than moving the tabs underneath something that stays
+  /// up.
+  void pageOpened(Route<dynamic> route) {
+    if (!enabled || _host == null) return;
+    if (_popups.any((p) => identical(p.route, route))) return;
+    final depth = _popups.where((p) => WebLocation.isUnnamedPage(p.path)).length + 1;
+    _popups.add(_Popup(route, WebLocation.unnamedPage(depth)));
     _sync();
   }
 
@@ -229,30 +257,49 @@ class WebAddress with WidgetsBindingObserver {
       _queued--;
       if (_queued > 0 || _host == null) return;
       final now = _current;
-      if (now != null && now != _reported) _send(now, replace: true);
+      if (now == null || now == _reported) return;
+      // Something opened over the place the browser is on while this was
+      // busy: that is a step forward, not a correction.
+      final reported = _reported;
+      _send(now, replace: reported == null || !now.startsWith('$reported/'));
     });
   }
 
-  /// After the top pop-up was closed in the app: step the browser back when
-  /// the entry before this one is the place now showing, so Forward brings
-  /// the pop-up back. Otherwise the place showing becomes a new entry.
+  /// After pop-ups were closed in the app: step the browser back to the
+  /// entry for the place now showing, when the entries between here and it
+  /// are all pop-ups over that place, so Forward brings a pop-up back.
+  /// Otherwise the place showing becomes a new entry.
   Future<void> _stepBack() async {
     final now = _current;
     if (now == null || now == _reported) return;
-    if (_at == 0 || _trail[_at - 1] != now) {
+    var target = _at - 1;
+    while (target >= 0 && _trail[target].startsWith('$now/')) {
+      target--;
+    }
+    if (target < 0 || _trail[target] != now) {
       _send(now, replace: false);
       return;
     }
+    while (_at > target) {
+      final at = await _backOneEntry();
+      // The browser did not move; the check after this queue empties puts
+      // the right address on the entry it is still on.
+      if (at == null) return;
+      _at--;
+      _reported = at;
+    }
+  }
+
+  /// Steps the browser back one entry. The address it lands on, or null if
+  /// it did not move.
+  Future<String?> _backOneEntry() async {
     final arrived = Completer<String>();
     _backArrived = arrived;
     _goBackInBrowser();
     try {
-      final at = await arrived.future.timeout(const Duration(seconds: 1));
-      _at--;
-      _reported = at;
+      return await arrived.future.timeout(const Duration(seconds: 1));
     } on TimeoutException {
-      // The browser did not move; the check after this queue empties puts
-      // the right address on the entry it is still on.
+      return null;
     } finally {
       _backArrived = null;
     }
@@ -279,6 +326,19 @@ class WebAddress with WidgetsBindingObserver {
       final now = _current;
       _reported = raw;
       if (now != null) _send(now, replace: true);
+      return;
+    }
+    // Forward onto a page that has closed, from the place it was opened
+    // over: there is nothing to show, so step back off its entry.
+    final page = to.popup;
+    if (_host != null &&
+        page != null &&
+        WebLocation.isUnnamedPage(page) &&
+        !_popups.any((p) => p.path == page) &&
+        WebLocation(to.tab, section: to.section).path == _current &&
+        _at + 1 < _trail.length &&
+        _trail[_at + 1] == to.path &&
+        await _backOneEntry() != null) {
       return;
     }
     _noteArrival(to.path);
@@ -311,6 +371,12 @@ class WebAddress with WidgetsBindingObserver {
   Future<void> _apply(WebLocation to) async {
     final host = _host;
     if (host == null) return;
+    // A page without an address can't be opened again once it has closed:
+    // go to the place it was opened over.
+    final gone = to.popup;
+    if (gone != null && WebLocation.isUnnamedPage(gone) && !_popups.any((p) => p.path == gone)) {
+      to = WebLocation(to.tab, section: to.section);
+    }
     final sameBase = to.tab == _tab && to.section == _section;
     final keep = sameBase && to.popup != null
         ? _popups.lastIndexWhere((p) => p.path == to.popup)
@@ -352,5 +418,27 @@ class WebAddress with WidgetsBindingObserver {
     while (_current != path && DateTime.now().isBefore(giveUp)) {
       await Future<void>.delayed(const Duration(milliseconds: 40));
     }
+  }
+}
+
+/// Tells [WebAddress] about the pages, sheets, boxes and menus opened over
+/// the app, and every one that closes. Goes on the navigator they are
+/// pushed on.
+class WebAddressPages extends NavigatorObserver {
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (previousRoute != null && route is ModalRoute) WebAddress.instance.pageOpened(route);
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => WebAddress.instance.closed(route);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => WebAddress.instance.closed(route);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (oldRoute != null) WebAddress.instance.closed(oldRoute);
+    if (newRoute is ModalRoute) WebAddress.instance.pageOpened(newRoute);
   }
 }

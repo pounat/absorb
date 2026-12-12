@@ -6,6 +6,7 @@ import '../services/window_backdrop.dart';
 import '../utils/desktop_workspace.dart';
 import 'desktop_wheel_scroll_region.dart';
 import 'glass_look.dart';
+import 'tonal_book_theme.dart';
 
 /// Opens a bottom sheet. It is [showModalBottomSheet] with the same options,
 /// and every sheet in the app goes through it so the iOS glass look can
@@ -47,21 +48,27 @@ Future<T?> showAppSheet<T>({
           ? glassSheetMotion
           : null);
   final solid = backgroundColor == null || backgroundColor.a > 0;
+  // Opened from a player card under the Tonal background, the sheet wears
+  // that card's book color, which is not always the playing book's.
+  final cover = PopupCover.of(context);
   if (WindowBackdrop.active && solid) {
-    final theme = Theme.of(context);
+    final theme = PopupCover.themeFor(context);
     final sheetTheme = theme.bottomSheetTheme;
     final outline = shape ?? sheetTheme.shape;
     return showModalBottomSheet<T>(
       context: context,
-      builder: (ctx) => FrostedPanel(
-        fill: backgroundColor ??
-            sheetTheme.backgroundColor ??
-            theme.colorScheme.surfaceContainerLow,
-        borderRadius: outline is RoundedRectangleBorder
-            ? outline.borderRadius.resolve(Directionality.of(ctx))
-            : const BorderRadius.vertical(top: Radius.circular(24)),
-        handle: showDragHandle ?? sheetTheme.showDragHandle ?? false,
-        child: Builder(builder: builder),
+      builder: (ctx) => PopupCover.wrap(
+        cover,
+        FrostedPanel(
+          fill: backgroundColor ??
+              sheetTheme.backgroundColor ??
+              theme.colorScheme.surfaceContainerLow,
+          borderRadius: outline is RoundedRectangleBorder
+              ? outline.borderRadius.resolve(Directionality.of(ctx))
+              : const BorderRadius.vertical(top: Radius.circular(24)),
+          handle: showDragHandle ?? sheetTheme.showDragHandle ?? false,
+          child: Builder(builder: builder),
+        ),
       ),
       backgroundColor: Colors.transparent,
       barrierLabel: barrierLabel,
@@ -83,8 +90,9 @@ Future<T?> showAppSheet<T>({
   if (!glassLook || !(glass || solid)) {
     return showModalBottomSheet<T>(
       context: context,
-      builder: builder,
-      backgroundColor: backgroundColor,
+      builder: cover == null ? builder : (ctx) => PopupCover.wrap(cover, Builder(builder: builder)),
+      backgroundColor: backgroundColor ??
+          (cover == null ? null : PopupCover.themeFor(context).bottomSheetTheme.backgroundColor),
       barrierLabel: barrierLabel,
       elevation: elevation,
       shape: shape,
@@ -108,7 +116,10 @@ Future<T?> showAppSheet<T>({
       false;
   return showModalBottomSheet<T>(
     context: context,
-    builder: (ctx) => GlassSheetFrame(fill: backgroundColor, handle: handle, child: Builder(builder: builder)),
+    builder: (ctx) => PopupCover.wrap(
+      cover,
+      GlassSheetFrame(fill: backgroundColor, handle: handle, child: Builder(builder: builder)),
+    ),
     backgroundColor: Colors.transparent,
     barrierLabel: barrierLabel,
     elevation: 0,
@@ -442,7 +453,10 @@ Future<T?> showDesktopModalDialog<T>({
   void Function(Route<dynamic>)? onRouteCaptured,
   void Function(Route<dynamic>)? onRouteDisposed,
 }) {
-  final cs = Theme.of(context).colorScheme;
+  // Opened from a player card under the Tonal background, the dialog wears
+  // that card's book color.
+  final cover = PopupCover.of(context);
+  final cs = PopupCover.themeFor(context).colorScheme;
   // Transparent means "the sheet body paints its own rounded container";
   // inside a clipped dialog that container needs a real backdrop instead.
   final bg = backgroundColor == null || backgroundColor == Colors.transparent
@@ -477,7 +491,7 @@ Future<T?> showDesktopModalDialog<T>({
       useRootNavigator: true,
       barrierDismissible: isDismissible,
       barrierColor: Colors.transparent,
-      builder: (dialogContext) => DesktopWheelScrollRegion(
+      builder: (dialogContext) => PopupCover.wrap(cover, DesktopWheelScrollRegion(
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -500,7 +514,7 @@ Future<T?> showDesktopModalDialog<T>({
             ),
           ],
         ),
-      ),
+      )),
     );
   }
   return showDialog<T>(
@@ -508,7 +522,7 @@ Future<T?> showDesktopModalDialog<T>({
     useRootNavigator: true,
     barrierDismissible: isDismissible,
     barrierColor: frosted ? Colors.black.withValues(alpha: 0.3) : null,
-    builder: (dialogContext) => DesktopWheelScrollRegion(
+    builder: (dialogContext) => PopupCover.wrap(cover, DesktopWheelScrollRegion(
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -527,7 +541,7 @@ Future<T?> showDesktopModalDialog<T>({
           ),
         ],
       ),
-    ),
+    )),
   );
 }
 

@@ -15,7 +15,12 @@ class CardChapterStepButton extends StatelessWidget {
   final bool next;
   final VoidCallback? onTap;
 
-  const CardChapterStepButton({super.key, required this.next, required this.onTap});
+  /// The same button at the end of the bar for something other than a
+  /// chapter step: its own icon and what a screen reader calls it.
+  final IconData? icon;
+  final String? label;
+
+  const CardChapterStepButton({super.key, required this.next, required this.onTap, this.icon, this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -26,9 +31,10 @@ class CardChapterStepButton extends StatelessWidget {
       const inner = Radius.circular(7);
       return Semantics(
         button: true,
-        label: next
-            ? AppLocalizations.of(context)!.nextChapterTooltip
-            : AppLocalizations.of(context)!.previousChapterTooltip,
+        label: label ??
+            (next
+                ? AppLocalizations.of(context)!.nextChapterTooltip
+                : AppLocalizations.of(context)!.previousChapterTooltip),
         child: Pressable(
           onTap: onTap,
           child: Container(
@@ -44,7 +50,7 @@ class CardChapterStepButton extends StatelessWidget {
                     ).resolve(Directionality.of(context)),
                   ),
             child: Icon(
-              next ? Icons.skip_next_rounded : Icons.skip_previous_rounded,
+              icon ?? (next ? Icons.skip_next_rounded : Icons.skip_previous_rounded),
               size: height * 0.74,
               color: onTap != null ? cs.onSurfaceVariant : cs.onSurface.withValues(alpha: 0.24),
             ),

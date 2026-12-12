@@ -71,7 +71,10 @@ class BackupService {
       'maxConcurrentDownloads': await PlayerSettings.getMaxConcurrentDownloads(),
       'colorSource': await PlayerSettings.getColorSource(),
       'flatBackground': await PlayerSettings.getFlatBackground(),
+      'tonalBackground': await PlayerSettings.getTonalBackground(),
+      'tonalStrength': await PlayerSettings.getTonalStrength(),
       'manualSeedColor': await PlayerSettings.getManualSeedColor(),
+      'manualSeedWallpaper': await PlayerSettings.getManualSeedWallpaper(),
       'gradientIntensity': await PlayerSettings.getGradientIntensity(),
       'useColorEverywhere': await PlayerSettings.getUseColorEverywhere(),
       'trueCoverColors': await PlayerSettings.getTrueCoverColors(),
@@ -98,6 +101,7 @@ class BackupService {
       'rectangleCovers': await PlayerSettings.getRectangleCovers(),
       'coverSize': await PlayerSettings.getCoverSize(),
       'cardButtonFill': await PlayerSettings.getCardButtonFill(),
+      'cardButtonShape': await PlayerSettings.getCardButtonShape(),
       'bookBarChapterMarks': await PlayerSettings.getBookBarChapterMarks(),
       'chapterButtonsOnBar': await PlayerSettings.getChapterButtonsOnBar(),
       'cardTitleUnderCover': await PlayerSettings.getCardTitleUnderCover(),
@@ -656,7 +660,10 @@ class BackupService {
     if (s['maxConcurrentDownloads'] != null) PlayerSettings.setMaxConcurrentDownloads(s['maxConcurrentDownloads'] as int);
     if (s['colorSource'] != null) PlayerSettings.setColorSource(s['colorSource'] as String);
     if (s['flatBackground'] != null) PlayerSettings.setFlatBackground(s['flatBackground'] as bool);
+    if (s['tonalBackground'] is bool) PlayerSettings.setTonalBackground(s['tonalBackground'] as bool);
+    if (s['tonalStrength'] is num) PlayerSettings.setTonalStrength((s['tonalStrength'] as num).toDouble().clamp(0.0, 1.0));
     if (s['manualSeedColor'] != null) PlayerSettings.setManualSeedColor(s['manualSeedColor'] as int);
+    if (s['manualSeedWallpaper'] is bool) PlayerSettings.setManualSeedWallpaper(s['manualSeedWallpaper'] as bool);
     if (s['gradientIntensity'] != null) PlayerSettings.setGradientIntensity((s['gradientIntensity'] as num).toDouble());
     if (s['useColorEverywhere'] != null) PlayerSettings.setUseColorEverywhere(s['useColorEverywhere'] as bool);
     if (s['trueCoverColors'] is bool) PlayerSettings.setTrueCoverColors(s['trueCoverColors'] as bool);
@@ -683,6 +690,7 @@ class BackupService {
     if (s['rectangleCovers'] != null) PlayerSettings.setRectangleCovers(s['rectangleCovers'] as bool);
     if (s['coverSize'] != null) PlayerSettings.setCoverSize(s['coverSize'] as String);
     if (s['cardButtonFill'] != null) PlayerSettings.setCardButtonFill(s['cardButtonFill'] as String);
+    if (s['cardButtonShape'] is String) PlayerSettings.setCardButtonShape(s['cardButtonShape'] as String);
     if (s['bookBarChapterMarks'] is bool) PlayerSettings.setBookBarChapterMarks(s['bookBarChapterMarks'] as bool);
     if (s['chapterButtonsOnBar'] is bool) PlayerSettings.setChapterButtonsOnBar(s['chapterButtonsOnBar'] as bool);
     if (s['cardTitleUnderCover'] is bool) PlayerSettings.setCardTitleUnderCover(s['cardTitleUnderCover'] as bool);

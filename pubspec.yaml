@@ -145,6 +145,7 @@ dependencies:
   # viewer; pinned direct so the bridge API is a declared dependency)
   flutter_inappwebview: ^6.0.0
   flutter_svg: ^2.3.0
+  dynamic_color: ^1.8.1
 
 dev_dependencies:
   flutter_test:

@@ -31,6 +31,10 @@ bool FlutterWindow::OnCreate() {
       flutter_controller_->engine()->messenger(), GetHandle());
   window_backdrop_channel_ = std::make_unique<WindowBackdropChannel>(
       flutter_controller_->engine()->messenger(), GetHandle());
+  mini_window_channel_ = std::make_unique<MiniWindowChannel>(
+      flutter_controller_->engine()->messenger(), GetHandle(), [this] {
+        if (window_backdrop_channel_) window_backdrop_channel_->Reapply();
+      });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -46,6 +50,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  mini_window_channel_ = nullptr;
   window_backdrop_channel_ = nullptr;
   media_controls_channel_ = nullptr;
   audio_window_channel_ = nullptr;
@@ -60,6 +65,13 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (mini_window_channel_) {
+    std::optional<LRESULT> result =
+        mini_window_channel_->HandleMessage(hwnd, message, wparam, lparam);
+    if (result) {
+      return *result;
+    }
+  }
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

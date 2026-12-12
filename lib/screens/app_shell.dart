@@ -266,6 +266,7 @@ class _AppShellState extends State<AppShell>
   // the sidebar and now-playing bar stay visible around them.
   final _paneNavigatorKey = GlobalKey<NavigatorState>();
   late final _PaneNavigatorObserver _paneNavigatorObserver;
+  final _paneAddressPages = WebAddressPages();
   bool _paneRouteOpen = false;
   bool _adminRouteOpen = false;
   bool _desktopWorkspaceWasActive = false;
@@ -694,7 +695,8 @@ class _AppShellState extends State<AppShell>
     );
     unawaited(_loadDesktopSidebarPreference());
     if (!AppPlatform.lacksPhonePlugins) PlayerScreenWake.start();
-    if (AppPlatform.lacksPhonePlugins) {
+    // In a browser the address says which tab to open on.
+    if (AppPlatform.isWeb) {
       _currentIndex = 0;
     } else if (!widget.startOnAbsorbing) {
       _loadStartScreen();
@@ -1631,7 +1633,7 @@ class _AppShellState extends State<AppShell>
                       : paneColor,
                   child: Navigator(
                     key: _paneNavigatorKey,
-                    observers: [_paneNavigatorObserver],
+                    observers: [_paneNavigatorObserver, if (AppPlatform.isWeb) _paneAddressPages],
                     onDidRemovePage: (page) {},
                     pages: [
                       MaterialPage(child: _buildPageStack(context)),
@@ -1880,10 +1882,8 @@ class _AppShellState extends State<AppShell>
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: extended
-                    ? TextButton.icon(
+                    ? TextButton(
                         onPressed: openAdmin,
-                        icon: const Icon(Icons.admin_panel_settings_outlined),
-                        label: Text(l.serverAdmin),
                         // Same height as the collapsed IconButton. The rail
                         // expands on hover, and the footer is bottom-anchored,
                         // so any height change here moved the rows away from
@@ -1892,6 +1892,21 @@ class _AppShellState extends State<AppShell>
                         style: TextButton.styleFrom(
                           alignment: Alignment.centerLeft,
                           minimumSize: const Size.fromHeight(48),
+                          padding: EdgeInsets.zero,
+                        ),
+                        // The icon sits in the rail's own icon column and the
+                        // name starts where the rail's names do.
+                        child: Row(
+                          children: [
+                            const SizedBox(
+                              width: 48,
+                              child: Icon(Icons.admin_panel_settings_outlined, size: 24),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(l.serverAdmin, maxLines: 1, softWrap: false, overflow: TextOverflow.clip),
+                            ),
+                          ],
                         ),
                       )
                     : Tooltip(
@@ -1978,21 +1993,24 @@ class _AppShellState extends State<AppShell>
             borderRadius: BorderRadius.circular(10),
             child: Padding(
               padding: extended
-                  ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+                  ? const EdgeInsets.symmetric(horizontal: 4, vertical: 8)
                   : const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
               child: extended
                   ? Row(
                       children: [
-                        Icon(
-                          update == null
-                              ? Icons.dns_outlined
-                              : Icons.system_update_alt_rounded,
-                          size: 18,
-                          color: update == null
-                              ? cs.onSurfaceVariant
-                              : cs.primary,
+                        SizedBox(
+                          width: 48,
+                          child: Icon(
+                            update == null
+                                ? Icons.dns_outlined
+                                : Icons.system_update_alt_rounded,
+                            size: 20,
+                            color: update == null
+                                ? cs.onSurfaceVariant
+                                : cs.primary,
+                          ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
