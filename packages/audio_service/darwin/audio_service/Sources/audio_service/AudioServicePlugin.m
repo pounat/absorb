@@ -202,9 +202,6 @@ static NSMutableDictionary *nowPlayingInfo = nil;
             actionBits |= actionCode;
         }
         processingState = [stateMap[@"processingState"] intValue];
-        BOOL oldPlaying = playing;
-        NSNumber *oldSpeed = speed;
-        NSNumber *oldPosition = position;
         playing = [stateMap[@"playing"] boolValue];
         position = stateMap[@"updatePosition"];
         bufferedPosition = stateMap[@"bufferedPosition"];
@@ -219,11 +216,9 @@ static NSMutableDictionary *nowPlayingInfo = nil;
             [self activateCommandCenter];
         }
         [self updateControls];
-        if (playing != oldPlaying ||
-            speed.doubleValue != oldSpeed.doubleValue ||
-            position.longLongValue != oldPosition.longLongValue) {
-            [self updateNowPlayingInfo];
-        }
+        // Absorb patch: always run it - it only writes on a change, and it
+        // also puts our entry back when another writer replaced it.
+        [self updateNowPlayingInfo];
         result(@{});
     } else if ([@"setQueue" isEqualToString:call.method]) {
         result(@{});
@@ -346,6 +341,23 @@ static NSMutableDictionary *nowPlayingInfo = nil;
     }
     if (@available(iOS 10.0, macOS 10.12.2, *)) {
         updated |= [self updateNowPlayingField:MPNowPlayingInfoPropertyIsLiveStream value:mediaItem[@"isLive"]];
+    }
+    // Absorb patch: the app's native player core, the queue advancer and the
+    // launch primer also write the Now Playing entry. Comparing only against
+    // our own cache, a rewrite of the same text never went out, so their
+    // entry (plain title and author, the whole book's length) stayed on the
+    // lock screen and CarPlay. Put ours back when theirs is showing.
+    if (!updated && mediaItem) {
+        NSDictionary *live = center.nowPlayingInfo;
+        for (NSString *key in @[MPMediaItemPropertyTitle, MPMediaItemPropertyArtist,
+                                MPMediaItemPropertyAlbumTitle, MPMediaItemPropertyPlaybackDuration]) {
+            id ours = nowPlayingInfo[key];
+            id theirs = live[key];
+            if ((ours || theirs) && ![ours isEqual:theirs]) {
+                updated = YES;
+                break;
+            }
+        }
     }
     if (updated) {
         //NSLog(@"### updating nowPlayingInfo");
