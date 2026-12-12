@@ -13,11 +13,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession,
              options connectionOptions: UIScene.ConnectionOptions) {
     guard let windowScene = scene as? UIWindowScene else { return }
-    window = UIWindow(windowScene: windowScene)
+    // The phone scene uses the shared Flutter engine and creates its own
+    // window. If UIKit supplied one for a restored scene, keep that window.
+    let sceneWindow = window ?? UIWindow(windowScene: windowScene)
+    window = sceneWindow
     let controller = FlutterViewController(engine: flutterEngine, nibName: nil, bundle: nil)
     controller.loadDefaultSplashScreenView()
-    window?.rootViewController = controller
-    window?.makeKeyAndVisible()
+    sceneWindow.rootViewController = controller
+    sceneWindow.makeKeyAndVisible()
 
     // Forward any cold-launch URL (e.g. from a home screen widget tap) to the
     // AppDelegate so registered Flutter plugins like home_widget can receive it.
