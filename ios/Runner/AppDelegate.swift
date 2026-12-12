@@ -807,6 +807,14 @@ let flutterEngine = FlutterEngine(name: "SharedEngine", project: nil, allowHeadl
           NSLog("[WidgetDebug] getGroupContainerPath: containerURL returned nil - app group entitlement missing or misconfigured")
           result(nil)
         }
+      case "removeWidgetValue":
+        guard let key = call.arguments as? String,
+              let defaults = UserDefaults(suiteName: absorbAppGroup) else {
+          result(false)
+          return
+        }
+        defaults.removeObject(forKey: key)
+        result(true)
       case "excludeFromBackup":
         // Stops iCloud from backing up downloaded audio files. Audiobooks
         // are large and re-downloadable, no point eating user's iCloud

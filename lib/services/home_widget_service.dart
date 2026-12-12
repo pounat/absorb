@@ -1044,10 +1044,7 @@ class HomeWidgetService {
       return;
     }
     await HomeWidget.saveWidgetData<String>('np_item_id', itemId);
-    await HomeWidget.saveWidgetData<String?>(
-      'np_episode_id',
-      player.currentEpisodeId,
-    );
+    await _saveOptionalWidgetString('np_episode_id', player.currentEpisodeId);
 
     final posSec = player.position.inMilliseconds / 1000.0;
     await HomeWidget.saveWidgetData<double>('np_position_s', posSec);
@@ -1594,11 +1591,21 @@ class HomeWidgetService {
     );
 
     try {
-      await HomeWidget.saveWidgetData<String?>('widget_cover_path', coverPath);
+      await _saveOptionalWidgetString('widget_cover_path', coverPath);
       await _updateAllWidgets();
     } catch (e) {
       debugPrint('[WidgetDebug] cover save failed: $e');
     }
+  }
+
+  Future<void> _saveOptionalWidgetString(String key, String? value) async {
+    if (AppPlatform.isIOS && value == null) {
+      // home_widget 0.7 forwards a Dart null as NSNull, which UserDefaults
+      // rejects. Remove the key to preserve the meaning of an absent value.
+      await _widgetChannel.invokeMethod<bool>('removeWidgetValue', key);
+      return;
+    }
+    await HomeWidget.saveWidgetData<String>(key, value);
   }
 
   /// Returns the directory for widget cover art.
