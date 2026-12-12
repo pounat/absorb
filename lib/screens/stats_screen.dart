@@ -17,6 +17,7 @@ import '../services/device_time_zone.dart';
 import '../services/scoped_prefs.dart';
 import '../services/user_account_service.dart';
 import '../utils/desktop_workspace.dart';
+import '../utils/stats_streak.dart';
 import '../widgets/absorb_page_header.dart';
 import '../widgets/absorb_slider.dart';
 import '../widgets/adaptive_modal.dart';
@@ -2304,18 +2305,10 @@ class _StatsScreenState extends State<StatsScreen>
   }
 
   int _currentStreak(Map<String, dynamic> dailyMap) {
-    int streak = 0;
-    final now = DateTime.now();
-    int startOffset = _daySeconds(dailyMap, _dateKey(now)) > 0 ? 0 : 1;
-    for (int i = startOffset; i < 365; i++) {
-      if (_daySeconds(dailyMap, _dateKey(now.subtract(Duration(days: i)))) >
-          0) {
-        streak++;
-      } else {
-        break;
-      }
-    }
-    return streak;
+    return calendarStreakDays(
+      DateTime.now(),
+      (day) => _daySeconds(dailyMap, _dateKey(day)) > 0,
+    );
   }
 
   int _longestStreak(Map<String, dynamic> dailyMap) {
