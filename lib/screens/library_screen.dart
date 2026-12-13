@@ -2787,12 +2787,7 @@ class LibraryScreenState extends State<LibraryScreen>
         currentSortAsc = _sortAsc;
         break;
     }
-    showAppSheet(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => SortFilterSheet(
+    Widget sheet(BuildContext ctx) => SortFilterSheet(
         currentSort: currentSort,
         sortAsc: currentSortAsc,
         currentFilter: _filter,
@@ -2959,7 +2954,25 @@ class LibraryScreenState extends State<LibraryScreen>
                 _changeSeriesFilter(sf);
               }
             : null,
-      ),
+      );
+    // On a computer it opens where the mouse clicked, since the next click
+    // is a choice inside it. On a phone it is a sheet.
+    if (isDesktopWorkspace(context)) {
+      showDesktopModalDialog(
+        context: context,
+        anchor: DesktopPointer.recentPress,
+        maxWidth: 380,
+        closeButton: false,
+        builder: sheet,
+      );
+      return;
+    }
+    showAppSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: sheet,
     );
   }
 
