@@ -903,6 +903,28 @@ class AbsorbingCardState extends State<AbsorbingCard>
   @override
   Color? get popupCover => _coverPaletteColor;
 
+  ThemeData? _ownTheme;
+  ThemeData? _ownThemeFrom;
+  Color? _ownThemeCover;
+  bool? _ownThemeTrue;
+
+  /// The theme the card's parts read. Under the Tonal style that is the
+  /// card's own book in Tonal shades, so a card that is not the playing book
+  /// does not borrow the playing book's color for its bars and buttons.
+  ThemeData _cardTheme(ThemeData theme) {
+    final cover = _coverPaletteColor;
+    if (cover == null || !tonalLook || _pickedColorEverywhere) return theme;
+    final trueColors = trueCoverColorsNotifier.value;
+    final own = _ownTheme;
+    if (own != null && identical(theme, _ownThemeFrom) && cover == _ownThemeCover && trueColors == _ownThemeTrue) {
+      return own;
+    }
+    _ownThemeFrom = theme;
+    _ownThemeCover = cover;
+    _ownThemeTrue = trueColors;
+    return _ownTheme = tonalBookThemeData(theme, cover);
+  }
+
   Color? get _backgroundCoverColor {
     if (PlayerSettings.einkMode) return null;
     if (colorSourceNotifier.value == 'manual' && useColorEverywhereNotifier.value) return null;
@@ -2588,7 +2610,13 @@ class _CardBody extends StatelessWidget {
   Widget build(BuildContext context) =>
       PopupCover(
         cover: state.popupCover,
-        child: CardTones(fill: state._buttonTone(context), child: state._buildBody(context)),
+        child: Theme(
+          data: state._cardTheme(Theme.of(context)),
+          child: Builder(
+            builder: (context) =>
+                CardTones(fill: state._buttonTone(context), child: state._buildBody(context)),
+          ),
+        ),
       );
 }
 
