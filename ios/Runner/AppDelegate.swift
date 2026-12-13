@@ -23,6 +23,7 @@ let flutterEngine = FlutterEngine(name: "SharedEngine", project: nil, allowHeadl
   private var widgetChannel: FlutterMethodChannel?
   private var volumeKeysChannel: FlutterMethodChannel?
   private var backgroundChannel: FlutterMethodChannel?
+  private var deferredFlutterLaunchOptions: [UIApplication.LaunchOptionsKey: Any]?
   // Background time asked for by Dart (a token refresh), so iOS doesn't
   // freeze the app before the server's answer arrives.
   private var workTasks = Set<Int>()
@@ -45,9 +46,16 @@ let flutterEngine = FlutterEngine(name: "SharedEngine", project: nil, allowHeadl
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    // Start the shared Flutter engine (used by both phone scene and CarPlay scene)
-    flutterEngine.run()
-    GeneratedPluginRegistrant.register(with: flutterEngine)
+    let options = launchOptions ?? [:]
+    // Before the first scene connects, UIKit can report .background even for
+    // a regular Home Screen launch. Let the scene or a headless callback
+    // start the engine when there are no application launch options.
+    let deferToPhoneScene = Self.isIPhoneDuo && options.isEmpty
+    if deferToPhoneScene {
+      deferredFlutterLaunchOptions = options
+    } else {
+      startFlutterEngine()
+    }
 
     // Register for remote control events so lock screen / Control Center
     // media controls appear. The audio_service plugin activates
@@ -76,9 +84,9 @@ let flutterEngine = FlutterEngine(name: "SharedEngine", project: nil, allowHeadl
     // work without opening the app.
     registerWidgetNotifications()
 
-    // Register platform channels on the shared engine. Must come before the
-    // logSink wiring below so widgetChannel exists when we hand it off.
-    registerPlatformChannels()
+    if !deferToPhoneScene {
+      registerPlatformChannels()
+    }
 
     // Route native player core log output into the Flutter widget channel's
     // "log" method, which surfaces lines as `[WidgetDebug] [NativeCore] ...`
@@ -155,13 +163,67 @@ let flutterEngine = FlutterEngine(name: "SharedEngine", project: nil, allowHeadl
     // Must be registered before launch finishes, or iOS drops the task.
     registerEpisodeCheckTask()
 
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    let launched = deferToPhoneScene || super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    return launched
+  }
+
+  private static var isIPhoneDuo: Bool {
+    #if targetEnvironment(simulator)
+    return ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] == "iPhone19,4"
+    #else
+    var device = utsname()
+    guard uname(&device) == 0 else { return false }
+    return withUnsafeBytes(of: &device.machine) { bytes in
+      String(decoding: bytes.prefix(while: { $0 != 0 }), as: UTF8.self) == "iPhone19,4"
+    }
+    #endif
+  }
+
+  private func startFlutterEngine() {
+    flutterEngine.run()
+    GeneratedPluginRegistrant.register(with: flutterEngine)
+  }
+
+  func startDeferredFlutterIfNeeded(_ application: UIApplication) {
+    guard let options = deferredFlutterLaunchOptions else { return }
+    deferredFlutterLaunchOptions = nil
+    startFlutterEngine()
+    registerPlatformChannels()
+    // Deliver plugin launch callbacks after the registrations are available.
+    _ = super.application(application, didFinishLaunchingWithOptions: options)
+  }
+
+  override func application(
+    _ application: UIApplication,
+    configurationForConnecting session: UISceneSession,
+    options: UIScene.ConnectionOptions
+  ) -> UISceneConfiguration {
+    // Preserve eager setup for CarPlay and scenes opened by an action.
+    if session.role != .windowApplication || options.notificationResponse != nil ||
+        !options.urlContexts.isEmpty || !options.userActivities.isEmpty || options.shortcutItem != nil {
+      startDeferredFlutterIfNeeded(application)
+    }
+    return session.configuration
+  }
+
+  override func application(
+    _ application: UIApplication,
+    handleEventsForBackgroundURLSession identifier: String,
+    completionHandler: @escaping () -> Void
+  ) {
+    startDeferredFlutterIfNeeded(application)
+    super.application(
+      application,
+      handleEventsForBackgroundURLSession: identifier,
+      completionHandler: completionHandler
+    )
   }
 
   /// Siri's "Play <book> on Absorb" runs here in the app process (in-app
   /// intent handling), so playback starts without an Intents extension.
   /// Anything else goes on to Flutter's own handling for plugins.
   override func application(_ application: UIApplication, handlerFor intent: INIntent) -> Any? {
+    startDeferredFlutterIfNeeded(application)
     if intent is INPlayMediaIntent {
       return SiriMediaHandler.shared
     }
@@ -328,6 +390,7 @@ let flutterEngine = FlutterEngine(name: "SharedEngine", project: nil, allowHeadl
     }
     task.expirationHandler = { finish(false) }
     DispatchQueue.main.async { [weak self] in
+      self?.startDeferredFlutterIfNeeded(UIApplication.shared)
       guard let channel = self?.backgroundChannel else {
         finish(false)
         return

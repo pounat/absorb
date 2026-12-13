@@ -13,6 +13,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession,
              options connectionOptions: UIScene.ConnectionOptions) {
     guard let windowScene = scene as? UIWindowScene else { return }
+    let application = UIApplication.shared
+    (application.delegate as? AppDelegate)?.startDeferredFlutterIfNeeded(application)
     // The phone scene uses the shared Flutter engine and creates its own
     // window. If UIKit supplied one for a restored scene, keep that window.
     let sceneWindow = window ?? UIWindow(windowScene: windowScene)
@@ -25,7 +27,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     // Forward any cold-launch URL (e.g. from a home screen widget tap) to the
     // AppDelegate so registered Flutter plugins like home_widget can receive it.
     if let url = connectionOptions.urlContexts.first?.url {
-      _ = UIApplication.shared.delegate?.application?(UIApplication.shared, open: url, options: [:])
+      _ = application.delegate?.application?(application, open: url, options: [:])
     }
 
     // Cold-launch via app-icon long-press shortcut. iOS delivers it here for
