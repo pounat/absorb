@@ -4,7 +4,6 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
@@ -31,7 +30,6 @@ import 'card_progress_bar.dart';
 import '../services/native_tab_bar.dart';
 import 'card_playback_controls.dart';
 import 'card_buttons.dart';
-import 'card_chapters_sheet.dart';
 import 'expressive.dart';
 import 'tonal_book_theme.dart';
 import '../services/chromecast_service.dart';
@@ -80,12 +78,26 @@ class AbsorbingCard extends StatefulWidget {
   /// A copy shown in Settings to look at, not the book's card on the
   /// Absorbing page: it never stands in for that one.
   final bool preview;
+
+  /// The chapters this card would list, for a page that shows them in a
+  /// panel of its own. Called again whenever they change.
+  final ValueChanged<AbsorbingChapterData>? onChapterDataChanged;
+
+  /// What the chapters button does when the page has its own chapter list.
+  /// [chaptersTapGroup] keeps a click on the button from counting as a click
+  /// outside that list.
+  final VoidCallback? onChaptersTap;
+  final Object? chaptersTapGroup;
+
   const AbsorbingCard({
     super.key,
     required this.item,
     required this.player,
     this.presentation = AbsorbingCardPresentation.card,
     this.preview = false,
+    this.onChapterDataChanged,
+    this.onChaptersTap,
+    this.chaptersTapGroup,
   });
 
   @override
@@ -229,14 +241,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
   final ValueNotifier<bool> _edgeBarExpanded = ValueNotifier(false);
   final FocusNode _tvPlayFocus = FocusNode(debugLabel: 'card play');
   String? _lastRenderLogSig;
-  bool _chapterPopupOpen = false;
-  Rect? _chapterPopupRect;
-  Size? _chapterPopupSize;
-  ScrollController? _chapterPopupScroll;
-  final _desktopStackKey = GlobalKey();
-  final _chapterBarKey = GlobalKey();
-  final _chapterPopupGroup = Object();
-  final _chapterPopupFocus = FocusNode(debugLabel: 'chapter list');
+  int? _lastChapterDataSignature;
 
   @override
   bool get wantKeepAlive => true;
@@ -331,142 +336,36 @@ class AbsorbingCardState extends State<AbsorbingCard>
     );
   }
 
-  static const _chapterPopupHeader = 40.0;
-
-  /// Where the chapter list goes: over the chapter bar, as tall as its rows
-  /// need and the room above the bar allows. Null when there is too little
-  /// room for it to be worth opening there.
-  Rect? _measureChapterPopup(int count) {
-    final stack = _desktopStackKey.currentContext?.findRenderObject() as RenderBox?;
-    final bar = _chapterBarKey.currentContext?.findRenderObject() as RenderBox?;
-    if (stack == null || bar == null || !stack.hasSize || !bar.hasSize) return null;
-    final corner = bar.localToGlobal(Offset.zero, ancestor: stack);
-    const gap = 8.0;
-    const inset = 24.0;
-    final room = corner.dy - gap - 4;
-    final want = _chapterPopupHeader + 8 + count * CardChaptersList.rowHeight;
-    final height = math.min(math.min(want, 480.0), room);
-    if (height < want && height < 150) return null;
-    return Rect.fromLTWH(corner.dx + inset, corner.dy - gap - height, bar.size.width - inset * 2, height);
-  }
-
-  void _toggleChapterPopup(Color accent, TextTheme tt) {
-    if (_chapterPopupOpen) {
-      _closeChapterPopup();
-      return;
-    }
+  /// Hands the page this card's chapters when they are not the ones it was
+  /// last given. While the book plays the list follows the player itself, so
+  /// the position only counts for a book that is not playing, and then only
+  /// as far as which chapter it is in.
+  void _publishChapterData() {
+    final callback = widget.onChapterDataChanged;
+    if (callback == null) return;
     final data = _chapterData();
-    if (data.chapters.isEmpty) return;
-    final rect = _measureChapterPopup(data.chapters.length);
-    final stack = _desktopStackKey.currentContext?.findRenderObject() as RenderBox?;
-    if (rect == null || stack == null) {
-      _makeActions().showChapters(context, accent, tt);
-      return;
-    }
-    final row = CardChaptersList.rowHeight;
-    final listHeight = rect.height - _chapterPopupHeader;
-    final furthest = math.max(0.0, data.chapters.length * row - listHeight);
-    final current = _currentChapterIndex();
-    _chapterPopupScroll?.dispose();
-    _chapterPopupScroll = ScrollController(
-      initialScrollOffset: ((current - 1) * row).clamp(0.0, furthest).toDouble(),
+    final restingChapter = data.isPlaybackActive
+        ? null
+        : data.chapters.indexWhere((chapter) =>
+            chapter is Map &&
+            data.currentPosition >= ((chapter['start'] as num?)?.toDouble() ?? 0) &&
+            data.currentPosition < ((chapter['end'] as num?)?.toDouble() ?? 0));
+    final signature = Object.hash(
+      restingChapter,
+      data.itemKey,
+      Object.hashAll(data.chapters.map((chapter) => chapter is Map
+          ? Object.hash(chapter['title'], chapter['start'], chapter['end'])
+          : chapter.hashCode)),
+      data.totalDuration,
+      data.isPlaybackActive,
+      data.isCastingThis,
+      data.displaySpeed,
     );
-    setState(() {
-      _chapterPopupOpen = true;
-      _chapterPopupRect = rect;
-      _chapterPopupSize = stack.size;
-    });
+    if (signature == _lastChapterDataSignature) return;
+    _lastChapterDataSignature = signature;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _chapterPopupOpen) _chapterPopupFocus.requestFocus();
+      if (mounted && _itemKey == data.itemKey) callback(data);
     });
-  }
-
-  void _closeChapterPopup() {
-    if (!_chapterPopupOpen) return;
-    if (!mounted) {
-      _chapterPopupOpen = false;
-      return;
-    }
-    setState(() {
-      _chapterPopupOpen = false;
-      _chapterPopupRect = null;
-    });
-  }
-
-  Widget _chapterPopup(Rect rect, Color accent, ColorScheme cs, TextTheme tt, AppLocalizations l) {
-    final data = _chapterData();
-    // Under the Tonal background the list is drawn in this book's shades,
-    // like the pop-ups that open as sheets.
-    final cover = PopupCover.of(context);
-    if (tonalLook) cs = PopupCover.themeFor(context).colorScheme;
-    return Positioned.fromRect(
-      rect: rect,
-      child: TapRegion(
-        groupId: _chapterPopupGroup,
-        // A box opened from the list, such as the one asking whether to play
-        // from a chapter, is not a click away from it.
-        onTapOutside: (_) {
-          if (ModalRoute.of(context)?.isCurrent ?? true) _closeChapterPopup();
-        },
-        child: Focus(
-          focusNode: _chapterPopupFocus,
-          onKeyEvent: (_, event) {
-            if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
-              _closeChapterPopup();
-              return KeyEventResult.handled;
-            }
-            return KeyEventResult.ignored;
-          },
-          child: Material(
-            key: const ValueKey('desktop-chapter-popup'),
-            color: cs.surfaceContainerHigh,
-            surfaceTintColor: Colors.transparent,
-            elevation: 12,
-            shadowColor: Colors.black.withValues(alpha: 0.5),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.5)),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: PopupCover.wrap(cover, Column(
-              children: [
-                SizedBox(
-                  height: _chapterPopupHeader,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(
-                        l.chaptersCount(data.chapters.length),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: tt.labelLarge?.copyWith(color: cs.onSurfaceVariant),
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: CardChaptersList(
-                    accent: accent,
-                    chapters: data.chapters,
-                    totalDuration: data.totalDuration,
-                    currentPosition: data.currentPosition,
-                    isPlaybackActive: data.isPlaybackActive,
-                    isCastingThis: data.isCastingThis,
-                    displaySpeed: data.displaySpeed,
-                    player: widget.player,
-                    itemId: data.itemId,
-                    scrollController: _chapterPopupScroll,
-                    plain: true,
-                    onSelected: _closeChapterPopup,
-                  ),
-                ),
-              ],
-            )),
-          ),
-        ),
-      ),
-    );
   }
 
   // For inactive podcast show cards: recentEpisode is embedded in the continue-listening entity
@@ -828,8 +727,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
       _coverPaletteColor = null;
       _paletteFor = null;
       _lastChapterIdx = -1;
-      _chapterPopupOpen = false;
-      _chapterPopupRect = null;
+      _lastChapterDataSignature = null;
       _lastSeenUpdatedAt = context.read<LibraryProvider>().itemUpdatedAt(_itemId);
       _fetchChaptersIfNeeded();
       // The per-show speed is item state too - without this, a card recycled
@@ -873,8 +771,6 @@ class AbsorbingCardState extends State<AbsorbingCard>
     _unregisterShown();
     _removeGrowEntry();
     _tvPlayFocus.dispose();
-    _chapterPopupFocus.dispose();
-    _chapterPopupScroll?.dispose();
     _grow.dispose();
     _liftTick.dispose();
     widget.player.removeListener(_onPlaybackMoved);
@@ -1204,6 +1100,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
             ? lib.getEpisodeProgress(_itemId, widget.player.currentEpisodeId!)
             : lib.getProgress(_itemId));
     final chapterIdx = _currentChapterIndex();
+    _publishChapterData();
     final cast = ChromecastService();
     final totalChapters = _isCastingThis ? cast.castingChapters.length : (_isActive ? widget.player.chapters.length : _chapters.length);
     final double bookProgress;
@@ -1878,33 +1775,25 @@ class AbsorbingCardState extends State<AbsorbingCard>
                 ),
               ),
             );
-            // The chapters button among the actions opens the chapter list
-            // over this bar. The bar itself is for seeking.
             final chapterBar = _chapters.isEmpty
                 ? null
-                : TapRegion(
-                    groupId: _chapterPopupGroup,
-                    child: KeyedSubtree(
-                      key: _chapterBarKey,
-                      child: CardDualProgressBar(
-                        player: widget.player,
-                        accent: accent,
-                        isActive: _isActive,
-                        staticProgress: progress,
-                        staticDuration: _effectiveDuration,
-                        chapters: _chapters,
-                        showBookBar: false,
-                        showChapterBar: true,
-                        chapterName: _chapterName(chapterIdx),
-                        chapterIndex: chapterIdx,
-                        totalChapters: totalChapters,
-                        itemId: _itemId,
-                        compact: compact,
-                        libraryId: _resolveLibraryId(),
-                        chapterLeading: chapterStepsOnBar ? chapterStep(false) : null,
-                        chapterTrailing: chapterStepsOnBar ? chapterStep(true) : null,
-                      ),
-                    ),
+                : CardDualProgressBar(
+                    player: widget.player,
+                    accent: accent,
+                    isActive: _isActive,
+                    staticProgress: progress,
+                    staticDuration: _effectiveDuration,
+                    chapters: _chapters,
+                    showBookBar: false,
+                    showChapterBar: true,
+                    chapterName: _chapterName(chapterIdx),
+                    chapterIndex: chapterIdx,
+                    totalChapters: totalChapters,
+                    itemId: _itemId,
+                    compact: compact,
+                    libraryId: _resolveLibraryId(),
+                    chapterLeading: chapterStepsOnBar ? chapterStep(false) : null,
+                    chapterTrailing: chapterStepsOnBar ? chapterStep(true) : null,
                   );
             final details = Column(
               key: const ValueKey('desktop-player-details'),
@@ -2055,19 +1944,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
               );
             }
 
-            // The list was placed for the window as it was: a resize shuts it.
-            if (_chapterPopupOpen && _chapterPopupSize != cardConstraints.biggest) {
-              WidgetsBinding.instance.addPostFrameCallback((_) => _closeChapterPopup());
-            }
-            final popupRect = _chapterPopupOpen ? _chapterPopupRect : null;
-            return Stack(
-              key: _desktopStackKey,
-              fit: StackFit.expand,
-              children: [
-                layout,
-                if (popupRect != null) _chapterPopup(popupRect, accent, cs, tt, l),
-              ],
-            );
+            return layout;
           }
 
           // The thin book progress strip along the top of the times row.
@@ -2571,10 +2448,9 @@ class AbsorbingCardState extends State<AbsorbingCard>
     buttonOrder: _buttonOrder,
     desktopRow: widget.presentation == AbsorbingCardPresentation.desktop,
     roundButtons: _roundButtons,
-    // On the desktop player the chapters button opens the list over the
-    // chapter bar.
-    onChaptersTap: widget.presentation == AbsorbingCardPresentation.desktop ? _toggleChapterPopup : null,
-    chaptersTapGroup: widget.presentation == AbsorbingCardPresentation.desktop ? _chapterPopupGroup : null,
+    // On the desktop player the chapters button opens the page's own list.
+    onChaptersTap: widget.onChaptersTap == null ? null : (_, __) => widget.onChaptersTap!(),
+    chaptersTapGroup: widget.chaptersTapGroup,
     removeFromAbsorbing: _removeFromAbsorbing,
     onReorder: (newOrder, newCount) {
       setState(() { _buttonOrder = newOrder; _buttonVisibleCount = newCount; });

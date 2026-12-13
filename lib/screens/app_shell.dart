@@ -677,6 +677,7 @@ class _AppShellState extends State<AppShell>
     super.initState();
     _instance = this;
     WindowBackdrop.style.addListener(_onWindowBackdropChanged);
+    WindowBackdrop.frost.addListener(_onWindowBackdropChanged);
     _incomingNotifications =
         BookOrbitNotificationSocket.instance.incoming.listen(showIncomingNotificationToast);
     EreaderVolumeNav.ensureHandler();
@@ -991,6 +992,7 @@ class _AppShellState extends State<AppShell>
   @override
   void dispose() {
     WindowBackdrop.style.removeListener(_onWindowBackdropChanged);
+    WindowBackdrop.frost.removeListener(_onWindowBackdropChanged);
     WebAddress.instance.detach(this);
     if (AppPlatform.lacksPhonePlugins) {
       FocusManager.instance.removeEarlyKeyEventHandler(_onDesktopKey);
@@ -1379,8 +1381,7 @@ class _AppShellState extends State<AppShell>
           child: useDesktopWorkspace
               ? _buildDesktopWorkspace(
                   context,
-                  allowPinnedSidebar: desktopRequested &&
-                      usesExtendedDesktopSidebar(workspaceTier),
+                  allowPinnedSidebar: desktopRequested,
                 )
               : Scaffold(
                   extendBody: _glassNav || _floatingNav,
@@ -1623,6 +1624,7 @@ class _AppShellState extends State<AppShell>
             ),
             child: DesktopWorkspaceScope(
               pageColor: clearWindow ? Colors.transparent : null,
+              frost: WindowBackdrop.frost.value,
               child: ClipRRect(
                 borderRadius: clearWindow
                     ? const BorderRadius.only(topLeft: Radius.circular(10))

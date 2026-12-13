@@ -98,6 +98,9 @@ void showBookDetailSheet(
     useSafeArea: true,
     initialChildSize: 0.85,
     maxChildSize: 0.95,
+    // The book's color runs to the top of the pop-up, so the close button
+    // goes on it instead of in a plain strip above.
+    desktopCloseOverContent: true,
     address: WebLocation.bookPopup(itemId),
     builder: (ctx, sc) => TonalBookTheme(
       child: _BookDetailSheetContent(
@@ -852,7 +855,10 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
 
     return ListView(controller: widget.scrollController, padding: EdgeInsets.fromLTRB(20, 8, 20, 32 + MediaQuery.of(context).viewPadding.bottom), children: [
       if (!ModalSurface.isDesktopOf(context)) Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
-        decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)))),
+        decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))
+      // A desktop pop-up has no handle, so the cover gets the same room
+      // above it as blank space.
+      else const SizedBox(height: 20),
       if (_coverUrl != null) ...[
         Center(child: GestureDetector(
           onTap: () => _showFullCover(context, _fullResCoverUrl ?? _coverUrl!, lib.mediaHeaders, title),

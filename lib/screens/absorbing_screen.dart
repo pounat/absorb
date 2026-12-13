@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker, TickerCallback;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
@@ -17,6 +18,7 @@ import '../widgets/absorb_page_header.dart';
 import '../main.dart'
     show flatNotifier, rootNavigatorKey;
 import '../widgets/absorbing_card.dart';
+import '../widgets/card_chapters_sheet.dart';
 import '../services/mini_window.dart';
 import '../widgets/offline_status_icon.dart';
 import '../widgets/overlay_toast.dart';
@@ -37,6 +39,12 @@ const double _kAbsorbingDesktopPlayerHorizontalPadding = 24;
 
 double absorbingQueuePaneWidth(double paneWidth) =>
     (paneWidth * 0.32).clamp(340.0, 400.0).toDouble();
+
+/// The least width the player keeps beside a pinned side panel. With less
+/// than this left over the panel floats over the player instead.
+const double kAbsorbingDesktopPlayerMinWidth = 420;
+
+enum DesktopAbsorbingPanelTab { chapters, queue }
 
 class AbsorbingScreen extends StatefulWidget {
   const AbsorbingScreen({super.key});
@@ -115,6 +123,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     _restoreLastFinished();
     _loadMergeLibraries();
     _loadQueueMode();
+    _loadDesktopPanel();
   }
 
   Future<void> _restoreLastFinished() async {
@@ -234,12 +243,101 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     _frontMove.dispose();
     _pageController.dispose();
     _desktopQueueScrollController.dispose();
+    _desktopChapterScroll?.dispose();
     super.dispose();
   }
 
+  static const _desktopPanelPinnedKey = 'desktop_absorbing_panel_pinned';
+  static const _desktopPanelOpenKey = 'desktop_absorbing_panel_open';
+
   final _desktopQueueScrollController = ScrollController();
   bool _desktopPanelOpen = false;
+  // Pinned, the panel sits beside the player and stays until it is closed.
+  // Otherwise it floats over the player and a click outside closes it.
+  bool _desktopPanelPinned = false;
+  DesktopAbsorbingPanelTab _desktopPanelTab = DesktopAbsorbingPanelTab.queue;
+  AbsorbingChapterData? _desktopChapterData;
+  String? _desktopVisibleItemKey;
+  ScrollController? _desktopChapterScroll;
+  int _desktopChapterListShown = 0;
   final _desktopPanelGroup = Object();
+
+  Future<void> _loadDesktopPanel() async {
+    final prefs = await SharedPreferences.getInstance();
+    final pinned = prefs.getBool(_desktopPanelPinnedKey) ?? false;
+    if (!mounted || !pinned) return;
+    setState(() {
+      _desktopPanelPinned = true;
+      _desktopPanelOpen = prefs.getBool(_desktopPanelOpenKey) ?? true;
+    });
+  }
+
+  Future<void> _saveDesktopPanel() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_desktopPanelPinnedKey, _desktopPanelPinned);
+    await prefs.setBool(_desktopPanelOpenKey, _desktopPanelOpen);
+  }
+
+  void _handleDesktopChapterData(AbsorbingChapterData data) {
+    if (!mounted || data.itemKey != _desktopVisibleItemKey) return;
+    // Another book, or a paused book whose place moved (its progress came
+    // in, or it was changed somewhere else): the list starts again there.
+    final old = _desktopChapterData;
+    final moved = old == null ||
+        old.itemKey != data.itemKey ||
+        (!data.isPlaybackActive &&
+            _desktopCurrentChapter(old) != _desktopCurrentChapter(data));
+    setState(() {
+      _desktopChapterData = data;
+      if (moved) _showDesktopChaptersFromCurrent();
+    });
+  }
+
+  /// The chapter list starts again at the current chapter the next time it
+  /// is built.
+  void _showDesktopChaptersFromCurrent() {
+    final old = _desktopChapterScroll;
+    _desktopChapterScroll = null;
+    _desktopChapterListShown++;
+    if (old != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
+  }
+
+  void _setDesktopPanelOpen(bool open, {DesktopAbsorbingPanelTab? tab}) {
+    setState(() {
+      if (tab != null) _desktopPanelTab = tab;
+      if (open && (!_desktopPanelOpen || tab != null)) {
+        _showDesktopChaptersFromCurrent();
+      }
+      _desktopPanelOpen = open;
+    });
+    unawaited(_saveDesktopPanel());
+  }
+
+  /// The chapters button on the player: opens the panel on its chapter list,
+  /// or closes it when that is what it is already showing.
+  void _toggleDesktopChapters() {
+    final showing = _desktopPanelOpen &&
+        _desktopPanelTab == DesktopAbsorbingPanelTab.chapters;
+    _setDesktopPanelOpen(!showing, tab: DesktopAbsorbingPanelTab.chapters);
+  }
+
+  int _desktopCurrentChapter(AbsorbingChapterData data) {
+    final position = data.isCastingThis
+        ? _cast.castPosition.inMilliseconds / 1000.0
+        : data.isPlaybackActive
+            ? _player.position.inMilliseconds / 1000.0
+            : data.currentPosition;
+    for (var i = 0; i < data.chapters.length; i++) {
+      final chapter = data.chapters[i];
+      if (chapter is! Map) continue;
+      final start = (chapter['start'] as num?)?.toDouble() ?? 0;
+      final end = (chapter['end'] as num?)?.toDouble() ?? 0;
+      if (position >= start && position < end) return i;
+    }
+    return 0;
+  }
 
   String? _lastPlayingId;
   String? _lastPlayingEpisodeId;
@@ -1054,6 +1152,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                             : LayoutBuilder(
                                 builder: (context, constraints) {
                                   if (books.isEmpty) {
+                                    _desktopVisibleItemKey = null;
                                     return _emptyState(
                                       cs,
                                       tt,
@@ -1063,10 +1162,23 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                   }
 
                                   final currentKey = _absorbingKey(books[0]);
+                                  _desktopVisibleItemKey = currentKey;
                                   final panelOpen = _desktopPanelOpen;
                                   final panelWidth = absorbingQueuePaneWidth(
                                     constraints.maxWidth,
                                   );
+                                  final chapterData =
+                                      _desktopChapterData?.itemKey == currentKey
+                                      ? _desktopChapterData
+                                      : null;
+                                  // Beside the player when pinned and there
+                                  // is room for both; over it otherwise.
+                                  final docked = _desktopPanelPinned &&
+                                      constraints.maxWidth -
+                                              panelWidth -
+                                              _kAbsorbingDesktopPanelRailWidth -
+                                              _kAbsorbingDesktopPanelDividerWidth >=
+                                          kAbsorbingDesktopPlayerMinWidth;
                                   final playerPane = Expanded(
                                     child: Padding(
                                       padding: const EdgeInsets.fromLTRB(
@@ -1083,6 +1195,10 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                         player: _player,
                                         presentation:
                                             AbsorbingCardPresentation.desktop,
+                                        onChapterDataChanged:
+                                            _handleDesktopChapterData,
+                                        onChaptersTap: _toggleDesktopChapters,
+                                        chaptersTapGroup: _desktopPanelGroup,
                                       ),
                                     ),
                                   );
@@ -1094,24 +1210,59 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                         padding: const EdgeInsets.only(top: 20),
                                         child: TapRegion(
                                           groupId: _desktopPanelGroup,
-                                          child: IconButton(
-                                          key: const ValueKey(
-                                            'desktop-absorbing-panel-toggle',
-                                          ),
-                                          tooltip: panelOpen
-                                              ? MaterialLocalizations.of(
-                                                  context,
-                                                ).closeButtonTooltip
-                                              : l.absorbingManageQueue,
-                                          onPressed: () => setState(
-                                            () =>
-                                                _desktopPanelOpen = !panelOpen,
-                                          ),
-                                          icon: Icon(
-                                            panelOpen
-                                                ? Icons.chevron_right_rounded
-                                                : Icons.queue_music_rounded,
-                                          ),
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              IconButton(
+                                                key: const ValueKey(
+                                                  'desktop-absorbing-panel-toggle',
+                                                ),
+                                                tooltip: panelOpen
+                                                    ? MaterialLocalizations.of(
+                                                        context,
+                                                      ).closeButtonTooltip
+                                                    : l.absorbingManageQueue,
+                                                onPressed: () =>
+                                                    _setDesktopPanelOpen(
+                                                      !panelOpen,
+                                                    ),
+                                                icon: Icon(
+                                                  panelOpen
+                                                      ? Icons
+                                                          .chevron_right_rounded
+                                                      : Icons
+                                                          .queue_music_rounded,
+                                                ),
+                                              ),
+                                              if (panelOpen)
+                                                IconButton(
+                                                  key: const ValueKey(
+                                                    'desktop-absorbing-panel-pin',
+                                                  ),
+                                                  tooltip: _desktopPanelPinned
+                                                      ? l.absorbingPanelUnpin
+                                                      : l.absorbingPanelPin,
+                                                  onPressed: () {
+                                                    setState(
+                                                      () => _desktopPanelPinned =
+                                                          !_desktopPanelPinned,
+                                                    );
+                                                    unawaited(
+                                                      _saveDesktopPanel(),
+                                                    );
+                                                  },
+                                                  icon: Icon(
+                                                    _desktopPanelPinned
+                                                        ? Icons.push_pin_rounded
+                                                        : Icons
+                                                            .push_pin_outlined,
+                                                    size: 20,
+                                                    color: _desktopPanelPinned
+                                                        ? cs.primary
+                                                        : cs.onSurfaceVariant,
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                         ),
                                       ),
@@ -1137,6 +1288,8 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                             CrossAxisAlignment.stretch,
                                         children: [
                                           playerPane,
+                                          if (docked)
+                                            SizedBox(width: visibleWidth),
                                           const SizedBox(
                                             width:
                                                 _kAbsorbingDesktopPanelDividerWidth,
@@ -1175,8 +1328,11 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                     },
                                     child: _buildDesktopSidePanel(
                                       context,
+                                      docked: docked,
+                                      chapterData: chapterData,
                                       queuePanel: _AbsorbingQueuePanel(
                                         embedded: true,
+                                        showHeader: false,
                                         keys: books.map(_absorbingKey).toList(),
                                         books: books,
                                         lib: lib,
@@ -1356,32 +1512,162 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
   /// under it. A click anywhere else puts it away.
   Widget _buildDesktopSidePanel(
     BuildContext context, {
+    required bool docked,
+    required AbsorbingChapterData? chapterData,
     required Widget queuePanel,
   }) {
     final cs = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
+    final Widget chaptersPanel;
+    if (chapterData == null) {
+      chaptersPanel = Center(
+        child: AdaptiveSpinner(
+          strokeWidth: 2,
+          color: cs.onSurface.withValues(alpha: 0.24),
+        ),
+      );
+    } else if (chapterData.chapters.isEmpty) {
+      chaptersPanel = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            chapterData.episodeId == null
+                ? l.noChaptersBook
+                : l.noChaptersPodcast,
+            textAlign: TextAlign.center,
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium
+                ?.copyWith(color: cs.onSurfaceVariant),
+          ),
+        ),
+      );
+    } else {
+      chaptersPanel = LayoutBuilder(
+        builder: (context, box) {
+          // Opens with the current chapter second from the top.
+          final row = CardChaptersList.rowHeight;
+          final furthest = (chapterData.chapters.length * row - box.maxHeight)
+              .clamp(0.0, double.infinity);
+          final scroll = _desktopChapterScroll ??= ScrollController(
+            initialScrollOffset:
+                ((_desktopCurrentChapter(chapterData) - 1) * row)
+                    .clamp(0.0, furthest)
+                    .toDouble(),
+          );
+          return CardChaptersList(
+            key: ValueKey('desktop-chapters-$_desktopChapterListShown'),
+            accent: cs.primary,
+            chapters: chapterData.chapters,
+            totalDuration: chapterData.totalDuration,
+            currentPosition: chapterData.currentPosition,
+            isPlaybackActive: chapterData.isPlaybackActive,
+            isCastingThis: chapterData.isCastingThis,
+            displaySpeed: chapterData.displaySpeed,
+            player: _player,
+            itemId: chapterData.itemId,
+            scrollController: scroll,
+            plain: true,
+          );
+        },
+      );
+    }
+
+    // Floating with the frosted look on, the card blurs the player under it.
+    final frosted = !docked && DesktopWorkspaceScope.frostOf(context);
     return TapRegion(
       groupId: _desktopPanelGroup,
       onTapOutside: (_) {
-        if (!_desktopPanelOpen) return;
+        if (!_desktopPanelOpen || docked) return;
         if (ModalRoute.of(context)?.isCurrent == false) return;
-        setState(() => _desktopPanelOpen = false);
+        _setDesktopPanelOpen(false);
       },
       child: Material(
-        color: cs.surface.withValues(alpha: 0.98),
-        elevation: 10,
+        // Pinned, it is part of the page: no card around it. The card look
+        // is for when it floats over the player.
+        color: docked || frosted
+            ? Colors.transparent
+            : cs.surface.withValues(alpha: 0.98),
+        elevation: docked || frosted ? 0 : 10,
         shadowColor: Colors.black.withValues(alpha: 0.35),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.42)),
+          side: docked
+              ? BorderSide.none
+              : BorderSide(color: cs.outlineVariant.withValues(alpha: 0.42)),
         ),
         clipBehavior: Clip.antiAlias,
-        child: KeyedSubtree(
-          key: const ValueKey('desktop-absorbing-queue-panel'),
-          child: queuePanel,
-        ),
+        child: _frostIf(frosted, cs.surface, Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<DesktopAbsorbingPanelTab>(
+                  key: const ValueKey('desktop-absorbing-panel-tabs'),
+                  segments: [
+                    ButtonSegment(
+                      value: DesktopAbsorbingPanelTab.chapters,
+                      icon: const Icon(
+                        Icons.format_list_numbered_rounded,
+                        size: 16,
+                      ),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(l.chapters, maxLines: 1),
+                      ),
+                    ),
+                    ButtonSegment(
+                      value: DesktopAbsorbingPanelTab.queue,
+                      icon: const Icon(Icons.queue_music_rounded, size: 16),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(l.settingsGroupQueue, maxLines: 1),
+                      ),
+                    ),
+                  ],
+                  selected: {_desktopPanelTab},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (selection) {
+                    if (selection.isEmpty) return;
+                    _setDesktopPanelOpen(true, tab: selection.first);
+                  },
+                  // Same size and edges as the queue's own row under it.
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+              ),
+            ),
+            if (!docked)
+              Divider(
+                height: 1,
+                color: cs.outlineVariant.withValues(alpha: 0.45),
+              ),
+            Expanded(
+              child: IndexedStack(
+                index: _desktopPanelTab.index,
+                children: [
+                  KeyedSubtree(
+                    key: const ValueKey('desktop-absorbing-chapters-panel'),
+                    child: chaptersPanel,
+                  ),
+                  KeyedSubtree(
+                    key: const ValueKey('desktop-absorbing-queue-panel'),
+                    child: queuePanel,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        )),
       ),
     );
   }
+
+  Widget _frostIf(bool frosted, Color fill, Widget child) =>
+      frosted ? FrostedPanel(fill: fill, child: child) : child;
 
   void _showReorderSheet(
     BuildContext context,
@@ -1513,6 +1799,9 @@ class _AbsorbingQueuePanel extends StatefulWidget {
   /// bottom sheet: no sheet chrome, no self-pops, reorders commit instantly.
   final bool embedded;
 
+  /// Off where the panel around it already says what this is.
+  final bool showHeader;
+
   const _AbsorbingQueuePanel({
     required this.keys,
     required this.books,
@@ -1525,6 +1814,7 @@ class _AbsorbingQueuePanel extends StatefulWidget {
     required this.onQueueModeChanged,
     required this.currentItemId,
     this.embedded = false,
+    this.showHeader = true,
   });
 
   @override
@@ -2002,7 +2292,7 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
                 ),
               ),
             ),
-          // Header
+          if (widget.showHeader)
           Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
               child: Row(
@@ -2026,10 +2316,13 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
                 ],
               ),
             ),
-          // Queue mode toggle
+          // Queue mode toggle. In the side panel it runs edge to edge, in
+          // line with the tabs above it.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-            child: SegmentedButton<String>(
+            child: SizedBox(
+              width: widget.showHeader ? null : double.infinity,
+              child: SegmentedButton<String>(
               segments: [
                 ButtonSegment(
                   value: 'off',
@@ -2099,6 +2392,7 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
                 visualDensity: VisualDensity.compact,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
+            ),
             ),
           ),
           if (widget.embedded && _queueMode == 'manual')

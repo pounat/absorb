@@ -5425,6 +5425,23 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     }
   }
 
+  /// BookOrbit's own start of a re-read: every position in the book back to
+  /// the beginning and the status Re-reading, with the finished read kept in
+  /// the book's history. Servers from before it have no such route.
+  @override
+  Future<bool> startReread(String itemId) async {
+    if (itemId.length > 36) return false;
+    try {
+      await _boPost('/books/$itemId/reading-attempts/start-reread', {});
+      _revisions[_key(itemId)] = 0;
+      _forgetProgress(itemId);
+      return true;
+    } catch (e) {
+      debugPrint('[BookOrbit] startReread error: $e');
+      return false;
+    }
+  }
+
   @override
   Future<bool> resetProgress(String itemId, double duration, {String? progressId}) async {
     try {

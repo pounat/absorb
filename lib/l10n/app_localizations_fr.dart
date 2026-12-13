@@ -719,6 +719,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get absorbingManageQueue => 'Gérer la file d\'attente';
 
   @override
+  String get absorbingPanelPin => 'Keep open beside the player';
+
+  @override
+  String get absorbingPanelUnpin => 'Float over the player';
+
+  @override
   String get miniPlayer => 'Mini player';
 
   @override
@@ -1516,6 +1522,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get windowBackgroundFrosted => 'Frosted';
+
+  @override
+  String get popupLook => 'Pop-ups and panels';
+
+  @override
+  String get popupLookSubtitle =>
+      'Frosted blurs what is behind pop-ups, the sidebar and the library header';
 
   @override
   String get einkModeLabel => 'Mode encre électronique';

@@ -20,6 +20,12 @@ class WindowBackdrop {
   static final ValueNotifier<WindowBackdropStyle> style =
       ValueNotifier(WindowBackdropStyle.solid);
 
+  /// Pop-ups and panels that sit over the page blur what is behind them.
+  /// On with a window material, and on the web when Frosted is picked: a
+  /// browser tab has nothing behind it to show, so there only the things
+  /// that hang over the page go frosted and the window itself stays solid.
+  static final ValueNotifier<bool> frost = ValueNotifier(false);
+
   static bool supported = false;
   static WindowBackdropStyle _chosen = WindowBackdropStyle.solid;
   static bool? _dark;
@@ -28,11 +34,15 @@ class WindowBackdrop {
   static WindowBackdropStyle get chosen => _chosen;
 
   static Future<void> load() async {
-    if (!AppPlatform.isWindows) return;
-    try {
-      supported = await _channel.invokeMethod<bool>('isSupported') ?? false;
-    } catch (_) {
-      supported = false;
+    if (!AppPlatform.isWindows && !AppPlatform.isWeb) return;
+    if (AppPlatform.isWeb) {
+      supported = true;
+    } else {
+      try {
+        supported = await _channel.invokeMethod<bool>('isSupported') ?? false;
+      } catch (_) {
+        supported = false;
+      }
     }
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(_prefKey);
@@ -57,6 +67,10 @@ class WindowBackdrop {
   }
 
   static Future<void> _apply() async {
+    if (AppPlatform.isWeb) {
+      frost.value = _chosen == WindowBackdropStyle.frosted;
+      return;
+    }
     final dark = _dark;
     if (dark == null) return;
     final want = supported ? _chosen : WindowBackdropStyle.solid;
@@ -71,6 +85,7 @@ class WindowBackdrop {
       shown = false;
     }
     style.value = shown ? want : WindowBackdropStyle.solid;
+    frost.value = active;
   }
 }
 

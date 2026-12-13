@@ -3247,16 +3247,22 @@ class SettingsScreenState extends State<SettingsScreen> {
       SettingsGroup(
         label: l.settingsGroupStyle,
         children: [
-          if (AppPlatform.isWindows && WindowBackdrop.supported)
+          if ((AppPlatform.isWindows || AppPlatform.isWeb) &&
+              WindowBackdrop.supported)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(l.windowBackground, style: tt.titleSmall),
+                  Text(
+                    AppPlatform.isWeb ? l.popupLook : l.windowBackground,
+                    style: tt.titleSmall,
+                  ),
                   const SizedBox(height: 4),
                   Text(
-                    l.windowBackgroundSubtitle,
+                    AppPlatform.isWeb
+                        ? l.popupLookSubtitle
+                        : l.windowBackgroundSubtitle,
                     style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                   ),
                   const SizedBox(height: 12),
@@ -3266,10 +3272,16 @@ class SettingsScreenState extends State<SettingsScreen> {
                       showSelectedIcon: false,
                       segments: [
                         ButtonSegment(value: WindowBackdropStyle.solid, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.windowBackgroundSolid, maxLines: 1))),
-                        ButtonSegment(value: WindowBackdropStyle.mica, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.windowBackgroundMica, maxLines: 1))),
+                        if (!AppPlatform.isWeb)
+                          ButtonSegment(value: WindowBackdropStyle.mica, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.windowBackgroundMica, maxLines: 1))),
                         ButtonSegment(value: WindowBackdropStyle.frosted, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.windowBackgroundFrosted, maxLines: 1))),
                       ],
-                      selected: {WindowBackdrop.chosen},
+                      selected: {
+                        AppPlatform.isWeb &&
+                                WindowBackdrop.chosen != WindowBackdropStyle.frosted
+                            ? WindowBackdropStyle.solid
+                            : WindowBackdrop.chosen,
+                      },
                       onSelectionChanged: (selected) {
                         WindowBackdrop.choose(selected.first);
                         setState(() {});

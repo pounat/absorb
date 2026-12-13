@@ -2877,6 +2877,10 @@ class ApiService {
     }
   }
 
+  /// Start a finished book over as a re-read, on a server that keeps a
+  /// re-reading status of its own. False when it has none or did not take it.
+  Future<bool> startReread(String itemId) async => false;
+
   /// Update media progress directly (for offline sync).
   /// PATCH /api/me/progress/:id
   /// [isFinished] null = leave the finished flag out of the body. The server

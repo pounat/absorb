@@ -112,6 +112,9 @@ object WearPlayerBridge {
         sleepAddMinutes: Int = 5,
         speedPresets: List<Float> = emptyList(),
         themeColor: Long = 0L,
+        tonal: Boolean = false,
+        tonalStrength: Double = 0.5,
+        tonalSoft: Boolean = false,
         coverVersion: Long = 0L,
         appIcon: String? = null,
         deleteFinished: Boolean = false,
@@ -156,6 +159,9 @@ object WearPlayerBridge {
                     put("sleepAddMinutes", sleepAddMinutes)
                     put("speedPresets", JSONArray().apply { for (p in speedPresets) put(p.toDouble()) })
                     put("themeColor", themeColor)
+                    put("tonal", tonal)
+                    put("tonalStrength", tonalStrength)
+                    put("tonalSoft", tonalSoft)
                     put("coverVersion", coverVersion)
                     put("appIcon", appIcon ?: JSONObject.NULL)
                     put("deleteFinished", deleteFinished)

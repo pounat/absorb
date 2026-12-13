@@ -552,7 +552,15 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
         isFinished: false,
       );
       if (_api != null && !isOffline) {
-        unawaited(sync.syncToServer(api: _api!, itemId: key));
+        final api = _api!;
+        // First, so the server has the book as being heard again before the
+        // player starts saving positions against it.
+        if (key.length <= 36 && !DownloadService().isFromOtherAccount(key)) {
+          await api
+              .startReread(key)
+              .timeout(const Duration(seconds: 4), onTimeout: () => false);
+        }
+        unawaited(sync.syncToServer(api: api, itemId: key));
       }
     } catch (e) {
       debugPrint('[Absorbing] Failed to prepare finished item replay: $e');
@@ -899,6 +907,12 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
     }
   }
 
+  /// Whether the queue passes over [key] for being finished. A finished book
+  /// put on the queue on purpose is there to be heard again, so it plays.
+  bool _finishedAndNotQueuedAgain(String key) =>
+      (this as LibraryProvider).isItemFinishedByKey(key) &&
+      !_finishedManualAbsorbAdds.contains(key);
+
   void _manualQueueAdvance(String finishedKey) async {
     if (AudioPlayerService.wasNoisyPause) {
       debugPrint('[AutoAdvance] Skipping manual advance - noisy pause active');
@@ -923,7 +937,7 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
 
     for (int i = startIdx; i < _absorbingBookIds.length; i++) {
       final key = _absorbingBookIds[i];
-      if ((this as LibraryProvider).isItemFinishedByKey(key)) {
+      if (_finishedAndNotQueuedAgain(key)) {
         debugPrint('[Queue]   [$i] $key SKIP - already finished');
         continue;
       }
@@ -1109,7 +1123,9 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
     }
     debugPrint('[Absorbing] Looking for next book after seq $currentSeq in series $seriesId');
 
+    final mode = await PlayerSettings.getBookQueueMode();
     final candidates = <double, MapEntry<String, Map<String, dynamic>>>{};
+    final finishedLater = <double, MapEntry<String, Map<String, dynamic>>>{};
 
     // Same server-first ordering as _peekNextBookInSeries, and for the same
     // reason: partial local series metadata used to advance to whichever
@@ -1125,9 +1141,12 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
           if (book is! Map<String, dynamic>) continue;
           final id = book['id'] as String?;
           if (id == null || id == finishedBookId) continue;
-          if (_progressMap[id]?['isFinished'] == true) continue;
           final (sid, seq) = _StateMixin._extractSeries(book);
           if (sid != seriesId || seq == null || seq <= currentSeq) continue;
+          if (_progressMap[id]?['isFinished'] == true) {
+            finishedLater[seq] = MapEntry(id, book);
+            continue;
+          }
           candidates[seq] = MapEntry(id, book);
         }
       }
@@ -1137,9 +1156,12 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
       for (final entry in _absorbingItemCache.entries) {
         final key = entry.key;
         if (key == finishedBookId || key.length > 36) continue;
-        if ((this as LibraryProvider).isItemFinishedByKey(key)) continue;
         final (sid, seq) = _StateMixin._extractSeries(entry.value);
         if (sid != seriesId || seq == null || seq <= currentSeq) continue;
+        if ((this as LibraryProvider).isItemFinishedByKey(key)) {
+          finishedLater[seq] = MapEntry(key, entry.value);
+          continue;
+        }
         candidates[seq] = MapEntry(key, entry.value);
       }
 
@@ -1147,14 +1169,29 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
         final id = dlInfo.itemId;
         if (id == finishedBookId || id.length > 36) continue;
         if (candidates.values.any((e) => e.key == id)) continue;
-        if (_progressMap[id]?['isFinished'] == true) continue;
         final data = _itemDataWithSeries(id);
         if (data == null) continue;
         final (sid, seq) = _StateMixin._extractSeries(data);
         if (sid != seriesId || seq == null || seq <= currentSeq) continue;
+        if (_progressMap[id]?['isFinished'] == true) {
+          finishedLater.putIfAbsent(seq, () => MapEntry(id, data));
+          continue;
+        }
         candidates[seq] = MapEntry(id, data);
       }
     }
+
+    // A book that played to its end here with every later book of the series
+    // already finished is the series being listened to again, so the next
+    // one plays again instead of being skipped. Only on the server's full
+    // list: local data can be missing the unfinished books. Finishing a book
+    // by hand or on another device never lines up a finished one.
+    final again = candidates.isEmpty &&
+        finishedLater.isNotEmpty &&
+        usedServerList &&
+        autoPlay &&
+        mode == 'auto_next';
+    if (again) candidates.addAll(finishedLater);
 
     if (candidates.isEmpty) {
       debugPrint('[Absorbing] No next book found in series $seriesId after seq $currentSeq');
@@ -1164,11 +1201,10 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
     final nextSeq = candidates.keys.toList()..sort();
     debugPrint('[Absorbing] Series $seriesId after seq $currentSeq: '
         'candidates ${nextSeq.take(5).join(', ')}${nextSeq.length > 5 ? '...' : ''} '
-        '(server list=$usedServerList)');
+        '(server list=$usedServerList${again ? ', all finished, playing again' : ''})');
     final next = candidates[nextSeq.first]!;
     final nextKey = next.key;
 
-    final mode = await PlayerSettings.getBookQueueMode();
     if (mode == 'auto_next') {
       _absorbingIdsAdd(nextKey, afterKey: finishedBookId);
     } else {
@@ -1176,6 +1212,9 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
     }
     _absorbingItemCache[nextKey] = next.value;
     _manualAbsorbAdds.add(nextKey);
+    // Kept on the list while it is still marked finished, the way a finished
+    // book added by hand is, in case it does not start right away.
+    if (again) _finishedManualAbsorbAdds.add(nextKey);
     _manualAbsorbRemoves.remove(nextKey);
     _saveManualAbsorbing();
     notifyListeners();
@@ -1232,18 +1271,26 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
 
       final dl = DownloadService();
       final candidates = <double, MapEntry<String, Map<String, dynamic>>>{};
+      final finishedLater = <double, MapEntry<String, Map<String, dynamic>>>{};
       for (final dlInfo in dl.downloadedItems) {
         final id = dlInfo.itemId;
         if (id == finishedBookId) continue;
         if (id.length > 36) continue;
-        if (_progressMap[id]?['isFinished'] == true) continue;
 
         final data = _itemDataWithSeries(id);
         if (data == null) continue;
         final (sid, seq) = _StateMixin._extractSeries(data);
         if (sid != seriesId || seq == null || seq <= currentSeq) continue;
+        if (_progressMap[id]?['isFinished'] == true) {
+          finishedLater[seq] = MapEntry(id, data);
+          continue;
+        }
         candidates[seq] = MapEntry(id, data);
       }
+      // Every later download already finished: the series is being listened
+      // to again, same as the online pick.
+      final again = candidates.isEmpty && finishedLater.isNotEmpty;
+      if (again) candidates.addAll(finishedLater);
       if (candidates.isEmpty) {
         debugPrint('[AutoAdvance] Offline book bail: no downloaded next book in series=$seriesId after seq=$currentSeq');
         return;
@@ -1254,10 +1301,12 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
       final nextKey = next.key;
       final nextData = next.value;
       debugPrint('[AutoAdvance] Offline: playing downloaded $nextKey (seq ${nextSeq.first}) '
-          'after $finishedBookId, candidates ${nextSeq.take(5).join(', ')}');
+          'after $finishedBookId, candidates ${nextSeq.take(5).join(', ')}'
+          '${again ? ' (all finished, playing again)' : ''}');
 
       _absorbingIdsAdd(nextKey, afterKey: finishedBookId);
       _absorbingItemCache[nextKey] = nextData;
+      if (again) _finishedManualAbsorbAdds.add(nextKey);
       _manualAbsorbRemoves.remove(nextKey);
       _saveManualAbsorbing();
       notifyListeners();
@@ -2176,7 +2225,12 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
 
     for (var i = start; i < _absorbingBookIds.length; i++) {
       final key = _absorbingBookIds[i];
-      if (self.isItemFinishedByKey(key)) continue;
+      if (self.isItemFinishedByKey(key)) {
+        // A finished book queued to be heard again starts over through the
+        // normal play path, which is what takes it back to the beginning.
+        if (_finishedManualAbsorbAdds.contains(key)) return null;
+        continue;
+      }
       final candidateIsPodcast = key.length > 36;
       final candidateMode = candidateIsPodcast ? podMode : bookMode;
       if (candidateMode == 'off') continue;
@@ -2344,7 +2398,7 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
           'queueLen=${_absorbingBookIds.length} startIdx=$start');
       for (var i = start; i < _absorbingBookIds.length; i++) {
         final key = _absorbingBookIds[i];
-        if (self.isItemFinishedByKey(key)) {
+        if (_finishedAndNotQueuedAgain(key)) {
           debugPrint('[Queue]   peek [$i] $key SKIP - already finished');
           continue;
         }
@@ -2401,13 +2455,13 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
     if (seriesId == null || currentSeq == null) return null;
 
     final candidates = <double, Map<String, dynamic>>{};
-    final skippedFinished = <double>[];
+    final finishedLater = <double, Map<String, dynamic>>{};
     void consider(String id, Map<String, dynamic> d) {
       if (id == currentBookId) return;
       final (sid, seq) = _StateMixin._extractSeries(d);
       if (sid != seriesId || seq == null || seq <= currentSeq!) return;
       if (self.isItemFinishedByKey(id)) {
-        skippedFinished.add(seq);
+        finishedLater.putIfAbsent(seq, () => d);
         return;
       }
       candidates[seq] = d;
@@ -2449,11 +2503,16 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
       }
     }
 
+    final skippedFinished = finishedLater.keys.toList()..sort();
+    // Every later book finished: the series is being listened to again, so
+    // what plays next is the next book, same as the pick when this one ends.
+    if (candidates.isEmpty && (usedServerList || isOffline || _api == null)) {
+      candidates.addAll(finishedLater);
+    }
     final nextSeq = candidates.keys.toList()..sort();
-    skippedFinished.sort();
     debugPrint('[Queue] Up next in series after seq $currentSeq: '
         '${nextSeq.isEmpty ? 'nothing' : 'seq ${nextSeq.first} "${_entryTitle(candidates[nextSeq.first]!)}"'} '
-        '(server list=$usedServerList, finished skipped: '
+        '(server list=$usedServerList, finished: '
         '${skippedFinished.isEmpty ? 'none' : skippedFinished.take(8).join(', ')})');
     if (candidates.isEmpty) return null;
     final next = candidates[nextSeq.first]!;
