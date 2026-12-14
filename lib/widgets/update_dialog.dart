@@ -58,7 +58,9 @@ class UpdateDialog {
       ),
     );
     if (go != true || !context.mounted) return;
-    await _runInstall(context, info);
+    final newest = await UpdateCheckerService.newest(info);
+    if (!context.mounted) return;
+    await _runInstall(context, newest);
   }
 
   static Future<void> _runInstall(BuildContext context, UpdateInfo info) async {

@@ -31,6 +31,10 @@ class UpdateInfo {
   final int? expectedSize;
   final String? expectedSha256;
 
+  /// Whether pre-releases counted, so Download can ask GitHub again the same
+  /// way before installing.
+  final bool includedPreReleases;
+
   UpdateInfo({
     required this.latestVersion,
     required this.currentVersion,
@@ -41,6 +45,7 @@ class UpdateInfo {
     this.packageLabel,
     this.expectedSize,
     this.expectedSha256,
+    this.includedPreReleases = false,
   });
 
   bool get hasUpdate =>
@@ -63,6 +68,7 @@ class UpdateCheckerService {
   static const _checkInterval = Duration(hours: 12);
   static const _dismissedKey = 'update_dismissed_version';
   static const _lastCheckKey = 'update_last_check';
+  static const _lastCheckVersionKey = 'update_last_check_version';
   static const _updateChannel = MethodChannel('com.absorb.update');
 
   /// Whether this copy updates itself from GitHub releases: the GitHub
@@ -108,14 +114,18 @@ class UpdateCheckerService {
     try {
       final prefs = await SharedPreferences.getInstance();
 
-      // Cooldown check (skip if forced)
-      if (!force) {
+      final currentVersion = await currentInstalledVersion();
+
+      // Cooldown check (skip if forced). Right after an update the app looks
+      // again, since a newer release may have come out while it updated.
+      if (!force && prefs.getString(_lastCheckVersionKey) == currentVersion) {
         final lastCheck = prefs.getInt(_lastCheckKey) ?? 0;
         final elapsed = DateTime.now().millisecondsSinceEpoch - lastCheck;
         if (elapsed < _checkInterval.inMilliseconds) return null;
       }
 
       await prefs.setInt(_lastCheckKey, DateTime.now().millisecondsSinceEpoch);
+      await prefs.setString(_lastCheckVersionKey, currentVersion);
 
       Map<String, dynamic>? data;
 
@@ -180,7 +190,6 @@ class UpdateCheckerService {
           !isReleaseDownloadUrl(selectedAsset.downloadUrl, _repo)) {
         selectedAsset = null;
       }
-      final currentVersion = await currentInstalledVersion();
       final downloadUrl = selectedAsset?.downloadUrl ??
           data['html_url'] as String? ??
           '';
@@ -203,6 +212,7 @@ class UpdateCheckerService {
             : androidUpdatePackageLabel(selectedAsset),
         expectedSize: selectedAsset?.size,
         expectedSha256: selectedAsset?.sha256,
+        includedPreReleases: includePreReleases,
       );
 
       if (!info.hasUpdate) return null;
@@ -218,6 +228,16 @@ class UpdateCheckerService {
       debugPrint('[UpdateChecker] Error: $e');
       return null;
     }
+  }
+
+  /// The release to install for a prompt found at [info]: GitHub is asked
+  /// again when Download is pressed, so a newer one that came out since the
+  /// prompt appeared is the one installed.
+  static Future<UpdateInfo> newest(UpdateInfo info) async {
+    final fresh = await check(force: true, includePreReleases: info.includedPreReleases);
+    if (fresh == null || compareUpdateVersions(fresh.latestVersion, info.latestVersion) <= 0) return info;
+    debugPrint('[UpdateChecker] ${fresh.latestVersion} came out since ${info.latestVersion} was offered - installing it');
+    return fresh;
   }
 
   /// Dismiss the update prompt for a specific version.
