@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'expressive.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -11,9 +12,11 @@ import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
 import '../services/sleep_timer_service.dart';
 import '../services/window_backdrop.dart';
+import '../utils/local_path.dart';
 import 'adaptive_modal.dart';
 import 'card_buttons.dart' show SimpleBookmarkSheet;
 import 'sleep_timer_sheet.dart';
+import 'stable_cached_network_image.dart';
 
 class DesktopNowPlayingBar extends StatefulWidget {
   final AudioPlayerService player;
@@ -44,6 +47,8 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
   double? _dragPositionSeconds;
   double _volume = 1;
   double _volumeBeforeMute = 1;
+  ImageProvider? _cover;
+  String? _coverKey;
 
   @override
   void initState() {
@@ -202,8 +207,7 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
                       Expanded(
                         flex: 4,
                         child: _NowPlayingIdentity(
-                          coverUrl: _coverUrl(),
-                          mediaHeaders: widget.library.mediaHeaders,
+                          cover: _coverImage(),
                           title: displayTitle,
                           author: displayAuthor,
                           chapter: chapterTitle,
@@ -397,6 +401,30 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
     return playerUrl == null || playerUrl.isEmpty ? null : playerUrl;
   }
 
+  // The bar rebuilds many times a second while playing, and a new sign-in
+  // token changes the cover address, so the picture is kept per cover.
+  ImageProvider? _coverImage() {
+    final url = _coverUrl();
+    if (url == null) {
+      _cover = null;
+      _coverKey = null;
+      return null;
+    }
+    final key = isLocalFilePath(url) ? url : stableCoverCacheKey(url);
+    if (key != _coverKey || _cover == null) {
+      _coverKey = key;
+      _cover = isLocalFilePath(url)
+          ? FileImage(File(url))
+          : CachedNetworkImageProvider(
+              url,
+              headers: widget.library.mediaHeaders,
+              cacheKey: key,
+              imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
+            );
+    }
+    return _cover;
+  }
+
   double _effectivePosition(double streamSeconds, double totalSeconds) {
     final raw = _dragPositionSeconds ?? streamSeconds;
     if (!raw.isFinite || raw <= 0 || totalSeconds <= 0) return 0;
@@ -565,16 +593,14 @@ class _PositionControl extends StatelessWidget {
 }
 
 class _NowPlayingIdentity extends StatelessWidget {
-  final String? coverUrl;
-  final Map<String, String> mediaHeaders;
+  final ImageProvider? cover;
   final String title;
   final String author;
   final String? chapter;
   final VoidCallback onTap;
 
   const _NowPlayingIdentity({
-    required this.coverUrl,
-    required this.mediaHeaders,
+    required this.cover,
     required this.title,
     required this.author,
     this.chapter,
@@ -613,15 +639,20 @@ class _NowPlayingIdentity extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   child: SizedBox.square(
                     dimension: 54,
-                    child: coverUrl == null
-                        ? placeholder
-                        : CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
-                            imageUrl: coverUrl!,
-                            httpHeaders: mediaHeaders,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        placeholder,
+                        if (cover != null)
+                          Image(
+                            image: cover!,
                             fit: BoxFit.cover,
-                            placeholder: (_, __) => placeholder,
-                            errorWidget: (_, __, ___) => placeholder,
+                            gaplessPlayback: true,
+                            errorBuilder: (_, __, ___) =>
+                                const SizedBox.shrink(),
                           ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
