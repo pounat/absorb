@@ -1403,6 +1403,21 @@ class _AppShellState extends State<AppShell>
   /// In a browser, going back is the browser's own: its back button, the
   /// mouse's and Alt + Left all arrive as a back press already.
   void _onDesktopPointer(PointerEvent event) {
+    final pending = _rightPress;
+    if (pending != null && event.pointer == pending.pointer) {
+      // Held right button plus the wheel, or another button, is a browser or
+      // mouse gesture, not a click.
+      if (event is PointerScrollEvent ||
+          event is PointerCancelEvent ||
+          (event is PointerMoveEvent &&
+              (event.buttons != kSecondaryMouseButton ||
+                  (event.position - pending.at).distance > kTouchSlop))) {
+        _rightPress = null;
+      } else if (event is PointerUpEvent) {
+        _rightPress = null;
+        _desktopRightClick(pending.at, pending.viewId);
+      }
+    }
     if (event is! PointerDownEvent) return;
     if (!AppPlatform.isWeb &&
         event.kind == PointerDeviceKind.mouse &&
@@ -1411,18 +1426,20 @@ class _AppShellState extends State<AppShell>
       return;
     }
     DesktopPointer.notePress(event.position);
-    if (event.kind == PointerDeviceKind.mouse && event.buttons == kSecondaryMouseButton) {
-      _desktopRightClick(event);
-    }
+    _rightPress = event.kind == PointerDeviceKind.mouse && event.buttons == kSecondaryMouseButton
+        ? (pointer: event.pointer, at: event.position, viewId: event.viewId)
+        : null;
   }
 
+  ({int pointer, Offset at, int viewId})? _rightPress;
   Offset? _rightClickAt;
 
-  /// A right click does what holding does on a phone, right away.
-  void _desktopRightClick(PointerDownEvent event) {
-    final hold = desktopHoldActionAt(event.position, event.viewId);
+  /// A right click does what holding does on a phone, once the button is let
+  /// go.
+  void _desktopRightClick(Offset position, int viewId) {
+    final hold = desktopHoldActionAt(position, viewId);
     if (hold == null) return;
-    _rightClickAt = event.position;
+    _rightClickAt = position;
     try {
       hold();
     } finally {
