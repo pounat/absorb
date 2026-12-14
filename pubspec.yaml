@@ -173,6 +173,10 @@ dependency_overrides:
   # the browser plays it.
   just_audio_web:
     path: packages/just_audio_web
+  # Vendored so covers in a browser come straight from the server: the stock
+  # loader could get stuck on a cover after scrolling until the page reloaded.
+  cached_network_image_web:
+    path: packages/cached_network_image_web
 
 flutter:
   generate: true
