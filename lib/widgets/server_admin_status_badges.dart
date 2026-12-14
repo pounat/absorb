@@ -1,15 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ServerAdminStatusBadges extends StatelessWidget {
   final int issueCount;
   final String? updateVersion;
   final String updateTooltip;
 
+  /// The new version's release notes, opened by a tap on its badge.
+  final String? releaseUrl;
+
   const ServerAdminStatusBadges({
     super.key,
     required this.issueCount,
     required this.updateVersion,
     required this.updateTooltip,
+    this.releaseUrl,
   });
 
   @override
@@ -24,7 +31,16 @@ class ServerAdminStatusBadges extends StatelessWidget {
             message: updateTooltip,
             child: Semantics(
               label: updateTooltip,
-              child: Container(
+              button: releaseUrl != null,
+              child: InkWell(
+                onTap: releaseUrl == null
+                    ? null
+                    : () => unawaited(launchUrl(
+                          Uri.parse(releaseUrl!),
+                          mode: LaunchMode.externalApplication,
+                        )),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: cs.primary.withValues(alpha: 0.14),
@@ -48,6 +64,7 @@ class ServerAdminStatusBadges extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
               ),
             ),
           ),

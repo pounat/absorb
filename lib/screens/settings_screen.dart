@@ -2389,6 +2389,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                                   updateTooltip: _serverUpdate == null
                                       ? ''
                                       : l.serverUpdateAvailable(_serverUpdate!.latestVersion),
+                                  releaseUrl: _serverUpdate?.releaseUrl,
                                 ),
                                 const SizedBox(width: 10),
                               ],
@@ -2434,6 +2435,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                                   issueCount: 0,
                                   updateVersion: _serverUpdate!.latestVersion,
                                   updateTooltip: l.serverUpdateAvailable(_serverUpdate!.latestVersion),
+                                  releaseUrl: _serverUpdate!.releaseUrl,
                                 ),
                                 const SizedBox(width: 10),
                               ],
