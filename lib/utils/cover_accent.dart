@@ -97,14 +97,26 @@ class CoverAccents {
     return found;
   }
 
-  /// The same cover asked for at another size, or through another proxy
-  /// prefix, is the same cover.
+  /// The same cover asked for at another size, with another sign-in token, or
+  /// through another proxy prefix, is the same cover. The app color and the
+  /// cards once kept apart picks for one cover, so a cover with two strong
+  /// colors could tint the app in one and the card in the other.
   static String _keyOf(String url) {
     var key = url;
     final api = key.indexOf('/api/');
     if (api > 0) key = key.substring(api);
-    return key.replaceAll(RegExp(r'[?&]width=\d+'), '');
+    final at = key.indexOf('?');
+    if (at < 0) return key;
+    final kept = key
+        .substring(at + 1)
+        .split('&')
+        .where((p) => p.isNotEmpty && !p.startsWith('width=') && !p.startsWith('token='))
+        .join('&');
+    return kept.isEmpty ? key.substring(0, at) : '${key.substring(0, at)}?$kept';
   }
+
+  @visibleForTesting
+  static String keyOf(String url) => _keyOf(url);
 
   static Future<Map<String, int>> _loadSaved() async {
     final have = _saved;
