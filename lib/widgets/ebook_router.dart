@@ -9,6 +9,7 @@ import '../services/api_service.dart';
 import '../services/ebook_cache.dart';
 import '../services/image_epub.dart';
 import '../services/narration_service.dart';
+import '../services/read_along_files.dart';
 import '../services/server_backend.dart';
 import '../services/web_address.dart';
 import 'comic_reader_view.dart';
@@ -177,6 +178,27 @@ class _EpubGateState extends State<_EpubGate> {
       final api = context.read<AuthProvider>().apiService;
       if (api is BookOrbitApiService) {
         final readAlong = await api.readAlongReaderFile(widget.itemId);
+        if (readAlong != null && readAlong['ino'] != widget.ebookFile['ino']) {
+          debugPrint('[EbookRouter] ${widget.itemId}: opening the read along EPUB ${readAlong['ino']} '
+              'instead of ${widget.ebookFile['ino']}');
+          _ebookFile = readAlong;
+        }
+      } else if (api != null) {
+        // A book opened before its details ever were: its EPUBs get their
+        // look here. A slow look keeps going and counts from the next open.
+        if (!ReadAlongFiles.looked(widget.itemId)) {
+          try {
+            final item = await api.getLibraryItem(widget.itemId).timeout(const Duration(seconds: 5));
+            if (item != null && NarrationService.instance.hasReadAlongToLookFor(api, item)) {
+              await NarrationService.instance.findReadAlong(api, item).timeout(const Duration(seconds: 8));
+            }
+          } catch (e) {
+            debugPrint('[EbookRouter] ${widget.itemId}: read along look not finished before opening: $e');
+          }
+        }
+        // An Audiobookshelf read along found beside the primary EPUB, for a
+        // book opened from somewhere that only knew the primary.
+        final readAlong = ReadAlongFiles.fileFor(widget.itemId);
         if (readAlong != null && readAlong['ino'] != widget.ebookFile['ino']) {
           debugPrint('[EbookRouter] ${widget.itemId}: opening the read along EPUB ${readAlong['ino']} '
               'instead of ${widget.ebookFile['ino']}');

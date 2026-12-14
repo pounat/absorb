@@ -301,11 +301,26 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     final auth = context.read<AuthProvider>();
     final api = auth.apiService;
     if (item == null || api == null || auth.isBookOrbit || _localNarration != null) return;
-    if (!PlayerSettings.isEbookOnly(item, countNarration: false)) return;
+    final narration = NarrationService.instance;
+    // A read along beside the audiobook changes no buttons: it is looked
+    // for quietly, ready for the reader.
+    if (!PlayerSettings.isEbookOnly(item, countNarration: false)) {
+      if (narration.hasReadAlongToLookFor(api, item)) unawaited(narration.findReadAlong(api, item));
+      return;
+    }
+    // The package says it reads itself aloud: that settles the buttons while
+    // the timings are still coming.
+    void narrated(double? duration) {
+      if (duration == null || duration <= 0 || !mounted) return;
+      debugPrint('[Narration] ${widget.itemId}: narrated by its package - showing it as an audiobook now');
+      unawaited(NarratedBooks.set(widget.itemId, duration).then((_) {
+        if (mounted && _lookingForNarration) setState(() => _lookingForNarration = false);
+      }));
+    }
     final ebookFile = resolveEbookFile(item);
-    final unknown = ebookFile != null &&
-        ebookExtFromFile(ebookFile) == '.epub' &&
-        !NarratedBooks.checked(widget.itemId);
+    final readAlongToFind = narration.hasReadAlongToLookFor(api, item);
+    final unknown = readAlongToFind ||
+        (ebookFile != null && ebookExtFromFile(ebookFile) == '.epub' && !NarratedBooks.checked(widget.itemId));
     if (unknown) {
       setState(() => _lookingForNarration = true);
       // A slow server doesn't hold the buttons back for long.
@@ -317,21 +332,22 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       });
     }
     MediaOverlay? o;
+    // A read along kept beside a plain primary EPUB is the book's audio.
+    if (readAlongToFind) {
+      try {
+        o = await narration.findReadAlong(api, item, onNarrated: narrated);
+        if (o != null) await narration.markAudiobook(widget.itemId, o);
+      } catch (e) {
+        debugPrint('[ReadAlong] ${widget.itemId}: looking for a read along failed: $e');
+      }
+    }
     // A look that fails (rather than finding no narration) gets one more go,
     // so a hiccup doesn't leave a narrated EPUB showing as a plain ebook.
-    for (var attempt = 1; attempt <= 2 && mounted; attempt++) {
+    for (var attempt = 1; o == null && attempt <= 2 && mounted; attempt++) {
       try {
-        o = await NarrationService.instance.probe(api, item, onNarrated: (duration) {
-          // The package says it reads itself aloud: that settles the buttons
-          // while the timings are still coming.
-          if (duration == null || duration <= 0 || !mounted) return;
-          debugPrint('[Narration] ${widget.itemId}: narrated by its package - showing it as an audiobook now');
-          unawaited(NarratedBooks.set(widget.itemId, duration).then((_) {
-            if (mounted && _lookingForNarration) setState(() => _lookingForNarration = false);
-          }));
-        });
-        if (o != null) await NarrationService.instance.markAudiobook(widget.itemId, o);
-        final known = await NarrationService.instance.knownNarrated(widget.itemId);
+        o = await narration.probe(api, item, onNarrated: narrated);
+        if (o != null) await narration.markAudiobook(widget.itemId, o);
+        final known = await narration.knownNarrated(widget.itemId);
         // Looked at before the list kept plain EPUBs too.
         if (o == null && known == false && !NarratedBooks.checked(widget.itemId)) {
           await NarratedBooks.set(widget.itemId, null);
