@@ -1804,6 +1804,17 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   /// them. On every socket auth, pull the server's progress list and replay
   /// entries newer than what we hold through the same handler the live
   /// event uses, so pruning and shelf refreshes behave identically.
+  /// The socket signing in proves the server answers, so an app that went
+  /// offline while changing networks comes back now instead of on its next
+  /// timed check (GH #553).
+  void _onSocketAuthenticated() {
+    if (_networkOffline && !_manualOffline) {
+      debugPrint('[Library] Socket signed in while offline - checking the server');
+      unawaited(tryReconnect());
+    }
+    unawaited(_catchUpRemoteProgress());
+  }
+
   Future<void> _catchUpRemoteProgress() async {
     final api = _api;
     if (api == null) return;

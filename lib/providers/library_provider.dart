@@ -263,7 +263,7 @@ class LibraryProvider extends ChangeNotifier
         if (auth.serverUrl != null && auth.token != null) {
           final socket = SocketService();
           socket.onProgressUpdated = _onRemoteProgressUpdated;
-          socket.onAuthenticated = _catchUpRemoteProgress;
+          socket.onAuthenticated = _onSocketAuthenticated;
           socket.onItemUpdated = _onRemoteItemUpdated;
           socket.onItemRemoved = _onRemoteItemRemoved;
           socket.addItemUpdatedListener(_onServerItemChangedForUpNext);

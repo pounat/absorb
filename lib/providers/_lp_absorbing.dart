@@ -714,6 +714,27 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
     }
     notifyListeners();
 
+    // A stream can keep playing and saving while the app still thinks it is
+    // offline, since it only checks again while open (GH #553). Ask the
+    // server first, or only downloads count as what plays next.
+    if (_networkOffline && !_manualOffline && !fromRemote && _api != null) {
+      debugPrint('[AutoAdvance] Offline at the end of $itemId - checking the server first');
+      unawaited(tryReconnect().whenComplete(() => _moveOnAfterFinish(itemId,
+          skipRefresh: skipRefresh,
+          skipAutoAdvance: skipAutoAdvance,
+          fromRemote: fromRemote)));
+      return;
+    }
+    _moveOnAfterFinish(itemId,
+        skipRefresh: skipRefresh,
+        skipAutoAdvance: skipAutoAdvance,
+        fromRemote: fromRemote);
+  }
+
+  void _moveOnAfterFinish(String itemId,
+      {required bool skipRefresh,
+      required bool skipAutoAdvance,
+      required bool fromRemote}) {
     if (itemId.length <= 36) {
       // Only a book that ran out here moves playback on. Marking one finished
       // by hand, or finishing it on another device, just lines the next one
@@ -877,6 +898,7 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
 
       if ((await PlayerSettings.getPodcastQueueMode()) == 'auto_next' &&
           _api != null &&
+          !AudioPlayerService.wasNoisyPause &&
           !AudioPlayerService().isPlaying) {
         final metadata = media['metadata'] as Map<String, dynamic>? ?? {};
         final title = metadata['title'] as String? ?? '';
