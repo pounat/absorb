@@ -302,10 +302,14 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     final api = auth.apiService;
     if (item == null || api == null || auth.isBookOrbit || _localNarration != null) return;
     final narration = NarrationService.instance;
-    // A read along beside the audiobook changes no buttons: it is looked
-    // for quietly, ready for the reader.
+    // A read along beside the audiobook is looked for quietly, ready for the
+    // reader. Finding one only takes Sync position away.
     if (!PlayerSettings.isEbookOnly(item, countNarration: false)) {
-      if (narration.hasReadAlongToLookFor(api, item)) unawaited(narration.findReadAlong(api, item));
+      if (narration.hasReadAlongToLookFor(api, item)) {
+        unawaited(narration.findReadAlong(api, item).then((o) {
+          if (o != null && mounted) setState(() {});
+        }));
+      }
       return;
     }
     // The package says it reads itself aloud: that settles the buttons while
@@ -1319,7 +1323,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           ebookFile != null &&
           ebookExtFromFile(ebookFile) == '.epub' &&
           media['narration'] == null &&
-          !NarratedBooks.contains(widget.itemId)) ...[
+          !NarratedBooks.contains(widget.itemId) &&
+          !NarrationService.readAlongBesideAudio(_item!)) ...[
         const SizedBox(height: 8),
         ValueListenableBuilder<Map<String, SyncTarget>>(
           valueListenable: ReadListenSync.instance.syncing,

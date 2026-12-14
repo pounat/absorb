@@ -305,8 +305,9 @@ class ReadListenSync {
     final item = await api.getLibraryItem(itemId);
     if (item == null) return null;
     final media = item['media'] as Map<String, dynamic>? ?? const {};
-    // A book whose audio is its EPUB's own narration keeps them together.
-    if (media['narration'] != null) return null;
+    // A book whose audio is its EPUB's own narration, or that has a read
+    // along EPUB laid on its audiobook, keeps them together by its timings.
+    if (media['narration'] != null || NarrationService.readAlongBesideAudio(item)) return null;
     final duration = (media['duration'] as num?)?.toDouble() ?? 0;
     final ebook = resolveEbookFile(item);
     if (duration <= 0 || ebook == null || ebookExtFromFile(ebook) != '.epub') return null;

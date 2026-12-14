@@ -263,6 +263,15 @@ class NarrationService {
     return laid;
   }
 
+  /// Whether [item] has a read along EPUB laid on its own audiobook. Its
+  /// timings keep the page and the audio together, as a narrated book's do,
+  /// so nothing needs transcribing to sync them.
+  static bool readAlongBesideAudio(Map<String, dynamic> item) {
+    final bookOrbit = (item['media'] as Map?)?['readAlongEpub'] as Map?;
+    if (bookOrbit?['fileId'] != null && ((bookOrbit?['audioDuration'] as num?) ?? 0) > 0) return true;
+    return ReadAlongFiles.audioFor(item['id']) != null;
+  }
+
   /// The timings of an Audiobookshelf read along laid on its audiobook, from
   /// what this phone kept. Null for any other book.
   Future<MediaOverlay?> readAlongBeside(String itemId) async {
