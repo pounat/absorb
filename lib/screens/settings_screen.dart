@@ -3752,9 +3752,6 @@ class SettingsScreenState extends State<SettingsScreen> {
               ),
             ]),
           ),
-          // Under the iOS glass look the card's buttons are glass, which this
-          // setting has no say over.
-          if (!glassCard)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Column(
@@ -3790,8 +3787,8 @@ class SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-          // The glass look has its own bar of buttons, and a TV its own row.
-          if (!glassCard && !AppPlatform.isTv)
+          // A TV has its own row of buttons.
+          if (!AppPlatform.isTv)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Column(

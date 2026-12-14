@@ -224,7 +224,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
   /// what the desktop player has unless pills are picked, and what a phone
   /// has once round is picked.
   bool get _roundButtons {
-    if (glassCard || AppPlatform.isTv) return false;
+    if (AppPlatform.isTv) return false;
     if (_buttonShape.isEmpty) return widget.presentation == AbsorbingCardPresentation.desktop;
     return _buttonShape == 'round';
   }
@@ -1702,7 +1702,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           ..._buildButtonGrid(accent, tt),
-                          if (!desktopPresentation && !_moreInline && !glassCard) ...[
+                          if (!desktopPresentation && !_moreInline) ...[
                           const SizedBox(height: 6),
                           Center(
                             child: ListenableBuilder(
@@ -1995,7 +1995,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
               coverNeed: (_rectangleCovers ? coverMaxW * 1.5 : coverMaxW) + 24 + titleBlock,
               gapAboveScrubber: compact ? 6 : 10,
               gapAboveControls: compact ? 6 : 10,
-              gapAboveButtons: glassCard ? (compact ? 14 : 24) : (compact ? 6 : 12),
+              gapAboveButtons: compact ? 6 : 12,
               gapBelowStats: 10 * g,
               edgeInset: statsInset * edgeG,
               grownBy: gridScale > 1.01 ? gridScale : 1.0,
