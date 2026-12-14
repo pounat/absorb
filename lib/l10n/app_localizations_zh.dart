@@ -15827,4 +15827,22 @@ class AppLocalizationsZh extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get deleteFinishedElsewhere => 'Also when finished elsewhere';
+
+  @override
+  String get deleteFinishedElsewhereSubtitle =>
+      'Delete a download when it was finished on the web or another device';
+
+  @override
+  String lpDeletedFinishedElsewhere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Deleted $count downloads finished elsewhere',
+      one: 'Deleted 1 download finished elsewhere',
+    );
+    return '$_temp0';
+  }
 }

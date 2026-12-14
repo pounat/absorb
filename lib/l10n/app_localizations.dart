@@ -6177,7 +6177,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAbsorbedDownloadsInfoContent.
   ///
   /// In en, this message translates to:
-  /// **'When enabled, downloaded books or episodes are automatically deleted from this device after you finish them in Absorb. Finishing an item on the web or another device won’t delete its download here.'**
+  /// **'When enabled, downloaded books or episodes are automatically deleted from this device after you finish them in Absorb. Finishing an item on the web or another device won’t delete its download here, unless Also when finished elsewhere is turned on.'**
   String get deleteAbsorbedDownloadsInfoContent;
 
   /// No description provided for @deleteAbsorbedOnSubtitle.
@@ -26914,6 +26914,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 added to upcoming releases} other{{count} added to upcoming releases}}'**
   String audibleSeriesBulkAdded(int count);
+
+  /// No description provided for @deleteFinishedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Also when finished elsewhere'**
+  String get deleteFinishedElsewhere;
+
+  /// No description provided for @deleteFinishedElsewhereSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete a download when it was finished on the web or another device'**
+  String get deleteFinishedElsewhereSubtitle;
+
+  /// No description provided for @lpDeletedFinishedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Deleted 1 download finished elsewhere} other{Deleted {count} downloads finished elsewhere}}'**
+  String lpDeletedFinishedElsewhere(int count);
 }
 
 class _AppLocalizationsDelegate

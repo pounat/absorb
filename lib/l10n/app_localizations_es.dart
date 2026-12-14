@@ -3506,7 +3506,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get deleteAbsorbedDownloadsInfoContent =>
-      'When enabled, downloaded books or episodes are automatically deleted from this device after you finish them in Absorb. Finishing an item on the web or another device won’t delete its download here.';
+      'When enabled, downloaded books or episodes are automatically deleted from this device after you finish them in Absorb. Finishing an item on the web or another device won’t delete its download here, unless Also when finished elsewhere is turned on.';
 
   @override
   String get deleteAbsorbedOnSubtitle =>
@@ -15923,6 +15923,24 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other: '$count added to upcoming releases',
       one: '1 added to upcoming releases',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteFinishedElsewhere => 'Also when finished elsewhere';
+
+  @override
+  String get deleteFinishedElsewhereSubtitle =>
+      'Delete a download when it was finished on the web or another device';
+
+  @override
+  String lpDeletedFinishedElsewhere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Deleted $count downloads finished elsewhere',
+      one: 'Deleted 1 download finished elsewhere',
     );
     return '$_temp0';
   }

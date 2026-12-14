@@ -299,6 +299,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _autoDownloadOnStream = false;
   int _rollingDownloadCount = 3;
   bool _rollingDownloadDeleteFinished = false;
+  bool _deleteFinishedElsewhere = false;
   CardScrubberMode _cardScrubberMode = CardScrubberMode.chapter;
   bool _notifChapterProgress = false;
   bool _notifSpeedBookmark = false;
@@ -623,6 +624,9 @@ class SettingsScreenState extends State<SettingsScreen> {
     _loadSettings();
     WhatsNewPrompt.isEnabled().then((on) {
       if (mounted) setState(() => _whatsNewOn = on);
+    });
+    PlayerSettings.getDeleteFinishedElsewhere().then((on) {
+      if (mounted) setState(() => _deleteFinishedElsewhere = on);
     });
     _loadBookRequests();
     _loadAdminIssueCount();
@@ -4879,6 +4883,17 @@ class SettingsScreenState extends State<SettingsScreen> {
                   .then((_) => HomeWidgetService().republishToWatch());
             } : null,
           ),
+          if (_rollingDownloadDeleteFinished)
+            SettingsSwitchTile(
+              title: l.deleteFinishedElsewhere,
+              subtitle: l.deleteFinishedElsewhereSubtitle,
+              value: _deleteFinishedElsewhere,
+              onChanged: _loaded ? (v) {
+                setState(() => _deleteFinishedElsewhere = v);
+                PlayerSettings.setDeleteFinishedElsewhere(v);
+                if (v) unawaited(context.read<LibraryProvider>().refreshProgressOnly());
+              } : null,
+            ),
         ],
       ),
       SettingsGroup(

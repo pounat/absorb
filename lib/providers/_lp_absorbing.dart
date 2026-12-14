@@ -83,6 +83,88 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
         _absorbingItemCache.values.map((e) => jsonEncode(e)).toList());
   }
 
+  static const _downloadSeenKey = 'download_seen_at';
+  static const _finishedHereKey = 'downloads_finished_here';
+
+  /// With both delete settings on, a download the server says was finished
+  /// after it was downloaded goes, wherever the finish happened. A book that
+  /// was finished before being downloaded again is a re-listen and stays, and
+  /// so does one finished on this device (that download was kept on purpose).
+  Future<void> _deleteDownloadsFinishedElsewhere() async {
+    if (!await PlayerSettings.getRollingDownloadDeleteFinished() ||
+        !await PlayerSettings.getDeleteFinishedElsewhere()) {
+      return;
+    }
+    final downloads = DownloadService().downloadedItems;
+    if (downloads.isEmpty) return;
+    final seen = await _downloadSeenTimes(downloads);
+    final here = (await ScopedPrefs.getStringList(_finishedHereKey)).toSet();
+    final player = AudioPlayerService();
+    final loaded = player.currentEpisodeId != null
+        ? '${player.currentItemId}-${player.currentEpisodeId}'
+        : player.currentItemId;
+    var deleted = 0;
+    for (final d in downloads) {
+      final key = d.itemId;
+      if (key == loaded || here.contains(key)) continue;
+      if (!finishedSinceDownload(_progressMap[key], seen[key])) continue;
+      debugPrint('[Download] Deleting $key, finished elsewhere after it was downloaded');
+      await DownloadService().deleteDownload(key, skipStopCheck: true);
+      deleted++;
+    }
+    final kept = {for (final d in DownloadService().downloadedItems) d.itemId};
+    final stillHere = here.where(kept.contains).toList();
+    if (stillHere.length != here.length) {
+      await ScopedPrefs.setStringList(_finishedHereKey, stillHere);
+    }
+    if (deleted > 0) {
+      _showRollingToast(
+          _l()?.lpDeletedFinishedElsewhere(deleted) ?? 'Deleted $deleted downloads finished elsewhere',
+          icon: Icons.delete_outline_rounded);
+    }
+  }
+
+  /// When each download was made: the date on its first file, or for files
+  /// whose date can't be read (a custom Android folder), when Absorb first
+  /// saw the download.
+  Future<Map<String, int>> _downloadSeenTimes(List<DownloadInfo> downloads) async {
+    final map = <String, int>{};
+    try {
+      final raw = await ScopedPrefs.getString(_downloadSeenKey);
+      if (raw != null && raw.isNotEmpty) {
+        (jsonDecode(raw) as Map<String, dynamic>).forEach((k, v) {
+          if (v is int) map[k] = v;
+        });
+      }
+    } catch (_) {}
+    final have = {for (final d in downloads) d.itemId};
+    final before = map.length;
+    map.removeWhere((k, _) => !have.contains(k));
+    var changed = map.length != before;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final d in downloads) {
+      if (map.containsKey(d.itemId)) continue;
+      var at = now;
+      final first = d.localPaths.isEmpty ? null : d.localPaths.first;
+      if (first != null && !first.startsWith('content://')) {
+        try {
+          final file = File(first);
+          if (file.existsSync()) at = file.lastModifiedSync().millisecondsSinceEpoch;
+        } catch (_) {}
+      }
+      map[d.itemId] = at;
+      changed = true;
+    }
+    if (changed) unawaited(ScopedPrefs.setString(_downloadSeenKey, jsonEncode(map)));
+    return map;
+  }
+
+  Future<void> _noteFinishedHere(String itemId) async {
+    final here = await ScopedPrefs.getStringList(_finishedHereKey);
+    if (here.contains(itemId)) return;
+    await ScopedPrefs.setStringList(_finishedHereKey, [...here, itemId]);
+  }
+
   void _pruneRemotelyFinishedBooks(Iterable<String> keys) {
     var changed = false;
     final player = AudioPlayerService();
@@ -773,6 +855,7 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
     // The delete-absorbed-downloads setting promises that finishing an item
     // on the web or another device never deletes the download on this one.
     if (!fromRemote && DownloadService().isDownloaded(itemId)) {
+      unawaited(_noteFinishedHere(itemId));
       PlayerSettings.getRollingDownloadDeleteFinished().then((delete) {
         if (!delete) return;
         DownloadService().deleteDownload(itemId, skipStopCheck: true);

@@ -62,6 +62,7 @@ class BackupService {
       'cardButtonOrder': await PlayerSettings.getCardButtonOrder(),
       'rollingDownloadCount': await PlayerSettings.getRollingDownloadCount(),
       'rollingDownloadDeleteFinished': await PlayerSettings.getRollingDownloadDeleteFinished(),
+      'deleteFinishedElsewhere': await PlayerSettings.getDeleteFinishedElsewhere(),
       'queueAutoDownload': await PlayerSettings.getQueueAutoDownload(),
       'mergeAbsorbingLibraries': await PlayerSettings.getMergeAbsorbingLibrariesRaw(),
       'podcastTabEnabled': await PlayerSettings.getPodcastTabEnabled(),
@@ -641,6 +642,7 @@ class BackupService {
     }
     if (s['rollingDownloadCount'] != null) PlayerSettings.setRollingDownloadCount(s['rollingDownloadCount'] as int);
     if (s['rollingDownloadDeleteFinished'] != null) PlayerSettings.setRollingDownloadDeleteFinished(s['rollingDownloadDeleteFinished'] as bool);
+    if (s['deleteFinishedElsewhere'] is bool) PlayerSettings.setDeleteFinishedElsewhere(s['deleteFinishedElsewhere'] as bool);
     if (s['queueAutoDownload'] != null) PlayerSettings.setQueueAutoDownload(s['queueAutoDownload'] as bool);
     if (s['mergeAbsorbingLibraries'] != null) PlayerSettings.setMergeAbsorbingLibraries(s['mergeAbsorbingLibraries'] as bool);
     if (s['podcastTabLibraryId'] != null) {

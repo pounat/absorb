@@ -1242,6 +1242,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
           }
           (this as _AbsorbingMixin)
               ._pruneRemotelyFinishedBooks(_progressMap.keys);
+          unawaited((this as _AbsorbingMixin)._deleteDownloadsFinishedElsewhere());
           _scheduleEbookSpotsSave();
       }
     } catch (_) {}

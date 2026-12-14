@@ -164,6 +164,7 @@ class SettingsSyncService {
     'autoSeriesDownloadDefault',
     'rollingDownloadCount',
     'rollingDownloadDeleteFinished',
+    'deleteFinishedElsewhere',
     'coverSeedColor',
     'queuePlaylistId',
     'queueCollectionId',

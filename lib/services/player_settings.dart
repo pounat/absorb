@@ -253,6 +253,13 @@ class PlayerSettings {
   static Future<void> setRollingDownloadDeleteFinished(bool value) =>
       _set('rollingDownloadDeleteFinished', value);
 
+  /// With delete-absorbed-downloads on, also delete a download once the server
+  /// says it was finished somewhere else.
+  static Future<bool> getDeleteFinishedElsewhere() =>
+      _get('deleteFinishedElsewhere', false);
+  static Future<void> setDeleteFinishedElsewhere(bool value) =>
+      _set('deleteFinishedElsewhere', value);
+
   static Future<bool> getQueueAutoDownload() =>
       _get('queueAutoDownload', false);
   static Future<void> setQueueAutoDownload(bool value) =>
