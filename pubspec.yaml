@@ -177,6 +177,10 @@ dependency_overrides:
   # loader could get stuck on a cover after scrolling until the page reloaded.
   cached_network_image_web:
     path: packages/cached_network_image_web
+  # Vendored so a cover scrolling back into view is shown as it was instead of
+  # being decoded again, which failed in Chrome and left the placeholder.
+  cached_network_image:
+    path: packages/cached_network_image
 
 flutter:
   generate: true
