@@ -1963,6 +1963,7 @@ class AudioPlayerService extends ChangeNotifier {
       totalDuration: totalDuration,
       narrator: _currentNarrator,
       series: _currentSeries,
+      episodeTitle: _loadedEpisodeTitle,
     );
   }
 
@@ -2649,6 +2650,7 @@ class AudioPlayerService extends ChangeNotifier {
       totalDuration: duration,
       narrator: _currentNarrator,
       series: _currentSeries,
+      episodeTitle: _loadedEpisodeTitle,
     );
     try {
       await _eqChannelForDiag.invokeMethod('primeNowPlaying', {
@@ -6086,6 +6088,9 @@ class AudioPlayerService extends ChangeNotifier {
     return ctx != null ? AppLocalizations.of(ctx) : null;
   }
 
+  /// The loaded episode's own name, for the media controls' chapter spot.
+  String? get _loadedEpisodeTitle => _currentEpisodeId != null ? _currentEpisodeTitle : null;
+
   /// Both lines of the media controls for an item, in the layout the user
   /// picked (Settings > Media Controls > Now playing text).
   ({String title, String subtitle}) _nowPlayingLines({
@@ -6098,6 +6103,7 @@ class AudioPlayerService extends ChangeNotifier {
     required double totalDuration,
     String? narrator,
     String? series,
+    String? episodeTitle,
     NowPlayingLayout? layout,
   }) {
     final l = _l10n();
@@ -6109,7 +6115,8 @@ class AudioPlayerService extends ChangeNotifier {
     return (layout ?? _nowPlayingLayout).build(NowPlayingValues(
       title: title,
       author: author,
-      chapter: chapter,
+      // An episode with no chapters is one long chapter: its own name.
+      chapter: chapter ?? (chapterCount == 0 ? episodeTitle : null),
       narrator: narrator,
       series: series,
       percent: percent >= 0 ? '$percent%' : null,
@@ -6145,6 +6152,7 @@ class AudioPlayerService extends ChangeNotifier {
       totalDuration: _totalDuration,
       narrator: _currentNarrator,
       series: _currentSeries,
+      episodeTitle: _loadedEpisodeTitle,
       layout: layout,
     );
   }
@@ -6284,6 +6292,7 @@ class AudioPlayerService extends ChangeNotifier {
       totalDuration: totalDuration,
       narrator: _currentNarrator,
       series: _currentSeries,
+      episodeTitle: _loadedEpisodeTitle,
     );
     _lastNowPlayingTicker = _nowPlayingTicker(posSec, totalDuration);
     // In chapter progress mode, show chapter duration instead of full book
