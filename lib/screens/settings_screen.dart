@@ -312,6 +312,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _carBookSortReverse = false;
   String _carPodcastSort = 'title';
   bool _carEpisodesOldestFirst = false;
+  bool _carGroupContinue = false;
   String _siriStatus = 'notDetermined';
   bool _lockSeekBar = false;
   bool _mp3IndexSeeking = false;
@@ -1524,6 +1525,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final carBookSortReverse = await PlayerSettings.getCarBookSortReverse();
     final carPodcastSort = await PlayerSettings.getCarPodcastSort();
     final carEpisodesOldestFirst = await PlayerSettings.getCarEpisodesOldestFirst();
+    final carGroupContinue = await PlayerSettings.getCarGroupContinue();
     if (mounted) setState(() {
       _podcastTabEnabled = podcastTabEnabled;
       _podcastTabLibraryId = podcastTabLibraryId;
@@ -1556,6 +1558,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       _carBookSortReverse = carBookSortReverse;
       _carPodcastSort = carPodcastSort;
       _carEpisodesOldestFirst = carEpisodesOldestFirst;
+      _carGroupContinue = carGroupContinue;
       _lockSeekBar = lockSeek;
       _speedAdjustedTime = speedAdj;
       _forwardSkip = fwd;
@@ -4280,6 +4283,16 @@ class SettingsScreenState extends State<SettingsScreen> {
             onChanged: _loaded ? (v) {
               setState(() => _keepScreenOnCarMode = v);
               PlayerSettings.setKeepScreenOnInCarMode(v);
+            } : null,
+          ),
+          SettingsSwitchTile(
+            title: l.carGroupContinue,
+            subtitle: l.carGroupContinueSubtitle,
+            value: _carGroupContinue,
+            onChanged: _loaded ? (v) {
+              setState(() => _carGroupContinue = v);
+              PlayerSettings.setCarGroupContinue(v)
+                  .then((_) => AndroidAutoService.browseOrderChanged());
             } : null,
           ),
         ],

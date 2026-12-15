@@ -1205,6 +1205,9 @@ class PlayerSettings {
       _get('carEpisodesOldestFirst', false);
   static Future<void> setCarEpisodesOldestFirst(bool value) =>
       _set('carEpisodesOldestFirst', value);
+  static Future<bool> getCarGroupContinue() => _get('carGroupContinue', false);
+  static Future<void> setCarGroupContinue(bool value) =>
+      _set('carGroupContinue', value);
   static Future<void> setAutoplayOnCarConnect(bool value) =>
       _set('autoplayOnCarConnect', value);
 

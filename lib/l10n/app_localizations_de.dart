@@ -9319,6 +9319,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Für Serien, die du von Anfang an hörst';
 
   @override
+  String get carGroupContinue => 'Group Continue by library';
+
+  @override
+  String get carGroupContinueSubtitle =>
+      'A folder for each library, then your 10 most recent';
+
+  @override
   String get androidAutoCatBooks => 'Bücher';
 
   @override

@@ -312,14 +312,44 @@ class CarPlayService {
 
   Future<CPListTemplate> _buildContinueTab() async {
     final api = await _autoService.getApi();
-    final entries = _autoService.continueListening;
-    final items = entries.map((e) => _playableListItem(e, api)).toList();
+    final folders = await _autoService.continueFolders();
+    final entries = folders.isEmpty
+        ? _autoService.continueListening
+        : _autoService.continueListening.take(AndroidAutoService.continueRecentCount);
+    final items = [
+      for (final lib in folders)
+        CPListItem(
+          text: lib.name,
+          accessoryType: CPListItemAccessoryTypes.disclosureIndicator,
+          onPress: (complete, self) async {
+            _pushTemplate(await _buildContinueFolder(lib));
+            complete();
+          },
+        ),
+      for (final e in entries) _playableListItem(e, api),
+    ];
     return CPListTemplate(
       sections: [CPListSection(items: items)],
       title: 'Continue',
       systemIcon: 'play.circle.fill',
     );
   }
+
+  Future<CPListTemplate> _buildContinueFolder(AutoLibraryEntry lib) async {
+    final api = await _autoService.getApi();
+    final entries = await _autoService.continueIn(lib.id);
+    return CPListTemplate(
+      sections: [
+        CPListSection(items: [for (final e in entries) _playableListItem(e, api)]),
+      ],
+      title: lib.name,
+      systemIcon: 'play.circle.fill',
+    );
+  }
+
+  @visibleForTesting
+  Future<CPListTemplate> debugContinueTab([AutoLibraryEntry? folder]) =>
+      folder == null ? _buildContinueTab() : _buildContinueFolder(folder);
 
   // ─── Recently Added tab ────────────────────────────────────────────
 

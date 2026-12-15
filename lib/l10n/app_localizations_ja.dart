@@ -9029,6 +9029,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get carEpisodesOldestFirstSubtitle => '最初から順番に聴く番組向けです';
 
   @override
+  String get carGroupContinue => 'Group Continue by library';
+
+  @override
+  String get carGroupContinueSubtitle =>
+      'A folder for each library, then your 10 most recent';
+
+  @override
   String get androidAutoCatBooks => 'ブック';
 
   @override

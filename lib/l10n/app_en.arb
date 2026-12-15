@@ -5256,6 +5256,8 @@
   "carPodcastOrder": "Podcast order in the car",
   "carEpisodesOldestFirst": "Oldest episodes first",
   "carEpisodesOldestFirstSubtitle": "For shows you listen to from the start",
+  "carGroupContinue": "Group Continue by library",
+  "carGroupContinueSubtitle": "A folder for each library, then your 10 most recent",
   "androidAutoCatBooks": "Books",
   "androidAutoCatSeries": "Series",
   "androidAutoCatAuthors": "Authors",

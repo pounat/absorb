@@ -166,6 +166,7 @@ class BackupService {
       'carBookSortReverse': await PlayerSettings.getCarBookSortReverse(),
       'carPodcastSort': await PlayerSettings.getCarPodcastSort(),
       'carEpisodesOldestFirst': await PlayerSettings.getCarEpisodesOldestFirst(),
+      'carGroupContinue': await PlayerSettings.getCarGroupContinue(),
       'listsSort': await PlayerSettings.getListsSort(),
       'listsSortAsc': await PlayerSettings.getListsSortAsc(),
       'libraryTab': await PlayerSettings.getLibraryTab(),
@@ -750,6 +751,7 @@ class BackupService {
     if (s['carBookSortReverse'] is bool) await PlayerSettings.setCarBookSortReverse(s['carBookSortReverse'] as bool);
     if (s['carPodcastSort'] is String) await PlayerSettings.setCarPodcastSort(s['carPodcastSort'] as String);
     if (s['carEpisodesOldestFirst'] is bool) await PlayerSettings.setCarEpisodesOldestFirst(s['carEpisodesOldestFirst'] as bool);
+    if (s['carGroupContinue'] is bool) await PlayerSettings.setCarGroupContinue(s['carGroupContinue'] as bool);
     if (s['listsSort'] is String) await PlayerSettings.setListsSort(s['listsSort'] as String);
     if (s['listsSortAsc'] is bool) await PlayerSettings.setListsSortAsc(s['listsSortAsc'] as bool);
     if (s['libraryTab'] is int) await PlayerSettings.setLibraryTab(s['libraryTab'] as int);

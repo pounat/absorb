@@ -15725,6 +15725,18 @@ abstract class AppLocalizations {
   /// **'For shows you listen to from the start'**
   String get carEpisodesOldestFirstSubtitle;
 
+  /// No description provided for @carGroupContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Group Continue by library'**
+  String get carGroupContinue;
+
+  /// No description provided for @carGroupContinueSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A folder for each library, then your 10 most recent'**
+  String get carGroupContinueSubtitle;
+
   /// No description provided for @androidAutoCatBooks.
   ///
   /// In en, this message translates to:

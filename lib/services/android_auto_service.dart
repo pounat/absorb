@@ -48,6 +48,7 @@ class AutoMediaIds {
   // Root tabs
   static const root = 'root';
   static const continueListening = 'continue';
+  static const continuePrefix = 'continue:';
   static const recentlyAdded = 'recently-added';
   static const library = 'library';
   static const downloads = 'downloads';
@@ -63,6 +64,7 @@ class AutoMediaIds {
 
   // Build IDs
   static String itemId(String absId) => '$itemPrefix$absId';
+  static String continueLib(String libraryId) => '$continuePrefix$libraryId';
   static String libId(String libraryId) => '$libPrefix$libraryId';
   static String libBooks(String libraryId) => '$libPrefix$libraryId:books';
   static String libSeries(String libraryId) => '$libPrefix$libraryId:series';
@@ -79,6 +81,11 @@ class AutoMediaIds {
   // Parse helpers
   static String? absItemId(String mediaId) =>
       mediaId.startsWith(itemPrefix) ? mediaId.substring(itemPrefix.length) : null;
+
+  /// The library of a "continue:<libraryId>" folder.
+  static String? parseContinueLib(String mediaId) => mediaId.startsWith(continuePrefix)
+      ? mediaId.substring(continuePrefix.length)
+      : null;
 
   /// Parse "series:<seriesId>@<libId>" → {seriesId, libId}
   static ({String seriesId, String libId})? parseSeries(String mediaId) {
@@ -322,6 +329,7 @@ class AndroidAutoService {
   void _invalidateRefreshSensitiveChildren() {
     _childrenCache.removeWhere((k, _) =>
         _refreshSensitiveParents.contains(k) ||
+        k.startsWith(AutoMediaIds.continuePrefix) ||
         k.startsWith(AutoMediaIds.libPrefix));
   }
 
@@ -446,12 +454,15 @@ class AndroidAutoService {
       debugPrint('[AutoBrowse] Server refresh failed (downloads still available): $e');
     } finally {
       _isRefreshing = false;
+      final openedFolders = _childrenCache.keys
+          .where((k) => k.startsWith(AutoMediaIds.continuePrefix))
+          .toList();
       _invalidateRefreshSensitiveChildren();
       if (AppPlatform.isAndroid) {
         // Notify every refresh-sensitive tab, not just root: the head unit
         // only re-queries nodes it's told about, so a root-only notify left
         // the Continue tab showing its pre-refresh (often empty) contents.
-        for (final id in _refreshSensitiveParents) {
+        for (final id in [..._refreshSensitiveParents, ...openedFolders]) {
           try {
             // ignore: deprecated_member_use
             await AudioServiceBackground.notifyChildrenChanged(id);
@@ -538,11 +549,15 @@ class AndroidAutoService {
   static void browseOrderChanged() {
     _instance._childrenCache.clear();
     if (AppPlatform.isAndroid) {
-      // ignore: deprecated_member_use
-      unawaited(AudioServiceBackground
-          .notifyChildrenChanged(AutoMediaIds.root)
-          .catchError((_) {}));
+      for (final id in [AutoMediaIds.root, AutoMediaIds.continueListening]) {
+        // ignore: deprecated_member_use
+        unawaited(AudioServiceBackground
+            .notifyChildrenChanged(id)
+            .catchError((_) {}));
+      }
     }
+    // CarPlay builds its Continue tab once, along with the others.
+    onServerDataChanged?.call();
   }
 
   Future<void> _refreshDownloaded() async {
@@ -670,19 +685,49 @@ class AndroidAutoService {
     return [for (final (_, e) in indexed) e];
   }
 
+  /// How many items follow the folders when Continue is grouped by library.
+  static const continueRecentCount = 10;
+
+  /// The libraries that get a folder in Continue. Empty when it is a plain
+  /// list: the setting is off, the libraries aren't known (offline), or
+  /// everything in it comes from one of them.
+  Future<List<AutoLibraryEntry>> continueFolders() async {
+    if (_libraries.length < 2 || !await PlayerSettings.getCarGroupContinue()) {
+      return const [];
+    }
+    final used = {for (final e in _continueListening) e.libraryId};
+    final folders = _libraries.where((l) => used.contains(l.id)).toList();
+    return folders.length < 2 ? const [] : folders;
+  }
+
+  /// Everything one library has in Continue, in Continue's own order.
+  Future<List<AutoBookEntry>> continueIn(String libraryId) async => [
+        for (final e in await _newestFirst(_continueListening))
+          if (e.libraryId == libraryId) e,
+      ];
+
   /// The car asks for Continue again when it is reopened, with other books
   /// played since the list was made. The same items go back when nothing
   /// moved, so the car keeps its scroll position.
-  Future<List<MediaItem>> _continueInOrder(List<MediaItem> shown) async {
+  Future<List<MediaItem>> _continueInOrder(
+      String parentMediaId, List<MediaItem> shown) async {
     final entries = await _newestFirst(_continueListening);
     final byId = {for (final m in shown) m.id: m};
-    final ordered = [
-      for (final e in entries) ?byId[AutoMediaIds.itemId(e.id)],
-    ];
+    final folders = shown.where((m) => AutoMediaIds.parseContinueLib(m.id) != null);
+    final ordered = folders.isEmpty
+        ? [for (final e in entries) ?byId[AutoMediaIds.itemId(e.id)]]
+        : [
+            ...folders,
+            for (final e in entries.take(continueRecentCount))
+              byId[AutoMediaIds.itemId(e.id)] ?? e.toMediaItem(),
+          ];
     if (ordered.length != shown.length) return shown;
     if (ordered.indexed.every((m) => identical(m.$2, shown[m.$1]))) return shown;
     _continueListening = entries;
-    return _childrenCache[AutoMediaIds.continueListening] = ordered;
+    if (identical(_childrenCache[parentMediaId], shown)) {
+      _childrenCache[parentMediaId] = ordered;
+    }
+    return ordered;
   }
 
   Future<void> _refreshFromServer() async {
@@ -790,7 +835,9 @@ class AndroidAutoService {
                 final ep = entity['recentEpisode'] as Map<String, dynamic>?;
                 final key = ep != null ? '$id-${ep['id'] ?? ''}' : id;
                 if (key.isNotEmpty && continueSeenIds.add(key)) {
-                  (sectionId == 'continue-series' ? nextInSeries : continueEntities).add(entity);
+                  final known = _libraries.any((l) => l.id == entity['libraryId']);
+                  (sectionId == 'continue-series' ? nextInSeries : continueEntities)
+                      .add(known ? entity : {...entity, 'libraryId': lib.id});
                 }
               }
             }
@@ -1069,8 +1116,9 @@ class AndroidAutoService {
     }
     final cached = _childrenCache[parentMediaId];
     if (cached != null) {
-      return parentMediaId == AutoMediaIds.continueListening
-          ? _continueInOrder(cached)
+      return parentMediaId == AutoMediaIds.continueListening ||
+              parentMediaId.startsWith(AutoMediaIds.continuePrefix)
+          ? _continueInOrder(parentMediaId, cached)
           : Future.value(cached);
     }
 
@@ -1110,7 +1158,8 @@ class AndroidAutoService {
     }
 
     // ── Top-level tabs ──
-    if (parentMediaId == AutoMediaIds.continueListening) {
+    final continueLibrary = AutoMediaIds.parseContinueLib(parentMediaId);
+    if (parentMediaId == AutoMediaIds.continueListening || continueLibrary != null) {
       // If empty (cold start / background refresh pending), fetch now
       if (_continueListening.isEmpty) {
         try {
@@ -1120,6 +1169,21 @@ class AndroidAutoService {
         }
       }
       _continueListening = await _newestFirst(_continueListening);
+      if (continueLibrary != null) {
+        return (await continueIn(continueLibrary)).map((e) => e.toMediaItem()).toList();
+      }
+      final folders = await continueFolders();
+      if (folders.isNotEmpty) {
+        return [
+          for (final lib in folders)
+            MediaItem(
+              id: AutoMediaIds.continueLib(lib.id),
+              title: lib.name,
+              playable: false,
+            ),
+          for (final e in _continueListening.take(continueRecentCount)) e.toMediaItem(),
+        ];
+      }
       return _continueListening.map((e) => e.toMediaItem()).toList();
     }
     if (parentMediaId == AutoMediaIds.recentlyAdded) {
