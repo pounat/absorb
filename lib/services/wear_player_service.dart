@@ -316,6 +316,10 @@ class WearCommands {
         break;
       case 'sleep':
         final sleep = SleepTimerService();
+        if (args['awake'] == true || args['awake'] == 'true') {
+          sleep.watchSaysAwake();
+          break;
+        }
         if (args['asleep'] == true || args['asleep'] == 'true') {
           final since = _int(args['sinceMs']);
           await sleep.watchSaysAsleep(

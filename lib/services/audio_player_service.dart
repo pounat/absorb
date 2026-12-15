@@ -7725,6 +7725,9 @@ class AudioPlayerService extends ChangeNotifier {
   // milliseconds later, and the book then ran on a silent phone for hours.
   // The drop notes the request here, and the player starting checks it.
   DateTime? _lastPlayRequestAt;
+
+  /// When play was last asked for: a button, the app, the watch or the car.
+  DateTime? get lastPlayRequestAt => _lastPlayRequestAt;
   DateTime? _outputLostAt;
   DateTime? _playRequestAtOutputLoss;
   // A start nobody pressed for, like the next episode after one ends. The

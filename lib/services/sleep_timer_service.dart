@@ -148,6 +148,10 @@ class SleepTimerService extends ChangeNotifier {
   // down plays past it, so the pause after it rewinds to here.
   Duration? _asleepMark;
   String? _asleepMarkItemId;
+
+  // The timer generation of a wind down the watch started, so the watch
+  // seeing its wearer awake again can stop that one and no other.
+  int? _watchWindDownGeneration;
   
   // Shake detection
   String _shakeMode = 'addTime'; // 'off', 'addTime', 'resetTimer'
@@ -349,6 +353,8 @@ class SleepTimerService extends ChangeNotifier {
   void addTime(Duration extra) {
     if (_mode != SleepTimerMode.time) return;
     _asleepMark = null;
+    // Time added by hand makes the timer the listener's own.
+    _watchWindDownGeneration = null;
     _timeRemaining += extra;
     // Reset warning and restore volume if we're above threshold again
     if (_timeRemaining > _fadeThreshold) {
@@ -650,6 +656,15 @@ class SleepTimerService extends ChangeNotifier {
       debugPrint('[SleepTimer] Watch says asleep since $when, nothing playing here');
       return;
     }
+    // Pressing play after sleep began means awake: the watch sometimes takes
+    // sitting still with the book paused for falling asleep, and its word can
+    // arrive just as play is pressed again.
+    final playAskedAt = _player.lastPlayRequestAt;
+    if (since != null && playAskedAt != null && playAskedAt.isAfter(since)) {
+      debugPrint('[SleepTimer] Watch says asleep since $when, but play was pressed '
+          '${DateTime.now().difference(playAskedAt).inSeconds}s ago - ignoring');
+      return;
+    }
     final extra = asleepFor.isNegative
         ? Duration.zero
         : (asleepFor > _maxAsleepRewind ? _maxAsleepRewind : asleepFor);
@@ -666,9 +681,23 @@ class SleepTimerService extends ChangeNotifier {
       debugPrint('[SleepTimer] Watch says asleep since $when (${asleepFor.inMinutes} min ago) - '
           'marked ${mark.inSeconds}s, winding down over ${fadeSecs}s');
       setTimeSleep(Duration(seconds: fadeSecs));
+      _watchWindDownGeneration = _timerGeneration;
     }
     _asleepMark = mark;
     _asleepMarkItemId = itemId;
+  }
+
+  /// The watch saw its wearer wake. A wind down it started and that is still
+  /// under way stops, with the volume back; one the listener set is left alone.
+  void watchSaysAwake() {
+    final generation = _watchWindDownGeneration;
+    _watchWindDownGeneration = null;
+    if (generation == null || generation != _timerGeneration || !isActive || _isTriggeringSleep) {
+      debugPrint('[SleepTimer] Watch says awake, no wind down of its own to stop');
+      return;
+    }
+    debugPrint('[SleepTimer] Watch says awake - stopping the wind down it started');
+    cancel();
   }
 
   /// Position to jump back to when playback resumes soon after a sleep rewind,
