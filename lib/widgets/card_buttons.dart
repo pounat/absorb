@@ -3063,41 +3063,58 @@ class CardActionDelegate {
       return;
     }
     if (episodeId != null || isPodcastEpisode) {
-      final episode = await _resolveEpisode();
-      if (context.mounted) EpisodeDetailSheet.show(context, item, episode);
+      final (show, episode) = await _resolveEpisode();
+      if (context.mounted) EpisodeDetailSheet.show(context, show, episode);
     } else {
       showBookDetailSheet(context, itemId);
     }
   }
 
-  Future<Map<String, dynamic>> _resolveEpisode() async {
+  /// The show and episode the details pop-up opens on, the server's full
+  /// copies when the card only has a thin one.
+  Future<(Map<String, dynamic>, Map<String, dynamic>)> _resolveEpisode() async {
     final epId = episodeId ?? player.currentEpisodeId;
     final episodes = _media['episodes'] as List<dynamic>? ?? [];
     for (final ep in episodes) {
-      if (ep is Map<String, dynamic> && ep['id'] == epId) return ep;
+      if (ep is Map<String, dynamic> &&
+          ep['id'] == epId &&
+          '${ep['description'] ?? ''}'.trim().isNotEmpty) {
+        return (item, ep);
+      }
     }
+    // A card's own copy of the episode is often thin (one built from a
+    // download keeps only the title and length), so without a description
+    // the server's full episode is worth the wait.
     final cachedEpisode = recentEpisode;
     if (cachedEpisode != null &&
-        (epId == null || cachedEpisode['id'] == epId)) {
-      return cachedEpisode;
+        (epId == null || cachedEpisode['id'] == epId) &&
+        '${cachedEpisode['description'] ?? ''}'.trim().isNotEmpty) {
+      return (item, cachedEpisode);
     }
     final api = context.read<AuthProvider>().apiService;
     if (api != null) {
-      final fullItem = await api.getLibraryItem(itemId);
-      if (fullItem != null) {
-        final media = fullItem['media'] as Map<String, dynamic>? ?? {};
-        final eps = media['episodes'] as List<dynamic>? ?? [];
-        for (final ep in eps) {
-          if (ep is Map<String, dynamic> && ep['id'] == epId) return ep;
+      try {
+        final fullItem = await api.getLibraryItem(itemId);
+        if (fullItem != null) {
+          final media = fullItem['media'] as Map<String, dynamic>? ?? {};
+          final eps = media['episodes'] as List<dynamic>? ?? [];
+          for (final ep in eps) {
+            if (ep is Map<String, dynamic> && ep['id'] == epId) {
+              return ({...item, ...fullItem}, ep);
+            }
+          }
         }
-      }
+      } catch (_) {}
     }
-    if (cachedEpisode != null) return cachedEpisode;
-    return {
+    for (final ep in episodes) {
+      if (ep is Map<String, dynamic> && ep['id'] == epId) return (item, ep);
+    }
+    if (cachedEpisode != null) return (item, cachedEpisode);
+    return (item, <String, dynamic>{
       'id': epId,
       'title': player.currentEpisodeTitle,
       'duration': player.totalDuration,
-    };
+    });
   }
 }
 
