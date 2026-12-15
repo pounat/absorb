@@ -1,12 +1,9 @@
 /// The in-page script behind read along's coloring.
 ///
 /// epub.js annotations are an SVG overlay drawn on top of the page, so they
-/// can only ever box or underline text - they cannot repaint the words
-/// themselves. This wraps the current sentence in one span per word and
-/// drives everything after that with CSS classes, so the tint rolls from
-/// word to word and fades in on a new sentence through ordinary CSS
-/// transitions instead of repainting. The spans are unwrapped again when the
-/// sentence moves on, so the page ends up exactly as it started.
+/// can only ever box or underline text. Classic can recolor text with CSS
+/// Custom Highlights without changing the EPUB's text nodes. The inline
+/// wrappers provide the rolling gradient and support readers without the API.
 library;
 
 import 'ink_script.dart';
@@ -21,6 +18,7 @@ String cssHex(int argb) =>
 String readAlongBootstrap(int argb,
     {bool eink = false,
     String style = 'classic',
+    bool classicRanges = false,
     int fgArgb = 0xFF000000,
     int bgArgb = 0xFFFFFFFF}) {
   final hex = cssHex(argb);
@@ -30,6 +28,7 @@ String readAlongBootstrap(int argb,
       'var RA = window.__absorbRA = window.__absorbRA || {};'
       "RA.color = '$hex'; RA.rgb = '$r, $g, $b';"
       "RA.eink = ${eink ? 'true' : 'false'};"
+      "RA.classicRanges = ${classicRanges ? 'true' : 'false'};"
       "RA.look = '${style == 'ink' ? 'ink' : 'classic'}';"
       "RA.ink = RA.look === 'ink';"
       "RA.fg = '${cssHex(fgArgb)}'; RA.bg = '${cssHex(bgArgb)}';"
@@ -38,6 +37,7 @@ String readAlongBootstrap(int argb,
 }
 
 const String _body = r'''
+  if (RA.cur) RA.clear();
   RA.cur = null;
 
   // Block elements: a sentence never runs past one of these, so a scene
@@ -45,7 +45,7 @@ const String _body = r'''
   RA.BLOCKS = 'p,div,h1,h2,h3,h4,h5,h6,li,blockquote,pre,td,th,dd,dt,' +
     'figcaption,section,article,aside,header,footer,tr,hr,table,figure';
 
-  // The word's glyphs are painted from two background layers clipped to the
+  // The fallback paints the word from two background layers clipped to the
   // text: the dim color underneath, the full color on top. The top layer
   // grows from the left as the narration reaches the word, so the color
   // rolls through it, and stays once the word is read. The text color itself
@@ -66,6 +66,9 @@ const String _body = r'''
     // Disappearing Ink colors nothing: the page is shown through a mask.
     if (RA.inking()) return '';
     return '' +
+      (RA.classicRanges ?
+        '::highlight(absorb-ra-spoken) { color: ' + c + ' !important; }' +
+        '::highlight(absorb-ra-upcoming) { color: ' + dim + ' !important; }' : '') +
       '.absorb-ra-w { color: transparent !important;' +
       ' background-image: linear-gradient(' + c + ', ' + c + '),' +
       ' linear-gradient(' + dim + ', ' + dim + ');' +
@@ -153,7 +156,8 @@ const String _body = r'''
         st.id = 'absorbReadAlongStyle';
         (doc.head || doc.documentElement).appendChild(st);
       }
-      st.textContent = RA.css();
+      var css = RA.css();
+      if (st.textContent !== css) st.textContent = css;
     } catch (e) {}
   };
 
@@ -221,6 +225,55 @@ const String _body = r'''
     return r;
   };
 
+  // A range ending at a text-node boundary must end in that node. Using the
+  // next node's offset zero can pull an unrelated element into the EPUB CFI.
+  RA.wordRange = function(doc, map, bounds) {
+    var r = doc.createRange(), started = false;
+    for (var e of map.nodes) {
+      if (!started && bounds[0] < e.start + e.len && bounds[0] >= e.start) {
+        r.setStart(e.node, bounds[0] - e.start);
+        started = true;
+      }
+      if (started && bounds[1] <= e.start + e.len) {
+        r.setEnd(e.node, bounds[1] - e.start);
+        return r;
+      }
+    }
+    return null;
+  };
+
+  RA.classicState = function(doc, map, words, sentenceBounds) {
+    if (!RA.classicRanges || RA.look !== 'classic' || RA.eink) return null;
+    var view = doc.defaultView, registry = view?.CSS?.highlights;
+    if (!registry || typeof view.Highlight !== 'function' ||
+        !view.CSS.supports('selector(::highlight(absorb-ra-spoken))')) return null;
+    try {
+      var sentence = RA.wordRange(doc, map, sentenceBounds);
+      var ranges = words.map(function(bounds) { return RA.wordRange(doc, map, bounds); });
+      if (!sentence || ranges.some(function(r) { return !r; })) return null;
+      var spoken = new view.Highlight(), upcoming = new view.Highlight();
+      registry.set('absorb-ra-spoken', spoken);
+      registry.set('absorb-ra-upcoming', upcoming);
+      return { registry: registry, spoken: spoken, upcoming: upcoming,
+               ranges: ranges, sentence: sentence };
+    } catch (e) {
+      registry.delete('absorb-ra-spoken');
+      registry.delete('absorb-ra-upcoming');
+      return null;
+    }
+  };
+
+  RA.paintClassic = function(st, i) {
+    var p = st.classic;
+    p.spoken.clear();
+    p.upcoming.clear();
+    if (!st.byWord) { p.spoken.add(p.sentence); return; }
+    var active = i < 0 ? -1 : i + st.first;
+    for (var k = 0; k < p.ranges.length; k++) {
+      (k <= active ? p.spoken : p.upcoming).add(p.ranges[k]);
+    }
+  };
+
   RA.unwrapSpans = function(spans) {
     var parents = [];
     for (var i = 0; i < spans.length; i++) {
@@ -284,6 +337,7 @@ const String _body = r'''
   /// fills, the rest stay dimmed.
   RA.paint = function(wordIndex) {
     var st = RA.cur;
+    if (st?.classic) { RA.paintClassic(st, wordIndex); return; }
     if (!st || !st.spans) return;
     if (!st.words.length) return;
     var j = wordIndex >= 0 ? Math.min(wordIndex + st.first, st.spans.length - 1) : -1;
@@ -362,11 +416,36 @@ const String _body = r'''
     } catch (e) { return ''; }
   };
 
+  RA.rangeLocation = function(st, range, out) {
+    if (!range?.startContainer.isConnected || !range.endContainer.isConnected) {
+      return { held: false };
+    }
+    var rects = range.getClientRects(), rect = null;
+    for (var i = 0; i < rects.length; i++) {
+      if (rects[i].width > 0 && rects[i].height > 0) { rect = rects[i]; break; }
+    }
+    var vis = RA.visibleRect(st.doc, rect);
+    out.visible = vis.v;
+    out.dir = vis.dir;
+    out.seen = !!rect;
+    out.x = vis.x; out.w = vis.w;
+    if (!vis.v) {
+      try { out.cfi = st.contents.cfiFromRange(range) || ''; }
+      catch (e) { out.cfi = ''; }
+    }
+    return out;
+  };
+
   // held:false means the anchor is gone (the page turned into another
   // section) and the caller should locate the sentence again. visible:false
   // means this word is on another page, dir says which way.
   RA.word = function(i) {
     if (!RA.cur) return JSON.stringify({ held: false });
+    if (RA.cur.classic && !RA.cur.classic.sentence.startContainer.isConnected) {
+      RA.clearDoc(RA.cur.doc);
+      RA.cur = null;
+      return JSON.stringify({ held: false });
+    }
     if (RA.cur.painted !== i) {
       RA.cur.painted = i;
       RA.paint(i);
@@ -374,6 +453,10 @@ const String _body = r'''
     var out = { held: true, visible: true, dir: 0 };
     try {
       var st = RA.cur;
+      if (st.classic && i >= 0) {
+        var r = st.classic.ranges[Math.min(i + st.first, st.classic.ranges.length - 1)];
+        return JSON.stringify(RA.rangeLocation(st, r, out));
+      }
       var j = (i >= 0 && st.spans.length) ? Math.min(i + st.first, st.spans.length - 1) : -1;
       var group = j >= 0 ? st.spans[j] : null;
       if (group && group.length) {
@@ -403,6 +486,10 @@ const String _body = r'''
     var out = { held: true, visible: true, dir: 0 };
     try {
       var st = RA.cur;
+      if (st.classic && i >= 0) {
+        var spoken = st.classic.ranges[Math.min(i + st.first, st.classic.ranges.length - 1)];
+        return JSON.stringify(RA.rangeLocation(st, spoken, out));
+      }
       var ranges = st.wordRanges;
       if (!ranges || !ranges.length || i < 0) return JSON.stringify(out);
       var flat = [];
@@ -460,11 +547,19 @@ const String _body = r'''
 
   RA.clearDoc = function(doc) {
     if (!doc) return;
+    if (RA.cur?.doc === doc && RA.cur.classic) {
+      var registry = RA.cur.classic.registry;
+      registry.delete('absorb-ra-spoken');
+      registry.delete('absorb-ra-upcoming');
+    }
     RA.unwrap(doc);
   };
 
   RA.clear = function() {
     var cs = RA.docs();
+    if (RA.cur && !cs.some(function(c) { return c.document === RA.cur.doc; })) {
+      RA.clearDoc(RA.cur.doc);
+    }
     for (var i = 0; i < cs.length; i++) RA.clearDoc(cs[i].document);
     RA.cur = null;
     // Nothing is being read here now, so nothing is hidden.
@@ -485,7 +580,10 @@ const String _body = r'''
         // and the word check runs several times a second.
         rendition.on('relocated', function(loc) {
           RA.loc = loc || null;
-          if (RA.cur && RA.docs().indexOf(RA.cur.contents) === -1) RA.cur = null;
+          if (RA.cur && RA.docs().indexOf(RA.cur.contents) === -1) {
+            if (RA.cur.classic) RA.clearDoc(RA.cur.doc);
+            RA.cur = null;
+          }
         });
       } catch (e) {}
     }
@@ -507,6 +605,11 @@ const String _body = r'''
   RA.curCfi = function() {
     try {
       var st = RA.cur;
+      if (st?.classic) {
+        var sentence = st.classic.sentence;
+        return sentence.startContainer.isConnected
+          ? st.contents.cfiFromRange(sentence) || '' : '';
+      }
       if (!st || !st.spans.length) return '';
       var first = null, last = null;
       for (var a = 0; a < st.spans.length; a++) {
@@ -657,6 +760,15 @@ const String _body = r'''
           RA.clearDoc(RA.cur.doc);
           RA.cur = null;
           map = RA.nodeMap(doc);
+        }
+        var classic = words.length && RA.classicState(doc, map, words, [sStart, sEnd]);
+        if (classic) {
+          RA.style(doc);
+          RA.cur = { doc: doc, contents: c, first: first, byWord: byWord,
+                     classic: classic, painted: byWord ? 0 : -1 };
+          RA.paint(RA.cur.painted);
+          RA.rangeLocation(RA.cur, classic.ranges[0], out);
+          break;
         }
         RA.style(doc);
         var spans = [], wordRanges = null, wordFirst = 0;

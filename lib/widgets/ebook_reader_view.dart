@@ -6402,6 +6402,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     return readAlongBootstrap(_readAlongColor,
         eink: PlayerSettings.einkMode,
         style: _readAlongStyle,
+        classicRanges: AppPlatform.isIOS,
         fgArgb: p.fgColor.toARGB32(),
         bgArgb: p.bgColor.toARGB32());
   }
