@@ -90,6 +90,9 @@ class LocalSessionService {
     await ScopedPrefs.setStringList(_kPending, pending);
   }
 
+  static int _seconds(Map<String, dynamic> s, String field) =>
+      (s[field] as num?)?.toInt() ?? 0;
+
   /// The subset sent to the server. deviceInfo/mediaPlayer/playMethod are
   /// stamped by [ApiService.syncLocalSession]/[ApiService.syncLocalSessionsAll].
   Map<String, dynamic> _payload(Map<String, dynamic> s) => {
@@ -102,7 +105,7 @@ class LocalSessionService {
         'duration': s['duration'],
         'startTime': s['startTime'],
         'currentTime': s['currentTime'],
-        'timeListening': s['timeListening'],
+        'timeListening': _seconds(s, 'timeListening') - _seconds(s, 'legacySeconds'),
         'startedAt': s['startedAt'],
         'updatedAt': s['updatedAt'],
         'date': s['date'],
@@ -300,8 +303,8 @@ class LocalSessionService {
       await _legacyFlush(api, active);
       return true;
     }
-    final result =
-        await api.syncLocalSession(await _trustedPayload(api, active));
+    final payload = await _trustedPayload(api, active);
+    final result = await api.syncLocalSession(payload);
     if (result.serverTooOld) {
       debugPrint('[LocalSession] Server lacks /api/session/local — falling back to /play');
       _localUnsupported = true;
@@ -309,6 +312,7 @@ class LocalSessionService {
       return true;
     }
     final ct = (active['currentTime'] as num?)?.toDouble() ?? 0;
+    if (result.ok) active['localSeconds'] = payload['timeListening'];
     if (!result.ok) {
       debugPrint('[LocalSession] Push failed for ${active['id']} at ${ct.toStringAsFixed(0)}s');
     } else if (_lastPushLogAt == null ||
@@ -354,8 +358,15 @@ class LocalSessionService {
       }
       // Include the active session so its accrued time isn't stranded until the
       // next finalize (e.g. reconnect while paused).
-      final combined = [...sessions, if (_active != null) _active!];
-      if (combined.isEmpty) return;
+      final combined = [...sessions, if (_active != null) _active!]
+          .where((s) =>
+              _seconds(s, 'legacySeconds') == 0 ||
+              _seconds(s, 'timeListening') > _seconds(s, 'legacySeconds'))
+          .toList();
+      if (combined.isEmpty) {
+        if (pendingRaw.isNotEmpty) await ScopedPrefs.setStringList(_kPending, []);
+        return;
+      }
 
       if (_localUnsupported) {
         for (final s in combined) {
@@ -371,6 +382,9 @@ class LocalSessionService {
       }
       final result = await api.syncLocalSessionsAll(payloads);
       if (result.ok) {
+        for (var i = 0; i < combined.length; i++) {
+          combined[i]['localSeconds'] = payloads[i]['timeListening'];
+        }
         // Keep the active session live; only clear the finalized queue.
         await ScopedPrefs.setStringList(_kPending, []);
         debugPrint('[LocalSession] Flushed ${combined.length} local session(s)');
@@ -391,25 +405,35 @@ class LocalSessionService {
   /// Fallback for servers without /api/session/local: record the listening time
   /// via the legacy open `/play` session. Loses per-day attribution and logs as
   /// Direct Play (the old behavior), but doesn't lose the time.
+  ///
+  /// Every call opens a new server session, so only the seconds no earlier
+  /// push delivered go out. Sending the running total each time added up to
+  /// over 100 hours in a day (GH #552).
   Future<void> _legacyFlush(ApiService api, Map<String, dynamic> s) async {
+    final before = _seconds(s, 'legacySeconds');
+    final secs = _seconds(s, 'timeListening') - _seconds(s, 'localSeconds') - before;
+    if (secs <= 0) return;
+    // Claimed before the request so a pause landing mid-push can't resend it.
+    s['legacySeconds'] = before + secs;
+    var sent = false;
     try {
       final libId = s['libraryItemId'] as String;
       final epId = s['episodeId'] as String?;
       final currentTime = (s['currentTime'] as num?)?.toDouble() ?? 0;
       final duration = (s['duration'] as num?)?.toDouble() ?? 0;
-      final secs = (s['timeListening'] as num?)?.toInt() ?? 0;
-      if (secs <= 0) return;
       final data = epId != null
           ? await api.startEpisodePlaybackSession(libId, epId)
           : await api.startPlaybackSession(libId);
       final sid = data?['id'] as String?;
       if (sid != null) {
-        await api.syncPlaybackSession(sid,
+        sent = await api.syncPlaybackSession(sid,
             currentTime: currentTime, duration: duration, timeListened: secs);
         await api.closePlaybackSession(sid);
       }
     } catch (e) {
       debugPrint('[LocalSession] legacy flush failed: $e');
     }
+    if (!sent) s['legacySeconds'] = _seconds(s, 'legacySeconds') - secs;
+    if (identical(s, _active)) await _persistActive();
   }
 }

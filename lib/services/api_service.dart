@@ -2493,6 +2493,12 @@ class ApiService {
     } catch (_) {}
   }
 
+  /// A reverse proxy answers 404 for every route while the server behind it
+  /// restarts, so only the server's own "Cannot POST" page counts.
+  static bool _lacksRoute(http.Response resp) =>
+      resp.statusCode == 501 ||
+      (resp.statusCode == 404 && resp.body.contains('Cannot POST'));
+
   /// Upsert a client-owned local playback session (downloaded/offline plays).
   /// POST /api/session/local — preserves our playMethod (LOCAL) and the
   /// client-supplied date/timestamps, unlike /play which forces Direct Play.
@@ -2516,7 +2522,7 @@ class ApiService {
         timeout: const Duration(seconds: 10));
       return LocalSessionResult(
         ok: resp.statusCode == 200,
-        serverTooOld: resp.statusCode == 404 || resp.statusCode == 501,
+        serverTooOld: _lacksRoute(resp),
       );
     } catch (_) {
       return const LocalSessionResult(ok: false, serverTooOld: false);
@@ -2552,7 +2558,7 @@ class ApiService {
         timeout: const Duration(seconds: 20));
       return LocalSessionResult(
         ok: resp.statusCode == 200 && readingOk,
-        serverTooOld: resp.statusCode == 404 || resp.statusCode == 501,
+        serverTooOld: _lacksRoute(resp),
       );
     } catch (_) {
       return const LocalSessionResult(ok: false, serverTooOld: false);
