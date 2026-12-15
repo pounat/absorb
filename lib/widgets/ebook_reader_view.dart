@@ -52,6 +52,7 @@ import '../services/sleep_timer_service.dart';
 import '../services/volume_key_service.dart';
 import '../utils/chapter_title_match.dart';
 import '../utils/percent_escapes.dart';
+import '../utils/reader_drag.dart';
 import 'adaptive_modal.dart';
 import 'overlay_toast.dart';
 import 'page_curl.dart';
@@ -7973,7 +7974,11 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                   _ptrDownX = null;
                   _ptrDownY = null;
                   if (_curlDragUp(e)) return;
-                  if (!_scroll && dx > 16 && dx > dy && !_inkHoldsPage) _userMoved('swipe');
+                  if (!_scroll &&
+                      !_inkHoldsPage &&
+                      dragMovesPage(dx: dx, dy: dy, slop: 16, scroll: false, swipeTurns: _swipeTurns)) {
+                    _userMoved('swipe');
+                  }
                   if (dx > 16 || dy > 16 || w <= 0) return;
                   final h = cons.maxHeight;
                   _readerTapAt(e.localPosition.dx / w, h > 0 ? e.localPosition.dy / h : 0.5, 'flutterPtr');
@@ -8986,9 +8991,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                 if (dx > 0.05 || dy > 0.05) {
                   // Disappearing Ink holds the page: a swipe moved nothing.
                   if (_inkHoldsPage) return;
-                  // A swipe turns the page on Android, and a drag scrolls it
-                  // in scroll mode.
-                  if (_scroll ? dy > 0.05 : dx > dy) {
+                  if (dragMovesPage(dx: dx, dy: dy, slop: 0.05, scroll: _scroll, swipeTurns: _swipeTurns)) {
                     _userMoved(_scroll ? 'scroll' : 'swipe');
                     // The page can relocate before the finger lifts, while
                     // the place was still held, so save where it came to.
