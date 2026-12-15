@@ -6,3 +6,7 @@ Future<void> setProperty(Player player, String key, dynamic value) {
   // noop
   return Future.value();
 }
+
+void addLoadHook(Player player, Future<void> Function(int index) hook) {
+  // noop
+}
