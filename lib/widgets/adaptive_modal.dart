@@ -51,7 +51,7 @@ Future<T?> showAppSheet<T>({
   // Opened from a player card under the Tonal background, the sheet wears
   // that card's book color, which is not always the playing book's.
   final cover = PopupCover.of(context);
-  if (WindowBackdrop.active && solid) {
+  if (WindowBackdrop.frost.value && solid) {
     final theme = PopupCover.themeFor(context);
     final sheetTheme = theme.bottomSheetTheme;
     final outline = shape ?? sheetTheme.shape;
@@ -421,6 +421,7 @@ Future<T?> showDesktopSheetDialog<T>({
   double maxWidth = 720,
   double maxHeightFraction = 0.85,
   bool closeButton = true,
+  bool closeOverContent = false,
   Color? backgroundColor,
   bool isDismissible = true,
   void Function(Route<dynamic>)? onRouteCaptured,
@@ -430,6 +431,7 @@ Future<T?> showDesktopSheetDialog<T>({
   maxWidth: maxWidth,
   maxHeightFraction: maxHeightFraction,
   closeButton: closeButton,
+  closeOverContent: closeOverContent,
   backgroundColor: backgroundColor,
   isDismissible: isDismissible,
   onRouteCaptured: onRouteCaptured,
@@ -447,6 +449,7 @@ Future<T?> showDesktopModalDialog<T>({
   double maxWidth = 720,
   double maxHeightFraction = 0.85,
   bool closeButton = true,
+  bool closeOverContent = false,
   Color? backgroundColor,
   bool isDismissible = true,
   Offset? anchor,
@@ -475,13 +478,14 @@ Future<T?> showDesktopModalDialog<T>({
           child: _DesktopDialogBody(
             builder: builder,
             closeButton: closeButton,
+            closeOverContent: closeOverContent,
             onRouteCaptured: onRouteCaptured,
             onRouteDisposed: onRouteDisposed,
           ),
         ),
       );
-  // With a window material on, the panel is frosted over what is behind it.
-  final frosted = WindowBackdrop.active;
+  // With the frosted look on, the panel is frosted over what is behind it.
+  final frosted = WindowBackdrop.frost.value;
   Widget surface(BuildContext dialogContext) => frosted
       ? FrostedPanel(fill: bg, child: body(dialogContext))
       : body(dialogContext);
@@ -604,12 +608,17 @@ class _DesktopDialogBody extends StatefulWidget {
   const _DesktopDialogBody({
     required this.builder,
     required this.closeButton,
+    this.closeOverContent = false,
     this.onRouteCaptured,
     this.onRouteDisposed,
   });
 
   final WidgetBuilder builder;
   final bool closeButton;
+
+  /// The close button sits on the content's own top corner instead of in a
+  /// strip above it, for content that colors itself to the very top.
+  final bool closeOverContent;
   final void Function(Route<dynamic>)? onRouteCaptured;
   final void Function(Route<dynamic>)? onRouteDisposed;
 
@@ -644,6 +653,29 @@ class _DesktopDialogBodyState extends State<_DesktopDialogBody> {
       child: Builder(builder: widget.builder),
     );
     if (!widget.closeButton) return content;
+    final close = Material(
+      color: cs.surfaceContainerHighest.withValues(alpha: 0.85),
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: IconButton(
+        key: const ValueKey('desktop-dialog-close-button'),
+        visualDensity: VisualDensity.compact,
+        icon: Icon(
+          Icons.close_rounded,
+          size: 20,
+          color: cs.onSurfaceVariant,
+        ),
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+    );
+    if (widget.closeOverContent) {
+      return Stack(
+        children: [
+          content,
+          Positioned(top: 8, right: 8, child: close),
+        ],
+      );
+    }
     return ModalSurface(
       desktop: true,
       child: Column(
@@ -656,21 +688,7 @@ class _DesktopDialogBodyState extends State<_DesktopDialogBody> {
               alignment: Alignment.centerRight,
               child: Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: Material(
-                  color: cs.surfaceContainerHighest.withValues(alpha: 0.85),
-                  shape: const CircleBorder(),
-                  clipBehavior: Clip.antiAlias,
-                  child: IconButton(
-                    key: const ValueKey('desktop-dialog-close-button'),
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: cs.onSurfaceVariant,
-                    ),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ),
+                child: close,
               ),
             ),
           ),

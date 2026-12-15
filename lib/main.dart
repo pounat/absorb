@@ -43,6 +43,7 @@ import 'services/episode_notification_service.dart';
 import 'services/home_widget_service.dart';
 import 'services/siri_service.dart';
 import 'services/narrated_books.dart';
+import 'services/read_along_files.dart';
 import 'services/read_listen_sync.dart';
 import 'services/window_backdrop.dart';
 import 'widgets/mini_player_view.dart';
@@ -316,7 +317,7 @@ void main(List<String> args) async {
   ApiService.pageReadElsewhere = NarrationService.pageReadElsewhere;
   if (AppPlatform.isIOS) _wireIosRefreshGuard();
   try {
-    await NarratedBooks.load().timeout(const Duration(seconds: 2));
+    await Future.wait([NarratedBooks.load(), ReadAlongFiles.load()]).timeout(const Duration(seconds: 2));
   } catch (_) {}
   final setupLinkStream = AppPlatform.lacksPhonePlugins ? null : AppLinks().uriLinkStream;
 

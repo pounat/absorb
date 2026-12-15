@@ -171,6 +171,9 @@ class _DesktopCollapsibleSidebarState extends State<DesktopCollapsibleSidebar> {
     // own space, and frosted while it hangs over the pages.
     final clearWindow = WindowBackdrop.active;
     final overPages = extended && !widget.pinned;
+    // The web has the frost without a see-through window: frosted over the
+    // pages, solid in its own space.
+    final frosted = WindowBackdrop.frost.value && overPages;
 
     return Focus(
       canRequestFocus: false,
@@ -197,11 +200,13 @@ class _DesktopCollapsibleSidebarState extends State<DesktopCollapsibleSidebar> {
           curve: Curves.easeOutCubic,
           clipBehavior: Clip.hardEdge,
           decoration: BoxDecoration(
-            color: !clearWindow
-                ? theme.scaffoldBackgroundColor
-                : overPages
-                ? theme.scaffoldBackgroundColor.withValues(alpha: 0.72)
-                : Colors.transparent,
+            color: frosted
+                ? theme.scaffoldBackgroundColor.withValues(
+                    alpha: clearWindow ? 0.72 : 0.58,
+                  )
+                : clearWindow
+                ? Colors.transparent
+                : theme.scaffoldBackgroundColor,
             border: Border(
               right: BorderSide(
                 color: clearWindow && !overPages
@@ -209,7 +214,7 @@ class _DesktopCollapsibleSidebarState extends State<DesktopCollapsibleSidebar> {
                     : cs.outlineVariant.withValues(alpha: 0.45),
               ),
             ),
-            boxShadow: overPages && !clearWindow
+            boxShadow: overPages && !frosted
                 ? [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.18),
@@ -220,7 +225,7 @@ class _DesktopCollapsibleSidebarState extends State<DesktopCollapsibleSidebar> {
                 : null,
           ),
           child: BackdropFilter(
-            enabled: clearWindow && overPages,
+            enabled: frosted,
             filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
             child: OverflowBox(
               alignment: Alignment.topLeft,

@@ -2787,12 +2787,7 @@ class LibraryScreenState extends State<LibraryScreen>
         currentSortAsc = _sortAsc;
         break;
     }
-    showAppSheet(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => SortFilterSheet(
+    Widget sheet(BuildContext ctx) => SortFilterSheet(
         currentSort: currentSort,
         sortAsc: currentSortAsc,
         currentFilter: _filter,
@@ -2959,7 +2954,25 @@ class LibraryScreenState extends State<LibraryScreen>
                 _changeSeriesFilter(sf);
               }
             : null,
-      ),
+      );
+    // On a computer it opens where the mouse clicked, since the next click
+    // is a choice inside it. On a phone it is a sheet.
+    if (isDesktopWorkspace(context)) {
+      showDesktopModalDialog(
+        context: context,
+        anchor: DesktopPointer.recentPress,
+        maxWidth: 380,
+        closeButton: false,
+        builder: sheet,
+      );
+      return;
+    }
+    showAppSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: sheet,
     );
   }
 
@@ -3293,11 +3306,16 @@ class LibraryScreenState extends State<LibraryScreen>
     // Over a window material the page is clear, so the header that stays
     // put blurs what scrolls under it in place of covering it.
     final clearPage = DesktopWorkspaceScope.pageColorOf(context) != null;
-    final headerBackground = clearPage
+    // The web's frosted look does the same over a solid page, with more of
+    // the page color kept since nothing lighter shows through from behind.
+    final frostedHeader = clearPage || DesktopWorkspaceScope.frostOf(context);
+    final headerBackground = frostedHeader
         ? ClipRect(
             child: BackdropFilter(
               filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: ColoredBox(color: scaffoldBg.withValues(alpha: 0.3)),
+              child: ColoredBox(
+                color: scaffoldBg.withValues(alpha: clearPage ? 0.3 : 0.5),
+              ),
             ),
           )
         : flatNotifier.value
@@ -3333,7 +3351,7 @@ class LibraryScreenState extends State<LibraryScreen>
                     _seriesFilter != SeriesFilter.none)
                 ? 160
                 : 148),
-      backgroundColor: clearPage ? Colors.transparent : scaffoldBg,
+      backgroundColor: frostedHeader ? Colors.transparent : scaffoldBg,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,

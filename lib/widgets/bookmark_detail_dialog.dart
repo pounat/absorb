@@ -70,8 +70,9 @@ class _BookmarkDetailSheetState extends State<BookmarkDetailSheet> {
   bool _transcriptionOn = false;
   // Non-null when the book has an EPUB to cross-reference transcripts against.
   Map<String, dynamic>? _epubForCrossRef;
-  // The EPUB's own narration when it is this book's audio: the words then
-  // come straight from the book, with nothing transcribed.
+  // The EPUB's own narration when it is this book's audio, or a read along
+  // EPUB laid on the audiobook: the words then come straight from the book,
+  // with nothing transcribed.
   MediaOverlay? _narration;
   // Display-only speed division (speed-adjusted-time setting). _seconds stays
   // raw book time throughout - preview, clip export, jump and save all use it.
@@ -99,7 +100,7 @@ class _BookmarkDetailSheetState extends State<BookmarkDetailSheet> {
     });
     _resolveEpubForCrossRef();
     if (widget.episodeId == null) {
-      NarrationService.instance.audioNarration(widget.api, widget.itemId).then((n) {
+      NarrationService.instance.sentenceTimings(widget.api, widget.itemId).then((n) {
         if (mounted && n != null) setState(() => _narration = n);
       });
     }
@@ -390,7 +391,7 @@ class _BookmarkDetailSheetState extends State<BookmarkDetailSheet> {
     showProgressDialog(context, l.narrationTextLoading);
     var text = '';
     try {
-      final path = await _epubPath();
+      final path = await _narrationEpubPath();
       if (path != null) {
         final from = (_seconds - 3).clamp(0.0, double.infinity);
         text = await compute(
@@ -408,6 +409,23 @@ class _BookmarkDetailSheetState extends State<BookmarkDetailSheet> {
     }
     debugPrint('[Transcribe] ${widget._key}: ${trimmed.length} characters from the narration, nothing transcribed');
     await _saveToNote(trimmed);
+  }
+
+  /// The EPUB the timings belong to. A read along kept beside a plain EPUB
+  /// is another file than the copy that may already be on the phone.
+  Future<String?> _narrationEpubPath() async {
+    final api = widget.api;
+    if (api != null) {
+      try {
+        final ebook = resolveEbookFile(await api.getLibraryItem(widget.itemId));
+        if (ebook != null && ebookExtFromFile(ebook) == '.epub') {
+          return (await NarrationService.instance.readerFile(api, widget.itemId, ebook, '')).path;
+        }
+      } catch (e) {
+        debugPrint('[Transcribe] getting the narrated EPUB failed, using the copy on the phone: $e');
+      }
+    }
+    return _epubPath();
   }
 
   /// How many seconds from the bookmark to put in the note, with [body]

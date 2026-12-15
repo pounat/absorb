@@ -3880,6 +3880,7 @@ class AudioPlayerService extends ChangeNotifier {
     // Only a start from the app's own screen is a new request: the others
     // carry on a play that was already asked for.
     if (fromUi) _lastPlayRequestAt = DateTime.now();
+    if (!fromUi && !loadOnly) _autoStartAt = DateTime.now();
     _playFromUi = fromUi;
     if (_handler == null) {
       debugPrint('[Player] Handler not yet initialized, waiting…');
@@ -7717,14 +7718,20 @@ class AudioPlayerService extends ChangeNotifier {
   DateTime? _lastPlayRequestAt;
   DateTime? _outputLostAt;
   DateTime? _playRequestAtOutputLoss;
+  // A start nobody pressed for, like the next episode after one ends. The
+  // car going off just then left it playing on the phone (GH #554).
+  DateTime? _autoStartAt;
   static const _playLandsWithin = Duration(seconds: 20);
 
   void _noteOutputLostWhilePaused() {
-    final requested = _lastPlayRequestAt;
+    final pressed = _lastPlayRequestAt;
+    final auto = _autoStartAt;
+    final requested =
+        pressed == null || (auto != null && auto.isAfter(pressed)) ? auto : pressed;
     final now = DateTime.now();
     if (requested == null || now.difference(requested) > _playLandsWithin) return;
     _outputLostAt = now;
-    _playRequestAtOutputLoss = requested;
+    _playRequestAtOutputLoss = pressed;
     debugPrint(
       '[AudioSession] Output dropped ${now.difference(requested).inMilliseconds}ms '
       'after a play was asked for - watching for it to start',

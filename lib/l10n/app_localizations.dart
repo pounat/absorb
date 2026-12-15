@@ -1404,6 +1404,18 @@ abstract class AppLocalizations {
   /// **'Manage Queue'**
   String get absorbingManageQueue;
 
+  /// No description provided for @absorbingPanelPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep open beside the player'**
+  String get absorbingPanelPin;
+
+  /// No description provided for @absorbingPanelUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Float over the player'**
+  String get absorbingPanelUnpin;
+
   /// No description provided for @miniPlayer.
   ///
   /// In en, this message translates to:
@@ -2819,6 +2831,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Frosted'**
   String get windowBackgroundFrosted;
+
+  /// No description provided for @popupLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Pop-ups and panels'**
+  String get popupLook;
+
+  /// No description provided for @popupLookSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Frosted blurs what is behind pop-ups, the sidebar and the library header'**
+  String get popupLookSubtitle;
 
   /// No description provided for @einkModeLabel.
   ///

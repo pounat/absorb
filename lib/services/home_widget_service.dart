@@ -924,9 +924,17 @@ class HomeWidgetService {
     final speedPresets = await PlayerSettings.getSpeedPresets();
     // The app's colour, picked or taken from the playing cover, so the
     // watch can wear it too.
-    final themeColor = await PlayerSettings.getColorSource() == 'manual'
+    final manualColor = await PlayerSettings.getColorSource() == 'manual';
+    final themeColor = manualColor
         ? await PlayerSettings.getManualSeedColor()
         : (await PlayerSettings.getCoverSeedColor() ?? 0xFF7C6FBF);
+    final tonal = (
+      on: await PlayerSettings.getTonalBackground() &&
+          !await PlayerSettings.getFlatBackground() &&
+          !await PlayerSettings.getEinkMode(),
+      strength: await PlayerSettings.getTonalStrength(),
+      soft: !manualColor && !await PlayerSettings.getTrueCoverColors(),
+    );
     final deleteFinished = await PlayerSettings.getRollingDownloadDeleteFinished();
     final windDown = (
       fadeOut: await PlayerSettings.getSleepFadeOut(),
@@ -934,7 +942,7 @@ class HomeWidgetService {
       chime: await PlayerSettings.getSleepChime(),
       chimeVolume: await PlayerSettings.getSleepChimeVolume(),
     );
-    _pushToWear(player, hasBook, skipBack, skipForward, rewind, skipBarrier, speedAdjusted, sleepAddMinutes, speedPresets, themeColor, deleteFinished, windDown);
+    _pushToWear(player, hasBook, skipBack, skipForward, rewind, skipBarrier, speedAdjusted, sleepAddMinutes, speedPresets, themeColor, tonal, deleteFinished, windDown);
   }
 
   /// Mirror the same snapshot we just wrote to the home widget to the
@@ -951,6 +959,7 @@ class HomeWidgetService {
     int sleepAddMinutes,
     List<double> speedPresets,
     int themeColor,
+    ({bool on, double strength, bool soft}) tonal,
     bool deleteFinished,
     ({bool fadeOut, int fadeSec, bool chime, double chimeVolume}) windDown,
   ) {
@@ -1011,6 +1020,9 @@ class HomeWidgetService {
           : 0,
       sleepChaptersLeft: sleep.mode == SleepTimerMode.chapters ? sleep.chaptersRemaining : 0,
       themeColor: themeColor,
+      tonal: tonal.on,
+      tonalStrength: tonal.strength,
+      tonalSoft: tonal.soft,
       coverVersion: hasBook && player.currentItemId != null ? _coverVersion(player.currentItemId!) : 0,
       appIcon: AppIconService.supported ? AppIconService.current.value : null,
       deleteFinished: deleteFinished,

@@ -124,6 +124,9 @@ void showBookDetailSheet(
     useSafeArea: true,
     initialChildSize: 0.85,
     maxChildSize: 0.95,
+    // The book's color runs to the top of the pop-up, so the close button
+    // goes on it instead of in a plain strip above.
+    desktopCloseOverContent: true,
     address: WebLocation.bookPopup(itemId),
     builder: (ctx, sc) => TonalBookTheme(
       child: _BookDetailSheetContent(
@@ -367,11 +370,30 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     final auth = context.read<AuthProvider>();
     final api = auth.apiService;
     if (item == null || api == null || auth.isBookOrbit || _localNarration != null) return;
-    if (!PlayerSettings.isEbookOnly(item, countNarration: false)) return;
+    final narration = NarrationService.instance;
+    // A read along beside the audiobook is looked for quietly, ready for the
+    // reader. Finding one only takes Sync position away.
+    if (!PlayerSettings.isEbookOnly(item, countNarration: false)) {
+      if (narration.hasReadAlongToLookFor(api, item)) {
+        unawaited(narration.findReadAlong(api, item).then((o) {
+          if (o != null && mounted) setState(() {});
+        }));
+      }
+      return;
+    }
+    // The package says it reads itself aloud: that settles the buttons while
+    // the timings are still coming.
+    void narrated(double? duration) {
+      if (duration == null || duration <= 0 || !mounted) return;
+      debugPrint('[Narration] ${widget.itemId}: narrated by its package - showing it as an audiobook now');
+      unawaited(NarratedBooks.set(widget.itemId, duration).then((_) {
+        if (mounted && _lookingForNarration) setState(() => _lookingForNarration = false);
+      }));
+    }
     final ebookFile = resolveEbookFile(item);
-    final unknown = ebookFile != null &&
-        ebookExtFromFile(ebookFile) == '.epub' &&
-        !NarratedBooks.checked(widget.itemId);
+    final readAlongToFind = narration.hasReadAlongToLookFor(api, item);
+    final unknown = readAlongToFind ||
+        (ebookFile != null && ebookExtFromFile(ebookFile) == '.epub' && !NarratedBooks.checked(widget.itemId));
     if (unknown) {
       setState(() => _lookingForNarration = true);
       // A slow server doesn't hold the buttons back for long.
@@ -383,21 +405,22 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       });
     }
     MediaOverlay? o;
+    // A read along kept beside a plain primary EPUB is the book's audio.
+    if (readAlongToFind) {
+      try {
+        o = await narration.findReadAlong(api, item, onNarrated: narrated);
+        if (o != null) await narration.markAudiobook(widget.itemId, o);
+      } catch (e) {
+        debugPrint('[ReadAlong] ${widget.itemId}: looking for a read along failed: $e');
+      }
+    }
     // A look that fails (rather than finding no narration) gets one more go,
     // so a hiccup doesn't leave a narrated EPUB showing as a plain ebook.
-    for (var attempt = 1; attempt <= 2 && mounted; attempt++) {
+    for (var attempt = 1; o == null && attempt <= 2 && mounted; attempt++) {
       try {
-        o = await NarrationService.instance.probe(api, item, onNarrated: (duration) {
-          // The package says it reads itself aloud: that settles the buttons
-          // while the timings are still coming.
-          if (duration == null || duration <= 0 || !mounted) return;
-          debugPrint('[Narration] ${widget.itemId}: narrated by its package - showing it as an audiobook now');
-          unawaited(NarratedBooks.set(widget.itemId, duration).then((_) {
-            if (mounted && _lookingForNarration) setState(() => _lookingForNarration = false);
-          }));
-        });
-        if (o != null) await NarrationService.instance.markAudiobook(widget.itemId, o);
-        final known = await NarrationService.instance.knownNarrated(widget.itemId);
+        o = await narration.probe(api, item, onNarrated: narrated);
+        if (o != null) await narration.markAudiobook(widget.itemId, o);
+        final known = await narration.knownNarrated(widget.itemId);
         // Looked at before the list kept plain EPUBs too.
         if (o == null && known == false && !NarratedBooks.checked(widget.itemId)) {
           await NarratedBooks.set(widget.itemId, null);
@@ -924,8 +947,23 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     }
 
     return ListView(controller: widget.scrollController, padding: EdgeInsets.fromLTRB(20, 8, 20, 32 + MediaQuery.of(context).viewPadding.bottom), children: [
-      if (widget.onClose == null && !ModalSurface.isDesktopOf(context)) Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
-        decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)))),
+      if (widget.onClose == null) ...[
+        if (ModalSurface.isDesktopOf(context))
+          // A desktop pop-up leaves room for its close button over the content.
+          const SizedBox(height: 20)
+        else
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: cs.onSurface.withValues(alpha: 0.24),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+      ],
       if (_coverUrl != null) ...[
         Center(child: GestureDetector(
           onTap: () => _showFullCover(context, _fullResCoverUrl ?? _coverUrl!, lib.mediaHeaders, title),
@@ -1370,7 +1408,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           ebookFile != null &&
           ebookExtFromFile(ebookFile) == '.epub' &&
           media['narration'] == null &&
-          !NarratedBooks.contains(widget.itemId)) ...[
+          !NarratedBooks.contains(widget.itemId) &&
+          !NarrationService.readAlongBesideAudio(_item!)) ...[
         const SizedBox(height: 8),
         ValueListenableBuilder<Map<String, SyncTarget>>(
           valueListenable: ReadListenSync.instance.syncing,

@@ -709,7 +709,6 @@ class ExpressiveListItem extends StatelessWidget {
 /// A card button's corners. Outside a connected row this is the plain
 /// [radius] all round.
 BorderRadius cardButtonCorners(BuildContext context, double radius) {
-  if (GlassBarScope.of(context)) return BorderRadius.circular(100);
   final slot = ExpressiveGroupSlot.maybeOf(context);
   if (slot == null) return BorderRadius.circular(radius);
   if (slot.pill) return BorderRadius.circular(slot.outer);
@@ -853,18 +852,6 @@ class CardTones extends InheritedWidget {
 
   @override
   bool updateShouldNotify(CardTones old) => old.fill != fill;
-}
-
-/// Marks the buttons inside the card's glass bar. The bar is their surface,
-/// so each one drops its own fill and edge and only lights up when it is on.
-class GlassBarScope extends InheritedWidget {
-  const GlassBarScope({super.key, required super.child});
-
-  static bool of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<GlassBarScope>() != null;
-
-  @override
-  bool updateShouldNotify(GlassBarScope old) => false;
 }
 
 /// Marks the desktop player's controls, which get a plain circle behind each

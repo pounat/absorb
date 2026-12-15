@@ -72,6 +72,7 @@ class DesktopWorkspaceScope extends InheritedWidget {
   const DesktopWorkspaceScope({
     super.key,
     this.pageColor,
+    this.frost = false,
     required super.child,
   });
 
@@ -79,6 +80,15 @@ class DesktopWorkspaceScope extends InheritedWidget {
   /// theme's page color. Clear while a window material is on, so the pane's
   /// tint and the material show through them.
   final Color? pageColor;
+
+  /// Panels and headers that sit over the page blur what is under them.
+  final bool frost;
+
+  static bool frostOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<DesktopWorkspaceScope>()
+          ?.frost ??
+      false;
 
   static bool isActive(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<DesktopWorkspaceScope>() !=
@@ -90,7 +100,7 @@ class DesktopWorkspaceScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(DesktopWorkspaceScope oldWidget) =>
-      oldWidget.pageColor != pageColor;
+      oldWidget.pageColor != pageColor || oldWidget.frost != frost;
 }
 
 NavigatorState contentNavigator(BuildContext context) =>
