@@ -1070,6 +1070,9 @@ class _AuthGateState extends State<AuthGate> {
     if (!AppPlatform.lacksPhonePlugins) {
       AudioPlayerService.onColdStartPlayRequested =
           HomeWidgetService().resumeLastPlayedIfAvailable;
+      if (AppPlatform.isAndroid) {
+        unawaited(AudioPlayerService.handler?.offerPausedIfCarBrowsed());
+      }
       // A headset press may have cold-launched this process into the background
       // with the native core already playing - adopt that audio now rather than
       // leaving the lock screen blank until the next press.

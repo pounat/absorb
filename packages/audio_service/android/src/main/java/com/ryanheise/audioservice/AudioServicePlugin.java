@@ -1,10 +1,13 @@
 package com.ryanheise.audioservice;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
@@ -318,18 +321,96 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
         // Android Auto starts without the activity. There the car-client check
         // always read "not seen" and the route-loss pause stopped the book
         // every couple of minutes (GH #369).
-        new MethodChannel(binding.getBinaryMessenger(), "com.absorb.audio_diag")
-                .setMethodCallHandler((call, result) -> {
-                    if ("snapshot".equals(call.method)) {
-                        result.success(AudioService.getDiagnosticSnapshot());
-                    } else {
-                        result.notImplemented();
+        diagChannel = new MethodChannel(binding.getBinaryMessenger(), "com.absorb.audio_diag");
+        diagChannel.setMethodCallHandler((call, result) -> {
+            if ("snapshot".equals(call.method)) {
+                result.success(AudioService.getDiagnosticSnapshot());
+            } else if ("carConnection".equals(call.method)) {
+                if (watchCarConnection(binding.getApplicationContext())) {
+                    readCarConnection(binding.getApplicationContext(), result::success);
+                } else {
+                    result.success(-1);
+                }
+            } else {
+                result.notImplemented();
+            }
+        });
+    }
+
+    // Absorb patch: whether a car is connected, from the same provider and
+    // broadcast androidx.car.app's CarConnection reads. A book shown as
+    // paused for the car has to be taken away again when the car goes, and
+    // the browser connection ending isn't reported to the app.
+    private static final Uri CAR_CONNECTION_URI = Uri.parse("content://androidx.car.app.connection");
+    private static final String CAR_CONNECTION_COLUMN = "CarConnectionState";
+    private static final String CAR_CONNECTION_UPDATED =
+            "androidx.car.app.connection.action.CAR_CONNECTION_UPDATED";
+    private MethodChannel diagChannel;
+    private BroadcastReceiver carConnectionReceiver;
+
+    private interface CarConnectionCallback {
+        void onRead(int state);
+    }
+
+    /** 0 = no car, 1 = the car's own Android, 2 = Android Auto, -1 = unknown. */
+    private static int queryCarConnection(Context context) {
+        if (context.getPackageManager().hasSystemFeature("android.hardware.type.automotive")) return 1;
+        try (Cursor c = context.getContentResolver().query(CAR_CONNECTION_URI,
+                new String[]{CAR_CONNECTION_COLUMN}, null, null, null)) {
+            if (c == null || !c.moveToFirst()) return -1;
+            final int column = c.getColumnIndex(CAR_CONNECTION_COLUMN);
+            return column < 0 ? -1 : c.getInt(column);
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    private static void readCarConnection(Context context, CarConnectionCallback callback) {
+        new Thread(() -> {
+            final int state = queryCarConnection(context);
+            new Handler(Looper.getMainLooper()).post(() -> callback.onRead(state));
+        }).start();
+    }
+
+    private boolean watchCarConnection(Context context) {
+        if (carConnectionReceiver != null) return true;
+        final BroadcastReceiver receiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context ignored, Intent intent) {
+                readCarConnection(context, state -> {
+                    if (carConnectionReceiver != null) {
+                        diagChannel.invokeMethod("carConnectionChanged", state);
                     }
                 });
+            }
+        };
+        final IntentFilter filter = new IntentFilter(CAR_CONNECTION_UPDATED);
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
+            } else {
+                context.registerReceiver(receiver, filter);
+            }
+            carConnectionReceiver = receiver;
+            return true;
+        } catch (Exception e) {
+            Log.w("AudioService", "could not watch the car connection", e);
+            return false;
+        }
+    }
+
+    private void stopWatchingCarConnection(Context context) {
+        if (carConnectionReceiver == null) return;
+        try {
+            context.unregisterReceiver(carConnectionReceiver);
+        } catch (Exception ignored) {
+        }
+        carConnectionReceiver = null;
     }
 
     @Override
     public void onDetachedFromEngine(FlutterPluginBinding binding) {
+        stopWatchingCarConnection(binding.getApplicationContext());
         if (clientInterfaces.size() == 1) {
             disconnect();
         }

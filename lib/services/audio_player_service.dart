@@ -50,6 +50,23 @@ String playbackDownloadKey(String itemId, String? episodeId) =>
 
 // ─── AudioHandler (runs in background, controls notification) ───
 
+class _ShownPaused {
+  final MediaItem item;
+  final double positionS;
+
+  /// As the media session wants it: in real time at the book's speed.
+  final Duration position;
+
+  /// Play was pressed and the book is on its way.
+  bool starting = false;
+
+  _ShownPaused({
+    required this.item,
+    required this.positionS,
+    required this.position,
+  });
+}
+
 class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
   final AudioPlayer _player = AudioPlayer(
     handleInterruptions: false,
@@ -100,11 +117,16 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
   static const _absorbDiagChannel = MethodChannel('com.absorb.audio_diag');
   static bool _diagMissingLogged = false;
 
+  /// The Android Auto paths behave as on a phone, for tests on a computer.
+  @visibleForTesting
+  static bool debugOnAndroid = false;
+  static bool get _onAndroid => debugOnAndroid || AppPlatform.isAndroid;
+
   /// Fetch the raw diag snapshot from the Java side. Returns null on iOS or
   /// when the channel is unavailable. Used by click() to also read the
   /// keycode for intent disambiguation, not just to log it.
   static Future<Map<String, dynamic>?> _absorbDiagSnapshot() async {
-    if (!AppPlatform.isAndroid) return null;
+    if (!_onAndroid) return null;
     try {
       return await _absorbDiagChannel.invokeMapMethod<String, dynamic>(
         'snapshot',
@@ -369,6 +391,17 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
   }
 
   PlaybackState _transformEvent(PlaybackEvent event) {
+    final shown = _service?._shownPaused;
+    if (shown != null && !_player.playing) {
+      return PlaybackState(
+        controls: [shown.starting ? MediaControl.pause : MediaControl.play],
+        androidCompactActionIndices: const [0],
+        processingState: shown.starting || _advanceBuffering
+            ? AudioProcessingState.buffering
+            : AudioProcessingState.ready,
+        updatePosition: shown.position,
+      );
+    }
     final playPause = _player.playing ? MediaControl.pause : MediaControl.play;
 
     final rewindControl = MediaControl(
@@ -577,6 +610,10 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
         _noisyGuardMs = 5000;
       }
     }
+    if (_service?.showsPausedOnly ?? false) {
+      _service!._callOffShownStart();
+      return;
+    }
     if (_service != null) {
       await _service!.pause();
     } else {
@@ -587,6 +624,9 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> seek(Duration position) async {
     debugPrint('[Handler] seek(${position.inSeconds}s)');
+    // Nothing is loaded behind a book only shown as paused: it keeps its spot
+    // until play loads it.
+    if (_service?.showsPausedOnly ?? false) return;
     if (_service != null) {
       final speed = _player.speed;
       final realPos = speed > 0 && speed != 1.0
@@ -618,6 +658,7 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
       'hasService=${_service != null})',
     );
     debugPrint('[Handler] stop() trace:\n${StackTrace.current}');
+    _service?.clearShownPaused();
     try {
       await _player.stop();
     } catch (e) {
@@ -637,6 +678,7 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
     debugPrint('[Handler] onTaskRemoved - app swiped away');
     // Don't stop cast playback when app is swiped away
     if (ChromecastService().isCasting) return;
+    if (_service?.showsPausedOnly ?? false) return;
     if (_service != null) {
       await _service!.pause();
     } else {
@@ -649,6 +691,7 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> fastForward() async {
     debugPrint('[Handler] fastForward() - seeking forward');
+    if (_service?.showsPausedOnly ?? false) return;
     final skipAmount = await PlayerSettings.getEffectiveForwardSkip(
       libraryId: _service?.currentLibraryId,
     );
@@ -666,6 +709,7 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> rewind() async {
     debugPrint('[Handler] rewind() - seeking back');
+    if (_service?.showsPausedOnly ?? false) return;
     final skipAmount = await PlayerSettings.getEffectiveBackSkip(
       libraryId: _service?.currentLibraryId,
     );
@@ -1078,7 +1122,10 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
   }
 
   @override
-  Future<void> setSpeed(double speed) => _player.setSpeed(speed);
+  Future<void> setSpeed(double speed) async {
+    if (_service?.showsPausedOnly ?? false) return;
+    await _player.setSpeed(speed);
+  }
 
   @override
   Future<dynamic> customAction(
@@ -1086,6 +1133,7 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
     Map<String, dynamic>? extras,
   ]) async {
     debugPrint('[Handler] customAction($name)');
+    if (_service?.showsPausedOnly ?? false) return;
     switch (name) {
       case 'nextChapter':
         if (_service != null) await _service!.skipToNextChapter();
@@ -1194,7 +1242,7 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
     Map<String, dynamic>? options,
   ]) async {
     debugPrint('[Handler] getChildren($parentMediaId)');
-    if (AppPlatform.isAndroid) unawaited(_maybeAutoplayOnCarConnect());
+    if (_onAndroid) unawaited(_maybeAutoplayOnCarConnect());
     // Don't await refresh() here — getChildrenOf() handles it:
     // downloads are populated instantly, server data loads in background.
     return _autoService.getChildrenOf(parentMediaId);
@@ -1224,9 +1272,14 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
       _lastCarBrowseSeen = now;
       final isNewConnection =
           last == null || now.difference(last) > const Duration(minutes: 5);
-      if (!isNewConnection) return;
-      if (service.hasBook) return;
-      if (!await PlayerSettings.getAutoplayOnCarConnect()) return;
+      final cameBack = _carLeft;
+      _carLeft = false;
+      if (!isNewConnection && !cameBack) return;
+      if (!await PlayerSettings.getAutoplayOnCarConnect()) {
+        await _offerPausedInCar();
+        return;
+      }
+      if (!isNewConnection || service.hasBook) return;
       // Let the browse tree and session setup settle before starting audio.
       await Future.delayed(const Duration(milliseconds: 1500));
       if (service.hasBook || service.isPlaying) return;
@@ -1237,6 +1290,70 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
     } catch (e) {
       debugPrint('[AutoPlay] car-connect autoplay failed: $e');
     }
+  }
+
+  bool _carLeft = false;
+  bool _offeringPaused = false;
+
+  /// Whether Android Auto, or the car's own Android, is connected right now.
+  /// Not knowing reads as no: what is shown for a car has to be taken away
+  /// when the car goes, and that would never be heard about.
+  static Future<bool> _carAttached() async {
+    try {
+      final state = await _absorbDiagChannel.invokeMethod<int>('carConnection');
+      return state != null && state > 0;
+    } catch (e) {
+      debugPrint('[CarPaused] car connection unknown: $e');
+      return false;
+    }
+  }
+
+  /// GH #545: with autoplay off, the last book or episode waits in the car
+  /// as the current item, paused, so play is all that is left to press.
+  Future<void> _offerPausedInCar() async {
+    final service = _service;
+    if (service == null || _offeringPaused) return;
+    _offeringPaused = true;
+    try {
+      _absorbDiagChannel.setMethodCallHandler(_onCarChannelCall);
+      // A process the car just started may still be wiring itself up, and
+      // Android Auto browses a moment before it reports itself connected.
+      for (var attempt = 0; attempt < 8; attempt++) {
+        if (attempt > 0) await Future.delayed(const Duration(milliseconds: 1500));
+        if (AudioPlayerService.onColdStartPlayRequested == null) continue;
+        if (!await _carAttached()) continue;
+        await service.showLastPlayedPaused();
+        return;
+      }
+      debugPrint('[CarPaused] no car connection reported - showing nothing');
+    } finally {
+      _offeringPaused = false;
+    }
+  }
+
+  Future<void> _onCarChannelCall(MethodCall call) async {
+    if (call.method != 'carConnectionChanged') return;
+    final state = call.arguments;
+    debugPrint('[CarPaused] car connection is now $state');
+    if (state is int && state > 0) return;
+    _carLeft = true;
+    _service?.clearShownPaused();
+  }
+
+  /// Opening the app replaces the engine Android Auto started, and the book
+  /// it was showing goes with it. The car doesn't browse again for that.
+  Future<void> offerPausedIfCarBrowsed() async {
+    final age = (await _absorbDiagSnapshot())?['carClientAgeMs'];
+    if (age is! int || age < 0) return;
+    if (await PlayerSettings.getAutoplayOnCarConnect()) return;
+    if (await _carAttached()) await _offerPausedInCar();
+  }
+
+  /// The car can leave without a word while the app is asleep.
+  Future<void> _dropShownIfCarLeft() async {
+    if (await _carAttached()) return;
+    _carLeft = true;
+    _service?.clearShownPaused();
   }
 
   @override
@@ -1611,7 +1728,7 @@ class AudioPlayerService extends ChangeNotifier {
   Timer? _coverRepushTimer;
 
   void _beginAdvanceBuffering() {
-    if (!AppPlatform.isAndroid) return;
+    if (!AudioPlayerHandler._onAndroid) return;
     _handler?.setAdvanceBuffering(
       true,
       minimumDuration: const Duration(milliseconds: 900),
@@ -1624,7 +1741,7 @@ class AudioPlayerService extends ChangeNotifier {
   }
 
   void _endAdvanceBuffering() {
-    if (!AppPlatform.isAndroid) return;
+    if (!AudioPlayerHandler._onAndroid) return;
     _advanceBufferingBackstop?.cancel();
     _advanceBufferingBackstop = null;
     _handler?.setAdvanceBuffering(false);
@@ -3302,6 +3419,11 @@ class AudioPlayerService extends ChangeNotifier {
   }
 
   @visibleForTesting
+  void debugAttach(AudioPlayerHandler handler) {
+    _handler = handler..bindService(this);
+  }
+
+  @visibleForTesting
   void debugLoad(String itemId, {String? coverUrl}) {
     _currentItemId = itemId;
     _currentCoverUrl = coverUrl;
@@ -3786,6 +3908,7 @@ class AudioPlayerService extends ChangeNotifier {
     if (AppPlatform.isIOS && service.hasBook) {
       await service._iosReconcileEngineOnForeground();
     }
+    if (service.showsPausedOnly) unawaited(_handler?._dropShownIfCarLeft());
     if (!service.hasBook) return;
     final sessionAlive = service._playbackSessionId != null;
     debugPrint(
@@ -3964,6 +4087,9 @@ class AudioPlayerService extends ChangeNotifier {
     _isLoadingNewItem = true;
     _pausedAtS = null;
     _api = api;
+    // No idle state goes out in between: the media session would shut down
+    // just as it starts.
+    _shownPaused = null;
     _currentItemId = itemId;
     _currentEpisodeId = episodeId;
     _currentLibraryId = libraryId;
@@ -6102,9 +6228,9 @@ class AudioPlayerService extends ChangeNotifier {
           ? (posSec / totalDuration * 100).floor().clamp(0, 100)
           : -1;
 
-  double _secondsLeft(double posSec, double totalDuration) {
+  double _secondsLeft(double posSec, double totalDuration, {double? atSpeed}) {
     final left = math.max(0.0, totalDuration - posSec);
-    final speed = _player?.speed ?? 1.0;
+    final speed = atSpeed ?? _player?.speed ?? 1.0;
     return _speedAdjustedTime && speed > 0 ? left / speed : left;
   }
 
@@ -6143,11 +6269,12 @@ class AudioPlayerService extends ChangeNotifier {
     String? series,
     String? episodeTitle,
     NowPlayingLayout? layout,
+    double? speed,
   }) {
     final l = _l10n();
     final percent = _bookPercent(posSec, totalDuration);
     final left = totalDuration > 0
-        ? formatHm(_secondsLeft(posSec, totalDuration))
+        ? formatHm(_secondsLeft(posSec, totalDuration, atSpeed: speed))
         : null;
     final hasChapter = chapterIndex >= 0 && chapterCount > 0;
     return (layout ?? _nowPlayingLayout).build(NowPlayingValues(
@@ -6369,6 +6496,198 @@ class AudioPlayerService extends ChangeNotifier {
         artUri: coverUrl != null ? Uri.tryParse(coverUrl) : null,
       ),
     );
+  }
+
+  _ShownPaused? _shownPaused;
+  int _shownRequest = 0;
+
+  /// The car shows a book as paused that isn't loaded. [hasBook] stays false
+  /// for it, so nothing else in the app takes it for a book that is.
+  bool get showsPausedOnly => _shownPaused != null;
+
+  /// Goes up when a start from that book is called off before it loads.
+  int get coldStartCancels => _coldStartCancels;
+  int _coldStartCancels = 0;
+
+  bool get _canShowPaused {
+    final player = _player;
+    if (player == null || _isLoadingNewItem || isPlaying) return false;
+    if (ChromecastService().holdsCast) return false;
+    // A book that was stopped from the notification is still held with its
+    // player empty, and the car shows that as nothing at all.
+    return !hasBook || player.processingState == ProcessingState.idle;
+  }
+
+  /// Show what play would resume as the current item, paused at its spot.
+  /// Loads no audio and opens no session; play does both.
+  Future<void> showLastPlayedPaused() async {
+    if (_shownPaused?.starting == true) return;
+    if (!_canShowPaused) {
+      clearShownPaused();
+      return;
+    }
+    final request = ++_shownRequest;
+    final generation = _playbackGeneration;
+    _ShownPaused? next;
+    try {
+      next = await _describeLastPlayed();
+    } catch (e) {
+      debugPrint('[CarPaused] could not work out the last book: $e');
+    }
+    final attached = next != null && await AudioPlayerHandler._carAttached();
+    if (request != _shownRequest || generation != _playbackGeneration) return;
+    if (_shownPaused?.starting == true) return;
+    if (next == null || !attached || !_canShowPaused) {
+      clearShownPaused();
+      return;
+    }
+    debugPrint(
+      '[CarPaused] showing "${next.item.title}" paused at ${next.positionS.toStringAsFixed(1)}s',
+    );
+    _shownPaused = next;
+    _handler!.mediaItem.add(next.item);
+    _handler!.refreshPlaybackState();
+  }
+
+  /// Takes the shown book away again. With nothing loaded the media session
+  /// goes back to idle, which also removes its notification.
+  void clearShownPaused() {
+    _shownRequest++;
+    final shown = _shownPaused;
+    if (shown == null) return;
+    debugPrint('[CarPaused] no longer showing "${shown.item.title}"');
+    if (shown.starting) _coldStartCancels++;
+    _shownPaused = null;
+    _handler?.refreshPlaybackState();
+  }
+
+  void _callOffShownStart() {
+    final shown = _shownPaused;
+    if (shown == null || !shown.starting) return;
+    shown.starting = false;
+    _coldStartCancels++;
+    _handler?.refreshPlaybackState();
+  }
+
+  Future<void> _startLastPlayed(Future<void> Function() restore) async {
+    final shown = _shownPaused;
+    if (shown == null) return restore();
+    if (shown.starting) return;
+    shown.starting = true;
+    _handler?.refreshPlaybackState();
+    final cancels = _coldStartCancels;
+    try {
+      await restore();
+    } finally {
+      if (cancels == _coldStartCancels && !hasBook) {
+        // Nothing started: back to paused, or gone if it finished elsewhere.
+        shown.starting = false;
+        await showLastPlayedPaused();
+      }
+    }
+  }
+
+  Future<_ShownPaused?> _describeLastPlayed() async {
+    final prefs = await SharedPreferences.getInstance();
+    final last = await HomeWidgetService().findLastPlayed(
+      offline:
+          _knownOffline || (prefs.getBool('manual_offline_mode') ?? false),
+    );
+    if (last == null || last.removed) return null;
+    if (hasBook &&
+        (last.itemId != _currentItemId || last.episodeId != _currentEpisodeId)) {
+      return null;
+    }
+    final local = await _progressSync.getLocal(last.key);
+    final duration = last.duration > 0
+        ? last.duration
+        : (local?['duration'] as num?)?.toDouble() ?? 0;
+    final posS = await _resumeSpotOf(last, local);
+    final speed = await PlayerSettings.getBookSpeed(last.itemId) ??
+        await PlayerSettings.defaultSpeedFor(libraryId: last.libraryId);
+    final rate = speed > 0 ? speed : 1.0;
+
+    final index =
+        ChapterLookup.indexAtWithGrace(last.chapters, posS, duration) ?? -1;
+    final chapter =
+        index >= 0 ? last.chapters[index] as Map<String, dynamic> : null;
+    final lines = _nowPlayingLines(
+      title: last.title,
+      author: last.author,
+      chapter: chapter?['title'] as String?,
+      chapterIndex: index,
+      chapterCount: last.chapters.length,
+      posSec: posS,
+      totalDuration: duration,
+      episodeTitle: last.episodeId != null ? last.title : null,
+      speed: rate,
+    );
+    var from = 0.0;
+    var until = duration;
+    if (_notifChapterMode && chapter != null) {
+      from = (chapter['start'] as num?)?.toDouble() ?? 0;
+      until = (chapter['end'] as num?)?.toDouble() ?? duration;
+    }
+    return _ShownPaused(
+      item: MediaItem(
+        id: last.key,
+        title: lines.title,
+        artist: lines.subtitle,
+        album: last.title,
+        duration: Duration(seconds: ((until - from) / rate).round()),
+        artUri: await _shownCover(last),
+      ),
+      positionS: posS,
+      position: Duration(
+        milliseconds: (math.max(0.0, posS - from) / rate * 1000).round(),
+      ),
+    );
+  }
+
+  /// Where play would start [last], by the same rules [playItem] follows.
+  Future<double> _resumeSpotOf(
+    LastPlayed last,
+    Map<String, dynamic>? local,
+  ) async {
+    var spot = (local?['currentTime'] as num?)?.toDouble() ?? 0;
+    var savedAt = (local?['timestamp'] as num?)?.toInt() ?? 0;
+    final stashed = HomeWidgetService.newerStashedNowPlayingPosition(
+      spot,
+      await HomeWidgetService()
+          .getStashedNowPlayingPosition(last.itemId, last.episodeId),
+    );
+    if (stashed != null) {
+      spot = stashed;
+      savedAt = DateTime.now().millisecondsSinceEpoch;
+    }
+    final server = last.serverProgress;
+    if (server == null ||
+        (last.downloaded && _downloadService.isFromOtherAccount(last.key))) {
+      return spot;
+    }
+    return SyncLogic.resumeSpot(
+      localTime: spot,
+      localTimestamp: savedAt,
+      serverTime: (server['currentTime'] as num?)?.toDouble() ?? 0,
+      serverTimestamp: (server['lastUpdate'] as num?)?.toInt() ?? 0,
+      hasPendingSync: await _progressSync.hasPendingSync(last.key),
+      downloaded: last.downloaded,
+    );
+  }
+
+  Future<Uri?> _shownCover(LastPlayed last) async {
+    final picked = MetadataOverrideService().coverFileFor(last.itemId);
+    final saved = _downloadService.getInfo(last.key).localCoverPath;
+    final streamed = picked == null && (saved == null || saved.isEmpty);
+    if (streamed &&
+        last.api.isBookOrbit &&
+        !NotificationCover.ready(
+            last.itemId, AndroidAutoService.coverTsFor(last.itemId)) &&
+        !await NotificationCover.save(last.api, last.itemId)) {
+      return null;
+    }
+    return Uri.tryParse(AndroidAutoService.localCoverUri(
+        streamed || picked != null ? last.itemId : last.key));
   }
 
   void _clearState() {
@@ -7955,7 +8274,7 @@ class AudioPlayerService extends ChangeNotifier {
         restore = AudioPlayerService.onColdStartPlayRequested;
       }
       if (restore != null) {
-        unawaited(restore());
+        unawaited(_startLastPlayed(restore));
       } else {
         debugPrint(
           '[Service] No cold-start restore handler registered after 10s - ignoring play',
@@ -8842,6 +9161,7 @@ class AudioPlayerService extends ChangeNotifier {
   }
 
   Future<void> stop({bool keepSleepTimer = false}) async {
+    clearShownPaused();
     _pauseStopTimer?.cancel();
     _pauseStopTimer = null;
     _endAdvanceBuffering();
@@ -8918,6 +9238,7 @@ class AudioPlayerService extends ChangeNotifier {
 
   /// Stop playback without saving progress — used by reset progress.
   Future<void> stopWithoutSaving() async {
+    clearShownPaused();
     _endAdvanceBuffering();
     // Close server session without syncing position
     if (_playbackSessionId != null && _api != null) {

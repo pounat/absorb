@@ -57,6 +57,30 @@ class SyncLogic {
     return serverTime > currentPlaybackTime + cachedStartSeekThresholdSeconds;
   }
 
+  /// Where play starts an item: further along wins, except that a server
+  /// save newer than this device's also wins over a small local lead with
+  /// nothing left to send. A download asks for a newer server save even when
+  /// the server is ahead; a stream doesn't.
+  static double resumeSpot({
+    required double localTime,
+    required int localTimestamp,
+    required double serverTime,
+    required int serverTimestamp,
+    required bool hasPendingSync,
+    required bool downloaded,
+  }) {
+    final serverIsNewer = serverTimestamp > localTimestamp;
+    if (serverTime > localTime + 1.0) {
+      final adopt = !downloaded || localTimestamp == 0 || serverIsNewer;
+      return adopt ? serverTime : localTime;
+    }
+    final staleLead = localTimestamp > 0 &&
+        !hasPendingSync &&
+        localTime - serverTime <= localAheadSafetySeconds &&
+        serverIsNewer;
+    return staleLead ? serverTime : localTime;
+  }
+
   /// Decide whether to pull server progress or push local progress when
   /// flushing a pending sync.
   ///
