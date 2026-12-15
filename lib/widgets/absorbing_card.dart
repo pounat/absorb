@@ -289,6 +289,15 @@ class AbsorbingCardState extends State<AbsorbingCard>
   bool get _isPlaybackActive => _isActive || _isCastingThis;
   bool get _isPodcastEpisode => _isActive && widget.player.currentEpisodeId != null;
 
+  /// What the episode on this card is called. Null on a book's card.
+  String? get _episodeName {
+    if (_episodeId == null && !_isPodcastEpisode) return null;
+    final playing = _isActive ? widget.player.currentEpisodeTitle?.trim() ?? '' : '';
+    if (playing.isNotEmpty) return playing;
+    final own = (_recentEpisode?['title'] as String?)?.trim() ?? '';
+    return own.isNotEmpty ? own : null;
+  }
+
   String get _itemKey => _episodeId == null ? _itemId : '$_itemId-${_episodeId!}';
 
   /// The chapters this card would list right now, and where in them it is.
@@ -1391,15 +1400,19 @@ class AbsorbingCardState extends State<AbsorbingCard>
           // The title and author under the cover, when that is switched on.
           // They take their room from the cover, which ends up a little
           // smaller and higher.
-          final showTitleBlock = _titleUnderCover && !desktopPresentation;
+          final episodeName = _episodeName;
+          // With chapters the bar names the chapter, which leaves an episode's
+          // own name nowhere on the card, so it gets a line even when the
+          // title is switched off.
+          final episodeNameOnly =
+              !_titleUnderCover && episodeName != null && (_chapters.isNotEmpty || totalChapters > 0);
+          final showTitleBlock = (_titleUnderCover || episodeNameOnly) && !desktopPresentation;
           final titleScale = textScale.clamp(1.0, 1.3).toDouble();
-          final titleBlock = showTitleBlock ? 50.0 * titleScale : 0.0;
-          final underCoverEpisode = _episodeId == null
-              ? null
-              : (_isActive ? widget.player.currentEpisodeTitle : _recentEpisode?['title'] as String?);
-          final underCoverTitle =
-              underCoverEpisode?.trim().isNotEmpty == true ? underCoverEpisode! : _title;
-          final underCoverLine = _episodeId != null && _title.trim().isNotEmpty ? _title : _author;
+          final titleBlock = showTitleBlock ? (episodeNameOnly ? 30.0 : 50.0) * titleScale : 0.0;
+          final underCoverTitle = episodeName ?? _title;
+          final underCoverLine = episodeNameOnly
+              ? ''
+              : (episodeName != null && _title.trim().isNotEmpty ? _title : _author);
 
           final coverArea = Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -1748,10 +1761,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                 );
 
           if (desktopPresentation) {
-            final episodeTitle = _episodeId == null
-                ? null
-                : (_isActive ? widget.player.currentEpisodeTitle : _recentEpisode?['title'] as String?);
-            final primaryTitle = episodeTitle?.trim().isNotEmpty == true ? episodeTitle! : _title;
+            final primaryTitle = episodeName ?? _title;
             final contextLine = <String>[
               if (_episodeId != null && _title.trim().isNotEmpty) _title,
               if (_author.trim().isNotEmpty) _author,
@@ -1801,7 +1811,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 12),
-                if (_titleUnderCover)
+                if (_titleUnderCover || episodeName != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Text(
