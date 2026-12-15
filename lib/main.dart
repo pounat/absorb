@@ -152,7 +152,7 @@ final ValueNotifier<bool> trueCoverColorsNotifier = ValueNotifier(false);
 
 /// Whether to trust all certificates (for self-signed / custom CA setups).
 /// Checked dynamically by [_CertOverrides] when any HttpClient is created.
-bool trustAllCerts = false;
+final ValueNotifier<bool> trustAllCertsNotifier = ValueNotifier(false);
 
 /// Keeps iOS from freezing the app halfway through a token refresh, which
 /// loses the new pair and signs the user out later (GH #501).
@@ -180,24 +180,24 @@ void _wireIosRefreshGuard() {
 /// Allows Dart's HTTP stack to trust user-installed / self-signed certificates.
 /// Android's network_security_config.xml only covers the native layer; Dart's
 /// BoringSSL ignores it, so we override badCertificateCallback globally.
-/// Installed once at startup; checks [trustAllCerts] at HttpClient creation time
+/// Installed once at startup; checks [trustAllCertsNotifier] at HttpClient creation time
 /// so that CachedNetworkImage / flutter_cache_manager pick up the setting.
 class _CertOverrides extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) {
     final client = super.createHttpClient(context);
     // Always install the callback so it works even for HttpClient instances
-    // created before trustAllCerts is loaded from SharedPreferences.
+    // created before the setting is loaded from SharedPreferences.
     // flutter_cache_manager (CachedNetworkImage) caches its HttpClient, so
     // checking the flag at validation time (not creation time) is essential.
-    client.badCertificateCallback = (_, __, ___) => trustAllCerts;
+    client.badCertificateCallback = (_, __, ___) => trustAllCertsNotifier.value;
     return client;
   }
 }
 
 /// Enable or disable the global trust-all-certs override.
 void applyTrustAllCerts(bool enabled) {
-  trustAllCerts = enabled;
+  trustAllCertsNotifier.value = enabled;
 }
 
 /// Global navigator key so non-widget code (e.g. app-icon shortcut handlers)
@@ -392,7 +392,7 @@ void main(List<String> args) async {
 
   // Trust user-installed / self-signed certificates if the user opted in
   try {
-    trustAllCerts = await PlayerSettings.getTrustAllCerts();
+    applyTrustAllCerts(await PlayerSettings.getTrustAllCerts());
   } catch (_) {}
 
   // Capture Flutter framework errors (widget build failures, etc.)

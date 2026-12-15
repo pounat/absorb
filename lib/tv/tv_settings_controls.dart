@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../main.dart' show applyTrustAllCerts, trustAllCertsNotifier;
 import '../services/audio_player_service.dart';
 import '../services/sleep_timer_service.dart';
 import 'tv_focusable.dart';
@@ -29,6 +30,48 @@ class _StepPill<T> extends StatelessWidget {
       icon: icon,
       label: label,
       onSelect: () => onPick(values[(i + 1) % values.length]),
+    );
+  }
+}
+
+/// The phone's self-signed certificates switch, for a server behind a
+/// private CA. Counts from the next connection, no restart needed.
+class TvTrustCertificates extends StatelessWidget {
+  /// Says under the pill what the current choice means.
+  final bool showHint;
+
+  const TvTrustCertificates({super.key, this.showHint = true});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    return ValueListenableBuilder<bool>(
+      valueListenable: trustAllCertsNotifier,
+      builder: (context, trust, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TvPillButton(
+            // Focus hides the selected tint, so the icon has to say it too.
+            icon: trust ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+            label: l.trustAllCertificates,
+            selected: trust,
+            onSelect: () {
+              applyTrustAllCerts(!trust);
+              PlayerSettings.setTrustAllCerts(!trust);
+            },
+          ),
+          if (showHint) ...[
+            const SizedBox(height: 10),
+            Text(
+              trust ? l.trustAllCertificatesOnSubtitle : l.trustAllCertificatesOffSubtitle,
+              style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
