@@ -1247,21 +1247,9 @@
   "removedFromContinueReading": "「読み続ける」から削除しました",
   "sessionAdd": "セッションを追加",
   "sessionListenedFor": "{duration}聴取",
-  "@sessionListenedFor": {
-    "placeholders": {
-      "duration": {
-        "type": "String"
-      }
-    }
-  },
+  "@sessionListenedFor": {"placeholders": {"duration": {"type": "String"}}},
   "sessionReadFor": "{duration}読書",
-  "@sessionReadFor": {
-    "placeholders": {
-      "duration": {
-        "type": "String"
-      }
-    }
-  },
+  "@sessionReadFor": {"placeholders": {"duration": {"type": "String"}}},
   "sessionStartLabel": "開始日時",
   "sessionAdded": "セッションを追加しました",
   "sessionAddFailed": "セッションを追加できませんでした",
@@ -3051,8 +3039,6 @@
   "readerNoteHint": "メモを追加…",
   "backupAndSync": "バックアップと同期",
   "backupAndSyncSubtitle": "バックアップファイルを保存するか、デバイス間で設定を同期します",
-  "syncSettingsExperimental": "実験的機能",
-  "syncSettingsExperimentalBody": "同期は新しく開発中の機能です。2台のデバイスが離れた状態でそれぞれ変更を行うと、片方の変更が失われる場合があります。安全なコピーとしてバックアップファイルを保管してください。",
   "syncSettingsNeedServer": "サーバーが必要ですか？",
   "syncSettingsNeedServerSub": "任意のWebDAVサーバーが利用できます。Nextcloudは無料のセルフホスト型サーバーです。",
   "syncSettingsConnection": "接続",
@@ -3386,7 +3372,6 @@
   "cardButtonFillClear": "透明",
   "cardButtonFillSubtle": "控えめ",
   "cardButtonFillSolid": "塗りつぶし",
-  "loginBookOrbitPreview": "BookOrbitのサポートは新しい機能です。再生、ダウンロード、閲覧は動作しますが、一部の画面はAudiobookshelfのような見た目や動作のままの場合があります。GitHubで進捗を確認し、おかしな点があればお知らせください。",
   "signedOutTapToSignIn": "ログアウトしました。タップして再ログインしてください。",
   "authSignedOutKeepListening": "ログアウトされました。ダウンロード済みの項目は引き続き再生できます。再ログインするには赤い雲のアイコンをタップしてください。",
   "signedOutSyncNote": "ログアウト中に再生した履歴はこのデバイスに保存され、{server}の{username}として再ログインしたときに同期されます。そのアカウントへのログイン方法はいずれも使用できます。",
@@ -3449,16 +3434,7 @@
   "boUserLinkTitle": "パスワードリンク",
   "boUserLinkBody": "このリンクを{name}と共有してください。パスワードの設定に使用でき、15分間有効です。",
   "boUserLinkBodyUntil": "このリンクを{name}と共有してください。パスワードの設定に使用でき、{time}まで有効です。",
-  "@boUserLinkBodyUntil": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@boUserLinkBodyUntil": {"placeholders": {"name": {"type": "String"}, "time": {"type": "String"}}},
   "boPasswordRules": "大文字、小文字、数字をそれぞれ含む8文字以上で設定してください。",
   "boSetPasswordTitle": "パスワードを設定",
   "boSetPasswordSubmit": "パスワードを設定してログイン",
@@ -3473,16 +3449,7 @@
   "boPasswordChanged": "パスワードを変更しました。ログイン中の他のデバイスはログアウトされました。",
   "boPasswordShareDescription": "このリンクを送信するか、{username}にQRコードをスキャンしてもらってパスワードを設定し、Absorbにログインします。15分間有効です。",
   "boPasswordShareDescriptionUntil": "このリンクを送信するか、{username}にQRコードをスキャンしてもらってパスワードを設定し、Absorbにログインします。{time}まで有効です。",
-  "@boPasswordShareDescriptionUntil": {
-    "placeholders": {
-      "username": {
-        "type": "String"
-      },
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@boPasswordShareDescriptionUntil": {"placeholders": {"username": {"type": "String"}, "time": {"type": "String"}}},
   "boPasswordShareWarning": "使用されるか有効期限が切れるまで、このリンクを知っている人は誰でも{username}のパスワードを設定できます。",
   "setupLinkCopyWebLink": "Webリンクをコピー",
   "boUserLinkCopy": "リンクをコピー",
