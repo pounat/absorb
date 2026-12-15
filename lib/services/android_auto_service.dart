@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show File;
+import 'dart:math' show max;
 import 'package:audio_service/audio_service.dart';
 
 import 'package:flutter/foundation.dart';
@@ -295,6 +296,7 @@ class AndroidAutoService {
     _recentlyAdded = [];
     _downloaded = [];
     _libraries = [];
+    _lastListened = {};
     _lastRefresh = null;
     _downloadsReady = false;
     _isRefreshing = false;
@@ -603,42 +605,70 @@ class AndroidAutoService {
 
   /// Build the Continue shelf from in-progress downloaded books when the server
   /// is unreachable, so the user can resume in Android Auto / CarPlay without
-  /// digging through the Downloads tab (Discord request). Ordered to match the
-  /// in-app Continue: items the user is actively absorbing first (persisted
-  /// `absorbing_seen_ids`), then most recently played. Relies on `_downloaded`
-  /// already being populated (it always is by the time this runs).
+  /// digging through the Downloads tab (Discord request). Most recently played
+  /// first. Relies on `_downloaded` already being populated (it always is by
+  /// the time this runs).
   Future<void> _buildOfflineContinueFromDownloads() async {
     if (_downloaded.isEmpty) {
       _continueListening = [];
       return;
     }
     final psync = ProgressSyncService();
-    final absorbingOrder = await ScopedPrefs.getStringList('absorbing_seen_ids');
-    final absorbingIndex = <String, int>{};
-    for (var i = 0; i < absorbingOrder.length; i++) {
-      absorbingIndex.putIfAbsent(absorbingOrder[i], () => i);
-    }
-
-    // (absorbing order, last-played ms, entry); a download's id is already the
-    // same key the absorbing list uses (bookId, or showId-episodeId).
-    final ranked = <(int, int, AutoBookEntry)>[];
+    final started = <AutoBookEntry>[];
     for (final entry in _downloaded) {
       final local = await psync.getLocal(entry.id);
       if (local == null) continue;
       final pos = (local['currentTime'] as num?)?.toDouble() ?? 0;
       final finished = local['isFinished'] as bool? ?? false;
       if (finished || pos <= 0) continue; // only books in progress
-      final ts = (local['timestamp'] as num?)?.toInt() ?? 0;
-      final order = absorbingIndex[entry.id] ?? (1 << 30);
-      ranked.add((order, ts, entry));
+      started.add(entry);
     }
-    ranked.sort((a, b) {
-      if (a.$1 != b.$1) return a.$1.compareTo(b.$1);
-      return b.$2.compareTo(a.$2);
-    });
-    _continueListening = ranked.map((e) => e.$3).toList();
+    _continueListening = await _newestFirst(started);
     debugPrint(
         '[AutoBrowse] Offline Continue from downloads: ${_continueListening.length} in-progress');
+  }
+
+  /// When each book or episode was last listened to, as the server has it.
+  Map<String, int> _lastListened = {};
+
+  /// Most recently listened first, going by the server and by what was played
+  /// on this phone since. Anything with no listening yet (the next book of a
+  /// series) keeps its order after the rest.
+  Future<List<AutoBookEntry>> _newestFirst(List<AutoBookEntry> entries) async {
+    final psync = ProgressSyncService();
+    final at = <String, int>{};
+    for (final e in entries) {
+      final local = await psync.getLocal(e.id);
+      final here = ((local?['currentTime'] as num?) ?? 0) > 0
+          ? (local?['timestamp'] as num?)?.toInt() ?? 0
+          : 0;
+      at[e.id] = max(_lastListened[e.id] ?? 0, here);
+    }
+    return _byTime(entries, (e) => at[e.id]!);
+  }
+
+  static List<T> _byTime<T>(List<T> list, int Function(T) at) {
+    final indexed = list.indexed.toList()
+      ..sort((a, b) {
+        final newer = at(b.$2).compareTo(at(a.$2));
+        return newer != 0 ? newer : a.$1.compareTo(b.$1);
+      });
+    return [for (final (_, e) in indexed) e];
+  }
+
+  /// The car asks for Continue again when it is reopened, with other books
+  /// played since the list was made. The same items go back when nothing
+  /// moved, so the car keeps its scroll position.
+  Future<List<MediaItem>> _continueInOrder(List<MediaItem> shown) async {
+    final entries = await _newestFirst(_continueListening);
+    final byId = {for (final m in shown) m.id: m};
+    final ordered = [
+      for (final e in entries) ?byId[AutoMediaIds.itemId(e.id)],
+    ];
+    if (ordered.length != shown.length) return shown;
+    if (ordered.indexed.every((m) => identical(m.$2, shown[m.$1]))) return shown;
+    _continueListening = entries;
+    return _childrenCache[AutoMediaIds.continueListening] = ordered;
   }
 
   Future<void> _refreshFromServer() async {
@@ -709,12 +739,26 @@ class AndroidAutoService {
               : Future.value(const <dynamic>[]))
           .toList();
 
+      // The shelves come without the time each book was last heard, so it is
+      // read from the progress list to put several libraries in one order.
+      final progressFuture = api.getAllProgress();
+
       final allSections = await Future.wait(clFutures);
       final allRecentEpisodes = await Future.wait(episodeFutures);
 
-      // Continue Listening: collect, dedupe, sort by lastUpdate desc
+      final progress = await progressFuture;
+      if (progress != null) {
+        _lastListened = {
+          for (final p in progress)
+            if (p['libraryItemId'] is String)
+              (p['episodeId'] == null ? '${p['libraryItemId']}' : '${p['libraryItemId']}-${p['episodeId']}'):
+                  (p['lastUpdate'] as num?)?.toInt() ?? 0,
+        };
+      }
+
       final continueSeenIds = <String>{};
       final continueEntities = <Map<String, dynamic>>[];
+      final nextInSeries = <Map<String, dynamic>>[];
       // Recently Added: ranked entries with their addedAt for cross-library sort.
       final recentSeenKeys = <String>{};
       final recentRanked = <(double, AutoBookEntry)>[];
@@ -732,7 +776,7 @@ class AndroidAutoService {
                 final ep = entity['recentEpisode'] as Map<String, dynamic>?;
                 final key = ep != null ? '$id-${ep['id'] ?? ''}' : id;
                 if (key.isNotEmpty && continueSeenIds.add(key)) {
-                  continueEntities.add(entity);
+                  (sectionId == 'continue-series' ? nextInSeries : continueEntities).add(entity);
                 }
               }
             }
@@ -765,35 +809,10 @@ class AndroidAutoService {
         }
       }
 
-      // Order Continue to match the in-app Absorbing page: the user's actively
-      // absorbing items come first, in that page's order (most recent first).
-      // The server's mediaProgress.lastUpdate gets bumped on download/sync, so
-      // sorting by it alone looks like "download order" (GH #287); the persisted
-      // absorbing list is the real listening order. Items not in that list
-      // (e.g. continue-series next books) fall after, by lastUpdate.
-      final absorbingOrder =
-          await ScopedPrefs.getStringList('absorbing_seen_ids');
-      final absorbingIndex = <String, int>{};
-      for (var i = 0; i < absorbingOrder.length; i++) {
-        absorbingIndex.putIfAbsent(absorbingOrder[i], () => i);
-      }
-      String continueKey(Map<String, dynamic> e) {
-        final id = e['id'] as String? ?? '';
-        final ep = e['recentEpisode'] as Map<String, dynamic>?;
-        return ep != null ? '$id-${ep['id'] ?? ''}' : id;
-      }
-      continueEntities.sort((a, b) {
-        final ai = absorbingIndex[continueKey(a)] ?? (1 << 30);
-        final bi = absorbingIndex[continueKey(b)] ?? (1 << 30);
-        if (ai != bi) return ai.compareTo(bi);
-        final aTime = ((a['mediaProgress'] as Map<String, dynamic>?)?['lastUpdate'] as num?)?.toDouble() ?? 0;
-        final bTime = ((b['mediaProgress'] as Map<String, dynamic>?)?['lastUpdate'] as num?)?.toDouble() ?? 0;
-        return bTime.compareTo(aTime);
-      });
-      _continueListening = continueEntities
+      _continueListening = await _newestFirst([...continueEntities, ...nextInSeries]
           .map((e) => _entityToEntry(e, api))
           .whereType<AutoBookEntry>()
-          .toList();
+          .toList());
 
       recentRanked.sort((a, b) => b.$1.compareTo(a.$1));
       _recentlyAdded = recentRanked.map((e) => e.$2).toList();
@@ -1026,8 +1045,20 @@ class AndroidAutoService {
     // the quick settings media carousel. Never cached - it has to follow
     // whatever was played last.
     if (parentMediaId == AudioService.recentRootId) return _recentChildren();
+    // The car asks for the root when it connects. An app left running since
+    // the last drive still had the lists from back then.
+    final refreshed = _lastRefresh;
+    if (parentMediaId == AutoMediaIds.root &&
+        refreshed != null &&
+        DateTime.now().difference(refreshed) > const Duration(minutes: 5)) {
+      _backgroundRefresh();
+    }
     final cached = _childrenCache[parentMediaId];
-    if (cached != null) return Future.value(cached);
+    if (cached != null) {
+      return parentMediaId == AutoMediaIds.continueListening
+          ? _continueInOrder(cached)
+          : Future.value(cached);
+    }
 
     final inFlight = _childrenInFlight[parentMediaId];
     if (inFlight != null) return inFlight;
@@ -1074,6 +1105,7 @@ class AndroidAutoService {
           debugPrint('[AutoBrowse] On-demand continue fetch failed: $e');
         }
       }
+      _continueListening = await _newestFirst(_continueListening);
       return _continueListening.map((e) => e.toMediaItem()).toList();
     }
     if (parentMediaId == AutoMediaIds.recentlyAdded) {
