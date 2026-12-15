@@ -1,3 +1,5 @@
 {
-  "@@locale": "pl"
+  "@@locale": "pl",
+  "discover": "Odkrywaj",
+  "downloads": "Pobrane"
 }
