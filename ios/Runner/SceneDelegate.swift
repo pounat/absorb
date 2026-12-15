@@ -4,6 +4,7 @@ import UIKit
 @available(iOS 13.0, *)
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
+  private let readerHinge = ReaderHingeObserver()
 
   // Stash a cold-launch shortcut so we can fire it once Dart is ready (in
   // sceneDidBecomeActive). Forwarding straight from willConnectTo would race
@@ -23,6 +24,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     controller.loadDefaultSplashScreenView()
     sceneWindow.rootViewController = controller
     sceneWindow.makeKeyAndVisible()
+    readerHinge.observe(controller)
 
     // Forward any cold-launch URL (e.g. from a home screen widget tap) to the
     // AppDelegate so registered Flutter plugins like home_widget can receive it.
@@ -75,5 +77,42 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       performActionFor: shortcut,
       completionHandler: { _ in }
     )
+  }
+}
+
+private final class ReaderHingeObserver: NSObject, FlutterStreamHandler {
+  private var eventSink: FlutterEventSink?
+  private var folded: Bool?
+
+  func observe(_ controller: FlutterViewController) {
+    let channel = FlutterEventChannel(
+      name: "com.absorb.reader-hinge", binaryMessenger: controller.binaryMessenger
+    )
+    channel.setStreamHandler(self)
+
+    guard #available(iOS 27.1, *), AppDelegate.isIPhoneDuo else { return }
+    let interaction = UIHingeInteraction { [weak self] _, update in
+      let folded: Bool?
+      switch update.hinge?.status {
+      case .closed?: folded = true
+      case .fullyOpen?, .partiallyOpen?: folded = false
+      default: folded = nil
+      }
+      guard let self, self.folded != folded else { return }
+      self.folded = folded
+      self.eventSink?(folded.map { $0 as Any })
+    }
+    controller.view.addInteraction(interaction)
+  }
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+    eventSink = events
+    events(folded.map { $0 as Any })
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    eventSink = nil
+    return nil
   }
 }

@@ -10916,6 +10916,13 @@ class AppLocalizationsPl extends AppLocalizations {
       'Jedno zdanie naraz, dotknij lub przesuń, aby iść dalej. Dotyczy każdej książki.';
 
   @override
+  String get readerShowCoverWhenFolded => 'Show cover when folded';
+
+  @override
+  String get readerShowCoverWhenFoldedHint =>
+      'Show the book cover on the outer screen when you close iPhone Duo while reading.';
+
+  @override
   String get readerSentencesAtATime => 'Zdań naraz';
 
   @override

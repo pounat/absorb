@@ -11,6 +11,12 @@ EPUB, then tap **Read** from the book details. The reader uses the full window
 and keeps the existing font, margin, spread and reading-progress controls.
 Audiobookshelf can store the EPUB position separately from the audio position.
 
+In **Reading Settings**, turn on **Show cover when folded** to show the
+current book's cover on the outer screen when you fold iPhone Duo while
+reading. It is off by default. Unfold to return to your page, or tap
+**Continue reading** to dismiss the cover and read on the outer screen.
+Read Along and audiobook playback continue while the cover is visible.
+
 ## Build and install on iOS
 
 Use a Mac with Xcode 27.1 or later and the iOS 27.1 or later SDK, Flutter

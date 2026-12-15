@@ -167,7 +167,7 @@ let flutterEngine = FlutterEngine(name: "SharedEngine", project: nil, allowHeadl
     return launched
   }
 
-  private static var isIPhoneDuo: Bool {
+  static var isIPhoneDuo: Bool {
     #if targetEnvironment(simulator)
     return ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] == "iPhone19,4"
     #else

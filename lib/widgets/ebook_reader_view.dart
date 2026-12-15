@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' show max, min;
 import 'dart:ui' as ui;
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_epub_viewer/flutter_epub_viewer.dart';
@@ -51,8 +52,10 @@ import '../services/ink_script.dart';
 import '../services/sleep_timer_service.dart';
 import '../services/volume_key_service.dart';
 import '../utils/chapter_title_match.dart';
+import '../utils/local_path.dart';
 import '../utils/percent_escapes.dart';
 import 'adaptive_modal.dart';
+import 'folded_book_cover.dart';
 import 'overlay_toast.dart';
 import 'page_curl.dart';
 import 'reader_tap_zones.dart';
@@ -501,6 +504,17 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   static const _kParagraphSpacing = 'ereader_paragraph_spacing';
   static const _kControlsHide = 'ereader_controls_hide';
   static const _kBarAction = 'ereader_bar_action';
+  static const _kCoverWhenFolded = 'ereader_show_cover_when_folded';
+  static final _readerHinge = const EventChannel('com.absorb.reader-hinge')
+      .receiveBroadcastStream()
+      .cast<bool?>();
+
+  StreamSubscription<bool?>? _hingeSubscription;
+  bool? _folded;
+  bool _coverWhenFolded = false;
+  // Opening a book on the cover screen goes straight into the reader. Only a
+  // fold observed while this reader is open can put the cover over the page.
+  bool _dismissedFoldedCover = true;
 
   // Gates the WebView mount until the entering route animation completes, so
   // the heavy platform view doesn't stutter the open transition.
@@ -531,6 +545,12 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (AppPlatform.isIOS) {
+      _hingeSubscription = _readerHinge.listen(
+        _onHingeChanged,
+        onError: (Object _) => _onHingeChanged(null),
+      );
+    }
     ReadListenSync.instance.readerOpened(widget.itemId);
     unawaited(LyricsService.instance.reloadDisplayPrefs());
     _readingApi = context.read<AuthProvider>().apiService;
@@ -1178,6 +1198,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     final si = (await ScopedPrefs.getInt(_kSpread) ?? 0).clamp(0, 2);
     _spread = _spreadModes[si];
     final prefs = await SharedPreferences.getInstance();
+    _coverWhenFolded = prefs.getBool(_kCoverWhenFolded) ?? false;
     // A TV pages, never scrolls (the text blinks as the web view scrolls), and
     // turns with a slide: a drawn turn is too much for its graphics to show.
     _scroll = !AppPlatform.isTv && (prefs.getBool(_kScroll) ?? false);
@@ -1234,6 +1255,34 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _applySettings();
     if (PlayerSettings.einkMode) _redrawHighlights();
     await ScopedPrefs.setString(_kTheme, id);
+  }
+
+  void _onHingeChanged(bool? folded) {
+    if (!mounted || _folded == folded) return;
+    setState(() {
+      _folded = folded;
+      if (folded == false) _dismissedFoldedCover = false;
+    });
+  }
+
+  Future<void> _updateCoverWhenFolded(bool enabled) async {
+    setState(() => _coverWhenFolded = enabled);
+    await (await SharedPreferences.getInstance()).setBool(_kCoverWhenFolded, enabled);
+  }
+
+  ImageProvider? _foldedCoverImage() {
+    if (!_coverWhenFolded || _folded != true || _dismissedFoldedCover) return null;
+    final downloads = DownloadService();
+    final localCover = downloads.keptEbook(widget.itemId)?.localCoverPath ??
+        downloads.getInfo(widget.itemId).localCoverPath;
+    // A catalog reached through a different account can have a different
+    // book with the same ID. Use only that download's cover in this case.
+    final url = _otherAccount
+        ? localCover
+        : _quietLib.getCoverUrl(widget.itemId, width: 800) ?? localCover;
+    if (url == null || url.isEmpty) return null;
+    if (isLocalFilePath(url)) return FileImage(File(url));
+    return CachedNetworkImageProvider(url, headers: _quietLib.mediaHeaders);
   }
 
   Future<void> _updateReaderFont(String id) async {
@@ -1649,6 +1698,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
 
   @override
   void dispose() {
+    unawaited(_hingeSubscription?.cancel());
     _keysFocus.dispose();
     _controlsScope.dispose();
     _topBarScope.dispose();
@@ -1660,7 +1710,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _rememberSpot(EbookSpotReason.closed);
     _readingTimer?.cancel();
     if (_logReading) unawaited(_sendReadingTime(closing: true));
-    _stopReadAlong();
+    _stopReadAlong(disposing: true);
     _speedToast?.dismiss();
     _autoScrollSleepTimer?.cancel();
     if (_autoScroll) unawaited(_autoScrollStopJs());
@@ -3497,6 +3547,18 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
 
                 if (_settingsTab == 2) ...[
                 const SizedBox(height: 8),
+                if (_folded != null)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l.readerShowCoverWhenFolded, style: tt.bodyMedium),
+                    subtitle: Text(l.readerShowCoverWhenFoldedHint,
+                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                    value: _coverWhenFolded,
+                    onChanged: (enabled) {
+                      unawaited(_updateCoverWhenFolded(enabled));
+                      setSheetState(() {});
+                    },
+                  ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(l.readerSentenceMode, style: tt.bodyMedium),
@@ -6654,7 +6716,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     );
   }
 
-  void _stopReadAlong() {
+  void _stopReadAlong({bool disposing = false}) {
     _readAlongTimer?.cancel();
     _readAlongTimer = null;
     _flushEbookPush();
@@ -6692,10 +6754,9 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _readAlongBrowsing = false;
     _readAlongGateArmed = false;
     _readAlongGateWaiting = false;
-    if (_readAlongPrep != null) {
-      _readAlongPrep = null;
-      if (mounted) setState(() {});
-    }
+    final needsRebuild = _readAlongPrep != null || _readAlongOn;
+    _readAlongPrep = null;
+    _readAlongOn = false;
     // Leaving during the wait: put playback back the way it was found, or
     // the book sits paused with nothing on screen to say why.
     if (_readAlongGatePaused) {
@@ -6712,7 +6773,8 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       LyricsService.instance.disable();
       _readAlongStartedPipeline = false;
     }
-    if (mounted && _readAlongOn) setState(() => _readAlongOn = false);
+    // Flutter may still report mounted while dispose is unmounting this view.
+    if (!disposing && mounted && needsRebuild) setState(() {});
   }
 
   Future<void> _readAlongTick() async {
@@ -8783,6 +8845,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       );
     }
 
+    final foldedCover = _foldedCoverImage();
     // EpubViewer + overlays, each wrapped in a SafeArea for camera cutouts.
     final viewerBody = Stack(
       children: [
@@ -9213,6 +9276,14 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
               ),
             ),
 
+          if (foldedCover != null)
+            Positioned.fill(
+              child: FoldedBookCover(
+                cover: foldedCover,
+                title: widget.title,
+                onDismiss: () => setState(() => _dismissedFoldedCover = true),
+              ),
+            ),
         ],
       );
     // Keys land here when the Flutter side of the reader has focus (after a

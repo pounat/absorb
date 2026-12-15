@@ -10611,6 +10611,13 @@ class AppLocalizationsZh extends AppLocalizations {
       'One sentence at a time, tap or swipe to move on. Applies to every book.';
 
   @override
+  String get readerShowCoverWhenFolded => 'Show cover when folded';
+
+  @override
+  String get readerShowCoverWhenFoldedHint =>
+      'Show the book cover on the outer screen when you close iPhone Duo while reading.';
+
+  @override
   String get readerSentencesAtATime => 'Sentences at a time';
 
   @override
