@@ -3505,6 +3505,7 @@
     }
   },
   "adminPodcastsGenreAll": "All",
+  "adminPodcastsGenreTrending": "Trending",
   "adminPodcastsGenreArts": "Arts",
   "adminPodcastsGenreComedy": "Comedy",
   "adminPodcastsGenreEducation": "Education",

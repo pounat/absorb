@@ -6504,6 +6504,9 @@ class AppLocalizationsNo extends AppLocalizations {
   String get adminPodcastsGenreAll => 'All';
 
   @override
+  String get adminPodcastsGenreTrending => 'Trending';
+
+  @override
   String get adminPodcastsGenreArts => 'Arts';
 
   @override

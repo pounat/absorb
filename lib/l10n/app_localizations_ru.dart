@@ -6547,6 +6547,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get adminPodcastsGenreAll => 'All';
 
   @override
+  String get adminPodcastsGenreTrending => 'Trending';
+
+  @override
   String get adminPodcastsGenreArts => 'Искусство';
 
   @override

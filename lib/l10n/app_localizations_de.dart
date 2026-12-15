@@ -6582,6 +6582,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get adminPodcastsGenreAll => 'Alle';
 
   @override
+  String get adminPodcastsGenreTrending => 'Trending';
+
+  @override
   String get adminPodcastsGenreArts => 'Kunst';
 
   @override

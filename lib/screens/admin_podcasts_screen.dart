@@ -2,9 +2,9 @@ import 'dart:async';
 import '../widgets/expressive.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../services/podcast_charts.dart';
 import '../services/socket_service.dart';
 import 'podcast_edit_screen.dart';
 import '../widgets/absorb_page_header.dart';
@@ -288,12 +288,13 @@ class _PodcastSearchSheetState extends State<_PodcastSearchSheet> {
 
   // Discover state - localized labels are read in build via _genreLabels(l).
   static const _genreIds = <int>[
-    0, 1301, 1303, 1304, 1309, 1310, 1311, 1314, 1315, 1316,
+    0, PodcastCharts.trending, 1301, 1303, 1304, 1309, 1310, 1311, 1314, 1315, 1316,
     1318, 1321, 1323, 1324, 1325, 1326, 1487, 1488,
   ];
 
   Map<int, String> _genreLabels(AppLocalizations l) => {
     0: l.adminPodcastsGenreAll,
+    PodcastCharts.trending: l.adminPodcastsGenreTrending,
     1301: l.adminPodcastsGenreArts,
     1303: l.adminPodcastsGenreComedy,
     1304: l.adminPodcastsGenreEducation,
@@ -314,14 +315,16 @@ class _PodcastSearchSheetState extends State<_PodcastSearchSheet> {
   };
   int _selectedGenre = 0;
   bool _loadingChart = true;
-  List<dynamic> _chartResults = [];
+  List<PodcastChartEntry> _chartResults = [];
   final Set<String> _lookingUp = {};
 
   @override
   void initState() {
     super.initState();
     _ctrl = TextEditingController(text: widget.initialQuery);
-    _loadChart();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadChart();
+    });
     if (widget.initialQuery.trim().isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _search();
@@ -334,67 +337,49 @@ class _PodcastSearchSheetState extends State<_PodcastSearchSheet> {
 
   Future<void> _loadChart() async {
     setState(() => _loadingChart = true);
+    final genre = _selectedGenre;
     try {
-      final genrePart = _selectedGenre > 0 ? 'genre=$_selectedGenre/' : '';
-      final url = 'https://itunes.apple.com/us/rss/toppodcasts/${genrePart}limit=25/json';
-      final response = await http.get(Uri.parse(url));
-      if (response.statusCode == 200 && mounted) {
-        final data = jsonDecode(response.body);
-        final entries = data['feed']?['entry'] as List? ?? [];
-        setState(() { _chartResults = entries; _loadingChart = false; });
-      } else if (mounted) {
-        setState(() => _loadingChart = false);
-      }
+      final list = await PodcastCharts.load(genre: genre);
+      if (mounted && genre == _selectedGenre) setState(() { _chartResults = list; _loadingChart = false; });
     } catch (_) {
-      if (mounted) setState(() => _loadingChart = false);
+      if (mounted && genre == _selectedGenre) setState(() { _chartResults = []; _loadingChart = false; });
     }
   }
 
-  Future<void> _openChartPodcast(Map<String, dynamic> entry) async {
-    // Extract iTunes ID and look up feed URL
-    final idObj = entry['id'];
-    final String? itunesId = idObj is Map ? (idObj['attributes']?['im:id'] as String?) : null;
-    if (itunesId == null) return;
-
-    setState(() => _lookingUp.add(itunesId));
+  Future<void> _openChartPodcast(PodcastChartEntry entry) async {
+    final key = entry.key;
+    setState(() => _lookingUp.add(key));
+    Map<String, dynamic>? raw;
     try {
-      final response = await http.get(Uri.parse('https://itunes.apple.com/lookup?id=$itunesId&entity=podcast'));
-      if (!mounted) return;
-      setState(() => _lookingUp.remove(itunesId));
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final results = data['results'] as List?;
-        if (results != null && results.isNotEmpty) {
-          final raw = results[0] as Map<String, dynamic>;
-          // iTunes lookup uses different keys than ABS search. Normalize so
-          // ApiService.createPodcast (which reads title/cover/id/etc) works.
-          final explicitness = raw['trackExplicitness'] ?? raw['collectionExplicitness'];
-          final pod = <String, dynamic>{
-            'title': raw['trackName'] ?? raw['collectionName'] ?? '',
-            'artistName': raw['artistName'] ?? '',
-            'description': '',
-            'releaseDate': raw['releaseDate'] ?? '',
-            'genres': raw['genres'] ?? [],
-            'cover': raw['artworkUrl600'] ?? raw['artworkUrl100'] ?? '',
-            'feedUrl': raw['feedUrl'] ?? '',
-            'pageUrl': raw['collectionViewUrl'] ?? raw['trackViewUrl'] ?? '',
-            'id': raw['collectionId']?.toString() ?? raw['trackId']?.toString() ?? '',
-            'artistId': raw['artistId']?.toString() ?? '',
-            'explicit': explicitness == 'explicit',
-            'language': null,
-          };
-          _openPreview(pod);
-          return;
-        }
-      }
+      raw = await PodcastCharts.appleShow(entry);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() => _lookingUp.remove(key));
+    if (raw == null || '${raw['feedUrl'] ?? ''}'.isEmpty) {
       showOverlayToast(
         context,
         AppLocalizations.of(context)!.adminPodcastsCouldNotFindFeed,
         icon: Icons.search_off_rounded,
       );
-    } catch (_) {
-      if (mounted) setState(() => _lookingUp.remove(itunesId));
+      return;
     }
+    // Apple's keys differ from the server's search results. Normalize so
+    // ApiService.createPodcast (which reads title/cover/id/etc) works.
+    final explicitness = raw['trackExplicitness'] ?? raw['collectionExplicitness'];
+    _openPreview(<String, dynamic>{
+      'title': raw['trackName'] ?? raw['collectionName'] ?? '',
+      'artistName': raw['artistName'] ?? '',
+      'description': '',
+      'releaseDate': raw['releaseDate'] ?? '',
+      'genres': raw['genres'] ?? [],
+      'cover': raw['artworkUrl600'] ?? raw['artworkUrl100'] ?? '',
+      'feedUrl': raw['feedUrl'] ?? '',
+      'pageUrl': raw['collectionViewUrl'] ?? raw['trackViewUrl'] ?? '',
+      'id': raw['collectionId']?.toString() ?? raw['trackId']?.toString() ?? '',
+      'artistId': raw['artistId']?.toString() ?? '',
+      'explicit': explicitness == 'explicit',
+      'language': null,
+    });
   }
 
   Future<void> _search() async {
@@ -535,15 +520,12 @@ class _PodcastSearchSheetState extends State<_PodcastSearchSheet> {
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                     itemCount: _chartResults.length,
                     itemBuilder: (_, i) {
-                      final entry = _chartResults[i] as Map<String, dynamic>? ?? {};
-                      final name = entry['im:name']?['label'] as String? ?? '';
-                      final artist = entry['im:artist']?['label'] as String? ?? '';
-                      final images = entry['im:image'] as List? ?? [];
-                      final imageUrl = images.isNotEmpty ? (images.last['label'] as String? ?? '') : '';
-                      final category = entry['category']?['attributes']?['label'] as String? ?? '';
-                      final idObj = entry['id'];
-                      final String? itunesId = idObj is Map ? (idObj['attributes']?['im:id'] as String?) : null;
-                      final isLoading = itunesId != null && _lookingUp.contains(itunesId);
+                      final entry = _chartResults[i];
+                      final name = entry.name;
+                      final artist = entry.artist;
+                      final imageUrl = entry.imageUrl;
+                      final category = entry.category;
+                      final isLoading = _lookingUp.contains(entry.key);
 
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 8),

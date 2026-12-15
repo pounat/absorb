@@ -11434,6 +11434,12 @@ abstract class AppLocalizations {
   /// **'All'**
   String get adminPodcastsGenreAll;
 
+  /// No description provided for @adminPodcastsGenreTrending.
+  ///
+  /// In en, this message translates to:
+  /// **'Trending'**
+  String get adminPodcastsGenreTrending;
+
   /// No description provided for @adminPodcastsGenreArts.
   ///
   /// In en, this message translates to:

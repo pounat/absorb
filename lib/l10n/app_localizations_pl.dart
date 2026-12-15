@@ -6602,6 +6602,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get adminPodcastsGenreAll => 'Wszystkie';
 
   @override
+  String get adminPodcastsGenreTrending => 'Trending';
+
+  @override
   String get adminPodcastsGenreArts => 'Sztuka';
 
   @override
