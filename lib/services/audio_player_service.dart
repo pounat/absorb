@@ -3209,6 +3209,12 @@ class AudioPlayerService extends ChangeNotifier {
   // Set true when BT/headphones disconnect so the interruption handler
   // won't auto-resume playback onto the phone speaker.
   static bool _noisyPause = false;
+  static DateTime? _outputDroppedAt;
+
+  static void _markOutputDropped([DateTime? at]) {
+    _noisyPause = true;
+    _outputDroppedAt = at ?? DateTime.now();
+  }
 
   /// The volume to put back once a route-removed check has decided; set
   /// while the player is muted for it.
@@ -3282,6 +3288,15 @@ class AudioPlayerService extends ChangeNotifier {
   /// True when BT/headphones just disconnected — callers can check before
   /// starting new playback to avoid blasting audio on the phone speaker.
   static bool get wasNoisyPause => _noisyPause;
+
+  @visibleForTesting
+  static void debugDropOutput({DateTime? at}) => _markOutputDropped(at);
+
+  @visibleForTesting
+  Future<void> debugFinish(String itemId, {bool userRequested = false}) {
+    _currentItemId = itemId;
+    return _onPlaybackComplete(userRequested: userRequested);
+  }
 
   /// Whether the phone is ringing or in a call (including VoIP), read from
   /// the audio mode, which needs no permission. False where unknown.
@@ -3474,7 +3489,7 @@ class AudioPlayerService extends ChangeNotifier {
                   debugPrint(
                     '[AudioSession] BT disconnected during interruption — skipping resume',
                   );
-                  _noisyPause = true;
+                  _markOutputDropped();
                   return;
                 }
                 _lastPlayedOnBtAt = DateTime.now();
@@ -3505,7 +3520,7 @@ class AudioPlayerService extends ChangeNotifier {
           debugPrint(
             '[ClickDebug] becoming-noisy fired: bg=${service._isBackgrounded}, playing=${service.isPlaying}',
           );
-          _noisyPause = true;
+          _markOutputDropped();
           service._wasPlayingBeforeInterrupt = false;
           // Cancel any pending media-button click from the BT disconnect so the
           // delayed click handler doesn't resume playback on the phone speaker.
@@ -3591,7 +3606,7 @@ class AudioPlayerService extends ChangeNotifier {
             debugPrint(
               '[AudioSession] Output route removed while playing - pausing',
             );
-            _noisyPause = true;
+            _markOutputDropped();
             service._wasPlayingBeforeInterrupt = false;
             // Short guard: this pause is ours, not a platform disconnect, so
             // a Play a couple of seconds later is the user. The full 5s threw
@@ -7308,6 +7323,15 @@ class AudioPlayerService extends ChangeNotifier {
     }
 
     debugPrint('[Player] Book complete: $_currentTitle');
+    // A drop just before the end or from here on means nobody is listening,
+    // and the next item must not start on the phone (GH #554). An older one
+    // was already played past.
+    final droppedAt = _outputDroppedAt;
+    if (userRequested ||
+        droppedAt == null ||
+        DateTime.now().difference(droppedAt) > const Duration(seconds: 5)) {
+      _noisyPause = false;
+    }
     _logEvent(PlaybackEventType.bookFinished);
     if (_currentEpisodeId == null) {
       unawaited(ReviewService.onBookFinished(isForeground: !_isBackgrounded));
@@ -7424,7 +7448,9 @@ class AudioPlayerService extends ChangeNotifier {
     }
 
     // Clear state (player already stopped at top of method)
+    final outputDropped = _noisyPause;
     _clearState();
+    _noisyPause = outputDropped;
     _chapters = [];
     _handler?.updateChaptersQueue(const []);
     _isCompletingBook = false;
@@ -7787,7 +7813,7 @@ class AudioPlayerService extends ChangeNotifier {
         '[AudioSession] Play started ${late.inMilliseconds}ms after the output '
         'dropped - pausing',
       );
-      _noisyPause = true;
+      _markOutputDropped();
       _wasPlayingBeforeInterrupt = false;
       _handler?.cancelPendingClick();
       if (isPlaying) await pause();

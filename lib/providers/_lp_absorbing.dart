@@ -1735,6 +1735,10 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
         unawaited(UpNextNarration.instance.stopped(key, _playlistItemTitle(m) ?? ''));
         return;
       }
+      if (AudioPlayerService.wasNoisyPause) {
+        debugPrint('[AutoAdvance] Skipping playlist advance - noisy pause active');
+        return;
+      }
       final ok = await _playPlaylistItem(m);
       if (ok) {
         debugPrint('[AutoAdvance] Playlist advanced to $key (index $i)');
@@ -2245,6 +2249,10 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
       if (self.isItemFinishedByKey(key)) continue;
       if (UpNextNarration.instance.needsDownload(key, offline: isOffline)) {
         unawaited(UpNextNarration.instance.stopped(key, _playlistItemTitle(items[i]) ?? ''));
+        return;
+      }
+      if (AudioPlayerService.wasNoisyPause) {
+        debugPrint('[AutoAdvance] Skipping collection advance - noisy pause active');
         return;
       }
       if (await _playPlaylistItem(items[i])) return;
