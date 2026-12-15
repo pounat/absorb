@@ -20,6 +20,7 @@ import 'api_service.dart';
 import 'bookorbit_media_proxy.dart';
 import 'server_backend.dart';
 import 'download_service.dart';
+import 'metadata_override_service.dart';
 import 'native_tab_bar.dart';
 import 'progress_sync_service.dart';
 import 'scoped_prefs.dart';
@@ -1542,11 +1543,17 @@ class HomeWidgetService {
 
     String? coverPath;
     String source = 'none';
+    var sharedName = '$itemId.jpg';
 
     try {
-      // Check for a locally downloaded cover first.
+      // A cover picked on this device wins, then a locally downloaded one.
+      final overrides = MetadataOverrideService();
       final downloadService = DownloadService();
-      if (downloadService.isDownloaded(itemId)) {
+      if (await overrides.saveCover(itemId)) {
+        coverPath = overrides.coverFileFor(itemId);
+        if (coverPath != null) sharedName = coverPath.split('/').last;
+        source = 'picked';
+      } else if (downloadService.isDownloaded(itemId)) {
         coverPath = await downloadService.getLocalCoverPath(itemId);
         source = 'download';
       }
@@ -1585,7 +1592,7 @@ class HomeWidgetService {
       } else if (AppPlatform.isIOS && _groupContainerPath != null) {
         // On iOS, local cover is in the app sandbox - copy to shared container.
         final sharedDir = await _getCoverDirectory();
-        final sharedFile = File('${sharedDir.path}/$itemId.jpg');
+        final sharedFile = File('${sharedDir.path}/$sharedName');
         if (!sharedFile.existsSync()) {
           await File(coverPath).copy(sharedFile.path);
         }

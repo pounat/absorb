@@ -732,22 +732,21 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     }
   }
 
-  String? get _coverUrl {
-    final localCover = _item?['_localCoverUrl'] as String?;
-    if (localCover != null && localCover.isNotEmpty) return localCover;
+  bool get _hasCover {
+    if (MetadataOverrideService().coverUrlFor(widget.itemId) != null) return true;
     final media = _item?['media'] as Map<String, dynamic>?;
     final coverPath = media?['coverPath'] as String?;
-    if (coverPath == null || coverPath.isEmpty) return null;
+    return coverPath != null && coverPath.isNotEmpty;
+  }
+
+  String? get _coverUrl {
+    if (!_hasCover) return null;
     return context.read<LibraryProvider>().getCoverUrl(widget.itemId, width: 800);
   }
 
   /// Full-res cover for the viewer and sharing.
   String? get _fullResCoverUrl {
-    final localCover = _item?['_localCoverUrl'] as String?;
-    if (localCover != null && localCover.isNotEmpty) return localCover;
-    final media = _item?['media'] as Map<String, dynamic>?;
-    final coverPath = media?['coverPath'] as String?;
-    if (coverPath == null || coverPath.isEmpty) return null;
+    if (!_hasCover) return null;
     return context.read<LibraryProvider>().getCoverUrl(widget.itemId, width: 4000);
   }
 
@@ -4089,7 +4088,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           // library so the grid/absorbing card pick up the override cover.
           _loadItem();
           if (mounted) {
-            context.read<LibraryProvider>().notifyCoverOverridesChanged();
+            context.read<LibraryProvider>().notifyCoverOverridesChanged(widget.itemId);
           }
         },
       ),
@@ -4120,7 +4119,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       await _loadItem();
       if (context.mounted) {
         // Repaint the library so the grid/card drop the override cover too.
-        context.read<LibraryProvider>().notifyCoverOverridesChanged();
+        context.read<LibraryProvider>().notifyCoverOverridesChanged(widget.itemId);
         showOverlayToast(
           context,
           l.localMetadataCleared,

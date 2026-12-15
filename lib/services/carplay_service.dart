@@ -6,6 +6,7 @@ import 'android_auto_service.dart';
 import 'api_service.dart';
 import 'audio_player_service.dart';
 import 'carplay_image_url.dart';
+import 'metadata_override_service.dart';
 import 'server_backend.dart';
 import '../utils/app_platform.dart';
 
@@ -658,9 +659,12 @@ class CarPlayService {
     // Streaming: ?ts= the server updatedAt so iOS refetches after a cover change.
     final entryUrl = entry.coverUrl;
     final ts = AndroidAutoService.coverTsFor(coverItemId);
-    final rawCoverUrl = (entryUrl != null && entryUrl.startsWith('file://'))
-        ? entryUrl
-        : api?.getCoverUrl(coverItemId, updatedAt: ts);
+    final overrideFile = MetadataOverrideService().coverFileFor(coverItemId);
+    final rawCoverUrl = overrideFile != null
+        ? Uri.file(overrideFile).toString()
+        : (entryUrl != null && entryUrl.startsWith('file://'))
+            ? entryUrl
+            : api?.getCoverUrl(coverItemId, updatedAt: ts);
     final coverUrl = safeCarPlayImageUrl(rawCoverUrl);
 
     final isPodcastShow = entry.mediaType == 'podcast' &&

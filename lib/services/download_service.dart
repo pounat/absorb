@@ -16,6 +16,7 @@ import '../widgets/overlay_toast.dart';
 import 'api_service.dart';
 import 'audio_player_service.dart';
 import 'ebook_cache.dart';
+import 'metadata_override_service.dart';
 import 'narrated_books.dart';
 import 'narration_service.dart';
 import 'offline_source.dart';
@@ -1958,6 +1959,7 @@ class DownloadService extends ChangeNotifier {
           'podcast $itemId + episode $episodeId');
       itemId = '$itemId-$episodeId';
     }
+    coverUrl = coverToSave(api, itemId, coverUrl);
     _noteOrigin(itemId);
     try {
       await init().timeout(const Duration(seconds: 8));
@@ -2914,6 +2916,17 @@ class DownloadService extends ChangeNotifier {
       debugPrint('[Download] Saved cover refresh failed for $itemId: $e');
       return false;
     }
+  }
+
+  /// The cover a download of [itemId] keeps. A cover picked on this device is
+  /// looked up when it is shown; saved as the book's own it would outlive
+  /// being cleared and show up for other accounts.
+  @visibleForTesting
+  static String? coverToSave(ApiService api, String itemId, String? coverUrl) {
+    if (coverUrl == null || coverUrl != MetadataOverrideService().coverUrlFor(itemId)) {
+      return coverUrl;
+    }
+    return api.getCoverUrl(itemId.length > 36 ? itemId.substring(0, 36) : itemId, width: 800);
   }
 
   Future<String?> _cacheCover(ApiService api, String itemId, String? coverUrl) async {

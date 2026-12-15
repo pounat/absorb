@@ -212,8 +212,11 @@ class LibraryProvider extends ChangeNotifier
 
       // Refresh the local metadata cover overrides for this account so the
       // grid/card covers reflect them, then repaint once loaded.
-      MetadataOverrideService().loadAll().then((_) {
+      MetadataOverrideService().loadAll().then((_) async {
         if (accountLoadGeneration == _accountLoadGeneration) notifyListeners();
+        if (await MetadataOverrideService().saveMissingCovers()) {
+          AndroidAutoService.coverOverridesChanged();
+        }
       });
 
       restoreOfflineMode().then((_) async {
@@ -359,10 +362,27 @@ class LibraryProvider extends ChangeNotifier
     }
   }
 
-  /// Repaint listeners after a local metadata cover override is saved or
-  /// cleared, so the grid/absorbing card re-resolve [getCoverUrl] (the cache
-  /// is already updated synchronously by MetadataOverrideService).
-  void notifyCoverOverridesChanged() => notifyListeners();
+  /// Repaint listeners after [itemId]'s local metadata cover override is saved
+  /// or cleared, so the grid/absorbing card re-resolve [getCoverUrl] (the cache
+  /// is already updated synchronously by MetadataOverrideService), and pass
+  /// the change on to what is already playing and to the car.
+  Future<void> notifyCoverOverridesChanged(String itemId) async {
+    notifyListeners();
+    final player = AudioPlayerService();
+    player.useCover(itemId, getCoverUrl(itemId));
+    final overrides = MetadataOverrideService();
+    final api = _api;
+    if (overrides.coverUrlFor(itemId) != null) {
+      await overrides.saveCover(itemId);
+    } else if (api != null && !isOffline && !AppPlatform.lacksDownloads) {
+      // Downloads used to save the override as the book's own cover.
+      if (await DownloadService()
+          .refreshCoverIfStale(api, itemId, DateTime.now().millisecondsSinceEpoch)) {
+        player.refreshArtwork(itemId);
+      }
+    }
+    AndroidAutoService.coverOverridesChanged();
+  }
 
   Future<void> loadLibraries() async {
     if (_api == null) return;

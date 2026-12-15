@@ -31,6 +31,7 @@ import 'services/download_service.dart';
 import 'services/progress_sync_service.dart';
 import 'services/local_session_service.dart';
 import 'services/notification_cover.dart';
+import 'services/metadata_override_service.dart';
 import 'services/equalizer_service.dart';
 import 'services/sleep_timer_service.dart';
 import 'services/settings_sync_service.dart';
@@ -1102,6 +1103,7 @@ class _AuthGateState extends State<AuthGate> {
       await ProgressSyncService().migrateOrphanStreamingTime();
       await LocalSessionService().init();
       unawaited(NotificationCover.init());
+      await MetadataOverrideService().loadAll();
       if (!AppPlatform.lacksPhonePlugins) await EqualizerService().init();
       await SleepTimerService().loadAutoSleepSettings();
       // Watch for settings changes and pull the synced copy on the way in.

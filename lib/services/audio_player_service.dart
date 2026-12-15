@@ -23,6 +23,7 @@ import 'sleep_timer_service.dart';
 import 'equalizer_service.dart';
 import 'external_audio_output_types.dart';
 import 'android_auto_service.dart';
+import 'metadata_override_service.dart';
 import 'notification_cover.dart';
 import 'chromecast_service.dart';
 import 'chapter_lookup.dart';
@@ -2195,7 +2196,8 @@ class AudioPlayerService extends ChangeNotifier {
       String? coverPath;
       final itemId = next['itemId'] as String?;
       if (itemId != null) {
-        final local = DownloadService().getInfo(itemId).localCoverPath;
+        final local = MetadataOverrideService().coverFileFor(itemId) ??
+            DownloadService().getInfo(itemId).localCoverPath;
         if (local != null && local.isNotEmpty) coverPath = local;
       }
 
@@ -2263,7 +2265,8 @@ class AudioPlayerService extends ChangeNotifier {
     _currentAuthor = next['author'] as String?;
     _currentNarrator = null;
     _currentSeries = null;
-    _currentCoverUrl = next['coverUrl'] as String?;
+    _currentCoverUrl = MetadataOverrideService().coverUrlFor(_currentItemId ?? '') ??
+        next['coverUrl'] as String?;
     _totalDuration = (next['duration'] as num?)?.toDouble() ?? 0;
     _metaDuration = _totalDuration;
     _chapters = (next['chapters'] as List<dynamic>?) ?? [];
@@ -3298,6 +3301,12 @@ class AudioPlayerService extends ChangeNotifier {
     return _onPlaybackComplete(userRequested: userRequested);
   }
 
+  @visibleForTesting
+  void debugLoad(String itemId, {String? coverUrl}) {
+    _currentItemId = itemId;
+    _currentCoverUrl = coverUrl;
+  }
+
   /// Whether the phone is ringing or in a call (including VoIP), read from
   /// the audio mode, which needs no permission. False where unknown.
   static Future<bool> _isInCall() async {
@@ -3926,6 +3935,10 @@ class AudioPlayerService extends ChangeNotifier {
       debugPrint('[Player] Cast active - skipping local playback');
       return null;
     }
+
+    // Android Auto, the widget, the watch and the TV start books with the
+    // server's cover.
+    coverUrl = MetadataOverrideService().coverUrlFor(itemId) ?? coverUrl;
 
     _beginAdvanceBuffering();
 
@@ -5991,11 +6004,22 @@ class AudioPlayerService extends ChangeNotifier {
     // iOS: prefer the local cover file for downloaded books so the lock
     // screen shows artwork even when the user is offline. Fall back to the
     // remote HTTP URL when there's no local cover (streaming).
+    // A cover picked on this device wins over both. It needs a saved copy; the
+    // book's own cover stands in until there is one.
+    final overrides = MetadataOverrideService();
+    final overrideFile = overrides.coverFileFor(itemId);
+    if (!AppPlatform.lacksPhonePlugins &&
+        overrideFile == null &&
+        overrides.coverUrlFor(itemId) != null) {
+      unawaited(overrides.saveCover(itemId).then((saved) {
+        if (saved) _scheduleStreamedCoverRepush(itemId, after: Duration.zero);
+      }));
+    }
+    final localCover = overrideFile ?? DownloadService().getInfo(itemId).localCoverPath;
     String? effectiveCoverUrl;
     if (AppPlatform.lacksPhonePlugins) {
       effectiveCoverUrl = coverUrl;
     } else if (AppPlatform.isIOS) {
-      final localCover = DownloadService().getInfo(itemId).localCoverPath;
       if (localCover != null && localCover.isNotEmpty) {
         // No cache-busting query here: audio_service turns this into a file
         // path, which a query breaks, and it reads the file fresh each time.
@@ -6004,7 +6028,6 @@ class AudioPlayerService extends ChangeNotifier {
         effectiveCoverUrl = coverUrl;
       }
     } else if (AppPlatform.isAndroid) {
-      final localCover = DownloadService().getInfo(itemId).localCoverPath;
       final streamed = localCover == null || localCover.isEmpty;
       // Some re-pushes (foreground, speed, settings) pass the episode's
       // item-episode key. A downloaded episode keeps its cover under that
@@ -6241,6 +6264,15 @@ class AudioPlayerService extends ChangeNotifier {
       series = meta['seriesName'] as String;
     }
     return (narrator: narrator, series: series);
+  }
+
+  /// [itemId]'s cover was picked or cleared on this device while it may be the
+  /// book that is loaded.
+  void useCover(String itemId, String? coverUrl) {
+    if (_currentItemId != itemId || _currentCoverUrl == coverUrl) return;
+    _currentCoverUrl = coverUrl;
+    if (_handler != null) refreshArtwork(_mediaItemKey);
+    notifyListeners();
   }
 
   /// The cover file for [itemId] was replaced: hand the playback notification,

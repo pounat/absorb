@@ -11,6 +11,7 @@ import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
 import '../services/download_service.dart';
 import '../services/ebook_cache.dart';
+import '../services/metadata_override_service.dart';
 import '../widgets/ebook_router.dart';
 import '../services/wording.dart';
 import '../widgets/absorb_page_header.dart';
@@ -672,8 +673,10 @@ class _DownloadCard extends StatelessWidget {
 
   Widget _buildCover() {
     // Try local cover first (offline-safe)
-    if (info.localCoverPath != null && info.localCoverPath!.isNotEmpty) {
-      final file = File(info.localCoverPath!);
+    final localCover =
+        MetadataOverrideService().coverFileFor(info.itemId) ?? info.localCoverPath;
+    if (localCover != null && localCover.isNotEmpty) {
+      final file = File(localCover);
       if (file.existsSync()) {
         return Image.file(file,
             fit: BoxFit.cover,
@@ -814,9 +817,10 @@ class _ActiveDownloadCard extends StatelessWidget {
   }
 
   Widget _buildCover() {
-    if (info.coverUrl != null && info.coverUrl!.isNotEmpty) {
-      if (isLocalFilePath(info.coverUrl!)) {
-        final file = File(info.coverUrl!);
+    final coverUrl = MetadataOverrideService().coverUrlFor(info.itemId) ?? info.coverUrl;
+    if (coverUrl != null && coverUrl.isNotEmpty) {
+      if (isLocalFilePath(coverUrl)) {
+        final file = File(coverUrl);
         if (file.existsSync()) {
           return Image.file(file,
               fit: BoxFit.cover,
@@ -825,7 +829,7 @@ class _ActiveDownloadCard extends StatelessWidget {
         return _coverPlaceholder();
       }
       return CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
-        imageUrl: info.coverUrl!,
+        imageUrl: coverUrl,
         fit: BoxFit.cover,
         httpHeaders: mediaHeaders,
         placeholder: (_, __) => _coverPlaceholder(),

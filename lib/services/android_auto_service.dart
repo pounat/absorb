@@ -12,6 +12,8 @@ import 'server_backend.dart';
 import 'audio_player_service.dart';
 import 'book_search_index.dart';
 import 'download_service.dart';
+import 'metadata_override_service.dart';
+import 'notification_cover.dart';
 import 'progress_sync_service.dart';
 import 'scoped_prefs.dart';
 import 'user_account_service.dart';
@@ -484,6 +486,11 @@ class AndroidAutoService {
   /// Build a content:// URI for a locally cached cover image.
   /// Android Auto requires content:// URIs, file:// won't work.
   static String localCoverUri(String itemId) {
+    final overrides = MetadataOverrideService();
+    if (overrides.coverFileFor(itemId) != null) {
+      final picked = NotificationCover.pickedId(overrides.coverUrlFor(itemId)!);
+      return 'content://$_coverAuthority/cover/$picked';
+    }
     final ts = _itemUpdatedAt[itemId];
     final base = 'content://$_coverAuthority/cover/$itemId';
     return ts != null ? '$base?ts=$ts' : base;
@@ -518,6 +525,13 @@ class AndroidAutoService {
           .notifyChildrenChanged(AutoMediaIds.root)
           .catchError((_) {}));
     }
+  }
+
+  /// A cover was picked or cleared on this device, so the lists already built
+  /// point at the old ones.
+  static void coverOverridesChanged() {
+    _instance._childrenCache.clear();
+    if (_instance._downloadsReady) unawaited(_instance.refresh(force: true));
   }
 
   /// A car sort setting changed, so every cached list may be in the old order.

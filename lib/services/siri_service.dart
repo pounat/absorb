@@ -12,6 +12,7 @@ import 'api_service.dart';
 import 'audio_player_service.dart';
 import 'download_service.dart';
 import 'home_widget_service.dart';
+import 'metadata_override_service.dart';
 import 'progress_sync_service.dart';
 import 'siri_matcher.dart';
 import 'sleep_timer_service.dart';
@@ -398,7 +399,7 @@ class SiriService {
       episodeId: episodeId,
       title: player.currentTitle ?? '',
       author: player.currentAuthor ?? '',
-      coverPath: download?.localCoverPath,
+      coverPath: MetadataOverrideService().coverFileFor(itemId) ?? download?.localCoverPath,
     );
     if (entry.title.isEmpty) return;
     try {
@@ -497,7 +498,9 @@ class SiriService {
         final key = e.episodeId == null ? e.itemId : '${e.itemId}-${e.episodeId}';
         if (!downloadedKeys.contains(key)) return e;
         final info = downloads.getInfo(key);
-        return e.copyWith(downloaded: true, coverPath: e.coverPath ?? info.localCoverPath);
+        return e.copyWith(
+            downloaded: true,
+            coverPath: e.coverPath ?? MetadataOverrideService().coverFileFor(key) ?? info.localCoverPath);
       }).toList();
       final api = await auto.getApi();
       list = await _withProgress(list, api: api);
@@ -743,7 +746,7 @@ class SiriService {
       title: title,
       author: d.author ?? '',
       downloaded: true,
-      coverPath: d.localCoverPath,
+      coverPath: MetadataOverrideService().coverFileFor(key) ?? d.localCoverPath,
     );
   }
 }
