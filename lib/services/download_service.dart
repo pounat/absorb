@@ -381,6 +381,10 @@ class DownloadService extends ChangeNotifier {
     final origin = _origins[itemId];
     if (origin == current) return false;
     final bookOrbitId = int.tryParse(itemId) != null;
+    // Audiobookshelf ids are unique everywhere: a server either has this very
+    // book or turns the id down. The address it was downloaded from says
+    // nothing, since one server is often saved under several (GH #376).
+    if (!bookOrbitId && !ServerBackend.active.isBookOrbit) return false;
     if (origin == null) return bookOrbitId != ServerBackend.active.isBookOrbit;
     final me = accounts.accounts.where((a) => a.scopeKey == current).firstOrNull;
     if (me == null) return true;

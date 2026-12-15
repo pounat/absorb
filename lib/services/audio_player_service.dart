@@ -7343,7 +7343,9 @@ class AudioPlayerService extends ChangeNotifier {
     // auto-advance — the local save below is the source of truth).
     final itemId = _currentItemId;
     final episodeId = _currentEpisodeId;
-    if (itemId != null && _api != null) {
+    if (itemId != null &&
+        _api != null &&
+        !_downloadService.isFromOtherAccount(playbackDownloadKey(itemId, episodeId))) {
       final api = _api!;
       final dur = _totalDuration;
       unawaited(() async {

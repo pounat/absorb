@@ -507,6 +507,7 @@ class ProgressSyncService {
     }
     if (_isOnline && api.lastEbookProgressStatus == 404) {
       debugPrint('[Sync] Not queueing the ebook position for $itemId: the server has no such book');
+      await DownloadService().saveOtherAccountReadingSpot(itemId, location, progress);
       await _removePendingEbook(itemId);
       return;
     }
@@ -563,6 +564,7 @@ class ProgressSyncService {
         // Another server's download read here, or a book since deleted: this
         // server will never take it, and retrying held up the rest.
         debugPrint('[Sync] Dropping the queued ebook position for ${entry.key}: the server has no such book');
+        await DownloadService().saveOtherAccountReadingSpot(entry.key, loc, prog);
         await _removePendingEbook(entry.key);
       } else {
         // Server unreachable - let the existing backoff schedule the retry.

@@ -212,9 +212,9 @@ class _ComicReaderViewState extends State<ComicReaderView> with WidgetsBindingOb
   /// progress fraction (a CBZ last read in the old reader saved neither).
   int _savedPage(int count) {
     final spot = _otherSpot;
-    final data = _otherAccount
-        ? (spot == null ? null : {'ebookLocation': spot.location, 'ebookProgress': spot.progress})
-        : _lib?.getProgressData(widget.itemId);
+    final data = spot != null
+        ? {'ebookLocation': spot.location, 'ebookProgress': spot.progress}
+        : (_otherAccount ? null : _lib?.getProgressData(widget.itemId));
     final cfis = _cfis;
     if (cfis != null) {
       final index = pageIndexForCfi(cfis, data?['ebookLocation'] as String?);
@@ -267,6 +267,11 @@ class _ComicReaderViewState extends State<ComicReaderView> with WidgetsBindingOb
         _otherSpot = await DownloadService().otherAccountReadingSpot(widget.itemId);
       } else {
         await _pullServerPosition();
+        final saved = _lib?.getProgressData(widget.itemId);
+        if ((saved?['ebookLocation'] as String? ?? '').isEmpty &&
+            ((saved?['ebookProgress'] as num?) ?? 0) <= 0) {
+          _otherSpot = await DownloadService().otherAccountReadingSpot(widget.itemId);
+        }
       }
       if (!mounted) return;
       final start = _savedPage(pages.count);
