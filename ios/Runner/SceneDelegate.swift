@@ -90,19 +90,13 @@ private final class ReaderHingeObserver: NSObject, FlutterStreamHandler {
     )
     channel.setStreamHandler(self)
 
-    guard #available(iOS 27.1, *), AppDelegate.isIPhoneDuo else { return }
-    let interaction = UIHingeInteraction { [weak self] _, update in
-      let folded: Bool?
-      switch update.hinge?.status {
-      case .closed?: folded = true
-      case .fullyOpen?, .partiallyOpen?: folded = false
-      default: folded = nil
-      }
+    guard AppDelegate.isIPhoneDuo else { return }
+    AbsorbObserveReaderHinge(controller.view) { [weak self] state in
+      let folded = state?.boolValue
       guard let self, self.folded != folded else { return }
       self.folded = folded
       self.eventSink?(folded.map { $0 as Any })
     }
-    controller.view.addInteraction(interaction)
   }
 
   func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
