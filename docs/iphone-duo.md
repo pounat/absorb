@@ -1,10 +1,10 @@
 # Absorb for iPhone Duo
 
-The iOS app uses the available window size to choose its layout. Wide windows
-show a navigation rail and a two-pane book library. If you fold or narrow the
-window with a book selected, its details fill the window. Closing the details
-returns you to the same library search and filters. In a compact window, a
-new book opens in the usual detail sheet.
+On iPhone Duo, Absorb uses the available window size to choose its layout.
+Wide windows show a navigation rail and a two-pane book library. If you fold
+or narrow the window with a book selected, its details fill the window.
+Closing the details returns you to the same library search and filters. In a
+compact window, a new book opens in the usual detail sheet.
 
 In Audiobookshelf, select an ebook-only title or an audiobook with a companion
 EPUB, then tap **Read** from the book details. The reader uses the full window
@@ -19,9 +19,11 @@ Read Along and audiobook playback continue while the cover is visible.
 
 ## Build and install on iOS
 
-Use a Mac with Xcode 27.1 or later and the iOS 27.1 or later SDK, Flutter
-3.47.0 from [.flutter-version](../.flutter-version), and CocoaPods. Check the
-active Apple toolchain before building.
+Use a Mac with Xcode 26.6 or later, Flutter 3.47.0 from
+[.flutter-version](../.flutter-version), and CocoaPods. The folded cover
+feature requires both the iOS 27.1 or later SDK at build time and iOS 27.1 or
+later on the device. Use Xcode 27.1 or later to test it. Check the active
+Apple toolchain before building.
 
 ```sh
 xcodebuild -version

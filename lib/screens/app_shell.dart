@@ -1391,7 +1391,7 @@ class _AppShellState extends State<AppShell>
                   context,
                   allowPinnedSidebar: desktopRequested,
                 )
-              : AppPlatform.isIOS
+              : AppPlatform.isIPhoneDuo
               ? _buildIOSWorkspace(context, constraints)
               : Scaffold(
                   extendBody: _glassNav || _floatingNav,
@@ -1437,6 +1437,7 @@ class _AppShellState extends State<AppShell>
     final expanded = useExpandedIOSWorkspace(
       constraints.constrain(mq.size),
       mq.viewPadding,
+      isIPhoneDuo: AppPlatform.isIPhoneDuo,
     );
     final sourceMatches = _workspaceBookSource == _bookSource(auth, lib);
     final bookLibraryActive = _currentIndex == 1 && !lib.isPodcastLibrary;

@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 
 const double _railWidth = 68;
 
-bool useExpandedIOSWorkspace(Size size, EdgeInsets padding) =>
+bool useExpandedIOSWorkspace(
+  Size size,
+  EdgeInsets padding, {
+  required bool isIPhoneDuo,
+}) =>
+    isIPhoneDuo &&
     size.width - padding.horizontal >= 680 &&
     size.height - padding.vertical >= 440;
 
@@ -29,7 +34,10 @@ class IOSLibraryWorkspace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final detailCoversBrowsing = !expanded && showDetails && hasSelectedBook;
+    final insetSides = expanded || detailCoversBrowsing;
     return SafeArea(
+      left: insetSides,
+      right: insetSides,
       top: false,
       bottom: false,
       child: LayoutBuilder(

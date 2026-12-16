@@ -5,9 +5,56 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('expanded workspace fits the available safe area', () {
     const padding = EdgeInsets.fromLTRB(0, 24, 58, 24);
-    expect(useExpandedIOSWorkspace(const Size(750, 760), padding), isTrue);
-    expect(useExpandedIOSWorkspace(const Size(720, 760), padding), isFalse);
-    expect(useExpandedIOSWorkspace(const Size(850, 445), padding), isFalse);
+    bool expanded(double width, double height, {bool isIPhoneDuo = true}) =>
+        useExpandedIOSWorkspace(
+          Size(width, height),
+          padding,
+          isIPhoneDuo: isIPhoneDuo,
+        );
+    expect(expanded(750, 760), isTrue);
+    expect(expanded(720, 760), isFalse);
+    expect(expanded(850, 445), isFalse);
+    expect(expanded(1024, 768, isIPhoneDuo: false), isFalse);
+  });
+
+  testWidgets('only expanded or covering details inset the workspace sides', (
+    tester,
+  ) async {
+    const browsing = ValueKey('browsing content');
+    const details = ValueKey('details content');
+    const safeInsets = EdgeInsets.only(left: 30, right: 20);
+    await tester.binding.setSurfaceSize(const Size(760, 440));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    Future<void> show({required bool expanded, required bool openBook}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(padding: safeInsets),
+              child: IOSLibraryWorkspace(
+                expanded: expanded,
+                showDetails: openBook,
+                hasSelectedBook: openBook,
+                navigation: const SizedBox(),
+                browsing: const SizedBox.expand(key: browsing),
+                details: const SizedBox.expand(key: details),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await show(expanded: false, openBook: false);
+    expect(tester.getRect(find.byKey(browsing)).left, 0);
+    expect(tester.getRect(find.byKey(browsing)).right, 760);
+    await show(expanded: false, openBook: true);
+    expect(tester.getRect(find.byKey(details)).left, 30);
+    expect(tester.getRect(find.byKey(details)).right, 740);
+    await show(expanded: true, openBook: false);
+    expect(tester.getRect(find.byKey(browsing)).left, greaterThan(30));
+    expect(tester.getRect(find.byKey(browsing)).right, 740);
   });
 
   testWidgets('folding keeps the library and the open detail mounted', (
@@ -39,6 +86,7 @@ void main() {
                   expanded: useExpandedIOSWorkspace(
                     constraints.constrain(MediaQuery.sizeOf(context)),
                     safeInsets,
+                    isIPhoneDuo: true,
                   ),
                   showDetails: true,
                   hasSelectedBook: true,

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 abstract final class AppPlatform {
   static bool get isWeb => kIsWeb;
@@ -16,6 +17,22 @@ abstract final class AppPlatform {
   /// ones kept in memory there use a slash.
   static String get pathSeparator => kIsWeb ? '/' : Platform.pathSeparator;
   static bool get isMobile => isAndroid || isIOS;
+
+  static bool _isIPhoneDuo = false;
+  static bool get isIPhoneDuo => _isIPhoneDuo;
+
+  /// The native identifier distinguishes Duo from iPads and other iPhones.
+  static Future<void> loadIOSDevice() async {
+    if (!isIOS) return;
+    try {
+      _isIPhoneDuo = await const MethodChannel('com.absorb.ios_device')
+              .invokeMethod<bool>('isIPhoneDuo')
+              .timeout(const Duration(milliseconds: 500)) ??
+          false;
+    } on Exception {
+      _isIPhoneDuo = false;
+    }
+  }
 
   /// An Android TV or Google TV, driven by a remote. Set at startup from the
   /// device's features, before the first screen is chosen.

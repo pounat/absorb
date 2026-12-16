@@ -520,6 +520,15 @@ let flutterEngine = FlutterEngine(name: "SharedEngine", project: nil, allowHeadl
   private func registerPlatformChannels() {
     let messenger = flutterEngine.binaryMessenger
 
+    let device = FlutterMethodChannel(name: "com.absorb.ios_device", binaryMessenger: messenger)
+    device.setMethodCallHandler { call, result in
+      if call.method == "isIPhoneDuo" {
+        result(Self.isIPhoneDuo)
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    }
+
     IOSQueueAdvancer.shared.register(with: messenger)
     AbsorbAudioBridge.shared.register(with: messenger)
     SiriBridge.shared.register(with: messenger)
