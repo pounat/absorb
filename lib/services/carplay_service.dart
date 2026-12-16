@@ -7,6 +7,7 @@ import 'package:flutter_carplay/flutter_carplay.dart';
 import 'android_auto_service.dart';
 import 'api_service.dart';
 import 'audio_player_service.dart';
+import 'carplay_audiobook_chapters.dart';
 import 'carplay_image_url.dart';
 import 'server_backend.dart';
 import '../utils/app_platform.dart';
@@ -29,7 +30,7 @@ class CarPlayService {
   double _lastPushedSpeed = -1;
   bool _lastPushedHasChapters = false;
   StreamSubscription<List<MediaItem>>? _chapterQueueSub;
-  String? _podcastChaptersTemplateId;
+  String? _chaptersTemplateId;
   bool _bannerShowing = false;
   Timer? _bannerDismissTimer;
 
@@ -90,7 +91,7 @@ class CarPlayService {
 
   void dispose() {
     _connected = false;
-    _podcastChaptersTemplateId = null;
+    _chaptersTemplateId = null;
     _flutterCarplay.removeListenerOnConnectionChange();
     _flutterCarplay.removeListenerOnTemplateRemoved();
     AudioPlayerService().removeListener(_onPlayerChanged);
@@ -102,7 +103,7 @@ class CarPlayService {
     debugPrint('[CarPlay] Connection status: $status');
     if (status == ConnectionStatusTypes.disconnected) {
       _connected = false;
-      _podcastChaptersTemplateId = null;
+      _chaptersTemplateId = null;
       _rootTemplate = null;
       _lastRootBuilt = null;
       _bannerDismissTimer?.cancel();
@@ -251,8 +252,7 @@ class CarPlayService {
     if (!_connected) return;
     try {
       final speed = AudioPlayerService().speed;
-      final hasChapters =
-          AudioPlayerService.handler?.podcastChapters.isNotEmpty ?? false;
+      final hasChapters = _hasChapterPicker(AudioPlayerService());
       _lastPushedSpeed = speed;
       _lastPushedHasChapters = hasChapters;
       await _nowPlayingChannel.invokeMethod('setupNowPlayingButtons', {
@@ -267,8 +267,7 @@ class CarPlayService {
   void _onPlayerChanged() {
     if (!_connected) return;
     final speed = AudioPlayerService().speed;
-    final hasChapters =
-        AudioPlayerService.handler?.podcastChapters.isNotEmpty ?? false;
+    final hasChapters = _hasChapterPicker(AudioPlayerService());
     if ((speed - _lastPushedSpeed).abs() < 0.001 &&
         hasChapters == _lastPushedHasChapters) {
       return;
@@ -322,7 +321,7 @@ class CarPlayService {
     if (action == null) return null;
     debugPrint('[CarPlay] Now Playing button: $action');
     if (action == 'showChapters') {
-      await _showPodcastChapters();
+      await _showChapters();
       return null;
     }
     final result = await AudioPlayerService.handler?.customAction(action);
@@ -333,31 +332,79 @@ class CarPlayService {
   }
 
   void _onTemplateRemoved(String templateId) {
-    if (_podcastChaptersTemplateId == templateId) {
-      _podcastChaptersTemplateId = null;
+    if (_chaptersTemplateId == templateId) {
+      _chaptersTemplateId = null;
     }
   }
 
-  Future<void> _showPodcastChapters() async {
-    if (_podcastChaptersTemplateId != null) return;
+  bool _hasChapterPicker(AudioPlayerService player) {
+    if (player.currentEpisodeId != null) {
+      return AudioPlayerService.handler?.podcastChapters.isNotEmpty ?? false;
+    }
+    return player.hasActiveSession &&
+        !player.isLoadingNewItem &&
+        CarPlayAudiobookChapters.hasEntries(player.chapters);
+  }
+
+  Future<void> _showChapters() async {
+    if (_chaptersTemplateId != null) return;
     final handler = AudioPlayerService.handler;
-    if (handler == null || handler.podcastChapters.isEmpty) return;
+    final player = AudioPlayerService();
+    if (handler == null || !_hasChapterPicker(player)) return;
+    final bookId = player.currentItemId;
+    final audiobook = player.currentEpisodeId == null && bookId != null
+        ? CarPlayAudiobookChapters(
+            itemId: bookId,
+            generation: player.playbackGeneration,
+            chapters: player.chapters,
+          )
+        : null;
+
+    Future<bool> seekInAudiobook(
+      CarPlayAudiobookChapters snapshot,
+      Duration start,
+    ) async {
+      if (!player.hasActiveSession ||
+          player.isLoadingNewItem ||
+          !snapshot.matches(
+            itemId: player.currentItemId,
+            episodeId: player.currentEpisodeId,
+            generation: player.playbackGeneration,
+            chapters: player.chapters,
+          )) {
+        return false;
+      }
+      await player.seekTo(start);
+      return true;
+    }
+
+    final chapters = audiobook != null
+        ? audiobook.entries.map((chapter) => (
+            title: chapter.title,
+            timestamp: CarPlayAudiobookChapters.timestamp(chapter.start),
+            seek: () => seekInAudiobook(audiobook, chapter.start),
+          ))
+        : handler.podcastChapters.map((chapter) => (
+            title: chapter.title,
+            timestamp: chapter.timestamp,
+            seek: () => handler.seekToPodcastChapter(chapter.id),
+          ));
     late final CPListTemplate template;
     var selectionInProgress = false;
-    final items = handler.podcastChapters.map((chapter) {
+    final items = chapters.map((chapter) {
       return CPListItem(
         text: chapter.title,
         detailText: chapter.timestamp,
         onPress: (complete, self) async {
           final templateId = template.uniqueId;
-          if (selectionInProgress || _podcastChaptersTemplateId != templateId) {
+          if (selectionInProgress || _chaptersTemplateId != templateId) {
             complete();
             return;
           }
           selectionInProgress = true;
           var shouldClose = false;
           try {
-            shouldClose = await handler.seekToPodcastChapter(chapter.id);
+            shouldClose = await chapter.seek();
           } catch (e) {
             debugPrint('[CarPlay] Chapter seek failed: $e');
           } finally {
@@ -366,7 +413,7 @@ class CarPlayService {
 
           var closed = false;
           try {
-            if (shouldClose && _podcastChaptersTemplateId == templateId) {
+            if (shouldClose && _chaptersTemplateId == templateId) {
               closed = await FlutterCarplay.pop(ifTopTemplateId: templateId);
             }
           } catch (e) {
@@ -383,7 +430,7 @@ class CarPlayService {
       sections: [CPListSection(items: items)],
     );
     // Lock before pushing and keep it until this exact list is removed.
-    _podcastChaptersTemplateId = template.uniqueId;
+    _chaptersTemplateId = template.uniqueId;
     var pushed = false;
     try {
       pushed = await FlutterCarplay.push(

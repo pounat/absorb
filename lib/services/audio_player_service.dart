@@ -2019,6 +2019,7 @@ class AudioPlayerService extends ChangeNotifier {
   }
 
   String? get currentItemId => _currentItemId;
+  int get playbackGeneration => _playbackGeneration;
   String? get currentTitle => _currentTitle;
   String? get currentAuthor => _currentAuthor;
   String? get currentCoverUrl => _currentCoverUrl;
