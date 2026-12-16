@@ -70,6 +70,23 @@ class FlutterCarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelega
     self.interfaceController?.popTemplate(animated: animated)
   }
   
+  static func pop(
+    ifTopTemplateId: String,
+    animated: Bool,
+    completion: @escaping (Bool) -> Void
+  ) {
+    guard let controller = interfaceController,
+          controller.templates.count > 1,
+          controller.topTemplate?.elementId == ifTopTemplateId else {
+      completion(false)
+      return
+    }
+
+    controller.popTemplate(animated: animated) { completed, _ in
+      completion(completed)
+    }
+  }
+
   static public func popToRootTemplate(animated: Bool) {
     self.interfaceController?.popToRootTemplate(animated: animated)
   }
@@ -80,6 +97,23 @@ class FlutterCarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelega
 
     interfaceController.pushTemplate(template, animated: animated)
     return true
+  }
+
+  static func push(
+    template: CPTemplate,
+    animated: Bool,
+    completion: @escaping (Bool) -> Void
+  ) {
+    guard let controller = interfaceController, controller.rootTemplate != nil else {
+      completion(false)
+      return
+    }
+
+    controller.pushTemplate(template, animated: animated) { completed, _ in
+      // A disconnect or removal before completion must not count as an open list.
+      let isCurrent = self.interfaceController === controller
+      completion(completed && isCurrent && controller.templates.contains { $0 === template })
+    }
   }
 
   static public func pushIfNotExist(template: CPTemplate, animated: Bool) -> Bool {

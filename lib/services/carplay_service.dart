@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_carplay/flutter_carplay.dart';
@@ -25,6 +27,9 @@ class CarPlayService {
   static const _nowPlayingChannel = MethodChannel('com.absorb.carplay');
 
   double _lastPushedSpeed = -1;
+  bool _lastPushedHasChapters = false;
+  StreamSubscription<List<MediaItem>>? _chapterQueueSub;
+  String? _podcastChaptersTemplateId;
   bool _bannerShowing = false;
   Timer? _bannerDismissTimer;
 
@@ -39,10 +44,13 @@ class CarPlayService {
     if (!AppPlatform.isIOS || _initialized) return;
     _initialized = true;
     _flutterCarplay.addListenerOnConnectionChange(_onConnectionChange);
+    _flutterCarplay.addListenerOnTemplateRemoved(_onTemplateRemoved);
     _nowPlayingChannel.setMethodCallHandler(_handleNativeCall);
-    // Keep the CarPlay speed button label in sync with rate changes from
-    // anywhere (the phone speed sheet, a per-book default, etc.).
+    // Keep the speed label and chapter button in sync with playback.
     AudioPlayerService().addListener(_onPlayerChanged);
+    _chapterQueueSub = AudioPlayerService.handler?.queue.listen(
+      (_) => _onPlayerChanged(),
+    );
     debugPrint('[CarPlay] Initialized');
     // Re-render the root template when the background server refresh
     // completes. AutoBrowse.refresh() returns immediately after downloads
@@ -82,8 +90,11 @@ class CarPlayService {
 
   void dispose() {
     _connected = false;
+    _podcastChaptersTemplateId = null;
     _flutterCarplay.removeListenerOnConnectionChange();
+    _flutterCarplay.removeListenerOnTemplateRemoved();
     AudioPlayerService().removeListener(_onPlayerChanged);
+    _chapterQueueSub?.cancel();
     _bannerDismissTimer?.cancel();
   }
 
@@ -91,6 +102,7 @@ class CarPlayService {
     debugPrint('[CarPlay] Connection status: $status');
     if (status == ConnectionStatusTypes.disconnected) {
       _connected = false;
+      _podcastChaptersTemplateId = null;
       _rootTemplate = null;
       _lastRootBuilt = null;
       _bannerDismissTimer?.cancel();
@@ -239,19 +251,28 @@ class CarPlayService {
     if (!_connected) return;
     try {
       final speed = AudioPlayerService().speed;
+      final hasChapters =
+          AudioPlayerService.handler?.podcastChapters.isNotEmpty ?? false;
       _lastPushedSpeed = speed;
-      await _nowPlayingChannel
-          .invokeMethod('setupNowPlayingButtons', {'speed': speed});
+      _lastPushedHasChapters = hasChapters;
+      await _nowPlayingChannel.invokeMethod('setupNowPlayingButtons', {
+        'speed': speed,
+        'hasChapters': hasChapters,
+      });
     } catch (e) {
       debugPrint('[CarPlay] setupNowPlayingButtons failed: $e');
     }
   }
 
-  /// Refresh the CarPlay speed button when the rate changes anywhere.
   void _onPlayerChanged() {
     if (!_connected) return;
     final speed = AudioPlayerService().speed;
-    if ((speed - _lastPushedSpeed).abs() < 0.001) return;
+    final hasChapters =
+        AudioPlayerService.handler?.podcastChapters.isNotEmpty ?? false;
+    if ((speed - _lastPushedSpeed).abs() < 0.001 &&
+        hasChapters == _lastPushedHasChapters) {
+      return;
+    }
     _configureNowPlayingButtons();
   }
 
@@ -300,11 +321,80 @@ class CarPlayService {
     final action = (call.arguments as Map?)?['action'] as String?;
     if (action == null) return null;
     debugPrint('[CarPlay] Now Playing button: $action');
+    if (action == 'showChapters') {
+      await _showPodcastChapters();
+      return null;
+    }
     final result = await AudioPlayerService.handler?.customAction(action);
     if (action == 'bookmark' && result == true) {
       await _showBookmarkBanner();
     }
     return null;
+  }
+
+  void _onTemplateRemoved(String templateId) {
+    if (_podcastChaptersTemplateId == templateId) {
+      _podcastChaptersTemplateId = null;
+    }
+  }
+
+  Future<void> _showPodcastChapters() async {
+    if (_podcastChaptersTemplateId != null) return;
+    final handler = AudioPlayerService.handler;
+    if (handler == null || handler.podcastChapters.isEmpty) return;
+    late final CPListTemplate template;
+    var selectionInProgress = false;
+    final items = handler.podcastChapters.map((chapter) {
+      return CPListItem(
+        text: chapter.title,
+        detailText: chapter.timestamp,
+        onPress: (complete, self) async {
+          final templateId = template.uniqueId;
+          if (selectionInProgress || _podcastChaptersTemplateId != templateId) {
+            complete();
+            return;
+          }
+          selectionInProgress = true;
+          var shouldClose = false;
+          try {
+            shouldClose = await handler.seekToPodcastChapter(chapter.id);
+          } catch (e) {
+            debugPrint('[CarPlay] Chapter seek failed: $e');
+          } finally {
+            complete();
+          }
+
+          var closed = false;
+          try {
+            if (shouldClose && _podcastChaptersTemplateId == templateId) {
+              closed = await FlutterCarplay.pop(ifTopTemplateId: templateId);
+            }
+          } catch (e) {
+            debugPrint('[CarPlay] Could not close chapters: $e');
+          } finally {
+            if (!closed) selectionInProgress = false;
+          }
+        },
+      );
+    }).toList();
+    template = CPListTemplate(
+      title: handler.podcastChaptersTitle,
+      systemIcon: 'list.bullet',
+      sections: [CPListSection(items: items)],
+    );
+    // Lock before pushing and keep it until this exact list is removed.
+    _podcastChaptersTemplateId = template.uniqueId;
+    var pushed = false;
+    try {
+      pushed = await FlutterCarplay.push(
+        template: template,
+        waitForTransition: true,
+      );
+    } catch (e) {
+      debugPrint('[CarPlay] Could not open chapters: $e');
+    } finally {
+      if (!pushed) _onTemplateRemoved(template.uniqueId);
+    }
   }
 
   // ─── Continue Listening tab ─────────────────────────────────────────
