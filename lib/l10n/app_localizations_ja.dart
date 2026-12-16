@@ -703,16 +703,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get absorbingManageQueue => '再生キューを管理';
 
   @override
-  String get absorbingPanelPin => 'Keep open beside the player';
+  String get absorbingPanelPin => 'プレイヤーの横に開いたままにする';
 
   @override
-  String get absorbingPanelUnpin => 'Float over the player';
+  String get absorbingPanelUnpin => 'プレイヤーの上に浮かせる';
 
   @override
-  String get miniPlayer => 'Mini player';
+  String get miniPlayer => 'ミニプレイヤー';
 
   @override
-  String get miniPlayerBack => 'Back to Absorb';
+  String get miniPlayerBack => 'Absorbに戻る';
 
   @override
   String get desktopAbsorbingQueueHint =>
@@ -1452,50 +1452,46 @@ class AppLocalizationsJa extends AppLocalizations {
       'ページ背後の光彩をなくします。OLED画面向けにダークモードでは純黒になります。';
 
   @override
-  String get appStyleLabel => 'Style';
+  String get appStyleLabel => 'スタイル';
 
   @override
-  String get appStyleGlow => 'Glow';
+  String get appStyleGlow => 'グロー';
 
   @override
-  String get appStyleTonal => 'Tonal';
+  String get appStyleTonal => 'トーナル';
 
   @override
-  String get appStyleFlat => 'Flat';
+  String get appStyleFlat => 'フラット';
 
   @override
-  String get appStyleGlowDescription =>
-      'Gray pages with a soft glow of color at the top';
+  String get appStyleGlowDescription => 'グレーのページの上部にやわらかな色の光を表示します';
 
   @override
-  String get appStyleTonalDescription =>
-      'Pages, bars and sheets all take the color';
+  String get appStyleTonalDescription => 'ページ、バー、シートのすべてに色が付きます';
 
   @override
-  String get tonalStrengthLabel => 'Tonal strength';
+  String get tonalStrengthLabel => 'トーナルの強さ';
 
   @override
-  String get windowBackground => 'Window background';
+  String get windowBackground => 'ウィンドウの背景';
 
   @override
-  String get windowBackgroundSubtitle =>
-      'What shows behind the sidebar, the title bar and the playing bar';
+  String get windowBackgroundSubtitle => 'サイドバー、タイトルバー、再生バーの背後に表示されるもの';
 
   @override
-  String get windowBackgroundSolid => 'Solid';
+  String get windowBackgroundSolid => '単色';
 
   @override
   String get windowBackgroundMica => 'Mica';
 
   @override
-  String get windowBackgroundFrosted => 'Frosted';
+  String get windowBackgroundFrosted => 'すりガラス';
 
   @override
-  String get popupLook => 'Pop-ups and panels';
+  String get popupLook => 'ポップアップとパネル';
 
   @override
-  String get popupLookSubtitle =>
-      'Frosted blurs what is behind pop-ups, the sidebar and the library header';
+  String get popupLookSubtitle => 'すりガラスにすると、ポップアップ、サイドバー、ライブラリのヘッダーの背後がぼやけます';
 
   @override
   String get einkModeLabel => 'E-inkモード';
@@ -1616,18 +1612,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get bookBarChapterMarksSubtitle => 'ブック進捗バー上に各チャプターの終了位置を表示します';
 
   @override
-  String get cardControlShapes => 'Shapes around the controls';
+  String get cardControlShapes => 'コントロールの周囲の形';
 
   @override
-  String get cardControlShapesSubtitle =>
-      'Put a shape behind the skip and chapter buttons on the card';
+  String get cardControlShapesSubtitle => 'カードのスキップボタンとチャプターボタンの背後に形を付けます';
 
   @override
-  String get cardTitleUnderCover => 'Title under the cover';
+  String get cardTitleUnderCover => 'カバーの下にタイトルを表示';
 
   @override
-  String get cardTitleUnderCoverSubtitle =>
-      'Show the title and author on the card, below the cover';
+  String get cardTitleUnderCoverSubtitle => 'カードのカバーの下にタイトルと著者を表示します';
 
   @override
   String get chapterButtonsOnBar => 'チャプターバーにチャプターボタンを配置';
@@ -2479,124 +2473,122 @@ class AppLocalizationsJa extends AppLocalizations {
   String get breqShowHidden => '非表示の項目を表示';
 
   @override
-  String get yirShareYear => 'Share your year';
+  String get yirShareYear => '今年を共有';
 
   @override
-  String get yirLayout => 'Layout';
+  String get yirLayout => 'レイアウト';
 
   @override
-  String get yirLayoutHighlights => 'Highlights';
+  String get yirLayoutHighlights => 'ハイライト';
 
   @override
-  String get yirLayoutCovers => 'Covers';
+  String get yirLayoutCovers => 'カバー';
 
   @override
-  String get yirLayoutTopBooks => 'Top books';
+  String get yirLayoutTopBooks => 'トップブック';
 
   @override
-  String get yirLayoutMonths => 'Months';
+  String get yirLayoutMonths => '月別';
 
   @override
-  String get yirShape => 'Shape';
+  String get yirShape => '形';
 
   @override
-  String get yirShapeSquare => 'Square';
+  String get yirShapeSquare => '正方形';
 
   @override
-  String get yirShapeTall => 'Tall';
+  String get yirShapeTall => '縦長';
 
   @override
-  String get yirColor => 'Color';
+  String get yirColor => '色';
 
   @override
-  String get yirColorApp => 'App color';
+  String get yirColorApp => 'アプリの色';
 
   @override
-  String get yirLightBackground => 'Light background';
+  String get yirLightBackground => '明るい背景';
 
   @override
-  String get yirShow => 'Show';
+  String get yirShow => '表示';
 
   @override
-  String get yirShowSplit => 'Listening and reading split';
+  String get yirShowSplit => '聴取と読書の内訳';
 
   @override
-  String get yirShowMark => 'Absorb name';
+  String get yirShowMark => 'Absorbの名前';
 
   @override
-  String get yirCount => 'Count';
+  String get yirCount => '集計対象';
 
   @override
-  String get yirCountAll => 'Everything';
+  String get yirCountAll => 'すべて';
 
   @override
-  String get yirCountListening => 'Listening';
+  String get yirCountListening => '聴取';
 
   @override
-  String get yirCountReading => 'Reading';
+  String get yirCountReading => '読書';
 
   @override
-  String get yirCountPodcasts => 'Count podcasts';
+  String get yirCountPodcasts => 'ポッドキャストを含める';
 
   @override
-  String get yirShortBooks => 'Leave out short books';
+  String get yirShortBooks => '短いブックを除外';
 
   @override
-  String get yirShortBooksHelp =>
-      'Books with less time than this in the year are left out.';
+  String get yirShortBooksHelp => 'その年の時間がこれより短いブックは除外されます。';
 
   @override
-  String get yirShortOff => 'Keep all';
+  String get yirShortOff => 'すべて残す';
 
   @override
-  String get yirHoursListened => 'hours listened';
+  String get yirHoursListened => '時間の聴取';
 
   @override
-  String get yirHoursRead => 'hours read';
+  String get yirHoursRead => '時間の読書';
 
   @override
-  String get yirHoursBoth => 'hours listening and reading';
+  String get yirHoursBoth => '時間の聴取と読書';
 
   @override
-  String get yirBooksFinished => 'Books finished';
+  String get yirBooksFinished => '完了したブック';
 
   @override
-  String get yirDaysActive => 'Days active';
+  String get yirDaysActive => '利用した日数';
 
   @override
-  String get yirLongestStreak => 'Longest streak';
+  String get yirLongestStreak => '最長連続日数';
 
   @override
-  String get yirTopMonth => 'Top month';
+  String get yirTopMonth => 'トップの月';
 
   @override
-  String get yirListened => 'Listened';
+  String get yirListened => '再生時間';
 
   @override
-  String get yirTopAuthors => 'Top authors';
+  String get yirTopAuthors => 'トップ著者';
 
   @override
-  String get yirTopBook => 'Top book';
+  String get yirTopBook => 'トップブック';
 
   @override
-  String get yirShare => 'Share';
+  String get yirShare => '共有';
 
   @override
-  String get yirSavePicture => 'Save picture';
+  String get yirSavePicture => '画像を保存';
 
   @override
-  String get yirSaved => 'Saved to Downloads';
+  String get yirSaved => 'ダウンロードに保存しました';
 
   @override
-  String get yirPictureFailed => 'Couldn\'t make the picture';
+  String get yirPictureFailed => '画像を作成できませんでした';
 
   @override
-  String get yirMissingWeeks =>
-      'Some weeks didn\'t load, so the times may be short.';
+  String get yirMissingWeeks => '読み込めなかった週があるため、時間が少なめに表示されている可能性があります。';
 
   @override
   String yirUnderMinutes(int n) {
-    return 'Under $n min';
+    return '$n分未満';
   }
 
   @override
@@ -2604,20 +2596,14 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'Under $n hours',
-      one: 'Under 1 hour',
+      other: '$n時間未満',
     );
     return '$_temp0';
   }
 
   @override
   String yirDays(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n days',
-      one: '1 day',
-    );
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n日');
     return '$_temp0';
   }
 
@@ -2626,45 +2612,44 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n books finished',
-      one: '1 book finished',
+      other: '$n冊完了',
     );
     return '$_temp0';
   }
 
   @override
   String yirDurH(int h) {
-    return '${h}h';
+    return '$h時間';
   }
 
   @override
   String yirDurHM(int h, int m) {
-    return '${h}h ${m}m';
+    return '$h時間$m分';
   }
 
   @override
   String yirDurM(int m) {
-    return '${m}m';
+    return '$m分';
   }
 
   @override
   String yirLoadFailed(int year) {
-    return 'Couldn\'t load $year';
+    return '$yearを読み込めませんでした';
   }
 
   @override
   String yirNothing(int year) {
-    return 'Nothing in $year yet';
+    return '$yearはまだ何もありません';
   }
 
   @override
-  String get breqSort => 'Sort';
+  String get breqSort => '並べ替え';
 
   @override
-  String get breqSortStatus => 'By status';
+  String get breqSortStatus => 'ステータス順';
 
   @override
-  String get breqSortDate => 'By date';
+  String get breqSortDate => '日付順';
 
   @override
   String get breqHidden => '非表示';
@@ -2706,23 +2691,23 @@ class AppLocalizationsJa extends AppLocalizations {
   String get breqOpenBook => 'ブックを開く';
 
   @override
-  String get breqInLibraryAction => 'Already in the library';
+  String get breqInLibraryAction => 'すでにライブラリにあります';
 
   @override
-  String get breqInLibraryTitle => 'Already in the library';
+  String get breqInLibraryTitle => 'すでにライブラリにあります';
 
   @override
   String get breqInLibraryBody =>
-      'Pick the book that fills this request. The request is closed and any download for it is stopped.';
+      'このリクエストに該当するブックを選択してください。リクエストは完了となり、関連するダウンロードは停止されます。';
 
   @override
-  String get breqInLibraryNothing => 'No books found';
+  String get breqInLibraryNothing => 'ブックが見つかりません';
 
   @override
-  String get breqInLibraryConfirm => 'Close request';
+  String get breqInLibraryConfirm => 'リクエストを完了';
 
   @override
-  String get breqInLibraryToast => 'Request closed';
+  String get breqInLibraryToast => 'リクエストを完了しました';
 
   @override
   String get breqCancelConfirm => 'このリクエストをキャンセルしますか？進行中のダウンロードも停止します。';
@@ -3999,7 +3984,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chooseFolder => 'フォルダを選択';
 
   @override
-  String get openFolder => 'Open folder';
+  String get openFolder => 'フォルダを開く';
 
   @override
   String get chooseDownloadFolder => 'ダウンロードフォルダを選択';
@@ -5331,45 +5316,45 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cardBackgroundTonal => 'トーナル';
 
   @override
-  String get watchVersionMismatchTitle => 'Watch and phone don\'t match';
+  String get watchVersionMismatchTitle => 'ウォッチとスマートフォンのバージョンが違います';
 
   @override
-  String get keyboardShortcuts => 'Keyboard shortcuts';
+  String get keyboardShortcuts => 'キーボードショートカット';
 
   @override
-  String get shortcutPlayPause => 'Play or pause';
+  String get shortcutPlayPause => '再生または一時停止';
 
   @override
-  String get shortcutSkip => 'Skip back or forward';
+  String get shortcutSkip => '前後にスキップ';
 
   @override
-  String get shortcutChapter => 'Previous or next chapter';
+  String get shortcutChapter => '前または次のチャプター';
 
   @override
-  String get shortcutTabs => 'Switch tabs';
+  String get shortcutTabs => 'タブを切り替え';
 
   @override
-  String get shortcutSearch => 'Search';
+  String get shortcutSearch => '検索';
 
   @override
-  String get shortcutBack => 'Go back';
+  String get shortcutBack => '戻る';
 
   @override
-  String get shortcutKeysPlayPause => 'Space';
+  String get shortcutKeysPlayPause => 'スペース';
 
   @override
   String shortcutKeysSkip(String mod) {
-    return '$mod + Left or Right';
+    return '$mod + 左または右';
   }
 
   @override
   String shortcutKeysChapter(String mod) {
-    return '$mod + Shift + Left or Right';
+    return '$mod + Shift + 左または右';
   }
 
   @override
   String shortcutKeysTabs(String mod) {
-    return '$mod + 1 to 5';
+    return '$mod + 1～5';
   }
 
   @override
@@ -5379,19 +5364,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String shortcutKeysSettings(String mod) {
-    return '$mod + comma';
+    return '$mod + カンマ';
   }
 
   @override
-  String get shortcutKeysBack => 'Alt + Left, or the mouse\'s back button';
+  String get shortcutKeysBack => 'Alt + 左、またはマウスの戻るボタン';
 
   @override
   String get watchVersionOlderBody =>
-      'Absorb on your watch is older than on this phone. Turn on Auto update in the watch app\'s settings, or install the new watch app.';
+      'ウォッチのAbsorbがこのスマートフォンより古いバージョンです。ウォッチアプリの設定で自動アップデートをオンにするか、新しいウォッチアプリをインストールしてください。';
 
   @override
   String get watchVersionNewerBody =>
-      'Absorb on your watch is newer than on this phone. Update Absorb on this phone so the two match.';
+      'ウォッチのAbsorbがこのスマートフォンより新しいバージョンです。両方をそろえるため、このスマートフォンのAbsorbをアップデートしてください。';
 
   @override
   String get cardBackgroundHydroDip => 'ハイドロディップ';
@@ -6369,7 +6354,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get adminPodcastsGenreAll => 'すべて';
 
   @override
-  String get adminPodcastsGenreTrending => 'Trending';
+  String get adminPodcastsGenreTrending => 'トレンド';
 
   @override
   String get adminPodcastsGenreArts => 'アート';
@@ -9029,11 +9014,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get carEpisodesOldestFirstSubtitle => '最初から順番に聴く番組向けです';
 
   @override
-  String get carGroupContinue => 'Group Continue by library';
+  String get carGroupContinue => '「続き」をライブラリごとにまとめる';
 
   @override
-  String get carGroupContinueSubtitle =>
-      'A folder for each library, then your 10 most recent';
+  String get carGroupContinueSubtitle => 'ライブラリごとのフォルダの後に、最近の10件を表示します';
 
   @override
   String get androidAutoCatBooks => 'ブック';
@@ -10488,16 +10472,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get readerPageTurn => 'ページめくり';
 
   @override
-  String get readerTurnInput => 'Turn pages with';
+  String get readerTurnInput => 'ページの送り方';
 
   @override
-  String get readerTurnInputBoth => 'Taps and swipes';
+  String get readerTurnInputBoth => 'タップとスワイプ';
 
   @override
-  String get readerTurnInputTap => 'Taps';
+  String get readerTurnInputTap => 'タップ';
 
   @override
-  String get readerTurnInputSwipe => 'Swipes';
+  String get readerTurnInputSwipe => 'スワイプ';
 
   @override
   String get readerPageTurnNone => 'なし';
@@ -11936,17 +11920,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get coverSlotBook => 'ブックのカバー';
 
   @override
-  String get cardButtonShape => 'Button shape';
+  String get cardButtonShape => 'ボタンの形';
 
   @override
-  String get cardButtonShapeSubtitle =>
-      'Wide pills in a grid, or round buttons with their names under them';
+  String get cardButtonShapeSubtitle => 'グリッド状の幅広のピル型か、名前を下に添えた丸いボタンから選べます';
 
   @override
-  String get cardButtonShapePills => 'Pills';
+  String get cardButtonShapePills => 'ピル型';
 
   @override
-  String get cardButtonShapeRound => 'Round';
+  String get cardButtonShapeRound => '丸型';
 
   @override
   String get cardButtonFill => 'ボタンの背景';
@@ -13701,10 +13684,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get fileInfoCopyPath => 'パスをコピー';
 
   @override
-  String get fileInfoSave => 'Save a copy';
+  String get fileInfoSave => 'コピーを保存';
 
   @override
-  String get fileInfoSaveFailed => 'Couldn\'t save the file';
+  String get fileInfoSaveFailed => 'ファイルを保存できませんでした';
 
   @override
   String get fileInfoDeleteTitle => 'ファイルを削除しますか？';
@@ -15299,7 +15282,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsGroupGlow => 'グロー';
 
   @override
-  String get settingsGroupStyle => 'Style';
+  String get settingsGroupStyle => 'スタイル';
 
   @override
   String get glowStrengthLabel => 'グローの強さ';
@@ -15583,19 +15566,17 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get deleteFinishedElsewhere => 'Also when finished elsewhere';
+  String get deleteFinishedElsewhere => '他で完了した場合も';
 
   @override
-  String get deleteFinishedElsewhereSubtitle =>
-      'Delete a download when it was finished on the web or another device';
+  String get deleteFinishedElsewhereSubtitle => 'ウェブや他のデバイスで完了したダウンロードを削除します';
 
   @override
   String lpDeletedFinishedElsewhere(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Deleted $count downloads finished elsewhere',
-      one: 'Deleted 1 download finished elsewhere',
+      other: '他で完了した$count件のダウンロードを削除しました',
     );
     return '$_temp0';
   }
