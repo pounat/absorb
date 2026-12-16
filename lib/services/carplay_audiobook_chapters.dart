@@ -65,6 +65,19 @@ class CarPlayAudiobookChapters {
     return end != null && position >= end ? null : best;
   }
 
+  /// Keep the chapter order while making the current chapter distinct from
+  /// the row that the CarPlay system gives navigation focus.
+  Iterable<({String title, Duration start})> rowsAt(Duration position) {
+    final current = indexAt(position);
+    return entries.indexed.map((entry) {
+      final (index, chapter) = entry;
+      return (
+        title: index == current ? '▶ ${chapter.title}' : chapter.title,
+        start: chapter.start,
+      );
+    });
+  }
+
   static String timestamp(Duration start) {
     final seconds = (start.inSeconds % 60).toString().padLeft(2, '0');
     if (start.inHours == 0) return '${start.inMinutes}:$seconds';

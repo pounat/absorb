@@ -385,14 +385,11 @@ class CarPlayService {
       return true;
     }
 
-    final activeChapter = audiobook?.indexAt(player.position);
     final chapters = audiobook != null
-        ? audiobook.entries.indexed.map((entry) {
-            final (index, chapter) = entry;
+        ? audiobook.rowsAt(player.position).map((chapter) {
             return (
               title: chapter.title,
               timestamp: CarPlayAudiobookChapters.timestamp(chapter.start),
-              isCurrent: index == activeChapter,
               seek: () => seekInAudiobook(audiobook, chapter.start),
             );
           })
@@ -400,7 +397,6 @@ class CarPlayService {
             (chapter) => (
               title: chapter.title,
               timestamp: chapter.timestamp,
-              isCurrent: false,
               seek: () => handler.seekToPodcastChapter(chapter.id),
             ),
           );
@@ -410,10 +406,6 @@ class CarPlayService {
       return CPListItem(
         text: chapter.title,
         detailText: chapter.timestamp,
-        isPlaying: chapter.isCurrent,
-        playingIndicatorLocation: chapter.isCurrent
-            ? CPListItemPlayingIndicatorLocations.trailing
-            : null,
         onPress: (complete, self) async {
           final templateId = template.uniqueId;
           if (selectionInProgress || _chaptersTemplateId != templateId) {

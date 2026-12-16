@@ -96,15 +96,9 @@ void main() {
         {'title': '005', 'start': 99},
       ],
     );
-    final current = list.indexAt(const Duration(seconds: 75));
-    expect(current, 3);
-    expect(list.entries[current!].title, '004');
-    expect(list.entries.map((entry) => entry.title), [
-      '001',
-      '002',
-      '003',
-      '004',
-      '005',
-    ]);
+    final rows = list.rowsAt(const Duration(seconds: 75)).toList();
+    expect(rows.map((row) => row.title), ['001', '002', '003', '▶ 004', '005']);
+    expect(rows[3].start, const Duration(seconds: 68));
+    expect(list.rowsAt(const Duration(seconds: 100)).last.title, '▶ 005');
   });
 }
