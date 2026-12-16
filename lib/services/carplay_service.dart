@@ -378,7 +378,8 @@ class CarPlayService {
       return true;
     }
 
-    final activeChapter = audiobook?.indexAt(player.position);
+    final bookSections = audiobook?.sectionsAt(player.position);
+    final activeChapter = bookSections?.current;
     final chapters = audiobook != null
         ? audiobook.entries.indexed.map((entry) {
             final (index, chapter) = entry;
@@ -402,6 +403,9 @@ class CarPlayService {
         text: chapter.title,
         detailText: chapter.timestamp,
         isPlaying: chapter.isCurrent,
+        playingIndicatorLocation: chapter.isCurrent
+            ? CPListItemPlayingIndicatorLocations.trailing
+            : null,
         onPress: (complete, self) async {
           final templateId = template.uniqueId;
           if (selectionInProgress || _chaptersTemplateId != templateId) {
@@ -434,7 +438,16 @@ class CarPlayService {
     template = CPListTemplate(
       title: handler.podcastChaptersTitle,
       systemIcon: 'list.bullet',
-      sections: [CPListSection(items: items)],
+      sections: [
+        if (activeChapter != null && bookSections != null) ...[
+          CPListSection(header: 'Now Playing', items: [items[activeChapter]]),
+          if (bookSections.remaining.isNotEmpty)
+            CPListSection(
+              items: [for (final index in bookSections.remaining) items[index]],
+            ),
+        ] else
+          CPListSection(items: items),
+      ],
     );
     // Lock before pushing and keep it until this exact list is removed.
     _chaptersTemplateId = template.uniqueId;

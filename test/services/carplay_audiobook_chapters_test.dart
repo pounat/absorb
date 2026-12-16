@@ -84,4 +84,24 @@ void main() {
       expect(list.indexAt(const Duration(seconds: 4215)), 3);
     },
   );
+  test(
+    'puts chapter 004 first without duplicating or reordering other rows',
+    () {
+      final list = CarPlayAudiobookChapters(
+        itemId: 'book-a',
+        generation: 1,
+        chapters: [
+          {'title': '001', 'start': 0},
+          {'title': '002', 'start': 24},
+          {'title': '003', 'start': 41},
+          {'title': '004', 'start': 68},
+          {'title': '005', 'start': 99},
+        ],
+      );
+      final sections = list.sectionsAt(const Duration(seconds: 75));
+      expect(sections.current, 3);
+      expect(list.entries[sections.current!].title, '004');
+      expect(sections.remaining, [0, 1, 2, 4]);
+    },
+  );
 }
