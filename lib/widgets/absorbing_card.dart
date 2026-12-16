@@ -229,6 +229,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
     return _buttonShape == 'round';
   }
   bool _rectangleCovers = false;
+  bool _largePlaybackControls = false;
   bool _chapterButtonsOnBar = false;
   bool _titleUnderCover = false;
   bool _coverPlayButton = false;
@@ -549,6 +550,11 @@ class AbsorbingCardState extends State<AbsorbingCard>
       if (AppPlatform.isTv) return;
       if (mounted && v != _cardBackground) setState(() => _cardBackground = v);
     });
+    if (AppPlatform.isWeb) {
+      PlayerSettings.getLargePlaybackControls().then((v) {
+        if (mounted && v != _largePlaybackControls) setState(() => _largePlaybackControls = v);
+      });
+    }
     PlayerSettings.getChapterButtonsOnBar().then((v) {
       if (mounted && v != _chapterButtonsOnBar) setState(() => _chapterButtonsOnBar = v);
     });
@@ -1683,6 +1689,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                     libraryId: _resolveLibraryId(),
                     playFocusNode: _tvPlayFocus,
                     grow: growG,
+                    largeControls: _largePlaybackControls,
                     showChapterButtons: !chapterStepsOnBar,
                   ),
                 );
@@ -1962,6 +1969,18 @@ class AbsorbingCardState extends State<AbsorbingCard>
               : null;
 
           if (wide) {
+            final panel = Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                statsRow,
+                SizedBox(height: compact ? 6 : 10),
+                scrubberBar,
+                SizedBox(height: compact ? 6 : 10),
+                controlsRow,
+                SizedBox(height: compact ? 6 : 12),
+                buttonGrid,
+              ],
+            );
             return Stack(
               fit: StackFit.expand,
               children: [
@@ -1969,18 +1988,9 @@ class AbsorbingCardState extends State<AbsorbingCard>
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(child: coverArea),
-                    Expanded(child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        statsRow,
-                        SizedBox(height: compact ? 6 : 10),
-                        scrubberBar,
-                        SizedBox(height: compact ? 6 : 10),
-                        controlsRow,
-                        SizedBox(height: compact ? 6 : 12),
-                        buttonGrid,
-                      ],
-                    )),
+                    Expanded(child: _largePlaybackControls
+                        ? Center(child: SingleChildScrollView(child: panel))
+                        : panel),
                   ],
                 ),
                 if (edgeBar != null) Positioned(top: 0, left: 0, right: 0, child: edgeBar),

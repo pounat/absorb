@@ -316,6 +316,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _mp3IndexSeeking = false;
   bool _speedAdjustedTime = true;
   bool _bookBarChapterMarks = false;
+  bool _largePlaybackControls = false;
   bool _chapterButtonsOnBar = false;
   bool _cardTitleUnderCover = false;
   bool _cardControlShapes = true;
@@ -1415,6 +1416,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final cardButtonFill = await PlayerSettings.getCardButtonFill();
     final cardButtonShape = await PlayerSettings.getCardButtonShape();
     final bookBarChapterMarks = await PlayerSettings.getBookBarChapterMarks();
+    final largePlaybackControls = AppPlatform.isWeb && await PlayerSettings.getLargePlaybackControls();
     final chapterButtonsOnBar = await PlayerSettings.getChapterButtonsOnBar();
     final cardTitleUnderCover = await PlayerSettings.getCardTitleUnderCover();
     final cardControlShapes = await PlayerSettings.getCardControlShapes();
@@ -1606,6 +1608,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       _cardButtonFill = cardButtonFill;
       _cardButtonShape = cardButtonShape;
       _bookBarChapterMarks = bookBarChapterMarks;
+      _largePlaybackControls = largePlaybackControls;
       _chapterButtonsOnBar = chapterButtonsOnBar;
       _cardTitleUnderCover = cardTitleUnderCover;
       _cardControlShapes = cardControlShapes;
@@ -3917,6 +3920,16 @@ class SettingsScreenState extends State<SettingsScreen> {
               PlayerSettings.setCardTitleUnderCover(v);
             } : null,
           ),
+          if (AppPlatform.isWeb)
+            SettingsSwitchTile(
+              title: l.largePlaybackControls,
+              subtitle: l.largePlaybackControlsSubtitle,
+              value: _largePlaybackControls,
+              onChanged: _loaded ? (v) {
+                setState(() => _largePlaybackControls = v);
+                PlayerSettings.setLargePlaybackControls(v);
+              } : null,
+            ),
           SettingsSwitchTile(
             title: l.chapterButtonsOnBar,
             subtitle: l.chapterButtonsOnBarSubtitle,

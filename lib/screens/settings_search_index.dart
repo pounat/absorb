@@ -63,6 +63,8 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
       SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardSwipeStyle, [l.cardSwipeStyleClassic, l.cardSwipeStyleCarousel, l.cardSwipeStyleStack]),
     SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardScrubbers, [l.cardScrubbersBothSubtitle, l.cardScrubbersChapterSubtitle, l.cardScrubbersLockedSubtitle]),
     SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.bookBarChapterMarks, [l.bookBarChapterMarksSubtitle]),
+    if (AppPlatform.isWeb)
+      SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.largePlaybackControls, [l.largePlaybackControlsSubtitle]),
     SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.chapterButtonsOnBar, [l.chapterButtonsOnBarSubtitle]),
     SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardTitleUnderCover, [l.cardTitleUnderCoverSubtitle]),
     SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardControlShapes, [l.cardControlShapesSubtitle]),

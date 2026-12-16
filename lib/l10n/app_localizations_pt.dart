@@ -1657,6 +1657,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Show the title and author on the card, below the cover';
 
   @override
+  String get largePlaybackControls => 'Large playback controls';
+
+  @override
+  String get largePlaybackControlsSubtitle =>
+      'Make the playback buttons larger and move extra controls to a second row';
+
+  @override
   String get chapterButtonsOnBar => 'Chapter buttons on the chapter bar';
 
   @override

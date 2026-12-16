@@ -3102,6 +3102,18 @@ abstract class AppLocalizations {
   /// **'Show the title and author on the card, below the cover'**
   String get cardTitleUnderCoverSubtitle;
 
+  /// No description provided for @largePlaybackControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Large playback controls'**
+  String get largePlaybackControls;
+
+  /// No description provided for @largePlaybackControlsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make the playback buttons larger and move extra controls to a second row'**
+  String get largePlaybackControlsSubtitle;
+
   /// No description provided for @chapterButtonsOnBar.
   ///
   /// In en, this message translates to:
