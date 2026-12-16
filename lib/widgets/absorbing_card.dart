@@ -439,6 +439,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
   @override
   void initState() {
     super.initState();
+    _grow = AnimationController(vsync: this);
     // Baseline the server-change tick so only a CHANGE after mount re-fetches
     // (the initial fill is handled by _fetchChaptersIfNeeded below).
     _lastSeenUpdatedAt = context.read<LibraryProvider>().itemUpdatedAt(_itemId);
@@ -2163,7 +2164,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
   bool? _liftCompact;
   Rect? _liftFrom;
   _CardLiftRoute? _route;
-  late final AnimationController _grow = AnimationController(vsync: this);
+  late final AnimationController _grow;
   OverlayEntry? _growEntry;
   bool _growSettling = false;
   double _dragUp = 0;
