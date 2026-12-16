@@ -98,6 +98,10 @@ final class SiriBridge {
           finish(reply as? [String: Any])
         }
       }
+      // A background App Intent can call us without connecting a scene or
+      // invoking the legacy intent delegate. Start Dart for this request.
+      let application = UIApplication.shared
+      (application.delegate as? AppDelegate)?.startDeferredFlutterIfNeeded(application)
       if self.dartReady {
         send()
       } else {
