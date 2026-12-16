@@ -1042,6 +1042,10 @@ class PlayerSettings {
   static Future<void> setCardTitleUnderCover(bool value) =>
       _set('cardTitleUnderCover', value, notify: true);
 
+  static Future<bool> getLargePlaybackControls() => _get('largePlaybackControls', false);
+  static Future<void> setLargePlaybackControls(bool value) =>
+      _set('largePlaybackControls', value, notify: true);
+
   static Future<bool> getChapterButtonsOnBar() => _get('chapterButtonsOnBar', false);
   static Future<void> setChapterButtonsOnBar(bool value) =>
       _set('chapterButtonsOnBar', value, notify: true);

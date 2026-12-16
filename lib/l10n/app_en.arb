@@ -790,6 +790,8 @@
   "cardControlShapesSubtitle": "Put a shape behind the skip and chapter buttons on the card",
   "cardTitleUnderCover": "Title under the cover",
   "cardTitleUnderCoverSubtitle": "Show the title and author on the card, below the cover",
+  "largePlaybackControls": "Large playback controls",
+  "largePlaybackControlsSubtitle": "Make the playback buttons larger and move extra controls to a second row",
   "chapterButtonsOnBar": "Chapter buttons on the chapter bar",
   "chapterButtonsOnBarSubtitle": "Put previous and next chapter at the ends of the chapter bar",
   "chapterButtonsOnBarHint": "Make room for the skip buttons",
