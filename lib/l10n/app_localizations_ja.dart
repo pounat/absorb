@@ -118,7 +118,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get betaLoggingContent =>
-      'これはベータ版であるため、Absorbは問題の追跡に役立つログを保持します。共有しない限り、ログはこのデバイスに保存されます。\n\n設定の「問題とサポート」からログを送信したりオフにしたりできます。オフにした場合、以降のベータ版でもオフのままになります。';
+      'これはベータ版であるため、Absorbは問題の追跡に役立つログを保持します。共有しない限り、ログはこのデバイスに保存されます。\n\n設定の「不具合とサポート」からログを送信したりオフにしたりできます。オフにした場合、以降のベータ版でもオフのままになります。';
 
   @override
   String get preview => 'プレビュー';
@@ -148,7 +148,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get homeTitle => 'ホーム';
 
   @override
-  String get continueListening => '再生を再開';
+  String get continueListening => '聴き続ける';
 
   @override
   String get continueReading => '読み続ける';
@@ -445,7 +445,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get libraryNoBooks => 'ブックが見つかりません';
 
   @override
-  String get libraryNoUnfinishedBooks => '未再生のブックはありません';
+  String get libraryNoUnfinishedBooks => '未完了のブックはありません';
 
   @override
   String get libraryNoBooksInProgress => '再生途中のブックはありません';
@@ -703,10 +703,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get absorbingManageQueue => '再生キューを管理';
 
   @override
-  String get absorbingPanelPin => 'プレイヤーの横に開いたままにする';
+  String get absorbingPanelPin => 'プレイヤーの横に固定';
 
   @override
-  String get absorbingPanelUnpin => 'プレイヤーの上に浮かせる';
+  String get absorbingPanelUnpin => 'プレイヤーの上に重ねて表示';
 
   @override
   String get miniPlayer => 'ミニプレイヤー';
@@ -1464,19 +1464,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get appStyleFlat => 'フラット';
 
   @override
-  String get appStyleGlowDescription => 'グレーのページの上部にやわらかな色の光を表示します';
+  String get appStyleGlowDescription => 'グレーのページ上部にやわらかな色の光彩を添えます';
 
   @override
-  String get appStyleTonalDescription => 'ページ、バー、シートのすべてに色が付きます';
+  String get appStyleTonalDescription => 'ページ、バー、シート全体に色を反映します';
 
   @override
   String get tonalStrengthLabel => 'トーナルの強さ';
 
   @override
-  String get windowBackground => 'ウィンドウの背景';
+  String get windowBackground => 'ウィンドウ背景';
 
   @override
-  String get windowBackgroundSubtitle => 'サイドバー、タイトルバー、再生バーの背後に表示されるもの';
+  String get windowBackgroundSubtitle => 'サイドバー、タイトルバー、再生バーの背後に表示される背景';
 
   @override
   String get windowBackgroundSolid => '単色';
@@ -1485,13 +1485,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get windowBackgroundMica => 'Mica';
 
   @override
-  String get windowBackgroundFrosted => 'すりガラス';
+  String get windowBackgroundFrosted => 'フロスト';
 
   @override
   String get popupLook => 'ポップアップとパネル';
 
   @override
-  String get popupLookSubtitle => 'すりガラスにすると、ポップアップ、サイドバー、ライブラリのヘッダーの背後がぼやけます';
+  String get popupLookSubtitle => '「フロスト」では、ポップアップ、サイドバー、ライブラリヘッダーの背後がぼかされます';
 
   @override
   String get einkModeLabel => 'E-inkモード';
@@ -1612,16 +1612,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get bookBarChapterMarksSubtitle => 'ブック進捗バー上に各チャプターの終了位置を表示します';
 
   @override
-  String get cardControlShapes => 'コントロールの周囲の形';
+  String get cardControlShapes => '操作ボタンの背景シェイプ';
 
   @override
-  String get cardControlShapesSubtitle => 'カードのスキップボタンとチャプターボタンの背後に形を付けます';
+  String get cardControlShapesSubtitle => 'カード上のスキップやチャプターボタンの背後にシェイプを表示します';
 
   @override
-  String get cardTitleUnderCover => 'カバーの下にタイトルを表示';
+  String get cardTitleUnderCover => 'カバー下にタイトルを表示';
 
   @override
-  String get cardTitleUnderCoverSubtitle => 'カードのカバーの下にタイトルと著者を表示します';
+  String get cardTitleUnderCoverSubtitle => 'カードのカバー下にタイトルと著者を表示します';
 
   @override
   String get chapterButtonsOnBar => 'チャプターバーにチャプターボタンを配置';
@@ -1705,7 +1705,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get queueModeInfoManualDesc =>
-      'Absorbing内の項目が手動再生キューになります。1つ終わると、次の未再生の項目が再生されます。ブックまたはエピソードで「Absorbingに追加」を使い、再生キューパネルで並べ替えられます。';
+      'Absorbing内の項目が手動再生キューになります。1つ終わると、次の未完了の項目が再生されます。ブックまたはエピソードで「Absorbingに追加」を使い、再生キューパネルで並べ替えられます。';
 
   @override
   String get queueModeOff => 'オフ';
@@ -2473,7 +2473,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get breqShowHidden => '非表示の項目を表示';
 
   @override
-  String get yirShareYear => '今年を共有';
+  String get yirShareYear => '年間の振り返りを共有';
 
   @override
   String get yirLayout => 'レイアウト';
@@ -2491,7 +2491,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get yirLayoutMonths => '月別';
 
   @override
-  String get yirShape => '形';
+  String get yirShape => '形状';
 
   @override
   String get yirShapeSquare => '正方形';
@@ -2500,10 +2500,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get yirShapeTall => '縦長';
 
   @override
-  String get yirColor => '色';
+  String get yirColor => 'カラー';
 
   @override
-  String get yirColorApp => 'アプリの色';
+  String get yirColorApp => 'アプリのカラー';
 
   @override
   String get yirLightBackground => '明るい背景';
@@ -2512,10 +2512,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get yirShow => '表示';
 
   @override
-  String get yirShowSplit => '聴取と読書の内訳';
+  String get yirShowSplit => 'リスニングと読書の内訳';
 
   @override
-  String get yirShowMark => 'Absorbの名前';
+  String get yirShowMark => 'Absorb表記';
 
   @override
   String get yirCount => '集計対象';
@@ -2524,7 +2524,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get yirCountAll => 'すべて';
 
   @override
-  String get yirCountListening => '聴取';
+  String get yirCountListening => 'リスニング';
 
   @override
   String get yirCountReading => '読書';
@@ -2536,34 +2536,34 @@ class AppLocalizationsJa extends AppLocalizations {
   String get yirShortBooks => '短いブックを除外';
 
   @override
-  String get yirShortBooksHelp => 'その年の時間がこれより短いブックは除外されます。';
+  String get yirShortBooksHelp => '1年間の合計時間がこの基準未満のブックは除外されます。';
 
   @override
-  String get yirShortOff => 'すべて残す';
+  String get yirShortOff => 'すべて含める';
 
   @override
-  String get yirHoursListened => '時間の聴取';
+  String get yirHoursListened => '時間リスニング';
 
   @override
-  String get yirHoursRead => '時間の読書';
+  String get yirHoursRead => '時間読書';
 
   @override
-  String get yirHoursBoth => '時間の聴取と読書';
+  String get yirHoursBoth => '時間（リスニング・読書）';
 
   @override
   String get yirBooksFinished => '完了したブック';
 
   @override
-  String get yirDaysActive => '利用した日数';
+  String get yirDaysActive => 'アクティブ日数';
 
   @override
   String get yirLongestStreak => '最長連続日数';
 
   @override
-  String get yirTopMonth => 'トップの月';
+  String get yirTopMonth => '最多の月';
 
   @override
-  String get yirListened => '再生時間';
+  String get yirListened => 'リスニング';
 
   @override
   String get yirTopAuthors => 'トップ著者';
@@ -2578,13 +2578,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get yirSavePicture => '画像を保存';
 
   @override
-  String get yirSaved => 'ダウンロードに保存しました';
+  String get yirSaved => 'ダウンロードフォルダに保存しました';
 
   @override
   String get yirPictureFailed => '画像を作成できませんでした';
 
   @override
-  String get yirMissingWeeks => '読み込めなかった週があるため、時間が少なめに表示されている可能性があります。';
+  String get yirMissingWeeks => '一部の週を読み込めなかったため、合計時間が少なく表示される場合があります。';
 
   @override
   String yirUnderMinutes(int n) {
@@ -2597,13 +2597,19 @@ class AppLocalizationsJa extends AppLocalizations {
       n,
       locale: localeName,
       other: '$n時間未満',
+      one: '1時間未満',
     );
     return '$_temp0';
   }
 
   @override
   String yirDays(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n日');
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n日',
+      one: '1日',
+    );
     return '$_temp0';
   }
 
@@ -2613,6 +2619,7 @@ class AppLocalizationsJa extends AppLocalizations {
       n,
       locale: localeName,
       other: '$n冊完了',
+      one: '1冊完了',
     );
     return '$_temp0';
   }
@@ -2634,12 +2641,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String yirLoadFailed(int year) {
-    return '$yearを読み込めませんでした';
+    return '$year年のデータを読み込めませんでした';
   }
 
   @override
   String yirNothing(int year) {
-    return '$yearはまだ何もありません';
+    return '$year年の記録はまだありません';
   }
 
   @override
@@ -2691,23 +2698,23 @@ class AppLocalizationsJa extends AppLocalizations {
   String get breqOpenBook => 'ブックを開く';
 
   @override
-  String get breqInLibraryAction => 'すでにライブラリにあります';
+  String get breqInLibraryAction => 'すでにライブラリにある';
 
   @override
-  String get breqInLibraryTitle => 'すでにライブラリにあります';
+  String get breqInLibraryTitle => 'すでにライブラリにある';
 
   @override
   String get breqInLibraryBody =>
-      'このリクエストに該当するブックを選択してください。リクエストは完了となり、関連するダウンロードは停止されます。';
+      'このリクエストを満たすブックを選択してください。リクエストは閉じられ、進行中のダウンロードも停止します。';
 
   @override
   String get breqInLibraryNothing => 'ブックが見つかりません';
 
   @override
-  String get breqInLibraryConfirm => 'リクエストを完了';
+  String get breqInLibraryConfirm => 'リクエストを閉じる';
 
   @override
-  String get breqInLibraryToast => 'リクエストを完了しました';
+  String get breqInLibraryToast => 'リクエストを閉じました';
 
   @override
   String get breqCancelConfirm => 'このリクエストをキャンセルしますか？進行中のダウンロードも停止します。';
@@ -3493,11 +3500,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get homeCardsOpenDetailsOnSubtitle =>
-      '「再生を続ける」または「読書を続ける」カードをタップすると詳細を開きます';
+      '「聴き続ける」または「読み続ける」カードをタップすると詳細を開きます';
 
   @override
   String get homeCardsOpenDetailsOffSubtitle =>
-      '「再生を続ける」または「読書を続ける」カードをタップすると前回の続きから再開します';
+      '「聴き続ける」または「読み続ける」カードをタップすると前回の続きから再開します';
 
   @override
   String get showGoodreadsButton => 'Goodreadsボタンを表示';
@@ -4631,7 +4638,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get markedFinishedWillSync => '再生済みにしました - オンラインに戻ると同期されます';
 
   @override
-  String get markAsNotFinishedQuestion => '未再生にしますか？';
+  String get markAsNotFinishedQuestion => '未完了にしますか？';
 
   @override
   String get markAsNotFinishedContent => '再生済みステータスがクリアされ、再生位置が最初に戻ります。';
@@ -4640,7 +4647,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get unmark => '解除';
 
   @override
-  String get markedAsNotFinishedBackAtIt => '未再生にしました - 引き続きお楽しみください！';
+  String get markedAsNotFinishedBackAtIt => '未完了にしました - 引き続きお楽しみください！';
 
   @override
   String get resetProgressQuestion => '進捗をリセットしますか？';
@@ -4771,13 +4778,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get downloadAll => 'すべてダウンロード';
 
   @override
-  String get markAllNotFinished => 'すべて未再生にする';
+  String get markAllNotFinished => 'すべて未完了にする';
 
   @override
   String get markAllFinished => 'すべて再生済みにする';
 
   @override
-  String get markAllNotFinishedQuestion => 'すべて未再生にしますか？';
+  String get markAllNotFinishedQuestion => 'すべて未完了にしますか？';
 
   @override
   String get fullyAbsorbSeries => 'シリーズをすべてAbsorb完了にしますか？';
@@ -4807,7 +4814,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get markFinished => '再生済みにする';
 
   @override
-  String get markUnfinished => '未再生にする';
+  String get markUnfinished => '未完了にする';
 
   @override
   String get allEpisodes => 'すべてのエピソード';
@@ -5180,7 +5187,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get welcomeGettingAroundBody =>
-      'カバーをタップすると詳細が開きます。「視聴を続ける」カードは異なり、タップですぐに再生し、長押しで詳細を開きます。';
+      'カバーをタップすると詳細が開きます。「聴き続ける」カードは異なり、タップですぐに再生し、長押しで詳細を開きます。';
 
   @override
   String get welcomeMakeItYoursTitle => '自分好みにカスタマイズ';
@@ -5316,19 +5323,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cardBackgroundTonal => 'トーナル';
 
   @override
-  String get watchVersionMismatchTitle => 'ウォッチとスマートフォンのバージョンが違います';
+  String get watchVersionMismatchTitle => 'ウォッチとスマートフォンのバージョンが一致しません';
 
   @override
   String get keyboardShortcuts => 'キーボードショートカット';
 
   @override
-  String get shortcutPlayPause => '再生または一時停止';
+  String get shortcutPlayPause => '再生 / 一時停止';
 
   @override
   String get shortcutSkip => '前後にスキップ';
 
   @override
-  String get shortcutChapter => '前または次のチャプター';
+  String get shortcutChapter => '前後のチャプター';
 
   @override
   String get shortcutTabs => 'タブを切り替え';
@@ -5340,21 +5347,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shortcutBack => '戻る';
 
   @override
-  String get shortcutKeysPlayPause => 'スペース';
+  String get shortcutKeysPlayPause => 'Space';
 
   @override
   String shortcutKeysSkip(String mod) {
-    return '$mod + 左または右';
+    return '$mod + ← / →';
   }
 
   @override
   String shortcutKeysChapter(String mod) {
-    return '$mod + Shift + 左または右';
+    return '$mod + Shift + ← / →';
   }
 
   @override
   String shortcutKeysTabs(String mod) {
-    return '$mod + 1～5';
+    return '$mod + 1〜5';
   }
 
   @override
@@ -5368,15 +5375,15 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get shortcutKeysBack => 'Alt + 左、またはマウスの戻るボタン';
+  String get shortcutKeysBack => 'Alt + ←、またはマウスの戻るボタン';
 
   @override
   String get watchVersionOlderBody =>
-      'ウォッチのAbsorbがこのスマートフォンより古いバージョンです。ウォッチアプリの設定で自動アップデートをオンにするか、新しいウォッチアプリをインストールしてください。';
+      'ウォッチ版のAbsorbがこのスマートフォンのバージョンより古くなっています。ウォッチアプリの設定で「自動更新」をオンにするか、新しいウォッチアプリをインストールしてください。';
 
   @override
   String get watchVersionNewerBody =>
-      'ウォッチのAbsorbがこのスマートフォンより新しいバージョンです。両方をそろえるため、このスマートフォンのAbsorbをアップデートしてください。';
+      'ウォッチ版のAbsorbがこのスマートフォンのバージョンより新しくなっています。バージョンを合わせるため、このスマートフォンのAbsorbを更新してください。';
 
   @override
   String get cardBackgroundHydroDip => 'ハイドロディップ';
@@ -6725,8 +6732,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count件のエピソードを未再生にしました',
-      one: '1件のエピソードを未再生にしました',
+      other: '$count件のエピソードを未完了にしました',
+      one: '1件のエピソードを未完了にしました',
     );
     return '$_temp0';
   }
@@ -6778,8 +6785,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count件未再生',
-      one: '1件未再生',
+      other: '$count件未完了',
+      one: '1件未完了',
     );
     return '$_temp0';
   }
@@ -6829,7 +6836,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get episodeDetailEpisodeFallback => 'エピソード';
 
   @override
-  String get episodeDetailMarkedNotFinished => '未再生にしました';
+  String get episodeDetailMarkedNotFinished => '未完了にしました';
 
   @override
   String get episodeDetailMarkedFinishedNice => '再生済みにしました - いい調子です！';
@@ -7633,7 +7640,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get playlistDetailUnfinished => '未再生';
+  String get playlistDetailUnfinished => '未完了';
 
   @override
   String get playlistDetailRemoveFromPlaylist => 'プレイリストから削除';
@@ -7648,7 +7655,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String playlistDetailItemsMarkedUnfinished(int count) {
-    return '$count件を未再生にしました';
+    return '$count件を未完了にしました';
   }
 
   @override
@@ -10472,7 +10479,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get readerPageTurn => 'ページめくり';
 
   @override
-  String get readerTurnInput => 'ページの送り方';
+  String get readerTurnInput => 'ページめくり操作';
 
   @override
   String get readerTurnInputBoth => 'タップとスワイプ';
@@ -11920,10 +11927,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get coverSlotBook => 'ブックのカバー';
 
   @override
-  String get cardButtonShape => 'ボタンの形';
+  String get cardButtonShape => 'ボタンの形状';
 
   @override
-  String get cardButtonShapeSubtitle => 'グリッド状の幅広のピル型か、名前を下に添えた丸いボタンから選べます';
+  String get cardButtonShapeSubtitle => 'グリッド状の横長ピル型ボタン、または下にラベル付きの丸型ボタン';
 
   @override
   String get cardButtonShapePills => 'ピル型';
@@ -13139,7 +13146,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get boLibraryVisibilityShelvesDesc =>
-      '「続きを読む」「聴き続ける」「シリーズの次巻」「新しい発見」に表示されます。';
+      '「読み続ける」「聴き続ける」「シリーズの次巻」「新しい発見」に表示されます。';
 
   @override
   String get boLibraryVisibilitySeries => 'シリーズ';
@@ -14923,7 +14930,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tvSignInStep1 => 'スマートフォンのカメラをこのコードに向けます';
 
   @override
-  String get tvSignInStep2 => '「Absorbで開く」をタップし、「テレビにログイン」をタップします';
+  String get tvSignInStep2 => '「Absorbで開く」をタップし、「TVにログイン」をタップします';
 
   @override
   String get tvSignInNeedsPhone =>
