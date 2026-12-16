@@ -203,7 +203,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
   }
 
   Future<void> _download() async {
-    if (AppPlatform.lacksPhonePlugins) return;
+    if (AppPlatform.lacksDownloads) return;
     final auth = context.read<AuthProvider>();
     final api = auth.apiService;
     if (api == null) return;
@@ -409,7 +409,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
 
             // Download + Finished row
             Row(children: [
-              if (!AppPlatform.lacksPhonePlugins) ...[
+              if (!AppPlatform.lacksDownloads) ...[
                 Expanded(child: _downloadCell(cs, l, dlKey)),
                 const SizedBox(width: 8),
               ],
@@ -504,7 +504,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
+        color: sheetFill(context, Theme.of(context).scaffoldBackgroundColor),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Stack(children: [
@@ -539,9 +539,9 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
       Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
         begin: Alignment.topCenter, end: Alignment.bottomCenter,
         colors: [
-          Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.6),
-          Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.85),
-          Theme.of(context).scaffoldBackgroundColor,
+          sheetFill(context, Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.6), keep: 0.4),
+          sheetFill(context, Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.85), keep: 0.4),
+          sheetFill(context, Theme.of(context).scaffoldBackgroundColor, keep: 0.4),
         ],
       )))),
     ];
@@ -675,7 +675,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
       _playButton(cs, tt, l, progress, isFinished),
       const SizedBox(height: 10),
       Row(children: [
-        if (!AppPlatform.lacksPhonePlugins) ...[
+        if (!AppPlatform.lacksDownloads) ...[
           Expanded(child: _downloadCell(cs, l, dlKey)),
           const SizedBox(width: 8),
         ],

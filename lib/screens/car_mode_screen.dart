@@ -21,11 +21,14 @@ import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
 import '../services/bookmark_service.dart';
 import '../utils/cover_accent.dart';
+import '../utils/tonal_scheme.dart';
 import '../widgets/card_buttons.dart';
 import '../widgets/glass_look.dart';
 import '../services/screen_wake.dart';
 import '../widgets/overlay_toast.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/local_path.dart';
+import '../widgets/adaptive_modal.dart';
 
 class CarModeScreen extends StatefulWidget {
   /// How many car mode screens are up. The shell reads it so that playback
@@ -169,7 +172,7 @@ class _CarModeScreenState extends State<CarModeScreen> {
 
   bool get _isLocalCover {
     final url = _getCoverUrl(context);
-    return url != null && url.startsWith('/');
+    return url != null && isLocalFilePath(url);
   }
 
   /// Starts the cover's accent and blurred backdrop the first time a cover is
@@ -177,7 +180,7 @@ class _CarModeScreenState extends State<CarModeScreen> {
   void _ensureCoverLook(String? url, Map<String, String> headers) {
     if (url == null || url == _lookFor || PlayerSettings.einkMode) return;
     _lookFor = url;
-    final ImageProvider provider = url.startsWith('/')
+    final ImageProvider provider = isLocalFilePath(url)
         ? FileImage(File(url))
         : CachedNetworkImageProvider(
             url,
@@ -246,7 +249,12 @@ class _CarModeScreenState extends State<CarModeScreen> {
   /// to apply everywhere, else the cover's, else the app's own.
   ColorScheme _schemeFor(Brightness brightness) {
     if (colorSourceNotifier.value == 'manual' && useColorEverywhereNotifier.value) {
-      return manualColorScheme(manualSeedNotifier.value, brightness);
+      // The picked color is drawn as picked, and a deep one does not read
+      // on this screen's black (or white, in light).
+      return readableAccentOn(
+        manualColorScheme(manualSeedNotifier.value, brightness),
+        brightness == Brightness.dark ? Colors.black : Colors.white,
+      );
     }
     final seed = _coverSeed;
     if (seed != null) return schemeFromCover(seed, brightness);
@@ -365,7 +373,7 @@ class _CarModeScreenState extends State<CarModeScreen> {
 
   void _showSpeedSheet() {
     final player = widget.player;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       backgroundColor: Colors.transparent,
       useSafeArea: true,

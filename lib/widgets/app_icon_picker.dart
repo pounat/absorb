@@ -5,6 +5,7 @@ import '../services/app_icon_service.dart';
 import '../utils/app_icon_palette.dart';
 import '../utils/app_platform.dart';
 import 'overlay_toast.dart';
+import 'adaptive_modal.dart';
 
 const _isDevBuild = bool.fromEnvironment('DEV_BUILD');
 
@@ -70,7 +71,7 @@ AppIconOption appIconOption(String id) =>
     pickableAppIcons.firstWhere((o) => o.id == id, orElse: () => pickableAppIcons.first);
 
 Future<void> showAppIconPicker(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
     showDragHandle: true,
     builder: (sheetContext) {

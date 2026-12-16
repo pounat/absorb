@@ -1,4 +1,5 @@
 import '../utils/app_platform.dart';
+import '../utils/reader_frame_stub.dart' if (dart.library.js_interop) '../utils/reader_frame_web.dart';
 import 'expressive.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -65,6 +66,7 @@ import 'card_button_config.dart' show buttonDefById, localizedCardButtonLabel;
 import 'card_buttons.dart'
     show CardSpeedSheet, MoreMenuItem, SimpleBookmarkSheet, showInactiveToast;
 import 'card_chapters_sheet.dart';
+import 'tints.dart';
 import 'chromecast_button.dart';
 import 'equalizer_sheet.dart';
 import 'sleep_timer_sheet.dart';
@@ -381,15 +383,6 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   bool get _useNarration =>
       _narration != null && (_narrationFromServer || !_hasAudio || _audioIsNarration);
 
-  /// Whether the page and the audio may move each other. A book with its own
-  /// audiobook beside a read along EPUB does that only with Sync reading and
-  /// listening on, as any book with both does.
-  Future<bool> _narrationMovesSpots() async {
-    await _audioMetaLookup;
-    if (!_hasAudio || _audioIsNarration) return true;
-    return PlayerSettings.getSyncReadingListening();
-  }
-
   // The narration and audio lookups started on open: read along waits for
   // them, since which kind it is depends on their answers.
   Future<void>? _narrationLookup;
@@ -427,6 +420,8 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   bool _scroll = false;
   // How a page turns: 'none', 'slide' or one of the drawn turns.
   String _turnStyle = 'slide';
+  // What turns a page under a finger: 'both', 'tap' or 'swipe'.
+  String _turnInput = 'both';
   ReaderTapZones _tapZones = const ReaderTapZones();
   bool _editingTapZones = false;
   // Space after each paragraph in em; below zero keeps the book's own.
@@ -493,6 +488,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   // App-wide, not per account: one switch for every server's books.
   static const _kScroll = 'ereader_scroll_mode';
   static const _kTurnStyle = 'ereader_page_turn';
+  static const _kTurnInput = 'ereader_page_turn_input';
   static const _kParagraphSpacing = 'ereader_paragraph_spacing';
   static const _kControlsHide = 'ereader_controls_hide';
   static const _kBarAction = 'ereader_bar_action';
@@ -1178,7 +1174,9 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _scroll = !AppPlatform.isTv && (prefs.getBool(_kScroll) ?? false);
     final turn = prefs.getString(_kTurnStyle);
     if (turn == 'none' || kDrawnTurnStyles.contains(turn)) _turnStyle = turn!;
-    if (AppPlatform.isTv && kDrawnTurnStyles.contains(_turnStyle)) _turnStyle = 'slide';
+    if (!_drawnTurns && kDrawnTurnStyles.contains(_turnStyle)) _turnStyle = 'slide';
+    final turnInput = prefs.getString(_kTurnInput);
+    if (_turnInputChoice && (turnInput == 'tap' || turnInput == 'swipe')) _turnInput = turnInput!;
     _controlsHideAfter = prefs.getInt(_kControlsHide) ?? 5;
     _tapZones = await ReaderTapZones.load();
     _paragraphSpacing = await ScopedPrefs.getDouble(_kParagraphSpacing) ?? -1;
@@ -1328,9 +1326,32 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   // needs no picture of the earlier page first; only a curl plays backward.
   bool get _revealsUnder => _turnNow != 'curl';
 
+  // Curl and ripple are drawn over pictures of the page. A TV's graphics
+  // are too slow for them and a browser will not hand over the pictures.
+  bool get _drawnTurns => !AppPlatform.isTv && !AppPlatform.isWeb;
+
+  // Phones and tablets only: a mouse or a remote turns pages its own way.
+  bool get _turnInputChoice => !AppPlatform.isTv && !AppPlatform.lacksPhonePlugins;
+  bool get _swipeTurns => _turnInput != 'tap';
+  bool get _tapTurns => _turnInput != 'swipe';
+
+  // A browser only: the book's frame gives way while anything covers it.
+  void _syncFrameTouch() {
+    if (!AppPlatform.isWeb || !mounted) return;
+    final covered = !(ModalRoute.of(context)?.isCurrent ?? true) ||
+        _showControls ||
+        _editingTapZones ||
+        _sentenceMode ||
+        _readAlongPrep != null;
+    setReaderFrameTouchable(!covered);
+  }
+
   // The page itself only knows that the app draws these turns.
-  void _applyTurnStyle() =>
-      unawaited(_epubController?.setTurnStyle(kDrawnTurnStyles.contains(_turnNow) ? 'curl' : _turnNow));
+  void _applyTurnStyle() {
+    _syncFrameTouch();
+    unawaited(_epubController?.setTurnStyle(kDrawnTurnStyles.contains(_turnNow) ? 'curl' : _turnNow));
+    unawaited(_epubController?.setTurnBySwipe(_swipeTurns));
+  }
 
   String _turnStyleLabel(AppLocalizations l, String style) => switch (style) {
         'none' => l.readerPageTurnNone,
@@ -1459,6 +1480,13 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _applyTurnStyle();
     _refreshCurlShot();
     await (await SharedPreferences.getInstance()).setString(_kTurnStyle, style);
+  }
+
+  Future<void> _updateTurnInput(String input) async {
+    if (input == _turnInput) return;
+    setState(() => _turnInput = input);
+    _applyTurnStyle();
+    await (await SharedPreferences.getInstance()).setString(_kTurnInput, input);
   }
 
   EpubTheme _buildTheme(_ReaderPalette p) {
@@ -1733,7 +1761,8 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     // In scroll mode the finger moves the page, so a tap only shows or hides
     // the controls. Edge taps turn pages during read along too; the page then
     // stops following the narration until you go back to it.
-    final action = _scroll ? 'menu' : _tapZones.actionAt(frac, fy);
+    var action = _scroll ? 'menu' : _tapZones.actionAt(frac, fy);
+    if (!_tapTurns && (action == 'prev' || action == 'next')) action = 'none';
     debugPrint('[ReaderTap] frac=${frac.toStringAsFixed(2)},${fy.toStringAsFixed(2)} src=$source -> $action ctrl=${_epubController != null}');
     final hasHighlights =
         _annotations.any((a) => a.type == AnnotationType.highlight);
@@ -2020,7 +2049,8 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _curlPointer = e.pointer;
     _lastPointerAt = e.localPosition + _curlInset.topLeft;
     _lastPointerTime = DateTime.now();
-    _curlDownAt = _curlOn && !_curling && _selectionText == null && !_inkHoldsPage ? e.localPosition : null;
+    _curlDownAt =
+        _curlOn && _swipeTurns && !_curling && _selectionText == null && !_inkHoldsPage ? e.localPosition : null;
     _curlDownTime = DateTime.now();
     _curlDragForward = null;
     _curlDragDecision = null;
@@ -2157,6 +2187,12 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       },
     );
     _epubController?.webViewController?.addJavaScriptHandler(
+      handlerName: 'absorbUserSwipe',
+      callback: (_) {
+        if (!_inkHoldsPage) _userMoved('swipe');
+      },
+    );
+    _epubController?.webViewController?.addJavaScriptHandler(
       handlerName: 'absorbReaderTap',
       callback: (args) {
         final frac = args.isNotEmpty ? (args[0] as num?)?.toDouble() : null;
@@ -2178,15 +2214,20 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
             var win = e.view || window;
             var sel = win.getSelection ? win.getSelection() : null;
             if (sel && String(sel).length > 0) return; // selecting text, not a tap
-            var w = win.innerWidth || window.innerWidth;
+            // The book's own frame is as wide as every page of the chapter
+            // side by side, so a spot in it is placed on the screen through
+            // where that frame sits.
+            var at = {left: 0, top: 0};
+            try { if (win !== window && win.frameElement) at = win.frameElement.getBoundingClientRect(); } catch(err){}
+            var w = window.innerWidth;
             if (!w) return;
             var cx = (e.clientX != null) ? e.clientX
               : (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : null);
             if (cx == null) return;
-            var h = win.innerHeight || window.innerHeight;
+            var h = window.innerHeight;
             var cy = (e.clientY != null) ? e.clientY
               : (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : null);
-            send(cx / w, kind, h && cy != null ? cy / h : 0.5);
+            send((at.left + cx) / w, kind, h && cy != null ? (at.top + cy) / h : 0.5);
           } catch(err){}
         }
         function attach(doc){
@@ -2775,7 +2816,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
 
   Future<void> _showHighlightMenu(EbookAnnotation annotation) async {
     final l = AppLocalizations.of(context)!;
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (ctx) {
@@ -3109,6 +3150,27 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
 
   void _showChapterList() {
     final cs = Theme.of(context).colorScheme;
+    // The list opens with the current chapter second from the top. Rows are
+    // held to one height so that spot can be worked out before they exist.
+    const rowHeight = 48.0;
+    final current = _currentChapterTitle == null
+        ? -1
+        : _chapters.indexWhere((c) => c.title.trim() == _currentChapterTitle);
+    final scroll = ScrollController();
+    // Placed once the list has its size, so a short book is not scrolled
+    // past its end.
+    void place(int triesLeft) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!scroll.hasClients) {
+          if (triesLeft > 0) place(triesLeft - 1);
+          return;
+        }
+        final target = max(0, current - 1) * rowHeight;
+        scroll.jumpTo(min(target, scroll.position.maxScrollExtent));
+      });
+    }
+
+    if (current > 1) place(3);
     showAdaptiveActionMenu(
       context: context,
       backgroundColor: cs.surface,
@@ -3126,14 +3188,20 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
             ),
             Flexible(
               child: ListView.builder(
+                controller: scroll,
                 shrinkWrap: true,
+                itemExtent: rowHeight,
                 itemCount: _chapters.length,
                 itemBuilder: (ctx, i) {
                   final ch = _chapters[i];
                   return ListTile(
                     title: Text(ch.title.trim(), maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: cs.onSurface)),
+                        style: TextStyle(
+                            color: cs.onSurface,
+                            fontWeight: i == current ? FontWeight.w600 : null)),
                     dense: true,
+                    selected: i == current,
+                    selectedTileColor: cs.primary.withValues(alpha: Tints.soft),
                     onTap: () {
                       Navigator.pop(ctx);
                       _navigateToChapter(ch.href);
@@ -3145,7 +3213,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
           ],
         ),
       ),
-    );
+    ).whenComplete(scroll.dispose);
   }
 
   void _showSettingsSheet() {
@@ -3552,7 +3620,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final style in AppPlatform.isTv ? const ['none', 'slide'] : const ['none', 'slide', ...kDrawnTurnStyles])
+                    for (final style in _drawnTurns ? const ['none', 'slide', ...kDrawnTurnStyles] : const ['none', 'slide'])
                       ChoiceChip(
                         label: Text(_turnStyleLabel(l, style)),
                         selected: _turnStyle == style,
@@ -3567,6 +3635,37 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                       ),
                   ],
                 ),
+                if (_turnInputChoice) ...[
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Icon(Icons.touch_app_outlined, size: 20, color: cs.onSurfaceVariant),
+                    const SizedBox(width: 12),
+                    Text(l.readerTurnInput, style: tt.bodyMedium),
+                  ]),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (input, label) in [
+                        ('both', l.readerTurnInputBoth),
+                        ('tap', l.readerTurnInputTap),
+                        ('swipe', l.readerTurnInputSwipe),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: _turnInput == input,
+                          showCheckmark: false,
+                          onSelected: _scroll
+                              ? null
+                              : (_) {
+                                  setSheetState(() {});
+                                  _updateTurnInput(input);
+                                },
+                        ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 4),
                 // No taps on a TV, so no tap zones.
                 if (!AppPlatform.isTv)
@@ -5716,7 +5815,6 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     final player = AudioPlayerService();
     // Find in ebook names the spot, whether or not it is ahead of the page.
     double? at = widget.openAtAudioSeconds;
-    if (at == null && !await _narrationMovesSpots()) return;
     if (at == null && player.currentItemId == widget.itemId && player.currentEpisodeId == null) {
       at = player.position.inMilliseconds / 1000.0;
     } else if (at == null) {
@@ -5785,7 +5883,6 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     final t = _narrationReadAt;
     if (n == null || t == null || !_useNarration || _readAlongOn) return;
     _narrationReadAt = null;
-    if (!await _narrationMovesSpots()) return;
     final player = AudioPlayerService();
     final inPlayer = player.currentItemId == widget.itemId && player.currentEpisodeId == null;
     if (inPlayer && player.isPlaying) return;
@@ -7929,7 +8026,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   Future<void> _showAutoScrollSleepSheet() async {
     final l = AppLocalizations.of(context)!;
     Timer? ticker;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
@@ -8072,7 +8169,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   /// sense with the book open, on the app surface like the speed sheet.
   void _showReaderControls() {
     final accent = Theme.of(context).colorScheme.primary;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       backgroundColor: Colors.transparent,
       useSafeArea: true,
@@ -8229,7 +8326,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
           label: l.bookmarks,
           tint: null,
           enabled: player.hasBook && player.currentItemId == widget.itemId,
-          onTap: () => showModalBottomSheet(
+          onTap: () => showAppSheet(
                 context: context,
                 backgroundColor: Colors.transparent,
                 isScrollControlled: true,
@@ -8452,7 +8549,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     final api = context.read<AuthProvider>().apiService;
     final coverUrl = api?.getCoverUrl(widget.itemId);
     if (cast.isCasting && cast.castingItemId == widget.itemId) {
-      showModalBottomSheet(
+      showAppSheet(
         context: context,
         backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
         shape: const RoundedRectangleBorder(
@@ -8638,6 +8735,10 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     final fg = palette.fgColor;
     final fgDim = fg.withValues(alpha: 0.6);
     final accent = _accentOn(bg, fg, cs.primary);
+    if (AppPlatform.isWeb) {
+      ModalRoute.of(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _syncFrameTouch());
+    }
 
     // Hold the heavy WebView until the open animation finishes — mounting it
     // mid-transition (e.g. for an already-cached book) stutters the slide-in.
@@ -9028,7 +9129,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 520),
-                  child: Material(
+                  child: ClickShield(child: Material(
                     elevation: 8,
                     borderRadius: BorderRadius.circular(28),
                     color: cs.surfaceContainer,
@@ -9091,7 +9192,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                         ],
                       ),
                     ),
-                  ),
+                  )),
                 ),
               ),
             ),

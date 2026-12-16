@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../screens/bookorbit_admin_screen.dart';
 import '../services/book_dock.dart';
 import '../services/bookorbit_admin.dart';
+import 'adaptive_modal.dart';
 
 /// Grouped permission checkboxes with BookOrbit's presets on top. [only]
 /// narrows the list to those permissions, for a key that can hold no more
@@ -183,7 +184,7 @@ class BoDestinationTile extends StatelessWidget {
     final l = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final current = _current;
-    final picked = await showModalBottomSheet<({int? libraryId, int? folderId})>(
+    final picked = await showAppSheet<({int? libraryId, int? folderId})>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

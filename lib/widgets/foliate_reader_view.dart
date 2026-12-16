@@ -14,6 +14,8 @@ import '../services/progress_sync_service.dart';
 import '../services/foliate_book_server.dart';
 import '../services/volume_key_service.dart';
 import 'adaptive_modal.dart';
+import 'open_at_row.dart';
+import 'tints.dart';
 
 /// A table-of-contents entry from foliate-js.
 class _TocItem {
@@ -322,6 +324,7 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
       ),
     );
 
+    final opening = OpenAtRow();
     showAdaptiveActionMenu<void>(
       context: context,
       backgroundColor: cs.surface,
@@ -331,6 +334,7 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
+        opening.place();
         if (!ModalSurface.isDesktopOf(ctx)) {
           return SafeArea(
             child: Column(
@@ -340,7 +344,7 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
                 Flexible(
                   child: ListView(
                     shrinkWrap: true,
-                    children: _tocTiles(_toc, ctx, 0),
+                    children: _tocTiles(ctx, opening.anchor),
                   ),
                 ),
               ],
@@ -356,7 +360,7 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
                 Expanded(
                   child: ListView(
                     controller: scrollController,
-                    children: _tocTiles(_toc, ctx, 0),
+                    children: _tocTiles(ctx, opening.anchor),
                   ),
                 ),
               ],
@@ -367,28 +371,41 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
     );
   }
 
-  List<Widget> _tocTiles(List<_TocItem> items, BuildContext ctx, int depth) {
+  List<Widget> _tocTiles(BuildContext ctx, GlobalKey anchor) {
     final cs = Theme.of(ctx).colorScheme;
-    final out = <Widget>[];
-    for (final it in items) {
-      if (it.label.isNotEmpty) {
-        out.add(ListTile(
+    final rows = <({_TocItem item, int depth})>[];
+    void walk(List<_TocItem> items, int depth) {
+      for (final it in items) {
+        if (it.label.isNotEmpty) rows.add((item: it, depth: depth));
+        walk(it.subitems, depth + 1);
+      }
+    }
+
+    walk(_toc, 0);
+    final label = _tocLabel?.trim() ?? '';
+    final current = label.isEmpty ? -1 : rows.indexWhere((r) => r.item.label == label);
+    final anchorAt = OpenAtRow.rowAbove(current);
+    return [
+      for (var i = 0; i < rows.length; i++)
+        ListTile(
+          key: i == anchorAt ? anchor : null,
           dense: true,
-          contentPadding: EdgeInsets.only(left: 16.0 + depth * 16, right: 16),
-          title: Text(it.label, maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: cs.onSurface)),
+          selected: i == current,
+          selectedTileColor: cs.primary.withValues(alpha: Tints.soft),
+          contentPadding: EdgeInsets.only(left: 16.0 + rows[i].depth * 16, right: 16),
+          title: Text(rows[i].item.label, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  color: cs.onSurface,
+                  fontWeight: i == current ? FontWeight.w600 : null)),
           onTap: () {
             Navigator.pop(ctx);
-            final href = it.href;
+            final href = rows[i].item.href;
             if (href != null) {
               _controller?.evaluateJavascript(source: 'window.AbsorbReader.goTo(${jsonEncode(href)});');
             }
           },
-        ));
-      }
-      if (it.subitems.isNotEmpty) out.addAll(_tocTiles(it.subitems, ctx, depth + 1));
-    }
-    return out;
+        ),
+    ];
   }
 
   @override

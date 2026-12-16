@@ -6,6 +6,7 @@ import '../services/sleep_timer_service.dart';
 import '../utils/app_platform.dart';
 import 'adaptive_modal.dart';
 import 'tints.dart';
+import 'tonal_book_theme.dart';
 
 // ─── SHARED SLEEP TIMER SHEET ─────────────────────────────────
 void showSleepTimerSheet(BuildContext context, Color accent) {
@@ -112,7 +113,7 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
-    final accent = widget.accent;
+    final accent = popupAccent(context, widget.accent);
     final l = AppLocalizations.of(context)!;
 
     return ListenableBuilder(
@@ -151,8 +152,9 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
               else ...[
                 // Tab bar
                 Container(
-                  decoration: BoxDecoration(
-                    color: cs.onSurface.withValues(alpha: 0.06),
+                  decoration: popupControl(
+                    context,
+                    fill: cs.onSurface.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   padding: const EdgeInsets.all(3),
@@ -354,10 +356,11 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
         width: double.infinity,
         height: listHeight,
         clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: cs.onSurface.withValues(alpha: 0.06),
+        decoration: popupControl(
+          context,
+          fill: cs.onSurface.withValues(alpha: 0.06),
+          outline: cs.onSurface.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: cs.onSurface.withValues(alpha: 0.1)),
         ),
         child: ListView.builder(
           controller: _chapterScroll ??=
@@ -379,8 +382,10 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
               child: Container(
                 margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  color: selected ? accent.withValues(alpha: Tints.soft) : null,
+                decoration: popupControl(
+                  context,
+                  fill: selected ? accent.withValues(alpha: Tints.soft) : Colors.transparent,
+                  on: selected,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(children: [
@@ -514,9 +519,10 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color:
-                selected ? accent.withValues(alpha: Tints.strong) : Colors.transparent,
+          decoration: popupControl(
+            context,
+            fill: selected ? accent.withValues(alpha: Tints.strong) : Colors.transparent,
+            on: selected,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -898,15 +904,16 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
       child: Container(
         width: 48,
         height: 48,
-        decoration: BoxDecoration(
-          color: enabled
+        decoration: popupControl(
+          context,
+          fill: enabled
               ? accent.withValues(alpha: Tints.soft)
               : cs.onSurface.withValues(alpha: 0.04),
+          outline: enabled
+              ? accent.withValues(alpha: 0.3)
+              : cs.onSurface.withValues(alpha: 0.06),
+          keepFill: !enabled,
           shape: BoxShape.circle,
-          border: Border.all(
-              color: enabled
-                  ? accent.withValues(alpha: 0.3)
-                  : cs.onSurface.withValues(alpha: 0.06)),
         ),
         child: Icon(icon,
             color: enabled ? accent : cs.onSurface.withValues(alpha: 0.24),
@@ -923,15 +930,16 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: active
+          decoration: popupControl(
+            context,
+            fill: active
                 ? accent.withValues(alpha: Tints.strong)
                 : cs.onSurface.withValues(alpha: 0.06),
+            outline: active
+                ? accent.withValues(alpha: 0.4)
+                : cs.onSurface.withValues(alpha: 0.1),
+            on: active,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-                color: active
-                    ? accent.withValues(alpha: 0.4)
-                    : cs.onSurface.withValues(alpha: 0.1)),
           ),
           child: Text(label,
               style: TextStyle(

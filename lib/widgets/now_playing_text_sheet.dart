@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../services/audio_player_service.dart';
 import '../services/now_playing_layout.dart';
 import 'overlay_toast.dart';
+import 'adaptive_modal.dart';
 
 /// Settings > Media Controls > Now playing text: drag pieces onto the media
 /// controls' top and second line, or off them. Saves as it goes.
@@ -14,7 +15,7 @@ class NowPlayingTextSheet extends StatefulWidget {
   const NowPlayingTextSheet({super.key, this.scrollController});
 
   static void show(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

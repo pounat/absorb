@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -13,6 +12,7 @@ import '../widgets/overlay_toast.dart';
 import 'audio_player_service.dart';
 import 'download_service.dart';
 import 'narrated_books.dart';
+import '../utils/app_platform.dart';
 
 /// An Audiobookshelf EPUB that reads itself aloud streams from the server,
 /// so offline it plays only once its narration is downloaded, and a queue
@@ -84,7 +84,7 @@ class UpNextNarration {
         l?.narrationDownloadTitle ?? 'Download to listen',
         l?.narrationQueueStopped(title) ?? 'Stopped before $title. Download it to keep going.',
         NotificationDetails(
-          android: Platform.isAndroid
+          android: AppPlatform.isAndroid
               ? const AndroidNotificationDetails('up_next', 'Up next', importance: Importance.defaultImportance)
               : null,
           iOS: const DarwinNotificationDetails(),

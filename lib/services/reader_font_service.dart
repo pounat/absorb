@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
+import '../utils/memory_files.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// One file of a font family a server hands out to its readers.
@@ -227,7 +227,7 @@ class ReaderFontService extends ChangeNotifier {
   }
 
   Future<Directory> _dir() async {
-    final base = await getApplicationSupportDirectory();
+    final base = await appSupportFolder();
     final d = Directory('${base.path}/reader_fonts');
     if (!await d.exists()) await d.create(recursive: true);
     return d;

@@ -5,6 +5,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'narrated_books.dart';
 import 'scoped_prefs.dart';
+import '../utils/app_platform.dart';
 import '../widgets/card_button_config.dart';
 
 typedef QueueModeSnapshot = ({
@@ -236,8 +237,9 @@ class PlayerSettings {
   static Future<void> setDeleteFromFileSystem(bool value) =>
       _set('deleteFromFileSystem', value);
 
+  // A computer on a cable is not on WiFi, and has no mobile data to save.
   static Future<bool> getWifiOnlyDownloads() =>
-      _get('wifiOnlyDownloads', false);
+      AppPlatform.isDesktop ? Future.value(false) : _get('wifiOnlyDownloads', false);
   static Future<void> setWifiOnlyDownloads(bool value) =>
       _set('wifiOnlyDownloads', value);
 
@@ -1027,6 +1029,19 @@ class PlayerSettings {
 
   /// Whether the previous and next chapter buttons sit at the ends of the
   /// chapter bar instead of in the row of skip buttons.
+  /// Whether the card's skip and chapter buttons get a shape behind them
+  /// under the Expressive and iOS glass looks. Cached for builders.
+  static bool cardControlShapes = true;
+  static Future<bool> getCardControlShapes() => _get('cardControlShapes', true);
+  static Future<void> setCardControlShapes(bool value) async {
+    cardControlShapes = value;
+    await _set('cardControlShapes', value, notify: true);
+  }
+
+  static Future<bool> getCardTitleUnderCover() => _get('cardTitleUnderCover', false);
+  static Future<void> setCardTitleUnderCover(bool value) =>
+      _set('cardTitleUnderCover', value, notify: true);
+
   static Future<bool> getChapterButtonsOnBar() => _get('chapterButtonsOnBar', false);
   static Future<void> setChapterButtonsOnBar(bool value) =>
       _set('chapterButtonsOnBar', value, notify: true);
@@ -1281,8 +1296,10 @@ class PlayerSettings {
       _set('hideEbookOnly', value, notify: true);
 
   /// Tapping a Continue Listening or Continue Reading card on Home opens its
-  /// details instead of picking up where it left off.
-  static Future<bool> getHomeCardsOpenDetails() => _get('homeCardsOpenDetails', false);
+  /// details instead of picking up where it left off. On unless turned off
+  /// in a browser, where a tap always opened details before the setting was
+  /// followed there.
+  static Future<bool> getHomeCardsOpenDetails() => _get('homeCardsOpenDetails', AppPlatform.lacksPhonePlugins);
   static Future<void> setHomeCardsOpenDetails(bool value) => _set('homeCardsOpenDetails', value, notify: true);
 
   static Future<bool> getCollapseSeries() => _get('collapseSeries', false);
@@ -1736,6 +1753,16 @@ class PlayerSettings {
     _notify();
   }
 
+  /// How the card's action buttons are drawn: 'pills' (the grid of wide
+  /// buttons) or 'round' (round buttons, up to five in a row, with their
+  /// names under them). Empty until one is picked: round on the desktop
+  /// player, pills everywhere else.
+  static Future<String> getCardButtonShape() => _get('card_button_shape', '');
+  static Future<void> setCardButtonShape(String v) async {
+    await _set('card_button_shape', v);
+    _notify();
+  }
+
   static Future<bool> getCardSingleRow() => _get('card_single_row', false);
   static Future<void> setCardSingleRow(bool v) async {
     await _set('card_single_row', v);
@@ -1779,6 +1806,16 @@ class PlayerSettings {
   static Future<bool> getFlatBackground() => _get('flatBackground', false);
   static Future<void> setFlatBackground(bool v) => _set('flatBackground', v);
 
+  /// The Tonal background: every surface a shade of the app color. Flat wins
+  /// when both are set.
+  static Future<bool> getTonalBackground() => _get('tonalBackground', false);
+  static Future<void> setTonalBackground(bool v) => _set('tonalBackground', v);
+
+  /// How much of the app color the Tonal style puts in the surfaces, 0 to 1.
+  /// The default is the middle, [tonalStrengthDefault] in tonal_scheme.dart.
+  static Future<double> getTonalStrength() => _get('tonalStrength', 0.5);
+  static Future<void> setTonalStrength(double v) => _set('tonalStrength', v);
+
   /// E-ink mode: an override layer for e-ink screens - light flat monochrome
   /// theme, no animations, plain cards, and the live socket stays down for
   /// battery. The user's individual appearance settings are left untouched so
@@ -1793,6 +1830,10 @@ class PlayerSettings {
   static Future<int> getManualSeedColor() =>
       _get('manualSeedColor', 0xFF7C6FBF);
   static Future<void> setManualSeedColor(int v) => _set('manualSeedColor', v);
+
+  /// My color follows the system wallpaper color, on a device that has one.
+  static Future<bool> getManualSeedWallpaper() => _get('manualSeedWallpaper', false);
+  static Future<void> setManualSeedWallpaper(bool v) => _set('manualSeedWallpaper', v);
 
   /// Strength of the primary-tinted background gradient (top alpha, 0 = flat).
   static Future<double> getGradientIntensity() =>

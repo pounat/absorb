@@ -33,6 +33,7 @@ import '../utils/app_platform.dart';
 import 'android_auto_service.dart';
 import '../utils/server_url.dart';
 import '../utils/percent_escapes.dart';
+import 'year_review.dart';
 
 part 'bookorbit_api_service.dart';
 part 'bookorbit_admin_api.dart';
@@ -644,6 +645,14 @@ class ApiService {
   /// Whether this server can hold a picked release for a check.
   Future<bool> canHoldBookRequestForReview() async => false;
 
+  /// Library books that [query] finds, for closing a request with one the
+  /// library already has.
+  Future<List<Map<String, dynamic>>> bookRequestLibraryMatches(String query) async => const [];
+
+  /// Closes a request with a book the library already has.
+  Future<({bool ok, BookRequest? request, String? error})> closeBookRequestWithBook(int id, String bookId) async =>
+      (ok: false, request: null, error: null);
+
   /// Why a downloaded request is waiting for a manual check.
   Future<({BookRequestReview? review, String? error})> bookRequestReview(int id) async =>
       (review: null, error: null);
@@ -1205,6 +1214,21 @@ class ApiService {
       final response = await http.get(Uri.parse(url), headers: customHeaders.isNotEmpty ? customHeaders : null)
           .timeout(const Duration(seconds: 10));
       return response.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Whether [serverUrl] answers the way only Audiobookshelf does. Stricter
+  /// than [pingServer]: another server's web app can answer any path with
+  /// its own page and a 200.
+  static Future<bool> looksLikeAudiobookshelf(String serverUrl) async {
+    final url = serverUrl.endsWith('/') ? '${serverUrl}ping' : '$serverUrl/ping';
+    try {
+      final response = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) return false;
+      final data = jsonDecode(response.body);
+      return data is Map && data['success'] == true;
     } catch (_) {
       return false;
     }
@@ -2254,11 +2278,16 @@ class ApiService {
   /// one played.
   static String get clientName {
     if (AppPlatform.isTv) return 'Absorb TV';
+    if (AppPlatform.isWeb) return 'Absorb Web';
     if (AppPlatform.isWindows) return 'Absorb Windows';
     if (AppPlatform.isMacOS) return 'Absorb Mac';
     if (AppPlatform.isLinux) return 'Absorb Linux';
     return 'Absorb';
   }
+
+  /// The player sessions are marked with on the server. Only a label there:
+  /// a browser says what Audiobookshelf's own web player says.
+  static String get mediaPlayerName => AppPlatform.isWeb ? 'html5' : 'exo-player';
 
   /// The device descriptor ABS attaches to playback sessions. Shared by the
   /// /play session calls and the client-owned local-session calls.
@@ -2295,9 +2324,7 @@ class ApiService {
         'deviceInfo': _deviceInfo,
         'forceDirectPlay': !forceTranscode,
         'forceTranscode': forceTranscode,
-        // Match what the native ABS Android app sends so the server treats us
-        // as a known ExoPlayer client and picks direct-play correctly.
-        'mediaPlayer': 'exo-player',
+        'mediaPlayer': mediaPlayerName,
         'supportedMimeTypes': [
           'audio/flac',
           'audio/mpeg',
@@ -2480,7 +2507,7 @@ class ApiService {
       final body = {
         ...session,
         'deviceInfo': reading ? _readingDeviceInfo : _deviceInfo,
-        'mediaPlayer': reading ? readingMediaPlayer : 'exo-player',
+        'mediaPlayer': reading ? readingMediaPlayer : mediaPlayerName,
         'playMethod': session['playMethod'] ?? 3, // LOCAL unless streamed
       };
       final resp = await _authPost(
@@ -2515,7 +2542,7 @@ class ApiService {
     try {
       final body = {
         'sessions': sessions
-            .map((s) => {...s, 'mediaPlayer': 'exo-player', 'playMethod': s['playMethod'] ?? 3})
+            .map((s) => {...s, 'mediaPlayer': mediaPlayerName, 'playMethod': s['playMethod'] ?? 3})
             .toList(),
         'deviceInfo': _deviceInfo,
       };
@@ -2850,6 +2877,10 @@ class ApiService {
     }
   }
 
+  /// Start a finished book over as a re-read, on a server that keeps a
+  /// re-reading status of its own. False when it has none or did not take it.
+  Future<bool> startReread(String itemId) async => false;
+
   /// Update media progress directly (for offline sync).
   /// PATCH /api/me/progress/:id
   /// [isFinished] null = leave the finished flag out of the body. The server
@@ -3054,7 +3085,7 @@ class ApiService {
           'deviceInfo': _deviceInfo,
           'forceDirectPlay': !forceTranscode,
           'forceTranscode': forceTranscode,
-          'mediaPlayer': 'exo-player',
+          'mediaPlayer': mediaPlayerName,
           'supportedMimeTypes': [
             'audio/flac',
             'audio/mpeg',
@@ -4402,6 +4433,113 @@ class ApiService {
       if (r.statusCode == 200) return jsonDecode(r.body) as Map<String, dynamic>;
     } catch (e) { debugPrint('[API] getServerYearStats error: $e'); }
     return null;
+  }
+
+  /// What a shareable year in review is built from. Null where the server
+  /// can't supply it or the fetch failed.
+  Future<YearReviewSource?> yearReviewSource(int year) async {
+    try {
+      // Sessions come newest first, so paging stops at the first one from
+      // before the year. Two days of slack cover a server in another time
+      // zone.
+      const slack = Duration(days: 2);
+      final from = DateTime(year).subtract(slack).millisecondsSinceEpoch;
+      final to = DateTime(year + 1).add(slack).millisecondsSinceEpoch;
+      const perPage = 500;
+      final sessions = <Map<String, dynamic>>[];
+      var complete = true;
+      for (var page = 0;; page++) {
+        Map<String, dynamic>? body;
+        try {
+          final r = await _authGet(
+              Uri.parse('$_cleanBaseUrl/api/me/listening-sessions?itemsPerPage=$perPage&page=$page'),
+              timeout: const Duration(seconds: 45));
+          if (r.statusCode == 200) {
+            body = jsonDecode(r.body) as Map<String, dynamic>;
+          } else {
+            debugPrint('[API] Year $year: sessions page $page gave ${r.statusCode}');
+          }
+        } catch (e) {
+          debugPrint('[API] Year $year: sessions page $page failed: $e');
+        }
+        if (body == null) {
+          if (page == 0) return null;
+          complete = false;
+          break;
+        }
+        final list = (body['sessions'] as List<dynamic>?) ?? const [];
+        var reachedOlder = false;
+        for (final s in list) {
+          if (s is! Map) continue;
+          if (((s['updatedAt'] as num?)?.toInt() ?? 0) < from) {
+            reachedOlder = true;
+            break;
+          }
+          if (((s['startedAt'] as num?)?.toInt() ?? 0) > to) continue;
+          sessions.add(Map<String, dynamic>.from(s));
+        }
+        final pages = (body['numPages'] as num?)?.toInt() ?? 0;
+        if (reachedOlder || list.isEmpty || page + 1 >= pages) break;
+      }
+
+      final progress = ((await getMe())?['mediaProgress'] as List<dynamic>?)
+          ?.whereType<Map>()
+          .map((p) => Map<String, dynamic>.from(p))
+          .toList();
+      int? finishedCount;
+      if (progress == null) {
+        finishedCount = ((await getMyYearStats(year))?['numBooksFinished'] as num?)?.toInt();
+        if (finishedCount == null && sessions.isEmpty) return null;
+      }
+      var source = audiobookshelfYearSource(
+        year: year,
+        sessions: sessions,
+        progress: progress,
+        finishedCount: finishedCount,
+        complete: complete,
+      );
+
+      // A book marked finished without being played in the year has no
+      // session to name it.
+      final unnamed = [
+        for (final r in source.reads)
+          if (r.title.isEmpty && r.bookId != null) r.bookId!,
+      ].take(40).toList();
+      if (unnamed.isEmpty) return source;
+      final items = <String, ({String title, List<String> authors})>{};
+      for (var i = 0; i < unnamed.length; i += 8) {
+        await Future.wait(unnamed.skip(i).take(8).map((id) async {
+          try {
+            final meta = ((await getLibraryItem(id))?['media'] as Map?)?['metadata'] as Map?;
+            final title = meta?['title'];
+            if (title is! String || title.trim().isEmpty) return;
+            final single = meta?['authorName'];
+            items[id] = (
+              title: title.trim(),
+              authors: [
+                for (final a in (meta?['authors'] as List<dynamic>? ?? const []))
+                  if (a is Map && a['name'] is String) a['name'] as String,
+                if (meta?['authors'] is! List && single is String && single.trim().isNotEmpty) single.trim(),
+              ],
+            );
+          } catch (e) {
+            debugPrint('[API] Year $year: naming $id failed: $e');
+          }
+        }));
+      }
+      if (items.isEmpty) return source;
+      return audiobookshelfYearSource(
+        year: year,
+        sessions: sessions,
+        progress: progress,
+        items: items,
+        finishedCount: finishedCount,
+        complete: complete,
+      );
+    } catch (e) {
+      debugPrint('[API] Year in review for $year failed: $e');
+      return null;
+    }
   }
 
   /// GET /api/me/stats/year/:year — the signed-in user's year-in-review stats.

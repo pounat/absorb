@@ -718,6 +718,18 @@ class AppLocalizationsPl extends AppLocalizations {
   String get absorbingManageQueue => 'Zarządzaj kolejką';
 
   @override
+  String get absorbingPanelPin => 'Keep open beside the player';
+
+  @override
+  String get absorbingPanelUnpin => 'Float over the player';
+
+  @override
+  String get miniPlayer => 'Mini player';
+
+  @override
+  String get miniPlayerBack => 'Back to Absorb';
+
+  @override
   String get desktopAbsorbingQueueHint =>
       'Użyj opcji Dodaj do Absorbing przy książce lub odcinku, aby umieścić ją tutaj. Pozycje są odtwarzane w tej kolejności.';
 
@@ -1473,6 +1485,52 @@ class AppLocalizationsPl extends AppLocalizations {
       'Usuń gradient tła. Czysta czerń w trybie ciemnym dla ekranów OLED.';
 
   @override
+  String get appStyleLabel => 'Style';
+
+  @override
+  String get appStyleGlow => 'Glow';
+
+  @override
+  String get appStyleTonal => 'Tonal';
+
+  @override
+  String get appStyleFlat => 'Flat';
+
+  @override
+  String get appStyleGlowDescription =>
+      'Gray pages with a soft glow of color at the top';
+
+  @override
+  String get appStyleTonalDescription =>
+      'Pages, bars and sheets all take the color';
+
+  @override
+  String get tonalStrengthLabel => 'Tonal strength';
+
+  @override
+  String get windowBackground => 'Window background';
+
+  @override
+  String get windowBackgroundSubtitle =>
+      'What shows behind the sidebar, the title bar and the playing bar';
+
+  @override
+  String get windowBackgroundSolid => 'Solid';
+
+  @override
+  String get windowBackgroundMica => 'Mica';
+
+  @override
+  String get windowBackgroundFrosted => 'Frosted';
+
+  @override
+  String get popupLook => 'Pop-ups and panels';
+
+  @override
+  String get popupLookSubtitle =>
+      'Frosted blurs what is behind pop-ups, the sidebar and the library header';
+
+  @override
   String get einkModeLabel => 'Tryb e-ink';
 
   @override
@@ -1601,6 +1659,20 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get bookBarChapterMarksSubtitle =>
       'Show where each chapter ends on the book progress bar';
+
+  @override
+  String get cardControlShapes => 'Shapes around the controls';
+
+  @override
+  String get cardControlShapesSubtitle =>
+      'Put a shape behind the skip and chapter buttons on the card';
+
+  @override
+  String get cardTitleUnderCover => 'Title under the cover';
+
+  @override
+  String get cardTitleUnderCoverSubtitle =>
+      'Show the title and author on the card, below the cover';
 
   @override
   String get chapterButtonsOnBar => 'Chapter buttons on the chapter bar';
@@ -2499,6 +2571,194 @@ class AppLocalizationsPl extends AppLocalizations {
   String get breqShowHidden => 'Pokaż ukryte';
 
   @override
+  String get yirShareYear => 'Share your year';
+
+  @override
+  String get yirLayout => 'Layout';
+
+  @override
+  String get yirLayoutHighlights => 'Highlights';
+
+  @override
+  String get yirLayoutCovers => 'Covers';
+
+  @override
+  String get yirLayoutTopBooks => 'Top books';
+
+  @override
+  String get yirLayoutMonths => 'Months';
+
+  @override
+  String get yirShape => 'Shape';
+
+  @override
+  String get yirShapeSquare => 'Square';
+
+  @override
+  String get yirShapeTall => 'Tall';
+
+  @override
+  String get yirColor => 'Color';
+
+  @override
+  String get yirColorApp => 'App color';
+
+  @override
+  String get yirLightBackground => 'Light background';
+
+  @override
+  String get yirShow => 'Show';
+
+  @override
+  String get yirShowSplit => 'Listening and reading split';
+
+  @override
+  String get yirShowMark => 'Absorb name';
+
+  @override
+  String get yirCount => 'Count';
+
+  @override
+  String get yirCountAll => 'Everything';
+
+  @override
+  String get yirCountListening => 'Listening';
+
+  @override
+  String get yirCountReading => 'Reading';
+
+  @override
+  String get yirCountPodcasts => 'Count podcasts';
+
+  @override
+  String get yirShortBooks => 'Leave out short books';
+
+  @override
+  String get yirShortBooksHelp =>
+      'Books with less time than this in the year are left out.';
+
+  @override
+  String get yirShortOff => 'Keep all';
+
+  @override
+  String get yirHoursListened => 'hours listened';
+
+  @override
+  String get yirHoursRead => 'hours read';
+
+  @override
+  String get yirHoursBoth => 'hours listening and reading';
+
+  @override
+  String get yirBooksFinished => 'Books finished';
+
+  @override
+  String get yirDaysActive => 'Days active';
+
+  @override
+  String get yirLongestStreak => 'Longest streak';
+
+  @override
+  String get yirTopMonth => 'Top month';
+
+  @override
+  String get yirListened => 'Listened';
+
+  @override
+  String get yirTopAuthors => 'Top authors';
+
+  @override
+  String get yirTopBook => 'Top book';
+
+  @override
+  String get yirShare => 'Share';
+
+  @override
+  String get yirSavePicture => 'Save picture';
+
+  @override
+  String get yirSaved => 'Saved to Downloads';
+
+  @override
+  String get yirPictureFailed => 'Couldn\'t make the picture';
+
+  @override
+  String get yirMissingWeeks =>
+      'Some weeks didn\'t load, so the times may be short.';
+
+  @override
+  String yirUnderMinutes(int n) {
+    return 'Under $n min';
+  }
+
+  @override
+  String yirUnderHours(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Under $n hours',
+      one: 'Under 1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirBooksFinishedCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n books finished',
+      one: '1 book finished',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirDurH(int h) {
+    return '${h}h';
+  }
+
+  @override
+  String yirDurHM(int h, int m) {
+    return '${h}h ${m}m';
+  }
+
+  @override
+  String yirDurM(int m) {
+    return '${m}m';
+  }
+
+  @override
+  String yirLoadFailed(int year) {
+    return 'Couldn\'t load $year';
+  }
+
+  @override
+  String yirNothing(int year) {
+    return 'Nothing in $year yet';
+  }
+
+  @override
+  String get breqSort => 'Sort';
+
+  @override
+  String get breqSortStatus => 'By status';
+
+  @override
+  String get breqSortDate => 'By date';
+
+  @override
   String get breqHidden => 'Ukryte';
 
   @override
@@ -2536,6 +2796,25 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get breqOpenBook => 'Otwórz książkę';
+
+  @override
+  String get breqInLibraryAction => 'Already in the library';
+
+  @override
+  String get breqInLibraryTitle => 'Already in the library';
+
+  @override
+  String get breqInLibraryBody =>
+      'Pick the book that fills this request. The request is closed and any download for it is stopped.';
+
+  @override
+  String get breqInLibraryNothing => 'No books found';
+
+  @override
+  String get breqInLibraryConfirm => 'Close request';
+
+  @override
+  String get breqInLibraryToast => 'Request closed';
 
   @override
   String get breqCancelConfirm =>
@@ -3878,6 +4157,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get chooseFolder => 'Wybierz folder';
+
+  @override
+  String get openFolder => 'Open folder';
 
   @override
   String get chooseDownloadFolder => 'Wybierz folder pobierania';
@@ -5249,6 +5531,69 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get cardBackgroundTonal => 'Tonal';
+
+  @override
+  String get watchVersionMismatchTitle => 'Watch and phone don\'t match';
+
+  @override
+  String get keyboardShortcuts => 'Keyboard shortcuts';
+
+  @override
+  String get shortcutPlayPause => 'Play or pause';
+
+  @override
+  String get shortcutSkip => 'Skip back or forward';
+
+  @override
+  String get shortcutChapter => 'Previous or next chapter';
+
+  @override
+  String get shortcutTabs => 'Switch tabs';
+
+  @override
+  String get shortcutSearch => 'Search';
+
+  @override
+  String get shortcutBack => 'Go back';
+
+  @override
+  String get shortcutKeysPlayPause => 'Space';
+
+  @override
+  String shortcutKeysSkip(String mod) {
+    return '$mod + Left or Right';
+  }
+
+  @override
+  String shortcutKeysChapter(String mod) {
+    return '$mod + Shift + Left or Right';
+  }
+
+  @override
+  String shortcutKeysTabs(String mod) {
+    return '$mod + 1 to 5';
+  }
+
+  @override
+  String shortcutKeysSearch(String mod) {
+    return '$mod + F';
+  }
+
+  @override
+  String shortcutKeysSettings(String mod) {
+    return '$mod + comma';
+  }
+
+  @override
+  String get shortcutKeysBack => 'Alt + Left, or the mouse\'s back button';
+
+  @override
+  String get watchVersionOlderBody =>
+      'Absorb on your watch is older than on this phone. Turn on Auto update in the watch app\'s settings, or install the new watch app.';
+
+  @override
+  String get watchVersionNewerBody =>
+      'Absorb on your watch is newer than on this phone. Update Absorb on this phone so the two match.';
 
   @override
   String get cardBackgroundHydroDip => 'Hydro dip';
@@ -10550,6 +10895,18 @@ class AppLocalizationsPl extends AppLocalizations {
   String get readerPageTurn => 'Przewracanie stron';
 
   @override
+  String get readerTurnInput => 'Turn pages with';
+
+  @override
+  String get readerTurnInputBoth => 'Taps and swipes';
+
+  @override
+  String get readerTurnInputTap => 'Taps';
+
+  @override
+  String get readerTurnInputSwipe => 'Swipes';
+
+  @override
   String get readerPageTurnNone => 'Brak';
 
   @override
@@ -10871,13 +11228,6 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get backupAndSyncSubtitle =>
       'Zapisz plik kopii zapasowej lub synchronizuj ustawienia między urządzeniami';
-
-  @override
-  String get syncSettingsExperimental => 'Eksperymentalne';
-
-  @override
-  String get syncSettingsExperimentalBody =>
-      'Synchronizacja jest nowa i wciąż rozwijana. Jeśli dwa urządzenia zmienią coś, gdy są rozłączone, jedna strona może utracić swoje zmiany. Traktuj plik kopii zapasowej jako bezpieczną kopię.';
 
   @override
   String get syncSettingsNeedServer => 'Potrzebujesz serwera?';
@@ -12057,6 +12407,19 @@ class AppLocalizationsPl extends AppLocalizations {
   String get coverSlotBook => 'Okładka książki';
 
   @override
+  String get cardButtonShape => 'Button shape';
+
+  @override
+  String get cardButtonShapeSubtitle =>
+      'Wide pills in a grid, or round buttons with their names under them';
+
+  @override
+  String get cardButtonShapePills => 'Pills';
+
+  @override
+  String get cardButtonShapeRound => 'Round';
+
+  @override
   String get cardButtonFill => 'Tło przycisków';
 
   @override
@@ -12071,10 +12434,6 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get cardButtonFillSolid => 'Pełne';
-
-  @override
-  String get loginBookOrbitPreview =>
-      'Obsługa BookOrbit jest nowa. Odtwarzanie, pobieranie i przeglądanie działają, ale niektóre ekrany mogą jeszcze wyglądać lub działać jak w Audiobookshelf. Śledź postępy na GitHubie i daj nam znać, jeśli coś wydaje się nie tak.';
 
   @override
   String get signedOutTapToSignIn =>
@@ -13939,6 +14298,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get fileInfoCopyPath => 'Kopiuj ścieżkę';
 
   @override
+  String get fileInfoSave => 'Save a copy';
+
+  @override
+  String get fileInfoSaveFailed => 'Couldn\'t save the file';
+
+  @override
   String get fileInfoDeleteTitle => 'Usunąć plik?';
 
   @override
@@ -15585,6 +15950,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get settingsGroupGlow => 'Glow';
+
+  @override
+  String get settingsGroupStyle => 'Style';
 
   @override
   String get glowStrengthLabel => 'Glow strength';

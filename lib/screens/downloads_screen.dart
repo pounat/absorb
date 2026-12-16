@@ -18,6 +18,7 @@ import '../widgets/card_buttons.dart' show showErrorToast;
 import 'app_shell.dart';
 import '../widgets/overlay_toast.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/local_path.dart';
 
 class DownloadsScreen extends StatefulWidget {
   const DownloadsScreen({super.key});
@@ -682,7 +683,7 @@ class _DownloadCard extends StatelessWidget {
 
     // Try coverUrl via CachedNetworkImage
     if (info.coverUrl != null && info.coverUrl!.isNotEmpty) {
-      if (info.coverUrl!.startsWith('/')) {
+      if (isLocalFilePath(info.coverUrl!)) {
         final file = File(info.coverUrl!);
         if (file.existsSync()) {
           return Image.file(file,
@@ -814,7 +815,7 @@ class _ActiveDownloadCard extends StatelessWidget {
 
   Widget _buildCover() {
     if (info.coverUrl != null && info.coverUrl!.isNotEmpty) {
-      if (info.coverUrl!.startsWith('/')) {
+      if (isLocalFilePath(info.coverUrl!)) {
         final file = File(info.coverUrl!);
         if (file.existsSync()) {
           return Image.file(file,

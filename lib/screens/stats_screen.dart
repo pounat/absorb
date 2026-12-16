@@ -17,6 +17,7 @@ import '../services/device_time_zone.dart';
 import '../services/scoped_prefs.dart';
 import '../services/user_account_service.dart';
 import '../utils/desktop_workspace.dart';
+import '../utils/stats_calendar.dart';
 import '../widgets/absorb_page_header.dart';
 import '../widgets/absorb_slider.dart';
 import '../widgets/adaptive_modal.dart';
@@ -28,6 +29,7 @@ import '../widgets/overlay_toast.dart';
 import '../main.dart' show flatNotifier;
 import '../widgets/cover_glow.dart';
 import 'app_shell.dart';
+import 'year_review_screen.dart';
 import '../l10n/app_localizations.dart';
 
 class StatsScreen extends StatefulWidget {
@@ -458,7 +460,8 @@ class _StatsScreenState extends State<StatsScreen>
     final l = AppLocalizations.of(context)!;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: DesktopWorkspaceScope.pageColorOf(context) ??
+          Theme.of(context).scaffoldBackgroundColor,
       body: Stack(children: [
         if (!flatNotifier.value) const Positioned.fill(child: CoverGlow()),
         SafeArea(
@@ -600,6 +603,8 @@ class _StatsScreenState extends State<StatsScreen>
                     icon: Icon(Icons.restart_alt_rounded,
                         size: 20, color: cs.onSurfaceVariant),
                     tooltip: l.statsTimeSavedReset,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(width: 36, height: 36),
                     onPressed: _confirmResetTimeSaved,
                   )),
             ),
@@ -689,7 +694,6 @@ class _StatsScreenState extends State<StatsScreen>
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 900;
-        final desktopWorkspace = isDesktopWorkspace(context);
         final horizontalPadding = isWide ? 32.0 : 20.0;
         return ListView(
           controller: _scrollController,
@@ -721,7 +725,6 @@ class _StatsScreenState extends State<StatsScreen>
                       ),
                     AbsorbPageHeader(
                       title: l.statsTitle,
-                      showBranding: !desktopWorkspace,
                       padding: EdgeInsets.only(top: isWide ? 24 : 12),
                     ),
                     const SizedBox(height: 24),
@@ -731,7 +734,10 @@ class _StatsScreenState extends State<StatsScreen>
                     if (_sessions.isNotEmpty) ...[
                       _sectionTitle(tt, cs, l.statsRecentSessions),
                       const SizedBox(height: 10),
-                      _responsiveTwoColumnList(_buildSessions()),
+                      // One column at any width: side by side, the newest
+                      // ran left, right, then down a row, which did not read
+                      // as a list in time order.
+                      _responsiveTwoColumnList(_buildSessions(), twoColumns: false),
                       if (_isLoadingMoreSessions)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -834,10 +840,10 @@ class _StatsScreenState extends State<StatsScreen>
     return Column(children: rows);
   }
 
-  Widget _responsiveTwoColumnList(List<Widget> cards) {
+  Widget _responsiveTwoColumnList(List<Widget> cards, {bool twoColumns = true}) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 900) {
+        if (!twoColumns || constraints.maxWidth < 900) {
           if (_expressive) {
             return Column(children: [
               for (var i = 0; i < cards.length; i++)
@@ -1478,6 +1484,17 @@ class _StatsScreenState extends State<StatsScreen>
           Expanded(child: _statCard(tt, cs, Icons.library_books_rounded, '$listened', 'Books listened')),
         ]));
       }
+      body.add(const SizedBox(height: 8));
+      body.add(SizedBox(
+        width: double.infinity,
+        child: FilledButton.tonalIcon(
+          onPressed: () => contentNavigator(context).push(MaterialPageRoute<void>(
+            builder: (_) => YearReviewScreen(year: _yirYear),
+          )),
+          icon: const Icon(Icons.ios_share_rounded, size: 18),
+          label: Text(l.yirShareYear),
+        ),
+      ));
       body.add(const SizedBox(height: 14));
 
       final highlights = <Widget>[];
@@ -1874,15 +1891,21 @@ class _StatsScreenState extends State<StatsScreen>
               style: tt.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700, color: cs.onSurface, height: 1)),
           const SizedBox(height: 2),
-          Text(label,
-              style: tt.labelSmall?.copyWith(
-                  color: cs.onSurface.withValues(alpha: 0.35), fontSize: 11)),
-          if (subtitle != null) ...[
-            const SizedBox(height: 2),
-            Text(subtitle,
-                style: tt.labelSmall?.copyWith(
-                    color: cs.onSurfaceVariant, fontSize: 11)),
-          ],
+          // A second note shares the label's line, so the card stays as
+          // tall as the ones beside it.
+          Text.rich(
+            TextSpan(text: label, children: [
+              if (subtitle != null)
+                TextSpan(
+                  text: '  \u00b7  $subtitle',
+                  style: TextStyle(color: cs.onSurfaceVariant),
+                ),
+            ]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: tt.labelSmall?.copyWith(
+                color: cs.onSurface.withValues(alpha: 0.35), fontSize: 11),
+          ),
         ])),
         if (trailing != null) trailing,
         if (isTappable)
@@ -2265,8 +2288,8 @@ class _StatsScreenState extends State<StatsScreen>
   double _monthSeconds(Map<String, dynamic> dailyMap) {
     final now = DateTime.now();
     double total = 0;
-    for (int i = 0; i < 30; i++) {
-      total += _daySeconds(dailyMap, _dateKey(now.subtract(Duration(days: i))));
+    for (final day in calendarMonthDays(now)) {
+      total += _daySeconds(dailyMap, _dateKey(day));
     }
     return total;
   }
@@ -2940,6 +2963,8 @@ class SessionDetailsSheetState extends State<SessionDetailsSheet> {
     final timeListening = _n(s['timeListening']);
     final startTime = _n(s['startTime']);
     final currentTime = _n(s['currentTime']);
+    // BookOrbit does not always say where in the book a session ended.
+    final hasSpot = s['currentTime'] is num;
     final totalDuration = _n(s['duration']);
 
     final deviceInfo = s['deviceInfo'] as Map<String, dynamic>? ?? {};
@@ -3056,8 +3081,10 @@ class SessionDetailsSheetState extends State<SessionDetailsSheet> {
                   ]),
                   const SizedBox(height: 20),
                   _infoRow(cs, tt, l.statsScreenListened, _fmtDuration(timeListening, l)),
-                  _infoRow(cs, tt, l.statsScreenStartedAtPosition, _fmtPos(startTime)),
-                  _infoRow(cs, tt, l.statsScreenEndedAtPosition, _fmtPos(currentTime)),
+                  if (hasSpot) ...[
+                    _infoRow(cs, tt, l.statsScreenStartedAtPosition, _fmtPos(startTime)),
+                    _infoRow(cs, tt, l.statsScreenEndedAtPosition, _fmtPos(currentTime)),
+                  ],
                   if (totalDuration > 0)
                     _infoRow(cs, tt, l.statsScreenTotalDuration,
                         _fmtPos(totalDuration)),
@@ -3089,7 +3116,7 @@ class SessionDetailsSheetState extends State<SessionDetailsSheet> {
                     _infoRow(cs, tt, l.statsScreenPlayMethod,
                         _playMethodLabel(playMethod, l)),
                   const SizedBox(height: 24),
-                  if (itemId != null)
+                  if (itemId != null && hasSpot)
                     Row(children: [
                       Expanded(
                         child: _jumpButton(

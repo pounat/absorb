@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -60,6 +61,7 @@ import '../services/bookorbit_notification_socket.dart';
 import '../services/server_notifications.dart';
 import '../services/ebook_cache.dart';
 import '../widgets/action_pill.dart';
+import '../widgets/adaptive_modal.dart' show DesktopPointer, showAppSheet;
 import '../widgets/book_detail_sheet.dart' show showBookDetailSheet;
 import '../widgets/ebook_router.dart';
 import '../widgets/nav_hold_options.dart';
@@ -70,6 +72,8 @@ import '../services/android_auto_service.dart';
 import '../services/carplay_service.dart';
 import '../widgets/absorbing_card.dart' show AbsorbingCard;
 import '../widgets/desktop_account_button.dart';
+import '../services/window_backdrop.dart';
+import '../services/web_address.dart';
 import '../widgets/desktop_collapsible_sidebar.dart';
 import '../widgets/desktop_now_playing_bar.dart';
 import '../widgets/admin_task_indicator.dart';
@@ -86,11 +90,14 @@ import '../widgets/whats_new_prompt.dart';
 import '../services/review_service.dart';
 import '../services/settings_sync_service.dart';
 import '../services/update_checker_service.dart';
+import '../services/watch_update_service.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/overlay_toast.dart';
 import '../widgets/tints.dart';
 import '../utils/app_platform.dart';
+import '../utils/desktop_right_click.dart';
 import '../utils/desktop_workspace.dart';
+import '../utils/local_path.dart';
 
 class AppShell extends StatefulWidget {
   final bool startOnAbsorbing;
@@ -204,7 +211,8 @@ class _PaneNavigatorObserver extends NavigatorObserver {
 }
 
 class _AppShellState extends State<AppShell>
-    with WidgetsBindingObserver, TickerProviderStateMixin {
+    with WidgetsBindingObserver, TickerProviderStateMixin
+    implements WebAddressHost {
   static _AppShellState? _instance;
   static const _desktopSidebarPinnedKey = 'desktop_sidebar_pinned';
 
@@ -258,6 +266,7 @@ class _AppShellState extends State<AppShell>
   // the sidebar and now-playing bar stay visible around them.
   final _paneNavigatorKey = GlobalKey<NavigatorState>();
   late final _PaneNavigatorObserver _paneNavigatorObserver;
+  final _paneAddressPages = WebAddressPages();
   bool _paneRouteOpen = false;
   bool _adminRouteOpen = false;
   bool _desktopWorkspaceWasActive = false;
@@ -454,6 +463,74 @@ class _AppShellState extends State<AppShell>
     }
   }
 
+  int? _addressIndex;
+
+  /// Tells the browser's address which tab is showing.
+  void _reportAddressTab() {
+    if (!mounted || !AppPlatform.isWeb) return;
+    _addressIndex = _currentIndex;
+    WebAddress.instance.tabShown(
+      WebLocation.tabs[_currentIndex],
+      section: _currentIndex == 4 ? _settingsKey.currentState?.addressSection : null,
+    );
+  }
+
+  @override
+  Future<void> showTab(String tab, {String? section}) async {
+    final index = WebLocation.tabs.indexOf(tab);
+    if (index < 0 || !mounted || (index == 3 && !_statsTabShown)) return;
+    if (index != _currentIndex) {
+      if (!await _navigateToAfterPaneReset(index)) return;
+      // The tabs fade over, so the new one is not showing yet.
+      for (var i = 0; i < 20 && mounted && _currentIndex != index; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      }
+    }
+    if (!mounted) return;
+    if (index == 4) {
+      for (var i = 0; i < 10 && mounted && _settingsKey.currentState == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      }
+      if (!mounted) return;
+      _settingsKey.currentState?.showAddressSection(section);
+    }
+    _reportAddressTab();
+  }
+
+  @override
+  void openPopup(String popup) {
+    if (!mounted) return;
+    final bookId = WebLocation.bookIdOf(popup);
+    final readerId = WebLocation.readerIdOf(popup);
+    if (bookId != null) {
+      showBookDetailSheet(context, bookId);
+    } else if (readerId != null) {
+      unawaited(openReaderForItem(context, readerId));
+    } else if (popup == WebLocation.adminPopup) {
+      _openAdminInPane();
+    }
+  }
+
+  void _openAdminInPane() {
+    if (_adminRouteOpen) return;
+    final navigator = _paneNavigatorKey.currentState;
+    if (navigator == null) return;
+    final auth = context.read<AuthProvider>();
+    final allowed = auth.isBookOrbit ? auth.bookOrbitAdmin?.any == true : auth.isAdmin;
+    if (!allowed) return;
+    _adminRouteOpen = true;
+    final route = MaterialPageRoute<void>(
+      builder: (_) => auth.isBookOrbit
+          ? const BookOrbitAdminScreen()
+          : AdminScreen(taskTracker: _serverTaskTracker),
+    );
+    WebAddress.instance.opened(route, WebLocation.adminPopup);
+    unawaited(navigator.push(route).whenComplete(() {
+      _adminRouteOpen = false;
+      WebAddress.instance.closed(route);
+    }));
+  }
+
   void _syncPlayerOnScreen() {
     PlayerScreenWake.onScreen.value = _currentIndex == 2 || _expandedIsOpen;
   }
@@ -599,6 +676,8 @@ class _AppShellState extends State<AppShell>
   void initState() {
     super.initState();
     _instance = this;
+    WindowBackdrop.style.addListener(_onWindowBackdropChanged);
+    WindowBackdrop.frost.addListener(_onWindowBackdropChanged);
     _incomingNotifications =
         BookOrbitNotificationSocket.instance.incoming.listen(showIncomingNotificationToast);
     EreaderVolumeNav.ensureHandler();
@@ -608,12 +687,17 @@ class _AppShellState extends State<AppShell>
     }
     _paneNavigatorObserver = _PaneNavigatorObserver(_syncPaneRouteState);
     DesktopWorkspaceNavigator.register(() => _paneNavigatorKey.currentState);
+    if (AppPlatform.lacksPhonePlugins) {
+      FocusManager.instance.addEarlyKeyEventHandler(_onDesktopKey);
+      GestureBinding.instance.pointerRouter.addGlobalRoute(_onDesktopPointer);
+    }
     DesktopWorkspaceNavigator.exitGuardChanges.addListener(
       _onDesktopExitGuardChanged,
     );
     unawaited(_loadDesktopSidebarPreference());
     if (!AppPlatform.lacksPhonePlugins) PlayerScreenWake.start();
-    if (AppPlatform.lacksPhonePlugins) {
+    // In a browser the address says which tab to open on.
+    if (AppPlatform.isWeb) {
       _currentIndex = 0;
     } else if (!widget.startOnAbsorbing) {
       _loadStartScreen();
@@ -621,6 +705,13 @@ class _AppShellState extends State<AppShell>
     _ensurePageBuilt(_currentIndex);
     _syncPlayerOnScreen();
     _playerHadBook = _player.hasBook;
+    if (AppPlatform.isWeb) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _reportAddressTab();
+        WebAddress.instance.attach(this);
+      });
+    }
     _wasPlaying = _player.isPlaying;
     _lastItemId = _player.currentItemId;
     WidgetsBinding.instance.addObserver(this);
@@ -867,16 +958,29 @@ class _AppShellState extends State<AppShell>
     }
   }
 
-  static const _isGithubBuild = bool.fromEnvironment('GITHUB_BUILD');
-
   void _checkForUpdate() async {
-    if (AppPlatform.lacksPhonePlugins || !_isGithubBuild) return;
+    if (!UpdateCheckerService.updatesFromGitHub) return;
     final includePreReleases = await PlayerSettings.getIncludePreReleases();
+    final watch = WatchUpdateService.sync();
     final info = await UpdateCheckerService.check(
       includePreReleases: includePreReleases,
     );
-    if (info == null || !mounted) return;
-    await UpdateDialog.show(context, info);
+    if (!mounted) return;
+    if (info != null) {
+      await UpdateDialog.show(context, info);
+      return;
+    }
+    final mismatch = await watch;
+    if (mismatch == null || !mounted) return;
+    final l = AppLocalizations.of(context)!;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.watchVersionMismatchTitle),
+        content: Text(mismatch.watchIsOlder ? l.watchVersionOlderBody : l.watchVersionNewerBody),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.ok))],
+      ),
+    );
   }
 
   void _onServerUpdateChanged() {
@@ -887,6 +991,13 @@ class _AppShellState extends State<AppShell>
 
   @override
   void dispose() {
+    WindowBackdrop.style.removeListener(_onWindowBackdropChanged);
+    WindowBackdrop.frost.removeListener(_onWindowBackdropChanged);
+    WebAddress.instance.detach(this);
+    if (AppPlatform.lacksPhonePlugins) {
+      FocusManager.instance.removeEarlyKeyEventHandler(_onDesktopKey);
+      GestureBinding.instance.pointerRouter.removeGlobalRoute(_onDesktopPointer);
+    }
     _incomingNotifications?.cancel();
     _fadeController.dispose();
     _detachNavBarListener();
@@ -954,7 +1065,7 @@ class _AppShellState extends State<AppShell>
     _lastCoverItemId = itemId;
 
     final ImageProvider provider;
-    if (coverUrl.startsWith('/')) {
+    if (isLocalFilePath(coverUrl)) {
       provider = FileImage(File(coverUrl));
     } else {
       provider = CachedNetworkImageProvider(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
@@ -1237,6 +1348,10 @@ class _AppShellState extends State<AppShell>
 
   @override
   Widget build(BuildContext context) {
+    if (AppPlatform.isWeb && _addressIndex != null && _addressIndex != _currentIndex) {
+      _addressIndex = _currentIndex;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reportAddressTab());
+    }
     if (AppPlatform.lacksPhonePlugins) {
       final taskAccess = context.select<AuthProvider, (bool, Object?)>(
         (auth) => (auth.isAdmin, auth.apiService),
@@ -1266,8 +1381,7 @@ class _AppShellState extends State<AppShell>
           child: useDesktopWorkspace
               ? _buildDesktopWorkspace(
                   context,
-                  allowPinnedSidebar: desktopRequested &&
-                      usesExtendedDesktopSidebar(workspaceTier),
+                  allowPinnedSidebar: desktopRequested,
                 )
               : Scaffold(
                   extendBody: _glassNav || _floatingNav,
@@ -1282,6 +1396,135 @@ class _AppShellState extends State<AppShell>
         );
       },
     );
+  }
+
+  /// A mouse's back button goes back a page, as it does in a browser.
+  /// It also notes where each press landed, for menus to open there.
+  /// In a browser, going back is the browser's own: its back button, the
+  /// mouse's and Alt + Left all arrive as a back press already.
+  void _onDesktopPointer(PointerEvent event) {
+    if (event is! PointerDownEvent) return;
+    if (!AppPlatform.isWeb &&
+        event.kind == PointerDeviceKind.mouse &&
+        event.buttons & kBackMouseButton != 0) {
+      _desktopBack();
+      return;
+    }
+    DesktopPointer.notePress(event.position);
+    if (event.kind == PointerDeviceKind.mouse && event.buttons == kSecondaryMouseButton) {
+      _desktopRightClick(event);
+    }
+  }
+
+  Offset? _rightClickAt;
+
+  /// A right click does what holding does on a phone, right away.
+  void _desktopRightClick(PointerDownEvent event) {
+    final hold = desktopHoldActionAt(event.position, event.viewId);
+    if (hold == null) return;
+    _rightClickAt = event.position;
+    try {
+      hold();
+    } finally {
+      _rightClickAt = null;
+    }
+  }
+
+  /// Closes whatever is on top, a dialog or a page, and otherwise does what
+  /// [_handleBack] does.
+  void _desktopBack() {
+    if (!mounted) return;
+    unawaited(Navigator.of(context, rootNavigator: true).maybePop());
+  }
+
+  /// Desktop keyboard shortcuts. Seen before the focused widget, so Space
+  /// pauses the book instead of pressing whichever button was clicked last.
+  /// Listed for the user in Settings, General, Keyboard shortcuts.
+  KeyEventResult _onDesktopKey(KeyEvent event) {
+    if (event is! KeyDownEvent || !mounted) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final keys = HardwareKeyboard.instance;
+    if (!AppPlatform.isWeb &&
+        (key == LogicalKeyboardKey.browserBack ||
+            (keys.isAltPressed && key == LogicalKeyboardKey.arrowLeft))) {
+      _desktopBack();
+      return KeyEventResult.handled;
+    }
+    // The rest stay out of the way of typing, and of dialogs and the reader,
+    // which have their own keys.
+    final typing = _typingIn(FocusManager.instance.primaryFocus);
+    if (typing) return KeyEventResult.ignored;
+    if (ModalRoute.of(context)?.isCurrent == false) return KeyEventResult.ignored;
+
+    final command = keys.isControlPressed || keys.isMetaPressed;
+    if (!command) {
+      // Browsers keep Ctrl and a number for their own tabs, so the app's
+      // tabs are on Alt there.
+      if (AppPlatform.isWeb && keys.isAltPressed && !keys.isShiftPressed) {
+        final tab = _tabForKey(key);
+        if (tab == null) return KeyEventResult.ignored;
+        _navigateTo(tab);
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.space &&
+          !keys.isAltPressed &&
+          !keys.isShiftPressed &&
+          _player.hasBook) {
+        unawaited(_player.togglePlayPause(fromUi: true));
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
+    if (keys.isAltPressed) return KeyEventResult.ignored;
+
+    if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.arrowRight) {
+      if (!_player.hasBook) return KeyEventResult.ignored;
+      final forward = key == LogicalKeyboardKey.arrowRight;
+      if (keys.isShiftPressed) {
+        unawaited(forward ? _player.skipToNextChapter() : _player.skipToPreviousChapter());
+      } else {
+        unawaited(_desktopSkip(forward));
+      }
+      return KeyEventResult.handled;
+    }
+    if (keys.isShiftPressed) return KeyEventResult.ignored;
+
+    final tab = key == LogicalKeyboardKey.comma ? 4 : _tabForKey(key);
+    if (tab != null) {
+      _navigateTo(tab);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.keyF) {
+      _openSearch();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  int? _tabForKey(LogicalKeyboardKey key) => switch (key) {
+    LogicalKeyboardKey.digit1 => 0,
+    LogicalKeyboardKey.digit2 => 1,
+    LogicalKeyboardKey.digit3 => 2,
+    LogicalKeyboardKey.digit4 => _statsTabShown ? 3 : null,
+    LogicalKeyboardKey.digit5 => 4,
+    _ => null,
+  };
+
+  // Focus sits on a node the text box builds inside itself, so the box is
+  // an ancestor of the focused widget, never the widget itself.
+  static bool _typingIn(FocusNode? node) {
+    final at = node?.context;
+    if (at == null) return false;
+    return at.widget is EditableText || at.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  Future<void> _desktopSkip(bool forward) async {
+    final libraryId = _player.currentLibraryId;
+    if (forward) {
+      await _player.skipForward(await PlayerSettings.getEffectiveForwardSkip(libraryId: libraryId));
+    } else {
+      await _player.skipBackward(await PlayerSettings.getEffectiveBackSkip(libraryId: libraryId));
+    }
   }
 
   void _handleBack(bool didPop, Object? _) {
@@ -1340,6 +1583,10 @@ class _AppShellState extends State<AppShell>
     );
   }
 
+  void _onWindowBackdropChanged() {
+    if (mounted) setState(() {});
+  }
+
   Widget _buildDesktopWorkspace(
     BuildContext context, {
     required bool allowPinnedSidebar,
@@ -1348,8 +1595,14 @@ class _AppShellState extends State<AppShell>
     final podcastsShown = _podcastsShown(lib);
     final destinations = _buildDestinations(context, podcastsShown);
     final sidebarPinned = allowPinnedSidebar && _desktopSidebarPinned;
+    // With a window material on, the shell leaves the sidebar and the
+    // playing bar clear and the pages sit in a tinted pane that lets it
+    // through.
+    final clearWindow = WindowBackdrop.active;
+    final paneColor = Theme.of(context).scaffoldBackgroundColor;
 
     return Scaffold(
+      backgroundColor: clearWindow ? Colors.transparent : null,
       body: DesktopSidebarLayout(
         pinned: sidebarPinned,
         canPin: allowPinnedSidebar,
@@ -1370,14 +1623,24 @@ class _AppShellState extends State<AppShell>
               size: Size(constraints.maxWidth, constraints.maxHeight),
             ),
             child: DesktopWorkspaceScope(
-              child: ClipRect(
-                child: Navigator(
-                  key: _paneNavigatorKey,
-                  observers: [_paneNavigatorObserver],
-                  onDidRemovePage: (page) {},
-                  pages: [
-                    MaterialPage(child: _buildPageStack(context)),
-                  ],
+              pageColor: clearWindow ? Colors.transparent : null,
+              frost: WindowBackdrop.frost.value,
+              child: ClipRRect(
+                borderRadius: clearWindow
+                    ? const BorderRadius.only(topLeft: Radius.circular(10))
+                    : BorderRadius.zero,
+                child: ColoredBox(
+                  color: clearWindow
+                      ? paneColor.withValues(alpha: 0.4)
+                      : paneColor,
+                  child: Navigator(
+                    key: _paneNavigatorKey,
+                    observers: [_paneNavigatorObserver, if (AppPlatform.isWeb) _paneAddressPages],
+                    onDidRemovePage: (page) {},
+                    pages: [
+                      MaterialPage(child: _buildPageStack(context)),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1468,19 +1731,7 @@ class _AppShellState extends State<AppShell>
     final showAdmin = auth.isBookOrbit
         ? auth.bookOrbitAdmin?.any == true
         : auth.isAdmin;
-    void openAdmin() {
-      if (_adminRouteOpen) return;
-      final navigator = _paneNavigatorKey.currentState;
-      if (navigator == null) return;
-      _adminRouteOpen = true;
-      unawaited(navigator
-          .push(MaterialPageRoute<void>(
-            builder: (_) => auth.isBookOrbit
-                ? const BookOrbitAdminScreen()
-                : AdminScreen(taskTracker: _serverTaskTracker),
-          ))
-          .whenComplete(() => _adminRouteOpen = false));
-    }
+    void openAdmin() => _openAdminInPane();
 
     void openAccountMenu() {
       final wasBuilt = _pages[4] != null;
@@ -1616,7 +1867,15 @@ class _AppShellState extends State<AppShell>
                     NavigationRailDestination(
                       icon: destination.icon,
                       selectedIcon: destination.selectedIcon,
-                      label: Text(destination.label),
+                      // Kept to one line: the sidebar narrows at once while
+                      // the rail's labels are still fading, and a label that
+                      // wraps there grows tall and pushes the icons apart.
+                      label: Text(
+                        destination.label,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.clip,
+                      ),
                     ),
                 ],
               ),
@@ -1625,10 +1884,8 @@ class _AppShellState extends State<AppShell>
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: extended
-                    ? TextButton.icon(
+                    ? TextButton(
                         onPressed: openAdmin,
-                        icon: const Icon(Icons.admin_panel_settings_outlined),
-                        label: Text(l.serverAdmin),
                         // Same height as the collapsed IconButton. The rail
                         // expands on hover, and the footer is bottom-anchored,
                         // so any height change here moved the rows away from
@@ -1637,6 +1894,21 @@ class _AppShellState extends State<AppShell>
                         style: TextButton.styleFrom(
                           alignment: Alignment.centerLeft,
                           minimumSize: const Size.fromHeight(48),
+                          padding: EdgeInsets.zero,
+                        ),
+                        // The icon sits in the rail's own icon column and the
+                        // name starts where the rail's names do.
+                        child: Row(
+                          children: [
+                            const SizedBox(
+                              width: 48,
+                              child: Icon(Icons.admin_panel_settings_outlined, size: 24),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(l.serverAdmin, maxLines: 1, softWrap: false, overflow: TextOverflow.clip),
+                            ),
+                          ],
                         ),
                       )
                     : Tooltip(
@@ -1723,21 +1995,24 @@ class _AppShellState extends State<AppShell>
             borderRadius: BorderRadius.circular(10),
             child: Padding(
               padding: extended
-                  ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+                  ? const EdgeInsets.symmetric(horizontal: 4, vertical: 8)
                   : const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
               child: extended
                   ? Row(
                       children: [
-                        Icon(
-                          update == null
-                              ? Icons.dns_outlined
-                              : Icons.system_update_alt_rounded,
-                          size: 18,
-                          color: update == null
-                              ? cs.onSurfaceVariant
-                              : cs.primary,
+                        SizedBox(
+                          width: 48,
+                          child: Icon(
+                            update == null
+                                ? Icons.dns_outlined
+                                : Icons.system_update_alt_rounded,
+                            size: 20,
+                            color: update == null
+                                ? cs.onSurfaceVariant
+                                : cs.primary,
+                          ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1952,8 +2227,9 @@ class _AppShellState extends State<AppShell>
       // NavigationBar has no per-destination long-press, so map the press x
       // to a destination slot. Plain taps pass through untouched.
       child: GestureDetector(
-        onLongPressStart: (details) =>
-            _onNavLongPress(details.localPosition.dx, destinations.length),
+        // A right click reports the middle of the bar, not where it landed.
+        onLongPressStart: (details) => _onNavLongPress(
+            _rightClickAt?.dx ?? details.localPosition.dx, destinations.length),
         child: _buildNavigationBar(
           context,
           selected: _selectedDest(lib, podcastsShown),
@@ -2104,7 +2380,7 @@ class _AppShellState extends State<AppShell>
     // place; setup mode always offers everything.
     var ids = forRun ? await _launcherIds(admin) : <String>[];
     if (!mounted) return null;
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppSheet<String>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -2235,7 +2511,7 @@ class _AppShellState extends State<AppShell>
     final l = AppLocalizations.of(context)!;
     final i = ids.indexOf(id);
     if (i < 0) return null;
-    final action = await showModalBottomSheet<String>(
+    final action = await showAppSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
@@ -2338,7 +2614,7 @@ class _AppShellState extends State<AppShell>
   }
 
   Future<String?> _showNavHoldSubSheet(List<(String, IconData, String)> items) {
-    return showModalBottomSheet<String>(
+    return showAppSheet<String>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,

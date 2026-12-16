@@ -25,6 +25,7 @@ import 'book_detail_sheet.dart';
 import 'library_grid_tiles.dart';
 import 'episode_list_sheet.dart';
 import 'stackable_sheet.dart';
+import 'tonal_book_theme.dart';
 import '../services/upcoming_releases_service.dart';
 import 'audible_series_sheet.dart';
 import 'action_pill.dart';
@@ -34,6 +35,7 @@ import '../services/api_service.dart';
 import '../utils/duration_format.dart';
 import '../utils/app_platform.dart';
 import '../utils/series_number_match.dart';
+import '../utils/local_path.dart';
 
 /// Show a bottom sheet with all books in a series, sorted by sequence.
 /// Can be called from any screen.
@@ -51,16 +53,18 @@ void showSeriesBooksSheet(BuildContext context, {
     context: context,
     // The sheet draws its own handle inside the cover-tinted header.
     showHandle: false,
-    builder: (ctx, scrollController) => SeriesBooksSheet(
-      seriesName: seriesName,
-      seriesId: seriesId,
-      books: books,
-      itemIds: itemIds,
-      serverUrl: serverUrl,
-      token: token,
-      libraryId: libraryId,
-      scrollController: scrollController,
-      parentSeriesId: parentSeriesId,
+    builder: (ctx, scrollController) => TonalBookTheme(
+      child: SeriesBooksSheet(
+        seriesName: seriesName,
+        seriesId: seriesId,
+        books: books,
+        itemIds: itemIds,
+        serverUrl: serverUrl,
+        token: token,
+        libraryId: libraryId,
+        scrollController: scrollController,
+        parentSeriesId: parentSeriesId,
+      ),
     ),
   );
 }
@@ -128,17 +132,21 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     if (url.isEmpty || _coverSchemeUrl == url || PlayerSettings.einkMode) return;
     _coverSchemeUrl = url;
     final brightness = Theme.of(context).brightness;
-    final ImageProvider provider = url.startsWith('/')
+    final ImageProvider provider = isLocalFilePath(url)
         ? FileImage(File(url))
         : CachedNetworkImageProvider(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, url, headers: context.read<LibraryProvider>().mediaHeaders);
     final known = CoverAccents.known(url);
     if (known != null) {
       _coverScheme = schemeFromCover(known, brightness);
-      if (mounted) setState(() {});
+      if (mounted) {
+        TonalBookTheme.setCover(context, known);
+        setState(() {});
+      }
       return;
     }
     CoverAccents.seed(url, provider).then((seed) {
       if (seed == null || !mounted) return;
+      TonalBookTheme.setCover(context, seed);
       setState(() => _coverScheme = schemeFromCover(seed, brightness));
     }).catchError((e) {
       debugPrint('[SeriesSheet] palette failed: $e');
@@ -1043,7 +1051,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
   Widget _coverImage(LibraryProvider lib, String bookId) {
     final url = lib.getCoverUrl(bookId);
     if (url == null || url.isEmpty) return const ColoredBox(color: Colors.black26);
-    if (url.startsWith('/')) return Image.file(File(url), fit: BoxFit.cover);
+    if (isLocalFilePath(url)) return Image.file(File(url), fit: BoxFit.cover);
     return CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
       imageUrl: url,
       httpHeaders: lib.mediaHeaders,
@@ -1213,7 +1221,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
       if (dl.isDownloaded(book['id'] as String? ?? '')) downloaded++;
     }
     // Nothing downloads in a browser, so neither download pill shows there.
-    final allDownloaded = AppPlatform.lacksPhonePlugins || downloaded == _books.length;
+    final allDownloaded = AppPlatform.lacksDownloads || downloaded == _books.length;
     final hasSeriesId = widget.seriesId != null && widget.seriesId!.isNotEmpty;
     return [
                 // Only once the up next book is past the first few rows.
@@ -1222,7 +1230,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
                     icon: Icons.keyboard_double_arrow_down_rounded,
                     label: l.seriesJumpToUpNext,
                     onTap: _jumpToUpNext),
-                if (!AppPlatform.lacksPhonePlugins && hasSeriesId)
+                if (!AppPlatform.lacksDownloads && hasSeriesId)
                   ActionPillData(
                     icon: _autoDownloadEnabled ? Icons.downloading_rounded : Icons.download_outlined,
                     label: _autoDownloadEnabled ? l.turnAutoDownloadOff : l.turnAutoDownloadOn,
@@ -1285,7 +1293,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
   }
 
   Future<void> _downloadAll() async {
-    if (AppPlatform.lacksPhonePlugins) return;
+    if (AppPlatform.lacksDownloads) return;
     final auth = context.read<AuthProvider>();
     final api = auth.apiService;
     if (api == null) return;
@@ -1376,11 +1384,14 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     _jumpTargetIndex = nextUp == null ? -1 : _books.indexOf(nextUp);
     final schemeBook = nextUp ?? (_books.isNotEmpty ? _books.first : null);
     if (schemeBook != null) _maybeDeriveScheme(lib.getCoverUrl(schemeBook['id'] as String? ?? '') ?? '');
-    final accent = PlayerSettings.einkMode ? cs.primary : (_coverScheme?.primary ?? cs.primary);
-    final onAccent = PlayerSettings.einkMode ? cs.onPrimary : (_coverScheme?.onPrimary ?? cs.onPrimary);
+    // Under the Tonal background the sheet's theme is already in the cover's
+    // color, with an accent that reads on it.
+    final coverScheme = tonalLook ? null : _coverScheme;
+    final accent = PlayerSettings.einkMode ? cs.primary : (coverScheme?.primary ?? cs.primary);
+    final onAccent = PlayerSettings.einkMode ? cs.onPrimary : (coverScheme?.onPrimary ?? cs.onPrimary);
     final tint = PlayerSettings.einkMode
         ? Colors.transparent
-        : (_coverScheme?.primaryContainer ?? cs.primaryContainer).withValues(alpha: 0.35);
+        : (coverScheme?.primaryContainer ?? cs.primaryContainer).withValues(alpha: 0.35);
 
     final bg = Theme.of(context).bottomSheetTheme.backgroundColor ?? cs.surface;
     final listPad = EdgeInsets.fromLTRB(16, 0, 16, 24 + MediaQuery.of(context).viewPadding.bottom);
@@ -1569,10 +1580,10 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     final isFinished = lib.getProgressData(bookId)?['isFinished'] == true;
     final isSkimmed = lib.getProgressData(bookId)?['skimmed'] == true;
     final isDownloaded =
-        !AppPlatform.lacksPhonePlugins && DownloadService().isDownloaded(bookId);
+        !AppPlatform.lacksDownloads && DownloadService().isDownloaded(bookId);
     final isDownloading =
-        !AppPlatform.lacksPhonePlugins && DownloadService().isDownloading(bookId);
-    final downloadPct = AppPlatform.lacksPhonePlugins
+        !AppPlatform.lacksDownloads && DownloadService().isDownloading(bookId);
+    final downloadPct = AppPlatform.lacksDownloads
         ? 0
         : (DownloadService().downloadProgress(bookId) * 100)
             .clamp(0, 100)
@@ -1619,7 +1630,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
                   child: Stack(children: [
                     Positioned.fill(
                       child: coverUrl != null
-                          ? (!AppPlatform.lacksPhonePlugins && coverUrl.startsWith('/')
+                          ? (!AppPlatform.lacksDownloads && isLocalFilePath(coverUrl)
                               ? Image.file(File(coverUrl), fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => _placeholder(cs))
                               : CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 

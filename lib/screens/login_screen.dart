@@ -8,12 +8,10 @@ import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../services/bookorbit_api_keys.dart';
 import '../services/backup_service.dart';
-import '../services/log_service.dart';
 import '../services/oidc_service.dart';
 import '../services/server_backend.dart';
 import '../services/settings_sync_service.dart';
@@ -58,6 +56,10 @@ class _LoginScreenState extends State<LoginScreen>
   bool _isConnecting = false;
   String _protocol = 'https://';
   ServerBackend _backend = ServerBackend.audiobookshelf;
+
+  /// In a browser the app is served by the server it signs in to, so the
+  /// server says which kind it is and the choice only shows if it cannot.
+  bool _backendFromServer = AppPlatform.isWeb;
 
   // Server validation state
   bool _serverValid = false;
@@ -116,8 +118,10 @@ class _LoginScreenState extends State<LoginScreen>
           _setInitialHeaders(account?.customHeaders ?? auth.customHeaders);
           setState(() => _backend = account?.backend ?? auth.backend);
           _prefillLogin(serverUrl, account?.username ?? auth.username ?? '');
+          unawaited(_findBackendFromServer(serverUrl));
           return;
         }
+        setState(() => _backendFromServer = false);
       }
       if (account != null) {
         _setInitialHeaders(account.customHeaders);
@@ -137,6 +141,28 @@ class _LoginScreenState extends State<LoginScreen>
         _prefillLogin(serverUrl, auth.username ?? '');
       }
     });
+  }
+
+  Future<void> _findBackendFromServer(String serverUrl) async {
+    ServerBackend? found;
+    if ((await BookOrbitApiService.probe(serverUrl)).ok) {
+      found = ServerBackend.bookorbit;
+    } else if (await ApiService.looksLikeAudiobookshelf(serverUrl)) {
+      found = ServerBackend.audiobookshelf;
+    }
+    if (!mounted) return;
+    if (found == null) {
+      setState(() => _backendFromServer = false);
+      return;
+    }
+    if (found == _backend) return;
+    setState(() {
+      _backend = found!;
+      _oidcConfig = null;
+      _loginError = null;
+      _apiKeyController.clear();
+    });
+    _revalidateServer();
   }
 
   void _prefillLogin(String serverUrl, String username) {
@@ -684,12 +710,10 @@ class _LoginScreenState extends State<LoginScreen>
                                     _buildSignedOutSyncNote(cs),
                                     const SizedBox(height: 12),
                                   ],
-                                  _buildBackendPicker(cs),
-                                  if (_backend.isBookOrbit) ...[
-                                    const SizedBox(height: 10),
-                                    _buildBookOrbitNotice(cs),
+                                  if (!_backendFromServer) ...[
+                                    _buildBackendPicker(cs),
+                                    const SizedBox(height: 14),
                                   ],
-                                  const SizedBox(height: 14),
 
                                   if (!AppPlatform.isWeb) _buildInputField(
                                     controller: _serverController,
@@ -1063,62 +1087,6 @@ class _LoginScreenState extends State<LoginScreen>
             style: tt.bodySmall?.copyWith(color: cs.onSurface, height: 1.4),
           ),
         ),
-      ]),
-    );
-  }
-
-  /// BookOrbit support is new; say so before anyone signs in.
-  Widget _buildBookOrbitNotice(ColorScheme cs) {
-    final l = AppLocalizations.of(context)!;
-    final tt = Theme.of(context).textTheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-      decoration: BoxDecoration(
-        color: cs.error.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: cs.error.withValues(alpha: 0.3)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(l.loginBookOrbitPreview, style: tt.bodySmall?.copyWith(color: cs.error, height: 1.4)),
-        Wrap(children: [
-          TextButton.icon(
-            onPressed: () => launchUrl(
-              Uri.parse('https://github.com/pounat/absorb'),
-              mode: LaunchMode.externalApplication,
-            ),
-            icon: const Icon(Icons.code_rounded, size: 16),
-            label: const Text('GitHub'),
-            style: TextButton.styleFrom(
-              foregroundColor: cs.error,
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-          ),
-          TextButton.icon(
-            onPressed: () => LogService().contactEmail(),
-            icon: const Icon(Icons.email_outlined, size: 16),
-            label: Text(l.contact),
-            style: TextButton.styleFrom(
-              foregroundColor: cs.error,
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-          ),
-          TextButton.icon(
-            onPressed: () => launchUrl(
-              Uri.parse('https://discord.gg/vkEg8w7RUd'),
-              mode: LaunchMode.externalApplication,
-            ),
-            icon: const Icon(Icons.discord, size: 16),
-            label: Text(l.joinDiscord),
-            style: TextButton.styleFrom(
-              foregroundColor: cs.error,
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-          ),
-        ]),
       ]),
     );
   }

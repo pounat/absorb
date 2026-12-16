@@ -24,6 +24,7 @@ import '../services/socket_service.dart';
 import '../services/book_search_index.dart';
 import '../services/home_widget_service.dart';
 import '../services/queue_download_policy.dart';
+import '../services/queue_source_cache.dart';
 import '../services/siri_service.dart';
 import '../utils/absorbing_inclusion.dart';
 import '../utils/app_platform.dart';
@@ -83,7 +84,7 @@ class LibraryProvider extends ChangeNotifier
     AudioPlayerService.setOnPeekNextItemCallback(peekNextQueueItemForPreBuffer);
     AudioPlayerService.setOnPlayStartedCallback((key, duration) async {
       await _prepareAbsorbingForPlayback(key, duration);
-      if (AppPlatform.lacksPhonePlugins) return;
+      if (AppPlatform.lacksDownloads) return;
       // Auto-download the book/episode you're listening to kicks off quickly so
       // it doesn't feel broken; the short wait still skips it if you stop or
       // switch right away. Rolling/queue look-ahead stays deferred to keep the
@@ -125,7 +126,7 @@ class LibraryProvider extends ChangeNotifier
   }
 
   void updateAuth(AuthProvider auth) {
-    if (!AppPlatform.lacksPhonePlugins && !_listeningToDownloads) {
+    if (!AppPlatform.lacksDownloads && !_listeningToDownloads) {
       _listeningToDownloads = true;
       DownloadService().addListener(_onDownloadsChanged);
     }
@@ -233,7 +234,7 @@ class LibraryProvider extends ChangeNotifier
 
         _buildProgressMap(auth);
 
-        if (!AppPlatform.lacksPhonePlugins && !auth.serverReachable) {
+        if (!AppPlatform.lacksDownloads && !auth.serverReachable) {
           debugPrint(
               '[Library] Server not reachable — going offline with ${_libraries.length} libraries '
               '(fromCache=$_librariesFromCache selected=$_selectedLibraryId)');
@@ -254,7 +255,7 @@ class LibraryProvider extends ChangeNotifier
           ProgressSyncService().flushPendingSync(api: _api!);
           ProgressSyncService().flushOfflineListeningTime(api: _api!);
           LocalSessionService().flushPending(api: _api!);
-          if (!AppPlatform.lacksPhonePlugins) DownloadService().enrichMetadata(_api!);
+          if (!AppPlatform.lacksDownloads) DownloadService().enrichMetadata(_api!);
           // Start proactive reachability verification so the cloud icon
           // reflects actual server state, not just the initial login result.
           _startHealthCheckTimer();
@@ -262,9 +263,11 @@ class LibraryProvider extends ChangeNotifier
         if (auth.serverUrl != null && auth.token != null) {
           final socket = SocketService();
           socket.onProgressUpdated = _onRemoteProgressUpdated;
-          socket.onAuthenticated = _catchUpRemoteProgress;
+          socket.onAuthenticated = _onSocketAuthenticated;
           socket.onItemUpdated = _onRemoteItemUpdated;
           socket.onItemRemoved = _onRemoteItemRemoved;
+          socket.addItemUpdatedListener(_onServerItemChangedForUpNext);
+          socket.addItemRemovedListener(_onServerItemChangedForUpNext);
           socket.onSeriesUpdated = _onRemoteSeriesUpdated;
           socket.onCollectionUpdated = _onRemoteCollectionUpdated;
           socket.onPlaylistUpdated = _onRemotePlaylistUpdated;

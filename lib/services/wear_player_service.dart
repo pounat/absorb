@@ -1,14 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'audio_player_service.dart';
+import 'watch_update_service.dart';
 import 'bookmark_service.dart';
 import 'download_service.dart';
 import 'home_widget_service.dart';
 import 'sleep_timer_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/app_platform.dart';
 
 /// Pushes the active playback snapshot to the paired Wear OS companion
 /// (AbsorbWear) via the Wearable Data Layer.
@@ -24,7 +25,7 @@ class WearPlayerService {
   static const MethodChannel _channel =
       MethodChannel('com.barnabas.absorb/wear_player');
 
-  bool get _supported => !kIsWeb && Platform.isAndroid;
+  bool get _supported => !kIsWeb && AppPlatform.isAndroid;
 
   bool _listening = false;
   String? _chaptersPublishedFor;
@@ -197,6 +198,9 @@ class WearPlayerService {
     int sleepAddMinutes = 5,
     List<double> speedPresets = const [],
     int themeColor = 0,
+    bool tonal = false,
+    double tonalStrength = 0.5,
+    bool tonalSoft = false,
     int coverVersion = 0,
     String? appIcon,
     bool deleteFinished = false,
@@ -238,6 +242,10 @@ class WearPlayerService {
         'sleepAddMinutes': sleepAddMinutes,
         'speedPresets': speedPresets,
         'themeColor': themeColor,
+        // The Tonal style, so the watch app can tint its pages the same way.
+        'tonal': tonal,
+        'tonalStrength': tonalStrength,
+        'tonalSoft': tonalSoft,
         // When the book's cover last changed, so the watch app stops showing
         // a cover it kept from before.
         'coverVersion': coverVersion,
@@ -296,6 +304,9 @@ class WearCommands {
       case 'speed':
         final speed = _double(args['speed']);
         if (player.hasBook && speed != null && speed > 0) await player.setSpeed(speed);
+        break;
+      case 'check_update':
+        await WatchUpdateService.sync(asked: true);
         break;
       case 'seek':
         final ms = _int(args['positionMs']);

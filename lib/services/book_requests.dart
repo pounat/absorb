@@ -63,6 +63,17 @@ bool canCancelBookRequest(String status) => !const {'rejected', 'cancelled', 'av
 bool isSettledBookRequest(String status) =>
     const {'rejected', 'cancelled', 'available', 'failed'}.contains(status);
 
+/// Where a request goes in a list sorted by what it is waiting on: approval
+/// first, then a download, then a review, then the finished ones.
+int bookRequestStatusRank(String status) => switch (status) {
+      'pending' => 0,
+      'approved' || 'failed' => 1,
+      'searching' || 'grabbed' || 'downloading' || 'importing' => 2,
+      'needs_review' => 3,
+      'available' => 4,
+      _ => 5,
+    };
+
 /// The server is moving these along by itself, so a list showing one is
 /// worth refreshing.
 bool isBookRequestWorking(String status) =>
@@ -512,6 +523,18 @@ String? _text(Object? v) {
 }
 
 DateTime? _date(Object? v) => v == null ? null : DateTime.tryParse('$v')?.toLocal();
+
+/// A request in one of these can be closed with a book the library already has.
+bool canCloseBookRequestWithBook(String status) => const {
+      'pending',
+      'approved',
+      'searching',
+      'grabbed',
+      'downloading',
+      'importing',
+      'needs_review',
+      'failed',
+    }.contains(status);
 
 /// A release can be picked by hand from these.
 bool canGrabBookRequest(String status) => const {'approved', 'searching', 'failed'}.contains(status);
