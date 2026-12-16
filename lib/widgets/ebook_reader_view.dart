@@ -9219,43 +9219,45 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                             ],
                           ),
                           const SizedBox(height: 4),
-                          Wrap(
-                            alignment: WrapAlignment.spaceEvenly,
+                          Row(
                             children: [
-                              IconButton(
-                                icon: Icon(Icons.copy_rounded, color: cs.onSurfaceVariant),
-                                onPressed: _copySelection,
-                                tooltip: AppLocalizations.of(context)!.readerTooltipCopy,
-                              ),
-                              IconButton(
-                                icon: Icon(Icons.search_rounded, color: cs.onSurfaceVariant),
-                                onPressed: _searchSelection,
-                                tooltip: AppLocalizations.of(context)!.readerTooltipSearch,
-                              ),
-                              IconButton(
-                                icon: Icon(Icons.menu_book_rounded, color: cs.onSurfaceVariant),
-                                onPressed: _defineSelection,
-                                tooltip: AppLocalizations.of(context)!.readerTooltipDefine,
-                              ),
-                              IconButton(
-                                icon: Icon(Icons.translate_rounded, color: cs.onSurfaceVariant),
-                                onPressed: _translateSelection,
-                                tooltip: AppLocalizations.of(context)!.readerTooltipTranslate,
-                              ),
-                              if (_transcriptionOn || _useNarration)
+                              for (final button in [
                                 IconButton(
-                                  icon: Icon(
-                                      _useNarration ? Icons.play_arrow_rounded : Icons.headphones_rounded,
-                                      color: cs.onSurfaceVariant),
-                                  onPressed: _findInAudiobookFromSelection,
-                                  tooltip: _useNarration
-                                      ? AppLocalizations.of(context)!.narrationPlayFromHere
-                                      : AppLocalizations.of(context)!.findInAudiobook,
+                                  icon: Icon(Icons.copy_rounded, color: cs.onSurfaceVariant),
+                                  onPressed: _copySelection,
+                                  tooltip: AppLocalizations.of(context)!.readerTooltipCopy,
                                 ),
-                              IconButton(
-                                icon: Icon(Icons.close_rounded, color: cs.onSurfaceVariant),
-                                onPressed: _dismissSelection,
-                              ),
+                                IconButton(
+                                  icon: Icon(Icons.search_rounded, color: cs.onSurfaceVariant),
+                                  onPressed: _searchSelection,
+                                  tooltip: AppLocalizations.of(context)!.readerTooltipSearch,
+                                ),
+                                IconButton(
+                                  icon: Icon(Icons.menu_book_rounded, color: cs.onSurfaceVariant),
+                                  onPressed: _defineSelection,
+                                  tooltip: AppLocalizations.of(context)!.readerTooltipDefine,
+                                ),
+                                IconButton(
+                                  icon: Icon(Icons.translate_rounded, color: cs.onSurfaceVariant),
+                                  onPressed: _translateSelection,
+                                  tooltip: AppLocalizations.of(context)!.readerTooltipTranslate,
+                                ),
+                                if (_transcriptionOn || _useNarration)
+                                  IconButton(
+                                    icon: Icon(
+                                        _useNarration ? Icons.play_arrow_rounded : Icons.headphones_rounded,
+                                        color: cs.onSurfaceVariant),
+                                    onPressed: _findInAudiobookFromSelection,
+                                    tooltip: _useNarration
+                                        ? AppLocalizations.of(context)!.narrationPlayFromHere
+                                        : AppLocalizations.of(context)!.findInAudiobook,
+                                  ),
+                                IconButton(
+                                  icon: Icon(Icons.close_rounded, color: cs.onSurfaceVariant),
+                                  onPressed: _dismissSelection,
+                                ),
+                              ])
+                                Expanded(child: button),
                             ],
                           ),
                         ],

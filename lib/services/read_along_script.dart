@@ -244,7 +244,7 @@ const String _body = r'''
 
   RA.classicState = function(doc, map, words, sentenceBounds) {
     if (!RA.classicRanges || RA.look !== 'classic' || RA.eink) return null;
-    var view = doc.defaultView, registry = view?.CSS?.highlights;
+    var view = doc.defaultView, registry = view && view.CSS && view.CSS.highlights;
     if (!registry || typeof view.Highlight !== 'function' ||
         !view.CSS.supports('selector(::highlight(absorb-ra-spoken))')) return null;
     try {
@@ -337,7 +337,7 @@ const String _body = r'''
   /// fills, the rest stay dimmed.
   RA.paint = function(wordIndex) {
     var st = RA.cur;
-    if (st?.classic) { RA.paintClassic(st, wordIndex); return; }
+    if (st && st.classic) { RA.paintClassic(st, wordIndex); return; }
     if (!st || !st.spans) return;
     if (!st.words.length) return;
     var j = wordIndex >= 0 ? Math.min(wordIndex + st.first, st.spans.length - 1) : -1;
@@ -417,7 +417,7 @@ const String _body = r'''
   };
 
   RA.rangeLocation = function(st, range, out) {
-    if (!range?.startContainer.isConnected || !range.endContainer.isConnected) {
+    if (!range || !range.startContainer.isConnected || !range.endContainer.isConnected) {
       return { held: false };
     }
     var rects = range.getClientRects(), rect = null;
@@ -547,7 +547,7 @@ const String _body = r'''
 
   RA.clearDoc = function(doc) {
     if (!doc) return;
-    if (RA.cur?.doc === doc && RA.cur.classic) {
+    if (RA.cur && RA.cur.doc === doc && RA.cur.classic) {
       var registry = RA.cur.classic.registry;
       registry.delete('absorb-ra-spoken');
       registry.delete('absorb-ra-upcoming');
@@ -605,7 +605,7 @@ const String _body = r'''
   RA.curCfi = function() {
     try {
       var st = RA.cur;
-      if (st?.classic) {
+      if (st && st.classic) {
         var sentence = st.classic.sentence;
         return sentence.startContainer.isConnected
           ? st.contents.cfiFromRange(sentence) || '' : '';
