@@ -24,6 +24,8 @@ import '../services/ebook_annotation_service.dart';
 import '../services/volume_key_service.dart';
 import 'ebook_router.dart' show ebookExt;
 import 'overlay_toast.dart';
+import 'adaptive_modal.dart';
+import '../utils/app_platform.dart';
 
 const _imageExts = {'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'};
 
@@ -62,13 +64,13 @@ List<String> extractComicPages(List<String> args) {
     for (var i = 0; i < entries.length; i++) {
       final name = entries[i].name;
       final ext = name.substring(name.lastIndexOf('.') + 1).toLowerCase();
-      final path = '$dest${Platform.pathSeparator}${i.toString().padLeft(5, '0')}.$ext';
+      final path = '$dest${AppPlatform.pathSeparator}${i.toString().padLeft(5, '0')}.$ext';
       final out = OutputFileStream(path);
       entries[i].writeContent(out);
       out.closeSync();
       paths.add(path);
     }
-    File('$dest${Platform.pathSeparator}.done').writeAsStringSync('${paths.length}');
+    File('$dest${AppPlatform.pathSeparator}.done').writeAsStringSync('${paths.length}');
     return paths;
   } finally {
     input.closeSync();
@@ -458,7 +460,7 @@ class _ComicReaderViewState extends State<ComicReaderView> with WidgetsBindingOb
 
   void _showBookmarks() {
     final l = AppLocalizations.of(context)!;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -596,7 +598,7 @@ class _ComicReaderViewState extends State<ComicReaderView> with WidgetsBindingOb
 
   void _showSettings() {
     final l = AppLocalizations.of(context)!;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(

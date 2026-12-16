@@ -3,8 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
+import '../utils/memory_files.dart';
 import 'api_service.dart';
+import 'read_along_files.dart';
 
 /// File extension (with leading dot) for an ABS ebookFile, or '' if unknown.
 /// Prefers the explicit `ebookFormat` field over the filename extension so a
@@ -34,7 +35,13 @@ const allEbookFormats = {...readableEbookFormats, 'cbr', 'cb7'};
 Map<String, dynamic>? exportEbookFile(Map<String, dynamic>? item) {
   final media = item?['media'] as Map<String, dynamic>?;
   final plain = (media?['readAlongEpub'] as Map?)?['plainEbookFile'];
-  return plain is Map<String, dynamic> ? plain : resolveEbookFile(item);
+  if (plain is Map<String, dynamic>) return plain;
+  // On Audiobookshelf the server's own primary, when the read along found
+  // beside it is another file.
+  final primary = media?['ebookFile'];
+  final readAlong = ReadAlongFiles.fileFor(item?['id']);
+  if (primary is Map<String, dynamic> && readAlong != null && primary['ino'] != readAlong['ino']) return primary;
+  return resolveEbookFile(item);
 }
 
 /// The ebook to use for a library item: the server's primary (media.ebookFile)
@@ -43,8 +50,13 @@ Map<String, dynamic>? exportEbookFile(Map<String, dynamic>? item) {
 /// format, then any ebook file (a CBR can still be saved to device).
 /// Audiobooks-only libraries mark every ebook supplementary and never set a
 /// primary, so without this fallback those books always showed "no ebook".
+///
+/// An Audiobookshelf book whose read along EPUB this phone found among its
+/// files opens that one instead, whichever the server calls primary.
 Map<String, dynamic>? resolveEbookFile(Map<String, dynamic>? item) {
   if (item == null) return null;
+  final readAlong = ReadAlongFiles.fileIn(item);
+  if (readAlong != null) return readAlong;
   final media = item['media'] as Map<String, dynamic>?;
   final primary = media?['ebookFile'] as Map<String, dynamic>?;
   if (primary != null) return primary;
@@ -75,7 +87,7 @@ bool hasEbookFile(Map<String, dynamic>? item) {
 Directory? _ebookCacheDirHandle;
 
 Future<Directory> _ebookCacheDir() async {
-  final base = await getApplicationSupportDirectory();
+  final base = await appSupportFolder();
   final dir = Directory('${base.path}/ebook_cache');
   if (!dir.existsSync()) dir.createSync(recursive: true);
   _ebookCacheDirHandle = dir;

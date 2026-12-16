@@ -249,9 +249,23 @@ public class SwiftFlutterCarplayPlugin: NSObject, FlutterPlugin {
           return
       }
 
-      let isCompleted = FlutterCarPlaySceneDelegate.push(template: template!.get, animated: animated)
+      guard let template = template else {
+        result(false)
+        return
+      }
+      if args["waitForTransition"] as? Bool == true {
+        FlutterCarPlaySceneDelegate.push(template: template.get, animated: animated) { completed in
+          if completed {
+            SwiftFlutterCarplayPlugin.templateStack.append(template)
+          }
+          result(completed)
+        }
+        break
+      }
+
+      let isCompleted = FlutterCarPlaySceneDelegate.push(template: template.get, animated: animated)
       if isCompleted {
-        SwiftFlutterCarplayPlugin.templateStack.append(template!)
+        SwiftFlutterCarplayPlugin.templateStack.append(template)
         result(true)
       } else {
         result(false)

@@ -100,6 +100,13 @@ object PlatformIntegration {
                         }
                         result.success(true)
                     }
+                    "publishUpdate" -> {
+                        call.argument<String>("offer")?.let {
+                            WearPlayerBridge.publishUpdate(context.applicationContext, it)
+                        }
+                        result.success(true)
+                    }
+                    "watchApp" -> WearPlayerBridge.watchApp(context.applicationContext) { result.success(it) }
                     "publishBookmarks" -> {
                         val itemId = call.argument<String>("itemId")
                         val bookmarks = call.argument<String>("bookmarks")
@@ -141,8 +148,16 @@ object PlatformIntegration {
                             sleepAddMinutes = (call.argument<Number>("sleepAddMinutes") ?: 5).toInt(),
                             speedPresets = call.argument<List<Number>>("speedPresets")?.map { it.toFloat() } ?: emptyList(),
                             themeColor = (call.argument<Number>("themeColor") ?: 0).toLong(),
+                            tonal = call.argument<Boolean>("tonal") ?: false,
+                            tonalStrength = (call.argument<Number>("tonalStrength") ?: 0.5).toDouble(),
+                            tonalSoft = call.argument<Boolean>("tonalSoft") ?: false,
                             coverVersion = (call.argument<Number>("coverVersion") ?: 0).toLong(),
                             appIcon = call.argument<String>("appIcon"),
+                            deleteFinished = call.argument<Boolean>("deleteFinished") ?: false,
+                            sleepFadeOut = call.argument<Boolean>("sleepFadeOut") ?: true,
+                            sleepFadeSec = (call.argument<Number>("sleepFadeSec") ?: 30).toInt(),
+                            sleepChime = call.argument<Boolean>("sleepChime") ?: false,
+                            sleepChimeVolume = (call.argument<Number>("sleepChimeVolume") ?: 1.0).toDouble(),
                         )
                         result.success(true)
                     }

@@ -1,6 +1,217 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import '../services/window_backdrop.dart';
 import '../utils/desktop_workspace.dart';
 import 'desktop_wheel_scroll_region.dart';
+import 'glass_look.dart';
+import 'tonal_book_theme.dart';
+
+/// Opens a bottom sheet. It is [showModalBottomSheet] with the same options,
+/// and every sheet in the app goes through it so the iOS glass look can
+/// change them all in one place: with that look on, a sheet slides up the
+/// way iOS sheets do, and one that would have been a solid color is a
+/// floating glass panel too.
+///
+/// A sheet opened with a clear background draws its own surface, so it is
+/// left alone unless [glass] says the panel may go round all of it. One that
+/// fills the screen behind its content, such as a full-height draggable
+/// sheet, wraps the content itself in a [GlassSheetFrame] instead.
+///
+/// On Windows with a window material on, a sheet that would have been a
+/// solid color is frosted over what is behind it.
+Future<T?> showAppSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  Color? backgroundColor,
+  String? barrierLabel,
+  double? elevation,
+  ShapeBorder? shape,
+  Clip? clipBehavior,
+  BoxConstraints? constraints,
+  Color? barrierColor,
+  bool isScrollControlled = false,
+  bool useRootNavigator = false,
+  bool isDismissible = true,
+  bool enableDrag = true,
+  bool? showDragHandle,
+  bool useSafeArea = false,
+  RouteSettings? routeSettings,
+  AnimationController? transitionAnimationController,
+  Offset? anchorPoint,
+  AnimationStyle? sheetAnimationStyle,
+  bool glass = false,
+}) {
+  final motion = sheetAnimationStyle ??
+      (glassLook && transitionAnimationController == null && !MediaQuery.disableAnimationsOf(context)
+          ? glassSheetMotion
+          : null);
+  final solid = backgroundColor == null || backgroundColor.a > 0;
+  // Opened from a player card under the Tonal background, the sheet wears
+  // that card's book color, which is not always the playing book's.
+  final cover = PopupCover.of(context);
+  if (WindowBackdrop.frost.value && solid) {
+    final theme = PopupCover.themeFor(context);
+    final sheetTheme = theme.bottomSheetTheme;
+    final outline = shape ?? sheetTheme.shape;
+    return showModalBottomSheet<T>(
+      context: context,
+      builder: (ctx) => PopupCover.wrap(
+        cover,
+        FrostedPanel(
+          fill: backgroundColor ??
+              sheetTheme.backgroundColor ??
+              theme.colorScheme.surfaceContainerLow,
+          borderRadius: outline is RoundedRectangleBorder
+              ? outline.borderRadius.resolve(Directionality.of(ctx))
+              : const BorderRadius.vertical(top: Radius.circular(24)),
+          handle: showDragHandle ?? sheetTheme.showDragHandle ?? false,
+          child: Builder(builder: builder),
+        ),
+      ),
+      backgroundColor: Colors.transparent,
+      barrierLabel: barrierLabel,
+      elevation: 0,
+      constraints: constraints,
+      barrierColor: barrierColor ?? Colors.black.withValues(alpha: 0.3),
+      isScrollControlled: isScrollControlled,
+      useRootNavigator: useRootNavigator,
+      isDismissible: isDismissible,
+      enableDrag: enableDrag,
+      showDragHandle: false,
+      useSafeArea: useSafeArea,
+      routeSettings: routeSettings,
+      transitionAnimationController: transitionAnimationController,
+      anchorPoint: anchorPoint,
+      sheetAnimationStyle: motion,
+    );
+  }
+  if (!glassLook || !(glass || solid)) {
+    return showModalBottomSheet<T>(
+      context: context,
+      builder: cover == null ? builder : (ctx) => PopupCover.wrap(cover, Builder(builder: builder)),
+      backgroundColor: backgroundColor ??
+          (cover == null ? null : PopupCover.themeFor(context).bottomSheetTheme.backgroundColor),
+      barrierLabel: barrierLabel,
+      elevation: elevation,
+      shape: shape,
+      clipBehavior: clipBehavior,
+      constraints: constraints,
+      barrierColor: barrierColor,
+      isScrollControlled: isScrollControlled,
+      useRootNavigator: useRootNavigator,
+      isDismissible: isDismissible,
+      enableDrag: enableDrag,
+      showDragHandle: showDragHandle,
+      useSafeArea: useSafeArea,
+      routeSettings: routeSettings,
+      transitionAnimationController: transitionAnimationController,
+      anchorPoint: anchorPoint,
+      sheetAnimationStyle: motion,
+    );
+  }
+  final handle = showDragHandle ??
+      Theme.of(context).bottomSheetTheme.showDragHandle ??
+      false;
+  return showModalBottomSheet<T>(
+    context: context,
+    builder: (ctx) => PopupCover.wrap(
+      cover,
+      GlassSheetFrame(fill: backgroundColor, handle: handle, child: Builder(builder: builder)),
+    ),
+    backgroundColor: Colors.transparent,
+    barrierLabel: barrierLabel,
+    elevation: 0,
+    constraints: constraints,
+    barrierColor: barrierColor ?? Colors.black.withValues(alpha: 0.3),
+    isScrollControlled: isScrollControlled,
+    useRootNavigator: useRootNavigator,
+    isDismissible: isDismissible,
+    enableDrag: enableDrag,
+    showDragHandle: false,
+    useSafeArea: useSafeArea,
+    routeSettings: routeSettings,
+    transitionAnimationController: transitionAnimationController,
+    anchorPoint: anchorPoint,
+    sheetAnimationStyle: motion,
+  );
+}
+
+/// A dialog, menu or sheet surface while a window material is on: what is
+/// behind it blurred and tinted with [fill], in place of a solid panel.
+/// Content that paints the theme's sheet color finds it clear here.
+class FrostedPanel extends StatelessWidget {
+  const FrostedPanel({
+    super.key,
+    required this.fill,
+    this.borderRadius = BorderRadius.zero,
+    this.handle = false,
+    required this.child,
+  });
+
+  final Color fill;
+  final BorderRadius borderRadius;
+  final bool handle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+        child: ColoredBox(
+          color: fill.withValues(alpha: dark ? 0.62 : 0.72),
+          child: Theme(
+            data: theme.copyWith(
+              bottomSheetTheme: theme.bottomSheetTheme.copyWith(
+                backgroundColor: Colors.transparent,
+              ),
+            ),
+            child: GlassSheetScope(
+              child: Material(
+                type: MaterialType.transparency,
+                child: !handle
+                    ? child
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: 36,
+                            child: Center(
+                              child: Container(
+                                width: 32,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.onSurfaceVariant
+                                      .withValues(alpha: 0.4),
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Flexible(child: child),
+                        ],
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A fill that sheet content paints over its own surface. In a frosted
+/// desktop dialog it is thinned to [keep] of its strength, so the frost
+/// shows through it.
+Color sheetFill(BuildContext context, Color color, {double keep = 0}) =>
+    GlassSheetScope.of(context) && ModalSurface.isDesktopOf(context)
+        ? color.withValues(alpha: color.a * keep)
+        : color;
 
 enum DialogWidthClass {
   action(480),
@@ -8,6 +219,26 @@ enum DialogWidthClass {
 
   const DialogWidthClass(this.width);
   final double width;
+}
+
+/// Where the mouse last pressed, so a menu can open beside the click instead
+/// of across the window from it. The app shell notes every press on desktop.
+abstract final class DesktopPointer {
+  static Offset? _position;
+  static DateTime? _at;
+
+  static void notePress(Offset position) {
+    _position = position;
+    _at = DateTime.now();
+  }
+
+  /// The press that just opened something. Null when the last one was long
+  /// enough ago that the keyboard more likely did.
+  static Offset? get recentPress {
+    final at = _at;
+    if (at == null || DateTime.now().difference(at) > const Duration(seconds: 4)) return null;
+    return _position;
+  }
 }
 
 /// Marks which surface a modal's content is rendered in so shared content can
@@ -104,27 +335,41 @@ Future<T?> showAdaptiveSheetDialog<T>({
       isDismissible: isDismissible,
     );
   }
-  return showModalBottomSheet<T>(
+  // The draggable sheet fills the screen behind its content, so the glass
+  // panel goes round the content itself.
+  final glass = glassLook;
+  final handle = showDragHandle;
+  return showAppSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: useSafeArea,
-    backgroundColor: backgroundColor,
+    backgroundColor: glass ? Colors.transparent : backgroundColor,
+    elevation: glass ? 0 : null,
+    barrierColor: glass ? Colors.black.withValues(alpha: 0.3) : null,
     isDismissible: isDismissible,
-    showDragHandle: showDragHandle,
+    showDragHandle: glass ? false : showDragHandle,
     builder: (ctx) => DraggableScrollableSheet(
       expand: expand,
       initialChildSize: initialChildSize,
       minChildSize: minChildSize,
       maxChildSize: maxChildSize,
       snap: snap,
-      builder: (c, sc) => ModalSurface(desktop: false, child: builder(c, sc)),
+      builder: (c, sc) {
+        if (!glass) return ModalSurface(desktop: false, child: builder(c, sc));
+        return GlassSheetFrame(
+          fill: backgroundColor,
+          handle: handle,
+          child: ModalSurface(desktop: false, child: Builder(builder: (inner) => builder(inner, sc))),
+        );
+      },
     ),
   );
 }
 
-/// Intrinsic-height action menu / picker: plain bottom sheet on mobile, small
-/// centered dialog on the desktop workspace. Set [desktopScrollWrap] false
-/// when the content manages its own scrolling.
+/// Intrinsic-height action menu / picker: plain bottom sheet on mobile. On
+/// the desktop workspace it is a small panel that opens where the mouse
+/// clicked, or in the middle of the window when the keyboard opened it. Set
+/// [desktopScrollWrap] false when the content manages its own scrolling.
 Future<T?> showAdaptiveActionMenu<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -140,9 +385,11 @@ Future<T?> showAdaptiveActionMenu<T>({
   BoxConstraints? constraints,
 }) {
   if (isDesktopWorkspace(context)) {
+    final anchor = DesktopPointer.recentPress;
     return showDesktopModalDialog<T>(
       context: context,
-      maxWidth: desktopWidth,
+      anchor: anchor,
+      maxWidth: anchor == null ? desktopWidth : math.min(desktopWidth, 380),
       maxHeightFraction: desktopMaxHeightFraction,
       closeButton: false,
       backgroundColor: backgroundColor,
@@ -152,8 +399,9 @@ Future<T?> showAdaptiveActionMenu<T>({
           : builder,
     );
   }
-  return showModalBottomSheet<T>(
+  return showAppSheet<T>(
     context: context,
+    glass: true,
     isScrollControlled: isScrollControlled,
     useSafeArea: useSafeArea,
     backgroundColor: backgroundColor,
@@ -161,7 +409,7 @@ Future<T?> showAdaptiveActionMenu<T>({
     isDismissible: isDismissible,
     showDragHandle: showDragHandle,
     constraints: constraints,
-    builder: (ctx) => ModalSurface(desktop: false, child: builder(ctx)),
+    builder: (ctx) => ModalSurface(desktop: false, child: Builder(builder: builder)),
   );
 }
 
@@ -173,6 +421,7 @@ Future<T?> showDesktopSheetDialog<T>({
   double maxWidth = 720,
   double maxHeightFraction = 0.85,
   bool closeButton = true,
+  bool closeOverContent = false,
   Color? backgroundColor,
   bool isDismissible = true,
   void Function(Route<dynamic>)? onRouteCaptured,
@@ -182,6 +431,7 @@ Future<T?> showDesktopSheetDialog<T>({
   maxWidth: maxWidth,
   maxHeightFraction: maxHeightFraction,
   closeButton: closeButton,
+  closeOverContent: closeOverContent,
   backgroundColor: backgroundColor,
   isDismissible: isDismissible,
   onRouteCaptured: onRouteCaptured,
@@ -191,29 +441,92 @@ Future<T?> showDesktopSheetDialog<T>({
 
 /// Centered dialog with the shared desktop modal chrome (matches the
 /// settings surfaces). Always presents on the root navigator so it covers
-/// the whole window.
+/// the whole window. With an [anchor] it is a menu instead: its corner sits
+/// at that point, kept inside the window, with nothing dimmed behind it.
 Future<T?> showDesktopModalDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   double maxWidth = 720,
   double maxHeightFraction = 0.85,
   bool closeButton = true,
+  bool closeOverContent = false,
   Color? backgroundColor,
   bool isDismissible = true,
+  Offset? anchor,
   void Function(Route<dynamic>)? onRouteCaptured,
   void Function(Route<dynamic>)? onRouteDisposed,
 }) {
-  final cs = Theme.of(context).colorScheme;
+  // Opened from a player card under the Tonal background, the dialog wears
+  // that card's book color.
+  final cover = PopupCover.of(context);
+  final cs = PopupCover.themeFor(context).colorScheme;
   // Transparent means "the sheet body paints its own rounded container";
   // inside a clipped dialog that container needs a real backdrop instead.
   final bg = backgroundColor == null || backgroundColor == Colors.transparent
       ? cs.surfaceContainerHigh
       : backgroundColor;
+  final shape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(anchor == null ? 20 : 16),
+    side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.4)),
+  );
+  Widget body(BuildContext dialogContext) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(dialogContext).height * maxHeightFraction,
+        ),
+        child: SizedBox(
+          width: maxWidth,
+          child: _DesktopDialogBody(
+            builder: builder,
+            closeButton: closeButton,
+            closeOverContent: closeOverContent,
+            onRouteCaptured: onRouteCaptured,
+            onRouteDisposed: onRouteDisposed,
+          ),
+        ),
+      );
+  // With the frosted look on, the panel is frosted over what is behind it.
+  final frosted = WindowBackdrop.frost.value;
+  Widget surface(BuildContext dialogContext) => frosted
+      ? FrostedPanel(fill: bg, child: body(dialogContext))
+      : body(dialogContext);
+  if (anchor != null) {
+    return showDialog<T>(
+      context: context,
+      useRootNavigator: true,
+      barrierDismissible: isDismissible,
+      barrierColor: Colors.transparent,
+      builder: (dialogContext) => PopupCover.wrap(cover, DesktopWheelScrollRegion(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: isDismissible
+                  ? () => Navigator.of(dialogContext).maybePop()
+                  : null,
+            ),
+            CustomSingleChildLayout(
+              delegate: _MenuAtPointLayout(anchor),
+              child: Material(
+                color: frosted ? Colors.transparent : bg,
+                elevation: 12,
+                shadowColor: Colors.black,
+                clipBehavior: Clip.antiAlias,
+                shape: shape,
+                child: surface(dialogContext),
+              ),
+            ),
+          ],
+        ),
+      )),
+    );
+  }
   return showDialog<T>(
     context: context,
     useRootNavigator: true,
     barrierDismissible: isDismissible,
-    builder: (dialogContext) => DesktopWheelScrollRegion(
+    barrierColor: frosted ? Colors.black.withValues(alpha: 0.3) : null,
+    builder: (dialogContext) => PopupCover.wrap(cover, DesktopWheelScrollRegion(
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -224,33 +537,49 @@ Future<T?> showDesktopModalDialog<T>({
                 : null,
           ),
           Dialog(
-            backgroundColor: bg,
+            backgroundColor: frosted ? Colors.transparent : bg,
             clipBehavior: Clip.antiAlias,
             insetPadding: const EdgeInsets.all(24),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.4)),
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight:
-                    MediaQuery.sizeOf(dialogContext).height * maxHeightFraction,
-              ),
-              child: SizedBox(
-                width: maxWidth,
-                child: _DesktopDialogBody(
-                  builder: builder,
-                  closeButton: closeButton,
-                  onRouteCaptured: onRouteCaptured,
-                  onRouteDisposed: onRouteDisposed,
-                ),
-              ),
-            ),
+            shape: shape,
+            child: surface(dialogContext),
           ),
         ],
       ),
-    ),
+    )),
   );
+}
+
+/// Puts a menu's corner at [anchor]: below and to the right of it when there
+/// is room, flipped to the left or pushed up when there isn't.
+class _MenuAtPointLayout extends SingleChildLayoutDelegate {
+  const _MenuAtPointLayout(this.anchor);
+
+  final Offset anchor;
+
+  static const _margin = 12.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints.loose(Size(
+        math.max(0, constraints.maxWidth - _margin * 2),
+        math.max(0, constraints.maxHeight - _margin * 2),
+      ));
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    var x = anchor.dx;
+    if (x + childSize.width > size.width - _margin) x = anchor.dx - childSize.width;
+    var y = anchor.dy;
+    if (y + childSize.height > size.height - _margin) {
+      y = size.height - _margin - childSize.height;
+    }
+    final maxX = math.max(_margin, size.width - _margin - childSize.width);
+    final maxY = math.max(_margin, size.height - _margin - childSize.height);
+    return Offset(x.clamp(_margin, maxX), y.clamp(_margin, maxY));
+  }
+
+  @override
+  bool shouldRelayout(_MenuAtPointLayout oldDelegate) => oldDelegate.anchor != anchor;
 }
 
 class _SheetDialogScrollHost extends StatefulWidget {
@@ -279,12 +608,17 @@ class _DesktopDialogBody extends StatefulWidget {
   const _DesktopDialogBody({
     required this.builder,
     required this.closeButton,
+    this.closeOverContent = false,
     this.onRouteCaptured,
     this.onRouteDisposed,
   });
 
   final WidgetBuilder builder;
   final bool closeButton;
+
+  /// The close button sits on the content's own top corner instead of in a
+  /// strip above it, for content that colors itself to the very top.
+  final bool closeOverContent;
   final void Function(Route<dynamic>)? onRouteCaptured;
   final void Function(Route<dynamic>)? onRouteDisposed;
 
@@ -319,6 +653,29 @@ class _DesktopDialogBodyState extends State<_DesktopDialogBody> {
       child: Builder(builder: widget.builder),
     );
     if (!widget.closeButton) return content;
+    final close = Material(
+      color: cs.surfaceContainerHighest.withValues(alpha: 0.85),
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: IconButton(
+        key: const ValueKey('desktop-dialog-close-button'),
+        visualDensity: VisualDensity.compact,
+        icon: Icon(
+          Icons.close_rounded,
+          size: 20,
+          color: cs.onSurfaceVariant,
+        ),
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+    );
+    if (widget.closeOverContent) {
+      return Stack(
+        children: [
+          content,
+          Positioned(top: 8, right: 8, child: close),
+        ],
+      );
+    }
     return ModalSurface(
       desktop: true,
       child: Column(
@@ -331,21 +688,7 @@ class _DesktopDialogBodyState extends State<_DesktopDialogBody> {
               alignment: Alignment.centerRight,
               child: Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: Material(
-                  color: cs.surfaceContainerHighest.withValues(alpha: 0.85),
-                  shape: const CircleBorder(),
-                  clipBehavior: Clip.antiAlias,
-                  child: IconButton(
-                    key: const ValueKey('desktop-dialog-close-button'),
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: cs.onSurfaceVariant,
-                    ),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ),
+                child: close,
               ),
             ),
           ),

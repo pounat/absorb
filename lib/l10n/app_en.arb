@@ -320,6 +320,10 @@
   "absorbingTitle": "Absorbing",
   "absorbingStop": "Stop",
   "absorbingManageQueue": "Manage Queue",
+  "absorbingPanelPin": "Keep open beside the player",
+  "absorbingPanelUnpin": "Float over the player",
+  "miniPlayer": "Mini player",
+  "miniPlayerBack": "Back to Absorb",
   "desktopAbsorbingQueueHint": "Use Add to Absorbing on a book or episode to put it here. Items play in this order.",
   "absorbingDone": "Done",
   "absorbingNoDownloadedEpisodes": "No downloaded episodes",
@@ -729,6 +733,20 @@
   "useColorEverywhereSubtitle": "Also color book detail pages and the player card with your set color instead of each book's cover",
   "flatBackgroundLabel": "Flat background",
   "flatBackgroundSubtitle": "No glow behind the pages. Pure black in dark mode for OLED screens.",
+  "appStyleLabel": "Style",
+  "appStyleGlow": "Glow",
+  "appStyleTonal": "Tonal",
+  "appStyleFlat": "Flat",
+  "appStyleGlowDescription": "Gray pages with a soft glow of color at the top",
+  "appStyleTonalDescription": "Pages, bars and sheets all take the color",
+  "tonalStrengthLabel": "Tonal strength",
+  "windowBackground": "Window background",
+  "windowBackgroundSubtitle": "What shows behind the sidebar, the title bar and the playing bar",
+  "windowBackgroundSolid": "Solid",
+  "windowBackgroundMica": "Mica",
+  "windowBackgroundFrosted": "Frosted",
+  "popupLook": "Pop-ups and panels",
+  "popupLookSubtitle": "Frosted blurs what is behind pop-ups, the sidebar and the library header",
   "einkModeLabel": "E-ink mode",
   "einkModeSubtitle": "High-contrast black and white with no animations, made for e-ink screens",
   "einkModeIntroBody": "Made for e-ink screens. The app switches to a flat black-and-white look with high contrast, animations are turned off, the playing card loses its background, and the live server connection stays off to save battery. Playback and progress still sync normally. Your appearance settings are kept and come back when you turn this off.",
@@ -766,6 +784,17 @@
   "cardScrubbersBothSubtitle": "Full book and chapter bars can seek",
   "cardScrubbersChapterSubtitle": "Only the chapter bar can seek",
   "cardScrubbersLockedSubtitle": "Progress is shown without seeking",
+  "bookBarChapterMarks": "Chapter marks",
+  "bookBarChapterMarksSubtitle": "Show where each chapter ends on the book progress bar",
+  "cardControlShapes": "Shapes around the controls",
+  "cardControlShapesSubtitle": "Put a shape behind the skip and chapter buttons on the card",
+  "cardTitleUnderCover": "Title under the cover",
+  "cardTitleUnderCoverSubtitle": "Show the title and author on the card, below the cover",
+  "chapterButtonsOnBar": "Chapter buttons on the chapter bar",
+  "chapterButtonsOnBarSubtitle": "Put previous and next chapter at the ends of the chapter bar",
+  "chapterButtonsOnBarHint": "Make room for the skip buttons",
+  "chapterButtonsOnBarHintSubtitle": "The chapter buttons can sit at the ends of the chapter bar instead",
+  "chapterButtonsOnBarHintAction": "Move them",
   "speedAdjustedTime": "Speed-adjusted time",
   "speedAdjustedTimeOnSubtitle": "On - all times reflect your playback speed",
   "speedAdjustedTimeOffSubtitle": "Off - showing raw audio duration",
@@ -1171,6 +1200,122 @@
   "breqReady": "Ready in your library",
   "breqSomethingWrong": "Something went wrong",
   "breqShowHidden": "Show hidden",
+  "yirShareYear": "Share your year",
+  "yirLayout": "Layout",
+  "yirLayoutHighlights": "Highlights",
+  "yirLayoutCovers": "Covers",
+  "yirLayoutTopBooks": "Top books",
+  "yirLayoutMonths": "Months",
+  "yirShape": "Shape",
+  "yirShapeSquare": "Square",
+  "yirShapeTall": "Tall",
+  "yirColor": "Color",
+  "yirColorApp": "App color",
+  "yirLightBackground": "Light background",
+  "yirShow": "Show",
+  "yirShowSplit": "Listening and reading split",
+  "yirShowMark": "Absorb name",
+  "yirCount": "Count",
+  "yirCountAll": "Everything",
+  "yirCountListening": "Listening",
+  "yirCountReading": "Reading",
+  "yirCountPodcasts": "Count podcasts",
+  "yirShortBooks": "Leave out short books",
+  "yirShortBooksHelp": "Books with less time than this in the year are left out.",
+  "yirShortOff": "Keep all",
+  "yirHoursListened": "hours listened",
+  "yirHoursRead": "hours read",
+  "yirHoursBoth": "hours listening and reading",
+  "yirBooksFinished": "Books finished",
+  "yirDaysActive": "Days active",
+  "yirLongestStreak": "Longest streak",
+  "yirTopMonth": "Top month",
+  "yirListened": "Listened",
+  "yirTopAuthors": "Top authors",
+  "yirTopBook": "Top book",
+  "yirShare": "Share",
+  "yirSavePicture": "Save picture",
+  "yirSaved": "Saved to Downloads",
+  "yirPictureFailed": "Couldn't make the picture",
+  "yirMissingWeeks": "Some weeks didn't load, so the times may be short.",
+  "yirUnderMinutes": "Under {n} min",
+  "@yirUnderMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "yirUnderHours": "{n, plural, =1{Under 1 hour} other{Under {n} hours}}",
+  "@yirUnderHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "yirDays": "{n, plural, =1{1 day} other{{n} days}}",
+  "@yirDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "yirBooksFinishedCount": "{n, plural, =1{1 book finished} other{{n} books finished}}",
+  "@yirBooksFinishedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "yirDurH": "{h}h",
+  "@yirDurH": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "yirDurHM": "{h}h {m}m",
+  "@yirDurHM": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "yirDurM": "{m}m",
+  "@yirDurM": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "yirLoadFailed": "Couldn't load {year}",
+  "@yirLoadFailed": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "yirNothing": "Nothing in {year} yet",
+  "@yirNothing": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "breqSort": "Sort",
+  "breqSortStatus": "By status",
+  "breqSortDate": "By date",
   "breqHidden": "Hidden",
   "breqMineEmpty": "You haven't requested any books yet.",
   "breqAllEmpty": "No requests yet.",
@@ -1184,6 +1329,12 @@
   "breqLeave": "Leave request",
   "breqDelete": "Delete request",
   "breqOpenBook": "Open book",
+  "breqInLibraryAction": "Already in the library",
+  "breqInLibraryTitle": "Already in the library",
+  "breqInLibraryBody": "Pick the book that fills this request. The request is closed and any download for it is stopped.",
+  "breqInLibraryNothing": "No books found",
+  "breqInLibraryConfirm": "Close request",
+  "breqInLibraryToast": "Request closed",
   "breqCancelConfirm": "Cancel this request? A download in progress stops too.",
   "breqDeleteConfirm": "Delete this request? This can't be undone.",
   "breqRejectTitle": "Reject request",
@@ -1954,6 +2105,7 @@
   "currentLocation": "Current location",
   "existingDownloadsWarning": "Existing downloads stay in their current location. Only new downloads use the new path.",
   "chooseFolder": "Choose folder",
+  "openFolder": "Open folder",
   "chooseDownloadFolder": "Choose download folder",
   "storagePermissionDenied": "Storage permission permanently denied - enable it in app settings",
   "openSettings": "Open Settings",
@@ -2183,6 +2335,22 @@
   "removeFromContinueReading": "Remove from Continue Reading",
   "removedFromContinueReading": "Removed from Continue Reading",
   "sessionAdd": "Add session",
+  "sessionListenedFor": "Listened {duration}",
+  "@sessionListenedFor": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionReadFor": "Read {duration}",
+  "@sessionReadFor": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "sessionStartLabel": "Started at",
   "sessionAdded": "Session added",
   "sessionAddFailed": "Could not add the session",
@@ -2593,6 +2761,62 @@
   "cardBackgroundBlurred": "Blurred",
   "cardBackgroundGradient": "Gradient",
   "cardBackgroundSolid": "Solid",
+  "cardBackgroundTonal": "Tonal",
+  "watchVersionMismatchTitle": "Watch and phone don't match",
+  "keyboardShortcuts": "Keyboard shortcuts",
+  "shortcutPlayPause": "Play or pause",
+  "shortcutSkip": "Skip back or forward",
+  "shortcutChapter": "Previous or next chapter",
+  "shortcutTabs": "Switch tabs",
+  "shortcutSearch": "Search",
+  "shortcutBack": "Go back",
+  "shortcutKeysPlayPause": "Space",
+  "shortcutKeysSkip": "{mod} + Left or Right",
+  "@shortcutKeysSkip": {
+    "placeholders": {
+      "mod": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutKeysChapter": "{mod} + Shift + Left or Right",
+  "@shortcutKeysChapter": {
+    "placeholders": {
+      "mod": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutKeysTabs": "{mod} + 1 to 5",
+  "@shortcutKeysTabs": {
+    "placeholders": {
+      "mod": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutKeysSearch": "{mod} + F",
+  "@shortcutKeysSearch": {
+    "placeholders": {
+      "mod": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutKeysSettings": "{mod} + comma",
+  "@shortcutKeysSettings": {
+    "placeholders": {
+      "mod": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutKeysBack": "Alt + Left, or the mouse's back button",
+  "watchVersionOlderBody": "Absorb on your watch is older than on this phone. Turn on Auto update in the watch app's settings, or install the new watch app.",
+  "watchVersionNewerBody": "Absorb on your watch is newer than on this phone. Update Absorb on this phone so the two match.",
+  "cardBackgroundHydroDip": "Hydro dip",
+  "cardBackgroundSoak": "Soak",
+  "cardBackgroundSoakIn": "Soak in",
   "cardSwipeStyle": "Card swipe style",
   "cardSwipeStyleClassic": "Classic",
   "cardSwipeStyleCarousel": "Carousel",
@@ -5702,6 +5926,10 @@
   },
   "playerDownloadStreamingInstead": "This download couldn't be played, so it's streaming from the server. Downloading it again may fix it.",
   "readerPageTurn": "Page turn",
+  "readerTurnInput": "Turn pages with",
+  "readerTurnInputBoth": "Taps and swipes",
+  "readerTurnInputTap": "Taps",
+  "readerTurnInputSwipe": "Swipes",
   "readerPageTurnNone": "None",
   "readerPageTurnSlide": "Slide",
   "readerPageTurnCurl": "Curl",
@@ -5740,6 +5968,9 @@
   "readerAutoScroll": "Auto scroll",
   "readerAutoScrollSubtitle": "The next page paints over this one from the top down - drag the middle of the screen to change speed, tap to stop",
   "readerAutoScrollStarted": "Auto scroll started",
+  "readerAutoScrollLook": "Auto scroll look",
+  "readerAutoScrollLookHint": "Rolling blind paints the next page over this one from the top down. Disappearing Ink writes the page in at your reading speed and fades it out behind.",
+  "readerAutoScrollLookBlind": "Rolling blind",
   "readerAutoScrollPaused": "Paused - press and hold to stop",
   "readerAutoScrollResumed": "Auto scroll resumed",
   "readerAutoScrollStopped": "Auto scroll off",
@@ -5798,6 +6029,8 @@
   "readerTranslateHint": "Selected text is sent to the translator you pick.",
   "readerMoreFonts": "Download more fonts",
   "readerFontRemove": "Remove download",
+  "readerServerFonts": "From your server",
+  "readerFontTooLarge": "Too large to use in the reader",
   "readerFontDownloadFailed": "Couldn't download {font}",
   "@readerFontDownloadFailed": {
     "placeholders": {
@@ -5832,8 +6065,6 @@
   "readerNoteHint": "Add a note...",
   "backupAndSync": "Backup and sync",
   "backupAndSyncSubtitle": "Save a backup file, or keep settings in step across devices",
-  "syncSettingsExperimental": "Experimental",
-  "syncSettingsExperimentalBody": "Sync is new and still being worked on. If two devices change things while they are apart, one side can lose its changes. Keep a backup file as your safe copy.",
   "syncSettingsNeedServer": "Need a server?",
   "syncSettingsNeedServerSub": "Any WebDAV server works. Nextcloud is a free self-hosted one.",
   "syncSettingsConnection": "Connection",
@@ -6260,6 +6491,10 @@
   "readAlongFollowHint": "Word timing is worked out between the transcript's timestamps, so it can drift slightly inside a sentence.",
   "readAlongFollowWord": "Word",
   "readAlongFollowSentence": "Sentence",
+  "readAlongStyle": "Highlight style",
+  "readAlongStyleHint": "Classic colors the words as they are read. Disappearing Ink writes them onto the page as they are read and fades them out behind",
+  "readAlongStyleClassic": "Classic",
+  "readAlongStyleInk": "Disappearing Ink",
   "readAlongColor": "Read along color",
   "readAlongLost": "Can't find the narration on the page",
   "@readAlongLost": {
@@ -6335,12 +6570,15 @@
   "moreLikeThis": "More like this",
   "coverSlotAudiobook": "Audiobook cover",
   "coverSlotBook": "Book cover",
+  "cardButtonShape": "Button shape",
+  "cardButtonShapeSubtitle": "Wide pills in a grid, or round buttons with their names under them",
+  "cardButtonShapePills": "Pills",
+  "cardButtonShapeRound": "Round",
   "cardButtonFill": "Button background",
   "cardButtonFillSubtitle": "How the buttons on the player card are filled",
   "cardButtonFillClear": "Clear",
   "cardButtonFillSubtle": "Subtle",
   "cardButtonFillSolid": "Solid",
-  "loginBookOrbitPreview": "BookOrbit support is new. Playback, downloads and browsing work, but some screens may still look or act like Audiobookshelf. Follow the progress on GitHub, and let us know if something seems off.",
   "signedOutTapToSignIn": "Signed out. Tap to sign in again.",
   "authSignedOutKeepListening": "You've been signed out. Downloads still play. Tap the red cloud to sign in again.",
   "signedOutSyncNote": "What you listen to while signed out is kept on this phone and syncs when you sign back in as {username} on {server}. Any way of signing in to that account works.",
@@ -6406,7 +6644,7 @@
   "boUserLibraries": "Libraries",
   "boUserLibrariesHint": "The libraries this person can see.",
   "boUserPasswordLink": "Send password link",
-  "boUserPasswordLinkSubtitle": "A link to set a new password, valid for 15 minutes",
+  "boUserPasswordLinkSubtitle": "A link to set a new password",
   "boUserExternal": "Signs in through single sign-on, so the password is managed there.",
   "boUserUnlock": "Unlock account",
   "boUserUnlocked": "Account unlocked",
@@ -6418,6 +6656,8 @@
   "boUserLinkTitle": "Password link",
   "boUserLinkBody": "Share this link with {name}. It lets them set a password and works for 15 minutes.",
   "@boUserLinkBody": {"placeholders": {"name": {"type": "String"}}},
+  "boUserLinkBodyUntil": "Share this link with {name}. It lets them set a password and works until {time}.",
+  "@boUserLinkBodyUntil": {"placeholders": {"name": {"type": "String"}, "time": {"type": "String"}}},
   "boPasswordRules": "At least 8 characters, with an uppercase letter, a lowercase letter and a number.",
   "boSetPasswordTitle": "Set your password",
   "boSetPasswordSubmit": "Set password and sign in",
@@ -6435,6 +6675,8 @@
   "boPasswordChanged": "Password changed. Other signed-in devices were signed out.",
   "boPasswordShareDescription": "Send this link or have {username} scan the QR code to choose a password and sign in to Absorb. It works for 15 minutes.",
   "@boPasswordShareDescription": {"placeholders": {"username": {"type": "String"}}},
+  "boPasswordShareDescriptionUntil": "Send this link or have {username} scan the QR code to choose a password and sign in to Absorb. It works until {time}.",
+  "@boPasswordShareDescriptionUntil": {"placeholders": {"username": {"type": "String"}, "time": {"type": "String"}}},
   "boPasswordShareWarning": "Anyone with this link can choose the password for {username} until it is used or expires.",
   "@boPasswordShareWarning": {"placeholders": {"username": {"type": "String"}}},
   "setupLinkCopyWebLink": "Copy web link",
@@ -7107,6 +7349,7 @@
   "readAlongWhyTooManyTracks": "This audiobook has more files than a read along can be made from.",
   "readAlongWhyEpubNotAllowed": "This library doesn't take EPUB files, so a read along can't be added.",
   "readAlongWhyNotMounted": "BookOrbit's read along worker can't reach this library's folder.",
+  "readAlongWhyReadOnly": "This library is read only, so BookOrbit can't add a read along to it.",
   "readAlongWhyRunning": "A read along is already being made for this book.",
   "readAlongWhyUnknown": "A read along can't be made for this book right now.",
   "readAlongSheetTitle": "Create a read along",
@@ -7249,6 +7492,8 @@
   "fileInfoRequestedBySomeone": "Requested by someone else",
   "fileInfoOwnedSeparately": "In your library as a separate book",
   "fileInfoCopyPath": "Copy path",
+  "fileInfoSave": "Save a copy",
+  "fileInfoSaveFailed": "Couldn't save the file",
   "fileInfoDeleteTitle": "Delete file?",
   "fileInfoDeletePrompt": "\"{name}\" will be deleted from the server. This can't be undone.",
   "@fileInfoDeletePrompt": {"placeholders": {"name": {"type": "String"}}},
@@ -7821,6 +8066,7 @@
   "trueCoverColorsSubtitle": "Keep each book's color close to its cover instead of softening it",
   "sectionGeneral": "General",
   "settingsGroupGlow": "Glow",
+  "settingsGroupStyle": "Style",
   "glowStrengthLabel": "Glow strength",
   "appColorLabel": "App color",
   "appColorSoftCover": "Soft cover",

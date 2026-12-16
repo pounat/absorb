@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+import '../services/window_backdrop.dart';
 
 typedef DesktopSidebarBuilder =
     Widget Function(BuildContext context, bool extended);
@@ -164,6 +167,13 @@ class _DesktopCollapsibleSidebarState extends State<DesktopCollapsibleSidebar> {
     final width = extended
         ? DesktopCollapsibleSidebar.expandedWidth
         : DesktopCollapsibleSidebar.collapsedWidth;
+    // With a window material on, the sidebar is clear where it has its
+    // own space, and frosted while it hangs over the pages.
+    final clearWindow = WindowBackdrop.active;
+    final overPages = extended && !widget.pinned;
+    // The web has the frost without a see-through window: frosted over the
+    // pages, solid in its own space.
+    final frosted = WindowBackdrop.frost.value && overPages;
 
     return Focus(
       canRequestFocus: false,
@@ -190,13 +200,21 @@ class _DesktopCollapsibleSidebarState extends State<DesktopCollapsibleSidebar> {
           curve: Curves.easeOutCubic,
           clipBehavior: Clip.hardEdge,
           decoration: BoxDecoration(
-            color: theme.scaffoldBackgroundColor,
+            color: frosted
+                ? theme.scaffoldBackgroundColor.withValues(
+                    alpha: clearWindow ? 0.72 : 0.58,
+                  )
+                : clearWindow
+                ? Colors.transparent
+                : theme.scaffoldBackgroundColor,
             border: Border(
               right: BorderSide(
-                color: cs.outlineVariant.withValues(alpha: 0.45),
+                color: clearWindow && !overPages
+                    ? Colors.transparent
+                    : cs.outlineVariant.withValues(alpha: 0.45),
               ),
             ),
-            boxShadow: extended && !widget.pinned
+            boxShadow: overPages && !frosted
                 ? [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.18),
@@ -206,38 +224,42 @@ class _DesktopCollapsibleSidebarState extends State<DesktopCollapsibleSidebar> {
                   ]
                 : null,
           ),
-          child: OverflowBox(
-            alignment: Alignment.topLeft,
-            minWidth: width,
-            maxWidth: width,
-            child: SizedBox(
-              width: width,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  widget.builder(context, extended),
-                  if (extended && widget.canPin)
-                    Positioned(
-                      top: 14,
-                      right: 8,
-                      child: Tooltip(
-                        message: widget.pinned
-                            ? widget.unpinTooltip
-                            : widget.pinTooltip,
-                        child: IconButton(
-                          key: DesktopCollapsibleSidebar.pinButtonKey,
-                          onPressed: () =>
-                              widget.onPinnedChanged(!widget.pinned),
-                          icon: Icon(
-                            widget.pinned
-                                ? Icons.keyboard_double_arrow_left_rounded
-                                : Icons.push_pin_outlined,
-                            size: 20,
+          child: BackdropFilter(
+            enabled: frosted,
+            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+            child: OverflowBox(
+              alignment: Alignment.topLeft,
+              minWidth: width,
+              maxWidth: width,
+              child: SizedBox(
+                width: width,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    widget.builder(context, extended),
+                    if (extended && widget.canPin)
+                      Positioned(
+                        top: 14,
+                        right: 8,
+                        child: Tooltip(
+                          message: widget.pinned
+                              ? widget.unpinTooltip
+                              : widget.pinTooltip,
+                          child: IconButton(
+                            key: DesktopCollapsibleSidebar.pinButtonKey,
+                            onPressed: () =>
+                                widget.onPinnedChanged(!widget.pinned),
+                            icon: Icon(
+                              widget.pinned
+                                  ? Icons.keyboard_double_arrow_left_rounded
+                                  : Icons.push_pin_outlined,
+                              size: 20,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

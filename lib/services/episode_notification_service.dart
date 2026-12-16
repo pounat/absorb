@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'dart:async';
 
@@ -23,6 +22,7 @@ import 'player_settings.dart';
 import 'scoped_prefs.dart';
 import 'user_account_service.dart';
 import 'package:provider/provider.dart';
+import '../utils/app_platform.dart';
 
 /// Background new-episode notifications. On Android a WorkManager periodic job
 /// polls the subscribed shows and notifies about episodes it hasn't notified
@@ -96,7 +96,7 @@ class EpisodeNotificationService {
   /// Register/cancel the periodic job to match the setting. Called on app
   /// start (self-healing after OEM kills) and when the setting changes.
   static Future<void> syncRegistration() async {
-    if (Platform.isIOS) {
+    if (AppPlatform.isIOS) {
       try {
         final minutes = await PlayerSettings.getEpisodeNotifIntervalMinutes();
         await _iosChannel.invokeMethod('scheduleEpisodeCheck', {'minutes': minutes});
@@ -107,7 +107,7 @@ class EpisodeNotificationService {
       }
       return;
     }
-    if (!Platform.isAndroid) return;
+    if (!AppPlatform.isAndroid) return;
     try {
       final minutes = await PlayerSettings.getEpisodeNotifIntervalMinutes();
       if (minutes <= 0) {
@@ -132,8 +132,8 @@ class EpisodeNotificationService {
   /// Foreground notification-tap wiring. Safe to call once at startup; also
   /// resolves a cold start launched from a notification.
   static Future<void> initTapHandling() async {
-    if (!Platform.isAndroid && !Platform.isIOS) return;
-    if (Platform.isIOS) {
+    if (!AppPlatform.isAndroid && !AppPlatform.isIOS) return;
+    if (AppPlatform.isIOS) {
       _iosChannel.setMethodCallHandler((call) async {
         if (call.method != 'runEpisodeCheck') return null;
         backgroundCheckRunning = true;
@@ -165,7 +165,7 @@ class EpisodeNotificationService {
 
   /// Asks iOS to allow notifications. True when they are allowed.
   static Future<bool> requestIosPermission() async {
-    if (!Platform.isIOS) return true;
+    if (!AppPlatform.isIOS) return true;
     final ios = FlutterLocalNotificationsPlugin()
         .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
     return await ios?.requestPermissions(alert: true, sound: true) ?? false;

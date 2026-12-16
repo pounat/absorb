@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../utils/text_file_download.dart';
 import '../build_info.dart';
 import 'api_service.dart';
+import '../utils/app_platform.dart';
 
 class LogService {
   static final LogService _instance = LogService._();
@@ -358,7 +359,7 @@ class LogService {
     }
 
     // Windows' share flyout has no "save to file", so desktop saves instead.
-    if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+    if (AppPlatform.isWindows || AppPlatform.isMacOS || AppPlatform.isLinux) {
       final logFile = _logFile;
       final logs = logFile != null && await logFile.exists()
           ? await logFile.readAsString()

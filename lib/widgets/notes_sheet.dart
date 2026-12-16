@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n/app_localizations.dart';
 import '../services/notes_service.dart';
 import 'adaptive_modal.dart';
+import 'tonal_book_theme.dart';
 import '../utils/share_origin.dart';
 
 /// Bottom sheet displaying notes for a library item.
@@ -53,6 +54,10 @@ class NotesSheet extends StatefulWidget {
 }
 
 class _NotesSheetState extends State<NotesSheet> {
+  // Under the Tonal background the accent is the one made to read on
+  // the pop-up's color.
+  Color get _accent => popupAccent(context, widget.accent);
+
   List<Note> _notes = [];
   bool _isLoading = true;
 
@@ -173,7 +178,7 @@ class _NotesSheetState extends State<NotesSheet> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _NoteEditor(title: title, body: body, accent: widget.accent),
+      builder: (_) => _NoteEditor(title: title, body: body, accent: _accent),
     );
   }
 
@@ -283,7 +288,7 @@ class _NotesSheetState extends State<NotesSheet> {
                             },
                             child: _NoteCard(
                               note: note,
-                              accent: widget.accent,
+                              accent: _accent,
                               untitledLabel: l.untitled,
                               justNowLabel: l.justNow,
                               minutesAgoFn: l.minutesAgo,

@@ -1,6 +1,6 @@
-import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import '../utils/app_platform.dart';
 
 /// Thin bridge to the Android-side WearAuthBridge that publishes the
 /// current ABS session to the paired Wear OS app (AbsorbWear) via the
@@ -16,7 +16,7 @@ class WearAuthService {
     'com.barnabas.absorb/wear_auth',
   );
 
-  bool get _supported => !kIsWeb && Platform.isAndroid;
+  bool get _supported => !kIsWeb && AppPlatform.isAndroid;
 
   /// Push the current session to the paired watch. Safe to call on any
   /// login/refresh/account-switch; the Data Layer dedupes by hash.

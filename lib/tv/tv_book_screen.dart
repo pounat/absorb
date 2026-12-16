@@ -88,16 +88,25 @@ class _TvBookScreenState extends State<TvBookScreen> {
     final auth = context.read<AuthProvider>();
     final api = auth.apiService;
     if (api == null || auth.isBookOrbit || !PlayerSettings.isEbookOnly(item, countNarration: false)) return;
+    final narration = NarrationService.instance;
+    final readAlongToFind = narration.hasReadAlongToLookFor(api, item);
     final file = resolveEbookFile(item);
-    if (file == null || ebookExtFromFile(file) != '.epub' || NarratedBooks.checked(widget.itemId)) return;
+    if (!readAlongToFind &&
+        (file == null || ebookExtFromFile(file) != '.epub' || NarratedBooks.checked(widget.itemId))) {
+      return;
+    }
     setState(() => _lookingForNarration = true);
+    void narrated(double? duration) {
+      if (duration == null || duration <= 0) return;
+      unawaited(NarratedBooks.set(widget.itemId, duration).then((_) {
+        if (mounted) setState(() => _lookingForNarration = false);
+      }));
+    }
     try {
-      final o = await NarrationService.instance.probe(api, item, onNarrated: (duration) {
-        if (duration == null || duration <= 0) return;
-        unawaited(NarratedBooks.set(widget.itemId, duration).then((_) {
-          if (mounted) setState(() => _lookingForNarration = false);
-        }));
-      });
+      // A read along kept beside a plain primary EPUB first, then the
+      // primary itself.
+      final o = (readAlongToFind ? await narration.findReadAlong(api, item, onNarrated: narrated) : null) ??
+          await narration.probe(api, item, onNarrated: narrated);
       if (o != null) {
         await NarrationService.instance.markAudiobook(widget.itemId, o);
       } else if (await NarrationService.instance.knownNarrated(widget.itemId) == false) {

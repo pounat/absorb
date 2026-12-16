@@ -10,6 +10,7 @@ import '../services/achievements.dart';
 import '../widgets/absorb_page_header.dart';
 import '../widgets/book_detail_sheet.dart' show showBookDetailSheet;
 import '../widgets/tints.dart';
+import '../widgets/adaptive_modal.dart';
 
 /// The account's BookOrbit achievements: what is earned, what is close, and
 /// how to get the rest, grouped the way BookOrbit's web app groups them.
@@ -546,7 +547,7 @@ class AchievementDetailSheet extends StatelessWidget {
   const AchievementDetailSheet({super.key, required this.entry, this.hint});
 
   static Future<void> show(BuildContext context, AchievementEntry entry, AchievementHint? hint) =>
-      showModalBottomSheet<void>(
+      showAppSheet<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,

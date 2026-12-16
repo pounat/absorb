@@ -73,10 +73,12 @@ import 'absorb_wave_icon.dart';
 import 'adaptive_modal.dart';
 import 'book_dock_join_sheet.dart';
 import 'stackable_sheet.dart';
+import 'tonal_book_theme.dart';
+import '../services/web_address.dart';
 import 'ebook_router.dart';
 import '../utils/duration_format.dart';
-import '../utils/url_file_download.dart';
 import '../utils/share_origin.dart';
+import '../utils/local_path.dart';
 
 // ─── BOOK DETAIL BOTTOM SHEET ───────────────────────────────
 
@@ -96,12 +98,18 @@ void showBookDetailSheet(
     useSafeArea: true,
     initialChildSize: 0.85,
     maxChildSize: 0.95,
-    builder: (ctx, sc) => _BookDetailSheetContent(
-      itemId: itemId,
-      scrollController: sc,
-      sourcePlaylistId: sourcePlaylistId,
-      sourceCollectionId: sourceCollectionId,
-      sourceCollectionName: sourceCollectionName,
+    // The book's color runs to the top of the pop-up, so the close button
+    // goes on it instead of in a plain strip above.
+    desktopCloseOverContent: true,
+    address: WebLocation.bookPopup(itemId),
+    builder: (ctx, sc) => TonalBookTheme(
+      child: _BookDetailSheetContent(
+        itemId: itemId,
+        scrollController: sc,
+        sourcePlaylistId: sourcePlaylistId,
+        sourceCollectionId: sourceCollectionId,
+        sourceCollectionName: sourceCollectionName,
+      ),
     ),
   );
 }
@@ -123,14 +131,16 @@ void showQuickActionsSheet(
     initialChildSize: 0.6,
     maxChildSize: 0.92,
     desktopWidth: 520,
-    builder: (ctx, sc) => _BookDetailSheetContent(
-      itemId: itemId,
-      scrollController: sc,
-      quick: true,
-      initialItem: initialItem,
-      sourcePlaylistId: sourcePlaylistId,
-      sourceCollectionId: sourceCollectionId,
-      sourceCollectionName: sourceCollectionName,
+    builder: (ctx, sc) => TonalBookTheme(
+      child: _BookDetailSheetContent(
+        itemId: itemId,
+        scrollController: sc,
+        quick: true,
+        initialItem: initialItem,
+        sourcePlaylistId: sourcePlaylistId,
+        sourceCollectionId: sourceCollectionId,
+        sourceCollectionName: sourceCollectionName,
+      ),
     ),
   );
 }
@@ -259,7 +269,13 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
   /// The cover-derived scheme, unless the user has chosen a manual app color
   /// and opted to use it everywhere - then book pages wear that color too.
   ColorScheme? get _coverScheme {
-    if (colorSourceNotifier.value == 'manual' && useColorEverywhereNotifier.value) {
+    final everywhere = colorSourceNotifier.value == 'manual' && useColorEverywhereNotifier.value;
+    // Under the Tonal background the sheet's theme is already in this book's
+    // color (or the picked one), with an accent that reads on it.
+    if (tonalLook && (everywhere || _rawCoverScheme != null)) {
+      return Theme.of(context).colorScheme;
+    }
+    if (everywhere) {
       return manualColorScheme(manualSeedNotifier.value, Theme.of(context).brightness);
     }
     return _rawCoverScheme;
@@ -285,11 +301,30 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     final auth = context.read<AuthProvider>();
     final api = auth.apiService;
     if (item == null || api == null || auth.isBookOrbit || _localNarration != null) return;
-    if (!PlayerSettings.isEbookOnly(item, countNarration: false)) return;
+    final narration = NarrationService.instance;
+    // A read along beside the audiobook is looked for quietly, ready for the
+    // reader. Finding one only takes Sync position away.
+    if (!PlayerSettings.isEbookOnly(item, countNarration: false)) {
+      if (narration.hasReadAlongToLookFor(api, item)) {
+        unawaited(narration.findReadAlong(api, item).then((o) {
+          if (o != null && mounted) setState(() {});
+        }));
+      }
+      return;
+    }
+    // The package says it reads itself aloud: that settles the buttons while
+    // the timings are still coming.
+    void narrated(double? duration) {
+      if (duration == null || duration <= 0 || !mounted) return;
+      debugPrint('[Narration] ${widget.itemId}: narrated by its package - showing it as an audiobook now');
+      unawaited(NarratedBooks.set(widget.itemId, duration).then((_) {
+        if (mounted && _lookingForNarration) setState(() => _lookingForNarration = false);
+      }));
+    }
     final ebookFile = resolveEbookFile(item);
-    final unknown = ebookFile != null &&
-        ebookExtFromFile(ebookFile) == '.epub' &&
-        !NarratedBooks.checked(widget.itemId);
+    final readAlongToFind = narration.hasReadAlongToLookFor(api, item);
+    final unknown = readAlongToFind ||
+        (ebookFile != null && ebookExtFromFile(ebookFile) == '.epub' && !NarratedBooks.checked(widget.itemId));
     if (unknown) {
       setState(() => _lookingForNarration = true);
       // A slow server doesn't hold the buttons back for long.
@@ -301,21 +336,22 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       });
     }
     MediaOverlay? o;
+    // A read along kept beside a plain primary EPUB is the book's audio.
+    if (readAlongToFind) {
+      try {
+        o = await narration.findReadAlong(api, item, onNarrated: narrated);
+        if (o != null) await narration.markAudiobook(widget.itemId, o);
+      } catch (e) {
+        debugPrint('[ReadAlong] ${widget.itemId}: looking for a read along failed: $e');
+      }
+    }
     // A look that fails (rather than finding no narration) gets one more go,
     // so a hiccup doesn't leave a narrated EPUB showing as a plain ebook.
-    for (var attempt = 1; attempt <= 2 && mounted; attempt++) {
+    for (var attempt = 1; o == null && attempt <= 2 && mounted; attempt++) {
       try {
-        o = await NarrationService.instance.probe(api, item, onNarrated: (duration) {
-          // The package says it reads itself aloud: that settles the buttons
-          // while the timings are still coming.
-          if (duration == null || duration <= 0 || !mounted) return;
-          debugPrint('[Narration] ${widget.itemId}: narrated by its package - showing it as an audiobook now');
-          unawaited(NarratedBooks.set(widget.itemId, duration).then((_) {
-            if (mounted && _lookingForNarration) setState(() => _lookingForNarration = false);
-          }));
-        });
-        if (o != null) await NarrationService.instance.markAudiobook(widget.itemId, o);
-        final known = await NarrationService.instance.knownNarrated(widget.itemId);
+        o = await narration.probe(api, item, onNarrated: narrated);
+        if (o != null) await narration.markAudiobook(widget.itemId, o);
+        final known = await narration.knownNarrated(widget.itemId);
         // Looked at before the list kept plain EPUBs too.
         if (o == null && known == false && !NarratedBooks.checked(widget.itemId)) {
           await NarratedBooks.set(widget.itemId, null);
@@ -658,7 +694,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     _coverSchemeUrl = url;
     final brightness = Theme.of(context).brightness;
     final ImageProvider provider;
-    if (url.startsWith('/')) {
+    if (isLocalFilePath(url)) {
       provider = FileImage(File(url));
     } else {
       final lib = context.read<LibraryProvider>();
@@ -669,12 +705,16 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     if (known != null) {
       debugPrint('[BookDetail] cover accent known: ${known.toARGB32().toRadixString(16)}');
       _rawCoverScheme = schemeFromCover(known, brightness);
-      if (mounted) setState(() {});
+      if (mounted) {
+        TonalBookTheme.setCover(context, known);
+        setState(() {});
+      }
       return;
     }
     CoverAccents.seed(url, provider).then((seedColor) {
       debugPrint('[BookDetail] cover accent: ${seedColor?.toARGB32().toRadixString(16)}');
       if (seedColor == null || !mounted) return;
+      TonalBookTheme.setCover(context, seedColor);
       setState(() => _rawCoverScheme = schemeFromCover(seedColor, brightness));
     }).catchError((e) {
       debugPrint('[BookDetail] cover accent failed: $e');
@@ -722,7 +762,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
+        color: sheetFill(context, Theme.of(context).scaffoldBackgroundColor),
         borderRadius: inDialog
             ? BorderRadius.zero
             : const BorderRadius.vertical(top: Radius.circular(24)),
@@ -733,9 +773,13 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           begin: Alignment.topCenter, end: Alignment.bottomCenter,
           stops: const [0.0, 0.4, 1.0],
           colors: [
-            (_coverScheme?.primaryContainer ?? Theme.of(context).scaffoldBackgroundColor).withValues(alpha: 0.5),
-            Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.85),
-            Theme.of(context).scaffoldBackgroundColor,
+            // Tonal: the sheet is already the book's color, so its top is
+            // a lighter shade of that, like the top of the Tonal card.
+            tonalLook
+                ? cs.surfaceContainerHighest.withValues(alpha: 0.8)
+                : (_coverScheme?.primaryContainer ?? Theme.of(context).scaffoldBackgroundColor).withValues(alpha: 0.5),
+            sheetFill(context, Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.85), keep: 0.4),
+            sheetFill(context, Theme.of(context).scaffoldBackgroundColor, keep: 0.4),
           ],
         )))),
         // Don't block sheet rendering on cover-scheme palette generation -
@@ -831,7 +875,10 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
 
     return ListView(controller: widget.scrollController, padding: EdgeInsets.fromLTRB(20, 8, 20, 32 + MediaQuery.of(context).viewPadding.bottom), children: [
       if (!ModalSurface.isDesktopOf(context)) Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
-        decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)))),
+        decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))
+      // A desktop pop-up has no handle, so the cover gets the same room
+      // above it as blank space.
+      else const SizedBox(height: 20),
       if (_coverUrl != null) ...[
         Center(child: GestureDetector(
           onTap: () => _showFullCover(context, _fullResCoverUrl ?? _coverUrl!, lib.mediaHeaders, title),
@@ -844,7 +891,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             ),
             clipBehavior: Clip.antiAlias,
             child: _squareCovers
-                ? (_coverUrl!.startsWith('/')
+                ? (isLocalFilePath(_coverUrl!)
                     ? BlurPaddedCover(
                         blurChild: Image.file(File(_coverUrl!), fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) => const SizedBox.shrink()),
@@ -1276,7 +1323,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           ebookFile != null &&
           ebookExtFromFile(ebookFile) == '.epub' &&
           media['narration'] == null &&
-          !NarratedBooks.contains(widget.itemId)) ...[
+          !NarratedBooks.contains(widget.itemId) &&
+          !NarrationService.readAlongBesideAudio(_item!)) ...[
         const SizedBox(height: 8),
         ValueListenableBuilder<Map<String, SyncTarget>>(
           valueListenable: ReadListenSync.instance.syncing,
@@ -1311,11 +1359,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       // Primary action row: Download | Fully Absorb | ebook download (ebook-only)
       const SizedBox(height: 12),
       Row(children: [
-        if (AppPlatform.isWeb && auth.canDownload) ...[
-          Expanded(child: _webDownloadButton(context, cs, l, auth)),
-          const SizedBox(width: 8),
-        ],
-        if (!isEbookOnly && !AppPlatform.lacksPhonePlugins) ...[
+        if (!isEbookOnly && !AppPlatform.lacksDownloads) ...[
           Expanded(child: DownloadWideButton(itemId: widget.itemId, coverUrl: _coverUrl, title: title, author: authorName, accent: accent)),
           const SizedBox(width: 8),
         ],
@@ -1347,7 +1391,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             ]),
           ),
         )),
-        if (!AppPlatform.lacksPhonePlugins && isEbookOnly && !_lookingForNarration && ebookFile != null && canReadEbook(ebookFile)) ...[
+        if (!AppPlatform.lacksDownloads && isEbookOnly && !_lookingForNarration && ebookFile != null && canReadEbook(ebookFile)) ...[
           const SizedBox(width: 8),
           // For ebook-only books the big button above is already "Read", so this
           // slot is the offline download (matching the audiobook download
@@ -1596,66 +1640,6 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       ],
       const SizedBox(height: 20),
       ]);
-  }
-
-  Widget _webDownloadButton(
-    BuildContext context,
-    ColorScheme cs,
-    AppLocalizations l,
-    AuthProvider auth,
-  ) {
-    return GestureDetector(
-      onTap: () => _downloadToComputer(context, auth),
-      child: Container(
-        height: 36,
-        decoration: BoxDecoration(
-          color: cs.onSurface.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: cs.onSurface.withValues(alpha: 0.08),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.download_outlined,
-              size: 16,
-              color: cs.onSurfaceVariant,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              l.download,
-              style: TextStyle(
-                color: cs.onSurfaceVariant,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _downloadToComputer(
-    BuildContext context,
-    AuthProvider auth,
-  ) async {
-    final api = auth.apiService;
-    if (api == null) return;
-
-    final uri = Uri.parse(
-      '${api.cleanBaseUrl}/api/items/${Uri.encodeComponent(widget.itemId)}/download',
-    ).replace(queryParameters: {'token': api.token});
-    final started = await downloadUrlFile(uri);
-    if (!started && context.mounted) {
-      showOverlayToast(
-        context,
-        AppLocalizations.of(context)!.downloadNotifFailedTitle,
-        icon: Icons.error_outline_rounded,
-      );
-    }
   }
 
   Future<void> _loadSimilar(ApiService api) async {
@@ -2005,7 +1989,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         else if (!isEbookOnly)
           Row(children: [
             Expanded(child: _quickAbsorbButton(context, cs, tt, auth, accent, onAccent, title, authorName, duration, chapters, isFinished, progress)),
-            if (!AppPlatform.lacksPhonePlugins) ...[
+            if (!AppPlatform.lacksDownloads) ...[
               const SizedBox(width: 10),
               Expanded(child: DownloadWideButton(itemId: widget.itemId, coverUrl: _coverUrl, title: title, author: authorName, accent: accent)),
             ],
@@ -2089,13 +2073,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         if (!AppPlatform.isWeb && ebookFile != null && canReadEbook(ebookFile)) {
           add(Icons.menu_book_rounded, l.readEbook, () => _openEbookReader(context, auth, ebookFile, title));
         }
-        // Save/Send push the file elsewhere, which needs the server's own file
-        // entry (with ino) - the cache-synthesized fallback can't serve them.
+        // Sending pushes the file elsewhere, which needs the server's own file
+        // entry (with ino) - the cache-synthesized fallback can't serve it.
         final serverEbookFile = resolveEbookFile(_item);
-        if (!AppPlatform.lacksPhonePlugins && serverEbookFile != null) {
-          add(_ebookSaved ? Icons.download_done_rounded : Icons.save_alt_rounded,
-            l.ebookSaveToDevice, () => _saveEbook(context, auth, exportEbookFile(_item) ?? serverEbookFile, title));
-        }
         if (!AppPlatform.lacksPhonePlugins &&
             serverEbookFile != null &&
             auth.ereaderDevices.isNotEmpty) {
@@ -2177,7 +2157,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     if (url == null) {
       img = Container(color: cs.surfaceContainerHighest,
         child: Icon(Icons.headphones_rounded, size: 24, color: cs.onSurfaceVariant.withValues(alpha: 0.4)));
-    } else if (url.startsWith('/')) {
+    } else if (isLocalFilePath(url)) {
       img = Image.file(File(url), fit: BoxFit.cover,
         errorBuilder: (_, __, ___) => Container(color: cs.surfaceContainerHighest));
     } else {

@@ -32,6 +32,7 @@ class _TranscriptionSettingsScreenState
   bool _lyricsFullCover = true;
   bool _syncReadingListening = false;
   String _readAlongMode = 'word';
+  String _readAlongStyle = 'classic';
   int _readAlongColor = PlayerSettings.defaultReadAlongColor;
   final Map<TranscriptionModelSize, bool> _downloaded = {};
   TranscriptionModelSize? _downloading;
@@ -50,6 +51,7 @@ class _TranscriptionSettingsScreenState
     _lyricsMaxLines = await PlayerSettings.getLyricsMaxLines();
     _lyricsFullCover = await PlayerSettings.getLyricsFullCover();
     _readAlongMode = await PlayerSettings.getReadAlongMode();
+    _readAlongStyle = await PlayerSettings.getReadAlongStyle();
     _syncReadingListening = await PlayerSettings.getSyncReadingListening();
     _readAlongColor = await PlayerSettings.getReadAlongColor();
     for (final s in TranscriptionModelSize.values) {
@@ -361,6 +363,35 @@ class _TranscriptionSettingsScreenState
                       await PlayerSettings.setReadAlongMode(sel.first);
                       await LyricsService.instance.reloadDisplayPrefs();
                     },
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l.readAlongStyle, style: tt.bodyLarge),
+                      const SizedBox(height: 2),
+                      Text(l.readAlongStyleHint,
+                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 8, runSpacing: 8, children: [
+                        for (final (value, label) in [
+                          ('classic', l.readAlongStyleClassic),
+                          ('ink', l.readAlongStyleInk),
+                        ])
+                          ChoiceChip(
+                            label: Text(label),
+                            showCheckmark: false,
+                            selected: (_readAlongStyle == 'ink') == (value == 'ink'),
+                            onSelected: (_) async {
+                              setState(() => _readAlongStyle = value);
+                              await PlayerSettings.setReadAlongStyle(value);
+                              await LyricsService.instance.reloadDisplayPrefs();
+                            },
+                          ),
+                      ]),
+                    ],
                   ),
                 ),
                 Padding(

@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +9,7 @@ import 'api_service.dart';
 import 'audio_player_service.dart';
 import 'carplay_image_url.dart';
 import 'server_backend.dart';
+import '../utils/app_platform.dart';
 
 /// Manages Apple CarPlay browse tree and playback integration.
 /// Mirrors the Android Auto layout: 3 tabs (Continue, Library, Downloads)
@@ -28,6 +29,7 @@ class CarPlayService {
   double _lastPushedSpeed = -1;
   bool _lastPushedHasChapters = false;
   StreamSubscription<List<MediaItem>>? _chapterQueueSub;
+  String? _podcastChaptersTemplateId;
   bool _bannerShowing = false;
   Timer? _bannerDismissTimer;
 
@@ -39,9 +41,10 @@ class CarPlayService {
   Future<void>? _inFlightBuild;
 
   void init() {
-    if (!Platform.isIOS || _initialized) return;
+    if (!AppPlatform.isIOS || _initialized) return;
     _initialized = true;
     _flutterCarplay.addListenerOnConnectionChange(_onConnectionChange);
+    _flutterCarplay.addListenerOnTemplateRemoved(_onTemplateRemoved);
     _nowPlayingChannel.setMethodCallHandler(_handleNativeCall);
     // Keep the speed label and chapter button in sync with playback.
     AudioPlayerService().addListener(_onPlayerChanged);
@@ -87,7 +90,9 @@ class CarPlayService {
 
   void dispose() {
     _connected = false;
+    _podcastChaptersTemplateId = null;
     _flutterCarplay.removeListenerOnConnectionChange();
+    _flutterCarplay.removeListenerOnTemplateRemoved();
     AudioPlayerService().removeListener(_onPlayerChanged);
     _chapterQueueSub?.cancel();
     _bannerDismissTimer?.cancel();
@@ -97,6 +102,7 @@ class CarPlayService {
     debugPrint('[CarPlay] Connection status: $status');
     if (status == ConnectionStatusTypes.disconnected) {
       _connected = false;
+      _podcastChaptersTemplateId = null;
       _rootTemplate = null;
       _lastRootBuilt = null;
       _bannerDismissTimer?.cancel();
@@ -326,7 +332,14 @@ class CarPlayService {
     return null;
   }
 
+  void _onTemplateRemoved(String templateId) {
+    if (_podcastChaptersTemplateId == templateId) {
+      _podcastChaptersTemplateId = null;
+    }
+  }
+
   Future<void> _showPodcastChapters() async {
+    if (_podcastChaptersTemplateId != null) return;
     final handler = AudioPlayerService.handler;
     if (handler == null || handler.podcastChapters.isEmpty) return;
     final items = handler.podcastChapters.map((chapter) {
@@ -344,13 +357,24 @@ class CarPlayService {
         },
       );
     }).toList();
-    await FlutterCarplay.push(
-      template: CPListTemplate(
-        title: handler.podcastChaptersTitle,
-        systemIcon: 'list.bullet',
-        sections: [CPListSection(items: items)],
-      ),
+    final template = CPListTemplate(
+      title: handler.podcastChaptersTitle,
+      systemIcon: 'list.bullet',
+      sections: [CPListSection(items: items)],
     );
+    // Lock before pushing and keep it until this exact list is removed.
+    _podcastChaptersTemplateId = template.uniqueId;
+    var pushed = false;
+    try {
+      pushed = await FlutterCarplay.push(
+        template: template,
+        waitForTransition: true,
+      );
+    } catch (e) {
+      debugPrint('[CarPlay] Could not open chapters: $e');
+    } finally {
+      if (!pushed) _onTemplateRemoved(template.uniqueId);
+    }
   }
 
   // ─── Continue Listening tab ─────────────────────────────────────────

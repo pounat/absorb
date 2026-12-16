@@ -165,18 +165,28 @@ class _SortFilterSheetState extends State<SortFilterSheet> with SingleTickerProv
   Widget build(BuildContext context) {
     final cs = widget.cs;
     final l = AppLocalizations.of(context)!;
+    // On a computer this is a small menu beside the mouse: the menu draws
+    // the corners, and there is nothing to drag.
+    final menu = ModalSurface.isDesktopOf(context);
+    final views = _tabCtrl.length > 1
+        ? TabBarView(controller: _tabCtrl, children: _buildViews(cs, l))
+        : _buildSortTab(cs, l);
     return Container(
       decoration: BoxDecoration(
         color: cs.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: menu ? null : const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(height: 12),
-          Center(child: Container(width: 40, height: 4,
-            decoration: BoxDecoration(color: cs.onSurfaceVariant.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)))),
-          const SizedBox(height: 16),
+          if (menu)
+            const SizedBox(height: 8)
+          else ...[
+            const SizedBox(height: 12),
+            Center(child: Container(width: 40, height: 4,
+              decoration: BoxDecoration(color: cs.onSurfaceVariant.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 16),
+          ],
           if (_tabCtrl.length > 1)
             TabBar(
               controller: _tabCtrl,
@@ -191,20 +201,9 @@ class _SortFilterSheetState extends State<SortFilterSheet> with SingleTickerProv
               child: Text(l.sort, style: TextStyle(
                 fontSize: 16, fontWeight: FontWeight.w600, color: cs.onSurface)),
             ),
-          if (ModalSurface.isDesktopOf(context))
-            Flexible(
-              child: _tabCtrl.length > 1
-                  ? TabBarView(controller: _tabCtrl, children: _buildViews(cs, l))
-                  : _buildSortTab(cs, l),
-            )
-          else
-            SizedBox(
-              height: _calcHeight(),
-              child: _tabCtrl.length > 1
-                  ? TabBarView(controller: _tabCtrl, children: _buildViews(cs, l))
-                  : _buildSortTab(cs, l),
-            ),
-          SizedBox(height: MediaQuery.of(context).viewPadding.bottom + 8),
+          // As tall as its rows want, less when the screen or window is short.
+          Flexible(child: SizedBox(height: _calcHeight(l), child: views)),
+          SizedBox(height: (menu ? 0 : MediaQuery.of(context).viewPadding.bottom) + 8),
         ],
       ),
     );
@@ -224,11 +223,18 @@ class _SortFilterSheetState extends State<SortFilterSheet> with SingleTickerProv
     if (_showFilterTab) _buildFilterTab(cs, l),
   ];
 
-  double _calcHeight() {
+  double _calcHeight(AppLocalizations l) {
+    // Every sort row, and what sits under them, shows without scrolling at
+    // any text size.
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final rows = _getSortOptions(l).length * (24 + 20 * scale) + 30;
     if (widget.libraryTab == LibraryTab.series) {
       // Need extra room when the filter tab is showing on series.
       if (_showFilterTab && _tabCtrl.index == 1) return 280;
-      return widget.onUpcomingReleases != null ? 330 : 230;
+      return widget.onUpcomingReleases != null ? rows + 50 + 36 * scale : rows;
+    }
+    if (widget.libraryTab == LibraryTab.library && _tabCtrl.index == 0) {
+      return widget.isPodcastLibrary ? rows : rows + 56;
     }
     if (widget.libraryTab == LibraryTab.authors) {
       return widget.onMatchAllAuthors != null ? 330 : 230;
@@ -509,7 +515,7 @@ class _SortFilterSheetState extends State<SortFilterSheet> with SingleTickerProv
       (LibraryFilter.inProgress, l.inProgress, Icons.play_circle_outline_rounded),
       (LibraryFilter.finished, l.filterFinished, Icons.check_circle_outline_rounded),
       (LibraryFilter.notStarted, l.notStarted, Icons.circle_outlined),
-      if (!AppPlatform.lacksPhonePlugins)
+      if (!AppPlatform.lacksDownloads)
         (LibraryFilter.downloaded, l.downloaded, Icons.download_done_rounded),
       (LibraryFilter.hasEbook, l.hasEbook, Icons.menu_book_rounded),
       (LibraryFilter.noEbook, l.noEbook, Icons.menu_book_outlined),

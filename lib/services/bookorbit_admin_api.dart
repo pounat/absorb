@@ -74,7 +74,7 @@ extension BookOrbitAdminApi on BookOrbitApiService {
           'permissionNames': boWithRequiredPermissions(permissions).toList(),
           'libraryIds': libraryIds,
         }) as Map<String, dynamic>;
-        return BoCreatedUser((res['id'] as num).toInt(), '${res['username'] ?? username}', res['resetUrl'] as String?);
+        return BoCreatedUser((res['id'] as num).toInt(), '${res['username'] ?? username}', BoPasswordLink.fromResponse(res));
       });
 
   Future<void> adminUpdateUser(int userId, {String? name, String? email, bool? active}) => _admin(() async {
@@ -97,10 +97,10 @@ extension BookOrbitAdminApi on BookOrbitApiService {
         await _boPut('/users/$userId/libraries', {'libraryIds': libraryIds});
       });
 
-  /// A link that lets the user set a new password. It lasts 15 minutes.
-  Future<String?> adminResetPassword(int userId) => _admin(() async {
+  /// A link that lets the user set a new password.
+  Future<BoPasswordLink?> adminResetPassword(int userId) => _admin(() async {
         final res = await _boPost('/users/$userId/reset-password') as Map<String, dynamic>?;
-        return res?['resetUrl'] as String?;
+        return BoPasswordLink.fromResponse(res);
       });
 
   /// How much [userId] chose to share about their reading: private, summary

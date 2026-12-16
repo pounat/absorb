@@ -104,6 +104,10 @@ class SleepTimerService extends ChangeNotifier {
   final _player = AudioPlayerService();
   final ChromecastService _cast;
 
+  /// Goes up each time the timer (or the watch seeing sleep) has paused the
+  /// book, so a screen that was being kept on can let go.
+  static final pausedForSleep = ValueNotifier<int>(0);
+
   // Counts a backstop cast reconnect (GH #338) as active too, so a transient
   // sender disconnect doesn't freeze the countdown - the receiver is almost
   // certainly still playing, and _triggerSleep's cast branch below knows how
@@ -139,6 +143,11 @@ class SleepTimerService extends ChangeNotifier {
   String? _sleepRewoundItemId;
   Duration? _sleepRewoundFrom; // position the timer fired at
   Duration? _sleepRewoundTo; // position after the rewind
+
+  // Where the book was when the watch saw its wearer fall asleep. The wind
+  // down plays past it, so the pause after it rewinds to here.
+  Duration? _asleepMark;
+  String? _asleepMarkItemId;
   
   // Shake detection
   String _shakeMode = 'addTime'; // 'off', 'addTime', 'resetTimer'
@@ -339,6 +348,7 @@ class SleepTimerService extends ChangeNotifier {
   /// Add time (used by shake reset in time mode, or manual add)
   void addTime(Duration extra) {
     if (_mode != SleepTimerMode.time) return;
+    _asleepMark = null;
     _timeRemaining += extra;
     // Reset warning and restore volume if we're above threshold again
     if (_timeRemaining > _fadeThreshold) {
@@ -532,6 +542,7 @@ class SleepTimerService extends ChangeNotifier {
   /// Reset the countdown to its full duration, undoing any wind-down fade.
   /// Shared by shake reset, reset-on-resume and the media-button snooze.
   void _resetToFull() {
+    _asleepMark = null;
     _timeRemaining = _initialDuration;
     _warningSent = false;
     if (_isFadingOut) {
@@ -589,7 +600,13 @@ class SleepTimerService extends ChangeNotifier {
         // Restore volume so next playback starts at normal level
         _player.setVolume(_fadeStartVolume);
         // Auto-rewind so the user resumes from a few seconds back
-        final rewindSeconds = await PlayerSettings.getEffectiveSleepRewindSeconds(_player.currentItemId);
+        var rewindSeconds = await PlayerSettings.getEffectiveSleepRewindSeconds(_player.currentItemId);
+        final mark = _asleepMark;
+        if (mark != null && _asleepMarkItemId == _player.currentItemId && _player.position > mark) {
+          final asleepSeconds = (_player.position - mark).inSeconds;
+          rewindSeconds += asleepSeconds;
+          debugPrint('[SleepTimer] Back to where the watch saw sleep begin, ${asleepSeconds}s before the pause');
+        }
         if (rewindSeconds > 0) {
           final from = _player.position;
           await _player.sleepTimerRewind(rewindSeconds);
@@ -602,6 +619,7 @@ class SleepTimerService extends ChangeNotifier {
       }
       _isFadingOut = false;
       cancel();
+      pausedForSleep.value++;
     } finally {
       _isTriggeringSleep = false;
     }
@@ -612,10 +630,11 @@ class SleepTimerService extends ChangeNotifier {
   static const _maxAsleepRewind = Duration(minutes: 30);
 
   /// The watch saw its wearer fall asleep at [since]. When the watch paused
-  /// its own player this is only noted. Otherwise the book playing here is
-  /// paused the way the timer does it and rewound by the usual sleep rewind
-  /// plus the time asleep, and playing again soon undoes the rewind as
-  /// after the timer.
+  /// its own player this is only noted. Otherwise the spot in the book at
+  /// [since] is marked and the timer's wind down runs (fade, chime, its
+  /// length from settings). The pause at its end rewinds to the mark plus
+  /// the usual sleep rewind, and playing again soon undoes that as after
+  /// the timer.
   Future<void> watchSaysAsleep({DateTime? since, required bool handledOnWatch}) async {
     final asleepFor = since == null ? Duration.zero : DateTime.now().difference(since);
     final when = since == null
@@ -634,33 +653,22 @@ class SleepTimerService extends ChangeNotifier {
     final extra = asleepFor.isNegative
         ? Duration.zero
         : (asleepFor > _maxAsleepRewind ? _maxAsleepRewind : asleepFor);
-    _isTriggeringSleep = true;
-    debugPrint('[SleepTimer] Watch says asleep since $when (${asleepFor.inMinutes} min ago) - pausing playback');
-    final generation = _timerGeneration;
-    try {
-      if (_cast.isCastEngaged) {
-        final paused = await _cast.pauseNowOrOnReconnect();
-        if (!paused || generation != _timerGeneration) return;
-      } else {
-        await _player.pause();
-        if (_isFadingOut) _player.setVolume(_fadeStartVolume);
-        final rewindSeconds =
-            await PlayerSettings.getEffectiveSleepRewindSeconds(_player.currentItemId) + extra.inSeconds;
-        if (rewindSeconds > 0) {
-          final from = _player.position;
-          await _player.sleepTimerRewind(rewindSeconds);
-          _sleepRewoundAt = DateTime.now();
-          _sleepRewoundItemId = _player.currentItemId;
-          _sleepRewoundFrom = from;
-          _sleepRewoundTo = _player.position;
-          debugPrint('[SleepTimer] Rewound ${rewindSeconds}s, ${extra.inSeconds}s of it for the time asleep');
-        }
-      }
-      _isFadingOut = false;
-      cancel();
-    } finally {
-      _isTriggeringSleep = false;
+    final bookTime = Duration(milliseconds: (extra.inMilliseconds * _player.speed).round());
+    final position = _player.position;
+    final mark = position > bookTime ? position - bookTime : Duration.zero;
+    final itemId = _player.currentItemId;
+    if (isInWarningWindow) {
+      debugPrint('[SleepTimer] Watch says asleep since $when, already winding down - marked ${mark.inSeconds}s');
+    } else {
+      final windsDown = await PlayerSettings.getSleepFadeOut() || await PlayerSettings.getSleepChime();
+      final fadeSecs = windsDown ? await PlayerSettings.getSleepFadeDuration() : 0;
+      if (_isTriggeringSleep || !_isPlaybackActive) return;
+      debugPrint('[SleepTimer] Watch says asleep since $when (${asleepFor.inMinutes} min ago) - '
+          'marked ${mark.inSeconds}s, winding down over ${fadeSecs}s');
+      setTimeSleep(Duration(seconds: fadeSecs));
     }
+    _asleepMark = mark;
+    _asleepMarkItemId = itemId;
   }
 
   /// Position to jump back to when playback resumes soon after a sleep rewind,
@@ -707,6 +715,7 @@ class SleepTimerService extends ChangeNotifier {
 
   void cancel() {
     _timerGeneration++;
+    _asleepMark = null;
     _resumeResetInFlight = false;
     _castPauseCooldown?.cancel();
     _castPauseCooldown = null;

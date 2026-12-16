@@ -82,6 +82,23 @@ class FlutterCarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelega
     return true
   }
 
+  static func push(
+    template: CPTemplate,
+    animated: Bool,
+    completion: @escaping (Bool) -> Void
+  ) {
+    guard let controller = interfaceController, controller.rootTemplate != nil else {
+      completion(false)
+      return
+    }
+
+    controller.pushTemplate(template, animated: animated) { completed, _ in
+      // A disconnect or removal before completion must not count as an open list.
+      let isCurrent = self.interfaceController === controller
+      completion(completed && isCurrent && controller.templates.contains { $0 === template })
+    }
+  }
+
   static public func pushIfNotExist(template: CPTemplate, animated: Bool) -> Bool {
     guard let interfaceController = self.interfaceController else { return false }
     guard interfaceController.rootTemplate != nil else { return false }

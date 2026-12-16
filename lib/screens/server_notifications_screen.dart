@@ -16,6 +16,7 @@ import '../widgets/book_detail_sheet.dart' show showBookDetailSheet;
 import '../widgets/overlay_toast.dart';
 import 'achievements_screen.dart';
 import 'book_requests_screen.dart';
+import '../widgets/adaptive_modal.dart';
 
 /// A notification that just came in, shown as a toast wherever the app is.
 /// Tapping it opens the list. The list itself shows new ones as they come.
@@ -421,7 +422,7 @@ class _NotificationTile extends StatelessWidget {
 class NotificationSettingsSheet extends StatefulWidget {
   const NotificationSettingsSheet({super.key});
 
-  static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
+  static Future<void> show(BuildContext context) => showAppSheet<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,

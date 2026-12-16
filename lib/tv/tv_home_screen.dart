@@ -239,8 +239,23 @@ class _TvHomeScreenState extends State<TvHomeScreen> with SingleTickerProviderSt
   }
 
   KeyEventResult _onKey(KeyEvent event, List<Map<String, dynamic>> books) {
-    // The player handles its own keys while it's open.
-    if (_openItem != null || event is KeyUpEvent) return KeyEventResult.ignored;
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    // The player handles its own keys while it's open. If the remote ever
+    // ends up on the page behind it, the next press puts it back on a button.
+    if (_openItem != null) {
+      final moves = {
+        LogicalKeyboardKey.arrowLeft,
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.arrowUp,
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.select,
+        LogicalKeyboardKey.enter,
+      }.contains(event.logicalKey);
+      if (!moves || !_homeFocus.hasPrimaryFocus) return KeyEventResult.ignored;
+      final inPlayer = _homeFocus.traversalDescendants;
+      if (inPlayer.isNotEmpty) inPlayer.first.requestFocus();
+      return KeyEventResult.handled;
+    }
     final key = event.logicalKey;
     final pages = _pages;
     if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.arrowRight) {
@@ -421,6 +436,9 @@ class _TvHomeScreenState extends State<TvHomeScreen> with SingleTickerProviderSt
     return Focus(
       focusNode: _homeFocus,
       autofocus: true,
+      // With the player open, moving off the edge of its buttons must not
+      // land on the page behind it, where nothing shows the remote's place.
+      skipTraversal: open != null,
       onKeyEvent: (_, event) => _onKey(event, books),
       child: LayoutBuilder(builder: (context, box) {
         final size = box.biggest;

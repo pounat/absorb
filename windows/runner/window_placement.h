@@ -11,6 +11,14 @@
 // the monitor it was on is no longer there.
 bool LoadWindowPlacement(WINDOWPLACEMENT* placement);
 
+// Fills |placement| with where the window is now, in the form that is saved.
+bool ReadWindowPlacement(HWND window, WINDOWPLACEMENT* placement);
+
+// While a placement is held, it is what gets saved instead of where the
+// window is: the mini player is not where the app should open next time.
+// Null lets go of it.
+void HoldWindowPlacement(const WINDOWPLACEMENT* placement);
+
 void SaveWindowPlacement(HWND window);
 
 #endif  // RUNNER_WINDOW_PLACEMENT_H_

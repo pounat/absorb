@@ -224,6 +224,7 @@ class _ReadAlongPanelState extends State<ReadAlongPanel> {
       'too_many_audio_files' => l.readAlongWhyTooManyTracks,
       'epub_not_allowed' => l.readAlongWhyEpubNotAllowed,
       'library_not_mounted' => l.readAlongWhyNotMounted,
+      'library_read_only' => l.readAlongWhyReadOnly,
       'job_active' => cardShown ? null : l.readAlongWhyRunning,
       _ => l.readAlongWhyUnknown,
     };

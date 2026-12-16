@@ -601,3 +601,141 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
     })
   }
 }
+
+// The play button over a cover, as real system glass so it follows the
+// phone's own glass settings. Flutter places it and says whether the book is
+// playing or loading; taps stay with Flutter.
+final class GlassPlayButtonFactory: NSObject, FlutterPlatformViewFactory {
+  private let messenger: FlutterBinaryMessenger
+
+  init(messenger: FlutterBinaryMessenger) {
+    self.messenger = messenger
+    super.init()
+  }
+
+  func create(
+    withFrame frame: CGRect,
+    viewIdentifier viewId: Int64,
+    arguments args: Any?
+  ) -> FlutterPlatformView {
+    return GlassPlayButtonView(
+      frame: frame,
+      viewId: viewId,
+      args: args as? [String: Any] ?? [:],
+      messenger: messenger)
+  }
+
+  func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
+    return FlutterStandardMessageCodec.sharedInstance()
+  }
+}
+
+// Keeps whatever it holds filling it and round.
+private final class RoundGlassHost: UIView {
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    for sub in subviews {
+      sub.frame = bounds
+      sub.layer.cornerRadius = bounds.height / 2
+    }
+  }
+}
+
+final class GlassPlayButtonView: NSObject, FlutterPlatformView {
+  private let host = RoundGlassHost()
+  private var glass: UIVisualEffectView?
+  private let icon = UIImageView()
+  private let spinner = UIActivityIndicatorView(style: .medium)
+  private let channel: FlutterMethodChannel
+  private var playing: Bool
+  private var loading: Bool
+
+  init(frame: CGRect, viewId: Int64, args: [String: Any], messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(
+      name: "com.absorb/glass_play_button_\(viewId)", binaryMessenger: messenger)
+    playing = args["playing"] as? Bool ?? false
+    loading = args["loading"] as? Bool ?? false
+    super.init()
+
+    host.frame = frame
+    host.backgroundColor = .clear
+    host.isUserInteractionEnabled = false
+
+    let surface: UIView
+    if #available(iOS 26.0, *) {
+      let view = UIVisualEffectView(effect: nil)
+      view.clipsToBounds = true
+      host.addSubview(view)
+      glass = view
+      surface = view.contentView
+    } else {
+      let view = UIView()
+      view.clipsToBounds = true
+      view.backgroundColor = UIColor.black.withAlphaComponent(0.45)
+      host.addSubview(view)
+      surface = view
+    }
+
+    let iconSize = CGFloat(args["iconSize"] as? Double ?? 28)
+    icon.contentMode = .center
+    icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(
+      pointSize: iconSize, weight: .semibold)
+    icon.translatesAutoresizingMaskIntoConstraints = false
+    spinner.translatesAutoresizingMaskIntoConstraints = false
+    spinner.hidesWhenStopped = true
+    surface.addSubview(icon)
+    surface.addSubview(spinner)
+    NSLayoutConstraint.activate([
+      icon.centerXAnchor.constraint(equalTo: surface.centerXAnchor),
+      icon.centerYAnchor.constraint(equalTo: surface.centerYAnchor),
+      spinner.centerXAnchor.constraint(equalTo: surface.centerXAnchor),
+      spinner.centerYAnchor.constraint(equalTo: surface.centerYAnchor),
+    ])
+
+    apply(animated: false)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "set" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let values = call.arguments as? [String: Any] ?? [:]
+      self?.playing = values["playing"] as? Bool ?? false
+      self?.loading = values["loading"] as? Bool ?? false
+      self?.apply(animated: true)
+      result(nil)
+    }
+  }
+
+  func view() -> UIView {
+    return host
+  }
+
+  // Paused or loading, it is glass. Playing, the glass goes and only a faint
+  // pause mark is left, so the cover shows.
+  private func apply(animated: Bool) {
+    let image = UIImage(systemName: playing ? "pause.fill" : "play.fill")
+    let showGlass = loading || !playing
+    let isLoading = loading
+    let change = {
+      if #available(iOS 26.0, *) {
+        self.glass?.effect = showGlass ? UIGlassEffect(style: .regular) : nil
+      }
+      self.icon.alpha = isLoading ? 0 : 1
+      self.icon.tintColor = showGlass ? UIColor.label : UIColor.white.withAlphaComponent(0.45)
+    }
+    if animated {
+      UIView.transition(
+        with: icon, duration: 0.2, options: .transitionCrossDissolve,
+        animations: { self.icon.image = image })
+      UIView.animate(withDuration: 0.3, animations: change)
+    } else {
+      icon.image = image
+      change()
+    }
+    if isLoading {
+      spinner.startAnimating()
+    } else {
+      spinner.stopAnimating()
+    }
+  }
+}

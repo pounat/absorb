@@ -15,6 +15,7 @@ import '../utils/desktop_workspace.dart';
 import '../utils/app_platform.dart';
 import '../utils/media_card_gesture_policy.dart';
 import '../utils/up_next.dart';
+import '../utils/local_path.dart';
 
 class HomeSection extends StatelessWidget {
   final String title;
@@ -615,7 +616,7 @@ class _EpisodeCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     if (coverUrl != null)
-                      coverUrl.startsWith('/')
+                      isLocalFilePath(coverUrl)
                           ? BlurPaddedCover(
                               blurChild: Image.file(
                                 File(coverUrl),

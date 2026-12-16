@@ -36,6 +36,7 @@ class FlutterCarplay {
   /// and will be transmitted to the main code, allowing the user to access
   /// the current connection status.
   Function(ConnectionStatusTypes status)? _onCarplayConnectionChange;
+  void Function(String templateId)? _onTemplateRemoved;
 
   /// Creates an [FlutterCarplay] and starts the connection.
   FlutterCarplay() {
@@ -91,9 +92,11 @@ class FlutterCarplay {
           );
           break;
         case FCPChannelTypes.onScreenBackButtonPressed:
+          final templateId = event['data']['elementId'] as String;
           FlutterCarPlayController.templateHistory.removeWhere(
-            (CPTemplate item) => item.uniqueId == event['data']['elementId'],
+            (CPTemplate item) => item.uniqueId == templateId,
           );
+          _onTemplateRemoved?.call(templateId);
           break;
         default:
           break;
@@ -135,6 +138,16 @@ class FlutterCarplay {
   /// on CarPlay connection status changed.
   void removeListenerOnConnectionChange() {
     _onCarplayConnectionChange = null;
+  }
+
+  /// Listen for removal of a template from the native navigation stack.
+  void addListenerOnTemplateRemoved(void Function(String) listener) {
+    _onTemplateRemoved = listener;
+  }
+
+  /// Stop listening for template removals.
+  void removeListenerOnTemplateRemoved() {
+    _onTemplateRemoved = null;
   }
 
   /// Current CarPlay connection status. It will return one of [ConnectionStatusTypes] as String.
@@ -344,9 +357,11 @@ class FlutterCarplay {
   /// [CPGridTemplate] or [CPListTemplate] [CPInformationTemplate] [CPPointOfInterestTemplate] If not, it will throw an [TypeError]
   ///
   /// - If animated is true, CarPlay animates the transition between templates.
+  /// - If waitForTransition is true, the result reflects native completion.
   static Future<bool> push({
     required CPTemplate template,
     bool animated = true,
+    bool waitForTransition = false,
   }) async {
     if (template is CPGridTemplate ||
         template is CPListTemplate ||
@@ -356,6 +371,7 @@ class FlutterCarplay {
           FCPChannelTypes.pushTemplate, <String, dynamic>{
         'template': template.toJson(),
         'animated': animated,
+        'waitForTransition': waitForTransition,
         'runtimeType': _getCPRuntimeTypeString(template),
       });
       if (isCompleted == true) {

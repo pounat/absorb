@@ -9,6 +9,7 @@ import '../services/bookorbit_admin.dart';
 import '../widgets/absorb_page_header.dart';
 import '../widgets/overlay_toast.dart';
 import 'bookorbit_admin_screen.dart';
+import '../widgets/adaptive_modal.dart';
 
 /// The libraries on the BookOrbit server, for people who manage them.
 class BookOrbitLibrariesScreen extends StatefulWidget {
@@ -469,7 +470,7 @@ class _BookOrbitLibraryScreenState extends State<_BookOrbitLibraryScreen> {
       showOverlayToast(context, l.boLibAccessEveryoneHas, icon: Icons.info_outline_rounded);
       return;
     }
-    final picked = await showModalBottomSheet<BoAssignableUser>(
+    final picked = await showAppSheet<BoAssignableUser>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(

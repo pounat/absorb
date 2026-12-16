@@ -17,7 +17,9 @@ import '../services/device_time_zone.dart';
 import '../services/scoped_prefs.dart';
 import '../services/user_account_service.dart';
 import '../utils/desktop_workspace.dart';
+import '../utils/stats_calendar.dart';
 import '../widgets/absorb_page_header.dart';
+import '../widgets/absorb_slider.dart';
 import '../widgets/adaptive_modal.dart';
 import '../widgets/finished_books_this_year_sheet.dart';
 import '../widgets/stats_charts.dart';
@@ -27,6 +29,7 @@ import '../widgets/overlay_toast.dart';
 import '../main.dart' show flatNotifier;
 import '../widgets/cover_glow.dart';
 import 'app_shell.dart';
+import 'year_review_screen.dart';
 import '../l10n/app_localizations.dart';
 
 class StatsScreen extends StatefulWidget {
@@ -457,7 +460,8 @@ class _StatsScreenState extends State<StatsScreen>
     final l = AppLocalizations.of(context)!;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: DesktopWorkspaceScope.pageColorOf(context) ??
+          Theme.of(context).scaffoldBackgroundColor,
       body: Stack(children: [
         if (!flatNotifier.value) const Positioned.fill(child: CoverGlow()),
         SafeArea(
@@ -548,11 +552,11 @@ class _StatsScreenState extends State<StatsScreen>
       ],
       'periods': [
         Row(children: [
-          Expanded(child: _periodCard(tt, cs, l.statsToday, today)),
-          const SizedBox(width: 8),
-          Expanded(child: _periodCard(tt, cs, l.statsThisWeek, thisWeek)),
-          const SizedBox(width: 8),
-          Expanded(child: _periodCard(tt, cs, l.statsThisMonth, thisMonth)),
+          Expanded(child: _periodCard(tt, cs, l.statsToday, today, place: 0)),
+          SizedBox(width: _expressive ? connectedGap : 8),
+          Expanded(child: _periodCard(tt, cs, l.statsThisWeek, thisWeek, place: 1)),
+          SizedBox(width: _expressive ? connectedGap : 8),
+          Expanded(child: _periodCard(tt, cs, l.statsThisMonth, thisMonth, place: 2)),
         ]),
         const SizedBox(height: 24),
       ],
@@ -599,6 +603,8 @@ class _StatsScreenState extends State<StatsScreen>
                     icon: Icon(Icons.restart_alt_rounded,
                         size: 20, color: cs.onSurfaceVariant),
                     tooltip: l.statsTimeSavedReset,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(width: 36, height: 36),
                     onPressed: _confirmResetTimeSaved,
                   )),
             ),
@@ -688,7 +694,6 @@ class _StatsScreenState extends State<StatsScreen>
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 900;
-        final desktopWorkspace = isDesktopWorkspace(context);
         final horizontalPadding = isWide ? 32.0 : 20.0;
         return ListView(
           controller: _scrollController,
@@ -720,7 +725,6 @@ class _StatsScreenState extends State<StatsScreen>
                       ),
                     AbsorbPageHeader(
                       title: l.statsTitle,
-                      showBranding: !desktopWorkspace,
                       padding: EdgeInsets.only(top: isWide ? 24 : 12),
                     ),
                     const SizedBox(height: 24),
@@ -730,7 +734,10 @@ class _StatsScreenState extends State<StatsScreen>
                     if (_sessions.isNotEmpty) ...[
                       _sectionTitle(tt, cs, l.statsRecentSessions),
                       const SizedBox(height: 10),
-                      _responsiveTwoColumnList(_buildSessions()),
+                      // One column at any width: side by side, the newest
+                      // ran left, right, then down a row, which did not read
+                      // as a list in time order.
+                      _responsiveTwoColumnList(_buildSessions(), twoColumns: false),
                       if (_isLoadingMoreSessions)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -766,6 +773,7 @@ class _StatsScreenState extends State<StatsScreen>
         const spacing = 12.0;
         final cardWidth =
             (constraints.maxWidth - (spacing * (columns - 1))) / columns;
+        if (_expressive) return _connectedStatsGrid(cards, columns);
         // A card with more to say than a number and a label takes two
         // columns, which on a phone is the whole row.
         final wideWidth = columns > 2 ? cardWidth * 2 + spacing : constraints.maxWidth;
@@ -781,10 +789,70 @@ class _StatsScreenState extends State<StatsScreen>
     );
   }
 
-  Widget _responsiveTwoColumnList(List<Widget> cards) {
+  /// The stat cards as one joined group: a thin gap between them, every
+  /// card in a row the same height, round corners only around the outside.
+  Widget _connectedStatsGrid(List<Widget> cards, int columns) {
+    final cells = <(int row, int start, int end)>[];
+    var row = 0;
+    var col = 0;
+    for (final card in cards) {
+      final span = card is _WideStat ? (columns > 2 ? 2 : columns) : 1;
+      if (col + span > columns) {
+        row++;
+        col = 0;
+      }
+      cells.add((row, col, col + span));
+      col += span;
+    }
+    bool taken(int r, int c) => cells.any((cell) => cell.$1 == r && cell.$2 <= c && c < cell.$3);
+    Radius corner(bool outside) => Radius.circular(outside ? 22 : 6);
+    final rows = <Widget>[];
+    for (var r = 0; r <= row; r++) {
+      final inRow = <Widget>[];
+      var filled = 0;
+      for (var i = 0; i < cards.length; i++) {
+        final (cellRow, start, end) = cells[i];
+        if (cellRow != r) continue;
+        if (inRow.isNotEmpty) inRow.add(const SizedBox(width: connectedGap));
+        inRow.add(Expanded(
+          flex: end - start,
+          child: ExpressiveCell(
+            corners: BorderRadiusDirectional.only(
+              topStart: corner(r == 0 && start == 0),
+              topEnd: corner(r == 0 && !taken(r, end)),
+              bottomStart: corner(start == 0 && !taken(r + 1, start)),
+              bottomEnd: corner(!taken(r, end) && !taken(r + 1, end - 1)),
+            ).resolve(Directionality.of(context)),
+            child: cards[i],
+          ),
+        ));
+        filled = end;
+      }
+      if (filled < columns) {
+        inRow.add(const SizedBox(width: connectedGap));
+        inRow.add(Spacer(flex: columns - filled));
+      }
+      if (rows.isNotEmpty) rows.add(const SizedBox(height: connectedGap));
+      rows.add(IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: inRow),
+      ));
+    }
+    return Column(children: rows);
+  }
+
+  Widget _responsiveTwoColumnList(List<Widget> cards, {bool twoColumns = true}) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 900) {
+        if (!twoColumns || constraints.maxWidth < 900) {
+          if (_expressive) {
+            return Column(children: [
+              for (var i = 0; i < cards.length; i++)
+                ExpressiveCell(
+                  corners: connectedCorners(i, cards.length).resolve(Directionality.of(context)),
+                  child: cards[i],
+                ),
+            ]);
+          }
           return Column(children: cards);
         }
         const spacing = 12.0;
@@ -800,12 +868,21 @@ class _StatsScreenState extends State<StatsScreen>
     );
   }
 
+  /// The Expressive look: rounder cards with no outline, and the rows of
+  /// small cards joined into groups.
+  bool get _expressive => ExpressiveListItem.on;
+
   /// Shared card background used by the line chart and the heatmap.
-  BoxDecoration _cardDeco(ColorScheme cs) => BoxDecoration(
-        color: cs.onSurface.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: cs.onSurface.withValues(alpha: 0.05)),
-      );
+  BoxDecoration _cardDeco(ColorScheme cs) => _expressive
+      ? BoxDecoration(
+          color: cs.onSurface.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(26),
+        )
+      : BoxDecoration(
+          color: cs.onSurface.withValues(alpha: 0.03),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: cs.onSurface.withValues(alpha: 0.05)),
+        );
 
   Widget _chartCard(ColorScheme cs, TextTheme tt, List<_DayData> chartData) {
     if (_chartStyle == 'line') {
@@ -866,11 +943,7 @@ class _StatsScreenState extends State<StatsScreen>
 
     return Container(
       padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-      decoration: BoxDecoration(
-        color: cs.onSurface.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: cs.onSurface.withValues(alpha: 0.05)),
-      ),
+      decoration: _cardDeco(cs),
       child: Column(children: [
         SizedBox(
           height: 110,
@@ -1287,6 +1360,10 @@ class _StatsScreenState extends State<StatsScreen>
   // --- SECTION TITLE ---
 
   Widget _sectionTitle(TextTheme tt, ColorScheme cs, String title) {
+    if (_expressive) {
+      return Text(title,
+          style: tt.titleMedium?.copyWith(color: cs.onSurface, fontWeight: FontWeight.w700));
+    }
     return Text(title,
         style: tt.titleSmall?.copyWith(
           color: cs.onSurface.withValues(alpha: 0.5),
@@ -1407,6 +1484,17 @@ class _StatsScreenState extends State<StatsScreen>
           Expanded(child: _statCard(tt, cs, Icons.library_books_rounded, '$listened', 'Books listened')),
         ]));
       }
+      body.add(const SizedBox(height: 8));
+      body.add(SizedBox(
+        width: double.infinity,
+        child: FilledButton.tonalIcon(
+          onPressed: () => contentNavigator(context).push(MaterialPageRoute<void>(
+            builder: (_) => YearReviewScreen(year: _yirYear),
+          )),
+          icon: const Icon(Icons.ios_share_rounded, size: 18),
+          label: Text(l.yirShareYear),
+        ),
+      ));
       body.add(const SizedBox(height: 14));
 
       final highlights = <Widget>[];
@@ -1583,11 +1671,13 @@ class _StatsScreenState extends State<StatsScreen>
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        color: cs.onSurface.withValues(alpha: 0.03),
-        border: Border.all(color: cs.onSurface.withValues(alpha: 0.06)),
-      ),
+      decoration: _expressive
+          ? _cardDeco(cs)
+          : BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              color: cs.onSurface.withValues(alpha: 0.03),
+              border: Border.all(color: cs.onSurface.withValues(alpha: 0.06)),
+            ),
       child: Column(children: [
         for (var i = 0; i < activeGoals.length; i++) ...[
           if (i > 0) const SizedBox(height: 12),
@@ -1612,6 +1702,21 @@ class _StatsScreenState extends State<StatsScreen>
               ),
             ]),
             const SizedBox(height: 8),
+            if (_expressive)
+              SizedBox(
+                height: 14,
+                width: double.infinity,
+                child: CustomPaint(
+                  painter: BookLinePainter(
+                    progress: bookProgress * _animValue.value,
+                    color: bookReached ? doneColor : cs.primary,
+                    track: cs.onSurface.withValues(alpha: 0.1),
+                    thickness: 6,
+                    strength: 1,
+                  ),
+                ),
+              )
+            else
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: LinearProgressIndicator(
@@ -1659,11 +1764,16 @@ class _StatsScreenState extends State<StatsScreen>
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        color: cs.onSurface.withValues(alpha: 0.03),
-        border: Border.all(color: cs.onSurface.withValues(alpha: 0.05)),
-      ),
+      decoration: _expressive
+          ? BoxDecoration(
+              borderRadius: BorderRadius.circular(34),
+              color: cs.onSurface.withValues(alpha: 0.05),
+            )
+          : BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              color: cs.onSurface.withValues(alpha: 0.03),
+              border: Border.all(color: cs.onSurface.withValues(alpha: 0.05)),
+            ),
       child: Column(children: [
         Text(label,
             style: tt.labelSmall?.copyWith(
@@ -1750,13 +1860,18 @@ class _StatsScreenState extends State<StatsScreen>
       String value, String label,
       {VoidCallback? onTap, String? subtitle, Widget? trailing}) {
     final isTappable = onTap != null;
+    return Builder(builder: (context) {
+    // Its corners as one of a joined group of cards, when it is in one.
+    final cell = ExpressiveCell.cornersOf(context);
+    final corners = cell ?? BorderRadius.circular(14);
     final card = Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
       decoration: BoxDecoration(
-        color: cs.onSurface.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-            color: cs.onSurface.withValues(alpha: 0.06)),
+        color: cs.onSurface.withValues(alpha: cell != null ? 0.05 : 0.04),
+        borderRadius: corners,
+        border: cell != null
+            ? null
+            : Border.all(color: cs.onSurface.withValues(alpha: 0.06)),
       ),
       child: Row(children: [
         Container(
@@ -1764,7 +1879,7 @@ class _StatsScreenState extends State<StatsScreen>
           height: 36,
           decoration: BoxDecoration(
             color: cs.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(cell != null ? 18 : 10),
           ),
           child: Icon(icon, color: cs.onSurfaceVariant, size: 18),
         ),
@@ -1776,15 +1891,21 @@ class _StatsScreenState extends State<StatsScreen>
               style: tt.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700, color: cs.onSurface, height: 1)),
           const SizedBox(height: 2),
-          Text(label,
-              style: tt.labelSmall?.copyWith(
-                  color: cs.onSurface.withValues(alpha: 0.35), fontSize: 11)),
-          if (subtitle != null) ...[
-            const SizedBox(height: 2),
-            Text(subtitle,
-                style: tt.labelSmall?.copyWith(
-                    color: cs.onSurfaceVariant, fontSize: 11)),
-          ],
+          // A second note shares the label's line, so the card stays as
+          // tall as the ones beside it.
+          Text.rich(
+            TextSpan(text: label, children: [
+              if (subtitle != null)
+                TextSpan(
+                  text: '  \u00b7  $subtitle',
+                  style: TextStyle(color: cs.onSurfaceVariant),
+                ),
+            ]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: tt.labelSmall?.copyWith(
+                color: cs.onSurface.withValues(alpha: 0.35), fontSize: 11),
+          ),
         ])),
         if (trailing != null) trailing,
         if (isTappable)
@@ -1795,26 +1916,32 @@ class _StatsScreenState extends State<StatsScreen>
     if (!isTappable) return card;
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: corners,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: corners,
         child: card,
       ),
     );
+    });
   }
 
   // --- PERIOD CARD ---
 
   Widget _periodCard(
-      TextTheme tt, ColorScheme cs, String label, double seconds) {
+      TextTheme tt, ColorScheme cs, String label, double seconds, {required int place}) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-      decoration: BoxDecoration(
-        color: cs.onSurface.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: cs.onSurface.withValues(alpha: 0.06)),
-      ),
+      padding: EdgeInsets.symmetric(vertical: _expressive ? 18 : 14, horizontal: 10),
+      decoration: _expressive
+          ? BoxDecoration(
+              color: cs.onSurface.withValues(alpha: 0.05),
+              borderRadius: connectedCorners(place, 3, columns: 3).resolve(Directionality.of(context)),
+            )
+          : BoxDecoration(
+              color: cs.onSurface.withValues(alpha: 0.04),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: cs.onSurface.withValues(alpha: 0.06)),
+            ),
       child: Column(children: [
         Text(_formatDuration(seconds),
             style: tt.titleMedium?.copyWith(
@@ -1838,11 +1965,7 @@ class _StatsScreenState extends State<StatsScreen>
 
     return Container(
       padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-      decoration: BoxDecoration(
-        color: cs.onSurface.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: cs.onSurface.withValues(alpha: 0.05)),
-      ),
+      decoration: _cardDeco(cs),
       child: Column(children: [
         SizedBox(
           height: 120,
@@ -1970,14 +2093,16 @@ class _StatsScreenState extends State<StatsScreen>
   }
 
   Widget _topItemCard(TextTheme tt, ColorScheme cs, AppLocalizations l, _TopItem item) {
+    return Builder(builder: (context) {
+    final cell = ExpressiveCell.cornersOf(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: EdgeInsets.only(bottom: cell != null ? connectedGap : 6),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
         decoration: BoxDecoration(
-          color: cs.onSurface.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: cs.onSurface.withValues(alpha: 0.05)),
+          color: cs.onSurface.withValues(alpha: cell != null ? 0.05 : 0.04),
+          borderRadius: cell ?? BorderRadius.circular(12),
+          border: cell != null ? null : Border.all(color: cs.onSurface.withValues(alpha: 0.05)),
         ),
         child: Row(children: [
           Expanded(
@@ -2015,6 +2140,7 @@ class _StatsScreenState extends State<StatsScreen>
         ]),
       ),
     );
+    });
   }
 
   // --- SESSIONS ---
@@ -2162,8 +2288,8 @@ class _StatsScreenState extends State<StatsScreen>
   double _monthSeconds(Map<String, dynamic> dailyMap) {
     final now = DateTime.now();
     double total = 0;
-    for (int i = 0; i < 30; i++) {
-      total += _daySeconds(dailyMap, _dateKey(now.subtract(Duration(days: i))));
+    for (final day in calendarMonthDays(now)) {
+      total += _daySeconds(dailyMap, _dateKey(day));
     }
     return total;
   }
@@ -2837,6 +2963,8 @@ class SessionDetailsSheetState extends State<SessionDetailsSheet> {
     final timeListening = _n(s['timeListening']);
     final startTime = _n(s['startTime']);
     final currentTime = _n(s['currentTime']);
+    // BookOrbit does not always say where in the book a session ended.
+    final hasSpot = s['currentTime'] is num;
     final totalDuration = _n(s['duration']);
 
     final deviceInfo = s['deviceInfo'] as Map<String, dynamic>? ?? {};
@@ -2953,8 +3081,10 @@ class SessionDetailsSheetState extends State<SessionDetailsSheet> {
                   ]),
                   const SizedBox(height: 20),
                   _infoRow(cs, tt, l.statsScreenListened, _fmtDuration(timeListening, l)),
-                  _infoRow(cs, tt, l.statsScreenStartedAtPosition, _fmtPos(startTime)),
-                  _infoRow(cs, tt, l.statsScreenEndedAtPosition, _fmtPos(currentTime)),
+                  if (hasSpot) ...[
+                    _infoRow(cs, tt, l.statsScreenStartedAtPosition, _fmtPos(startTime)),
+                    _infoRow(cs, tt, l.statsScreenEndedAtPosition, _fmtPos(currentTime)),
+                  ],
                   if (totalDuration > 0)
                     _infoRow(cs, tt, l.statsScreenTotalDuration,
                         _fmtPos(totalDuration)),
@@ -2986,7 +3116,7 @@ class SessionDetailsSheetState extends State<SessionDetailsSheet> {
                     _infoRow(cs, tt, l.statsScreenPlayMethod,
                         _playMethodLabel(playMethod, l)),
                   const SizedBox(height: 24),
-                  if (itemId != null)
+                  if (itemId != null && hasSpot)
                     Row(children: [
                       Expanded(
                         child: _jumpButton(

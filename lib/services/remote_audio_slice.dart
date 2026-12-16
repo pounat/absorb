@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../utils/app_platform.dart';
 
 /// A track of a streamed book: where to fetch it and how long it runs.
 class RemoteTrack {
@@ -49,11 +50,11 @@ class RemoteAudioSlicer {
     if (kind == _Kind.mp4) {
       final index = _indexCache[track.url] ??=
           await _loadIndex(track, head.bytes, head.totalSize);
-      final path = '$tmpDir${Platform.pathSeparator}absorb_slice_$stamp.aac';
+      final path = '$tmpDir${AppPlatform.pathSeparator}absorb_slice_$stamp.aac';
       return _sliceMp4(track, index, startSeconds, durationSeconds, path);
     }
     if (kind == _Kind.mp3) {
-      final path = '$tmpDir${Platform.pathSeparator}absorb_slice_$stamp.mp3';
+      final path = '$tmpDir${AppPlatform.pathSeparator}absorb_slice_$stamp.mp3';
       return _sliceMp3(track, head.bytes, head.totalSize, startSeconds, durationSeconds, path);
     }
     throw StateError('unsupported track format ${track.mimeType ?? ''}');

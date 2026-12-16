@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show Brightness, Color, ColorScheme;
 import 'package:flutter/services.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:http/http.dart' as http;
@@ -12,12 +13,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../main.dart' show rootNavigatorKey;
 import '../providers/library_provider.dart';
+import '../screens/app_shell.dart';
 
 import 'audio_player_service.dart';
 import 'api_service.dart';
 import 'bookorbit_media_proxy.dart';
 import 'server_backend.dart';
 import 'download_service.dart';
+import 'native_tab_bar.dart';
 import 'progress_sync_service.dart';
 import 'scoped_prefs.dart';
 import 'user_account_service.dart';
@@ -25,6 +28,7 @@ import 'wear_player_service.dart';
 import 'sleep_timer_service.dart';
 import 'android_auto_service.dart';
 import 'app_icon_service.dart';
+import '../utils/app_platform.dart';
 
 const String _androidWidgetName = 'NowPlayingWidget';
 const String _androidWidgetCompactName = 'NowPlayingWidgetCompact';
@@ -73,6 +77,10 @@ class HomeWidgetService {
   // previous day (or, since the week is Sun-Sat, a previous week) shows a total
   // that should have reset.
   String? _statsBaseDay;
+  // This week's seconds per day as of the last fetch, week start first, and
+  // where today sits in it.
+  List<int> _weekDaysBase = List.filled(7, 0);
+  int _todayIndex = 0;
 
   /// Call after AudioPlayerService is initialized to start pushing state.
   Future<void> init() async {
@@ -80,7 +88,7 @@ class HomeWidgetService {
     _initialized = true;
 
     // Set up App Group for iOS widget data sharing.
-    if (Platform.isIOS) {
+    if (AppPlatform.isIOS) {
       await HomeWidget.setAppGroupId(_appGroupId);
       _appGroupSet = true;
       debugPrint('[WidgetDebug] setAppGroupId=$_appGroupId');
@@ -142,6 +150,8 @@ class HomeWidgetService {
     final player = AudioPlayerService();
     player.addListener(_onPlayerChanged);
     SleepTimerService().addListener(_onSleepChanged);
+    // The iPhone widgets take the glass look along with the app.
+    NativeTabBar.active.addListener(_scheduleUpdate);
 
     // Listen for widget click actions (e.g. play/pause button)
     _clickSub = HomeWidget.widgetClicked.listen(_onWidgetClicked);
@@ -172,7 +182,7 @@ class HomeWidgetService {
     // pid-scoped: a widget intent can launch a second, headless copy of the
     // app whose Flutter also heartbeats, and on a shared key that made every
     // process think its own Flutter was alive (#285).
-    if (Platform.isIOS) {
+    if (AppPlatform.isIOS) {
       _writeOwnerHeartbeat();
       _heartbeatTimer?.cancel();
       _heartbeatTimer = Timer.periodic(
@@ -237,7 +247,7 @@ class HomeWidgetService {
   /// Idempotent, so calling it again from [init] is fine.
   bool _appGroupSet = false;
   Future<void> _ensureAppGroupId() async {
-    if (_appGroupSet || !Platform.isIOS) return;
+    if (_appGroupSet || !AppPlatform.isIOS) return;
     await HomeWidget.setAppGroupId(_appGroupId);
     _appGroupSet = true;
   }
@@ -357,8 +367,19 @@ class HomeWidgetService {
             Map<String, dynamic>.from(uri.queryParameters),
           );
           break;
+        case '/stats':
+          _handleOpenStats();
+          break;
       }
     }
+  }
+
+  Future<void> _handleOpenStats() async {
+    for (int i = 0; i < 20; i++) {
+      if (AppShell.openStatsGlobal()) return;
+      await Future.delayed(const Duration(milliseconds: 250));
+    }
+    debugPrint('[StatsWidget] open stats: app shell never became ready');
   }
 
   /// Public entry point for cold-start resume of the last-played item.
@@ -791,6 +812,7 @@ class HomeWidgetService {
     );
 
     await HomeWidget.saveWidgetData<bool>('widget_has_book', hasBook);
+    await HomeWidget.saveWidgetData<bool>('widget_glass', NativeTabBar.active.value);
 
     // Push user's skip durations so the widget shows them on the buttons.
     final skipBack = await PlayerSettings.getEffectiveBackSkip(
@@ -902,10 +924,25 @@ class HomeWidgetService {
     final speedPresets = await PlayerSettings.getSpeedPresets();
     // The app's colour, picked or taken from the playing cover, so the
     // watch can wear it too.
-    final themeColor = await PlayerSettings.getColorSource() == 'manual'
+    final manualColor = await PlayerSettings.getColorSource() == 'manual';
+    final themeColor = manualColor
         ? await PlayerSettings.getManualSeedColor()
         : (await PlayerSettings.getCoverSeedColor() ?? 0xFF7C6FBF);
-    _pushToWear(player, hasBook, skipBack, skipForward, rewind, skipBarrier, speedAdjusted, sleepAddMinutes, speedPresets, themeColor);
+    final tonal = (
+      on: await PlayerSettings.getTonalBackground() &&
+          !await PlayerSettings.getFlatBackground() &&
+          !await PlayerSettings.getEinkMode(),
+      strength: await PlayerSettings.getTonalStrength(),
+      soft: !manualColor && !await PlayerSettings.getTrueCoverColors(),
+    );
+    final deleteFinished = await PlayerSettings.getRollingDownloadDeleteFinished();
+    final windDown = (
+      fadeOut: await PlayerSettings.getSleepFadeOut(),
+      fadeSec: await PlayerSettings.getSleepFadeDuration(),
+      chime: await PlayerSettings.getSleepChime(),
+      chimeVolume: await PlayerSettings.getSleepChimeVolume(),
+    );
+    _pushToWear(player, hasBook, skipBack, skipForward, rewind, skipBarrier, speedAdjusted, sleepAddMinutes, speedPresets, themeColor, tonal, deleteFinished, windDown);
   }
 
   /// Mirror the same snapshot we just wrote to the home widget to the
@@ -922,8 +959,11 @@ class HomeWidgetService {
     int sleepAddMinutes,
     List<double> speedPresets,
     int themeColor,
+    ({bool on, double strength, bool soft}) tonal,
+    bool deleteFinished,
+    ({bool fadeOut, int fadeSec, bool chime, double chimeVolume}) windDown,
   ) {
-    if (!Platform.isAndroid) return;
+    if (!AppPlatform.isAndroid) return;
     final chapterTitle = player.currentChapter?['title'] as String?;
     final chapters = hasBook ? player.chapters : const <dynamic>[];
     var chapterIndex = -1;
@@ -980,8 +1020,16 @@ class HomeWidgetService {
           : 0,
       sleepChaptersLeft: sleep.mode == SleepTimerMode.chapters ? sleep.chaptersRemaining : 0,
       themeColor: themeColor,
+      tonal: tonal.on,
+      tonalStrength: tonal.strength,
+      tonalSoft: tonal.soft,
       coverVersion: hasBook && player.currentItemId != null ? _coverVersion(player.currentItemId!) : 0,
       appIcon: AppIconService.supported ? AppIconService.current.value : null,
+      deleteFinished: deleteFinished,
+      sleepFadeOut: windDown.fadeOut,
+      sleepFadeSec: windDown.fadeSec,
+      sleepChime: windDown.chime,
+      sleepChimeVolume: windDown.chimeVolume,
     );
   }
 
@@ -1118,7 +1166,7 @@ class HomeWidgetService {
   }
 
   Future<void> _updateAllWidgets() async {
-    if (Platform.isAndroid) {
+    if (AppPlatform.isAndroid) {
       for (final name in [
         _androidWidgetName,
         _androidWidgetCompactName,
@@ -1130,7 +1178,7 @@ class HomeWidgetService {
           qualifiedAndroidName: '$_androidWidgetPackage.$name',
         );
       }
-    } else if (Platform.isIOS) {
+    } else if (AppPlatform.isIOS) {
       await HomeWidget.updateWidget(iOSName: _iOSWidgetName);
       await HomeWidget.updateWidget(iOSName: _iOSArtWidgetName);
       await HomeWidget.updateWidget(iOSName: _iOSStatsWidgetName);
@@ -1138,12 +1186,12 @@ class HomeWidgetService {
   }
 
   Future<void> _updateStatsWidget() async {
-    if (Platform.isAndroid) {
+    if (AppPlatform.isAndroid) {
       await HomeWidget.updateWidget(
         name: _androidWidgetStatsName,
         qualifiedAndroidName: '$_androidWidgetPackage.$_androidWidgetStatsName',
       );
-    } else if (Platform.isIOS) {
+    } else if (AppPlatform.isIOS) {
       await HomeWidget.updateWidget(iOSName: _iOSStatsWidgetName);
     }
   }
@@ -1160,6 +1208,11 @@ class HomeWidgetService {
       await HomeWidget.saveWidgetData<int>('widget_stats_week', 0);
       await HomeWidget.saveWidgetData<int>('widget_stats_streak', 0);
       await HomeWidget.saveWidgetData<int>('widget_stats_books_year', 0);
+      _weekDaysBase = List.filled(7, 0);
+      await HomeWidget.saveWidgetData<String>(
+        'widget_stats_days',
+        _weekDaysBase.join(','),
+      );
       await _updateStatsWidget();
       _lastStatsFetch = null;
       debugPrint('[StatsWidget] Cleared (account switch or logout)');
@@ -1208,9 +1261,10 @@ class HomeWidgetService {
 
       final dailyMap = _extractDailyMap(stats);
       final today = _todaySeconds(dailyMap).round();
-      final week =
-          _weekSeconds(dailyMap, await PlayerSettings.getStatsWeekStart())
-              .round();
+      final weekStart = await PlayerSettings.getStatsWeekStart();
+      final week = _weekSeconds(dailyMap, weekStart).round();
+      final weekDays = _weekDaySeconds(dailyMap, weekStart);
+      final todayIndex = _daysIntoWeek(DateTime.now(), weekStart);
       final streak = _currentStreak(dailyMap);
       final hidden = (await ScopedPrefs.getStringList(
         'year_hidden_ids',
@@ -1226,6 +1280,8 @@ class HomeWidgetService {
       _localAddedToday = 0;
       _localAddedWeek = 0;
       _statsBaseDay = _dateKey(DateTime.now());
+      _weekDaysBase = weekDays;
+      _todayIndex = todayIndex;
 
       await HomeWidget.saveWidgetData<int>('widget_stats_today', today);
       await HomeWidget.saveWidgetData<int>('widget_stats_week', week);
@@ -1233,6 +1289,18 @@ class HomeWidgetService {
       await HomeWidget.saveWidgetData<int>(
         'widget_stats_books_year',
         booksYear,
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'widget_stats_days',
+        weekDays.join(','),
+      );
+      await HomeWidget.saveWidgetData<int>(
+        'widget_stats_day_index',
+        todayIndex,
+      );
+      await HomeWidget.saveWidgetData<int>(
+        'widget_stats_accent',
+        await _statsAccent(),
       );
       await _updateStatsWidget();
       debugPrint('[StatsWidget] Pushed and updateWidget(StatsWidget) called');
@@ -1270,10 +1338,38 @@ class HomeWidgetService {
         'widget_stats_week',
         _weekBase + _localAddedWeek,
       );
+      // With no fetch yet this run there is nothing to add today onto, and
+      // writing would wipe the earlier days the widget is still showing.
+      if (_statsBaseDay != null) {
+        final days = List<int>.of(_weekDaysBase);
+        days[_todayIndex] = _todayBase + _localAddedToday;
+        await HomeWidget.saveWidgetData<String>(
+          'widget_stats_days',
+          days.join(','),
+        );
+        await HomeWidget.saveWidgetData<int>(
+          'widget_stats_accent',
+          await _statsAccent(),
+        );
+      }
       await _updateStatsWidget();
     } catch (e) {
       debugPrint('[StatsWidget] Local add failed: $e');
     }
+  }
+
+  /// The app's accent as the dark theme shows it, to sit on the widget's
+  /// dark card.
+  Future<int> _statsAccent() async {
+    final seed = await PlayerSettings.getColorSource() == 'manual'
+        ? await PlayerSettings.getManualSeedColor()
+        : (await PlayerSettings.getCoverSeedColor() ?? 0xFF7C6FBF);
+    final accent = ColorScheme.fromSeed(
+      seedColor: Color(seed),
+      brightness: Brightness.dark,
+    ).primary;
+    // Signed, or Android stores an opaque color as a long and getInt throws.
+    return accent.toARGB32().toSigned(32);
   }
 
   Future<ApiService?> _buildApiService() async {
@@ -1369,6 +1465,25 @@ class HomeWidgetService {
           dailyMap, _dateKey(DateTime(now.year, now.month, now.day - i)));
     }
     return total;
+  }
+
+  int _daysIntoWeek(DateTime now, int weekStart) =>
+      (now.weekday % 7 - weekStart + 7) % 7;
+
+  /// Each day of this week, week start first; days still to come are zero.
+  /// Covers the same days as [_weekSeconds].
+  List<int> _weekDaySeconds(Map<String, dynamic> dailyMap, int weekStart) {
+    final now = DateTime.now();
+    final daysIn = _daysIntoWeek(now, weekStart);
+    return [
+      for (int i = 0; i < 7; i++)
+        i > daysIn
+            ? 0
+            : _daySeconds(
+                dailyMap,
+                _dateKey(DateTime(now.year, now.month, now.day - daysIn + i)),
+              ).round(),
+    ];
   }
 
   int _currentStreak(Map<String, dynamic> dailyMap) {
@@ -1467,7 +1582,7 @@ class HomeWidgetService {
             source = 'network_failed(${response.statusCode})';
           }
         }
-      } else if (Platform.isIOS && _groupContainerPath != null) {
+      } else if (AppPlatform.isIOS && _groupContainerPath != null) {
         // On iOS, local cover is in the app sandbox - copy to shared container.
         final sharedDir = await _getCoverDirectory();
         final sharedFile = File('${sharedDir.path}/$itemId.jpg');
@@ -1502,7 +1617,7 @@ class HomeWidgetService {
   /// On iOS, uses the App Group shared container so the widget extension can
   /// read the files. On Android, uses the app's temp directory.
   Future<Directory> _getCoverDirectory() async {
-    if (Platform.isIOS && _groupContainerPath != null) {
+    if (AppPlatform.isIOS && _groupContainerPath != null) {
       final dir = Directory('$_groupContainerPath/widget_covers');
       if (!dir.existsSync()) dir.createSync(recursive: true);
       return dir;
@@ -1516,7 +1631,7 @@ class HomeWidgetService {
   void _startProgressTimer() {
     if (_progressTimer?.isActive == true) return;
     _progressTimer = Timer.periodic(const Duration(seconds: 60), (_) {
-      if (_backgrounded && !Platform.isAndroid) {
+      if (_backgrounded && !AppPlatform.isAndroid) {
         // Off-screen, widget reloads are budgeted by iOS and pointless, but
         // the np_* stash must keep tracking background playback: it is what
         // the cold-launch Now Playing primer and the post-kill resume read.

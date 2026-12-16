@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../tv/tv_focus_ring.dart';
 import 'remote_ok.dart';
@@ -51,6 +53,8 @@ import 'sleep_timer_sheet.dart';
 import 'transcription_download_prompt.dart';
 import 'remote_text_field.dart';
 import 'tints.dart';
+import 'tonal_book_theme.dart';
+import 'timeline.dart';
 
 /// E-ink screens dither faint greys and cover-colored accents into noise, so
 /// the card controls bump to near-black when e-ink mode is on. Disabled stays
@@ -61,19 +65,30 @@ double _inkAlpha(double normal, double eink) =>
     PlayerSettings.einkMode ? eink : normal;
 
 /// A card button's fill under the Button background setting. Subtle is the
-/// tint at the given strength; Solid lays it over an opaque surface.
-Color _buttonFill(ColorScheme cs, Color tint, double normal, double eink, {bool neutral = false}) =>
-    switch (PlayerSettings.cardButtonFill) {
-      'clear' => Colors.transparent,
-      'solid' => neutral
-          ? cs.surfaceContainerHighest
-          : Color.alphaBlend(tint.withValues(alpha: 0.2), cs.surfaceContainerHighest),
-      _ => tint.withValues(alpha: _inkAlpha(normal, eink)),
-    };
+/// tint at the given strength; Solid lays it over an opaque surface. On a
+/// card drawn in the cover's tones the button takes that tone instead, with
+/// the tint laid over it when the button is lit.
+Color _buttonFill(BuildContext context, ColorScheme cs, Color tint, double normal, double eink,
+    {bool neutral = false}) {
+  final tone = CardTones.fillOf(context);
+  if (tone != null) {
+    return neutral ? tone : Color.alphaBlend(tint.withValues(alpha: 0.3), tone);
+  }
+  return switch (PlayerSettings.cardButtonFill) {
+    'clear' => Colors.transparent,
+    'solid' => neutral
+        ? cs.surfaceContainerHighest
+        : Color.alphaBlend(tint.withValues(alpha: 0.2), cs.surfaceContainerHighest),
+    _ => tint.withValues(alpha: _inkAlpha(normal, eink)),
+  };
+}
 
-/// A card button's edge; Clear drops it with the fill.
-Color _buttonEdge(Color tint, double normal, double eink) =>
-    PlayerSettings.cardButtonFill == 'clear' ? Colors.transparent : tint.withValues(alpha: _inkAlpha(normal, eink));
+/// A card button's edge; Clear drops it with the fill, and so does a button
+/// filled with the cover's tone.
+Color _buttonEdge(BuildContext context, Color tint, double normal, double eink) =>
+    PlayerSettings.cardButtonFill == 'clear' || CardTones.fillOf(context) != null
+        ? Colors.transparent
+        : tint.withValues(alpha: _inkAlpha(normal, eink));
 
 /// Wrapper that gives any child a press-down opacity+scale effect.
 class Pressable extends StatefulWidget {
@@ -250,7 +265,120 @@ void showErrorToast(BuildContext context, String message) {
   showOverlayToast(context, message, icon: Icons.error_outline_rounded);
 }
 
+/// A connected row of card buttons under the Expressive look, where the
+/// sleep timer button grows into a pill while a timer is running.
+class _TimerGrowRow extends StatefulWidget {
+  final List<Widget> children;
+  final int sleepIndex;
+
+  /// Whether this card is the one playing: a timer belongs to that card only.
+  final bool cardActive;
+
+  const _TimerGrowRow({required this.children, required this.sleepIndex, required this.cardActive});
+
+  @override
+  State<_TimerGrowRow> createState() => _TimerGrowRowState();
+}
+
+class _TimerGrowRowState extends State<_TimerGrowRow> {
+  final _sleep = SleepTimerService();
+  late bool _running = _isRunning;
+
+  bool get _isRunning => widget.cardActive && _sleep.isActive;
+
+  // The timer counts down every second; the row only cares when it starts
+  // and stops.
+  void _onTimer() {
+    final running = _isRunning;
+    if (running != _running && mounted) setState(() => _running = running);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _sleep.addListener(_onTimer);
+  }
+
+  @override
+  void didUpdateWidget(_TimerGrowRow old) {
+    super.didUpdateWidget(old);
+    _running = _isRunning;
+  }
+
+  @override
+  void dispose() {
+    _sleep.removeListener(_onTimer);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ExpressiveButtonRow(
+        grown: _running ? widget.sleepIndex : null,
+        children: widget.children,
+      );
+}
+
 // ─── WIDE GLASS BUTTON (for 2-column grid) ─────────────────
+
+/// Marks a card button drawn round. What a pill says by filling up or
+/// changing color (a timer running down, a download coming in, being on)
+/// goes on a ring around the round one. [names] is whether its name is
+/// written under it, where a countdown or a percent can go.
+class RoundButtonSlot extends InheritedWidget {
+  final bool names;
+  const RoundButtonSlot({super.key, required this.names, required super.child});
+
+  static RoundButtonSlot? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RoundButtonSlot>();
+
+  @override
+  bool updateShouldNotify(RoundButtonSlot old) => old.names != names;
+}
+
+/// A ring just inside a round button's edge, [progress] of the way around
+/// from the top.
+class _RingDecoration extends Decoration {
+  final double progress;
+  final Color color;
+  const _RingDecoration(this.progress, this.color);
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) => _RingBoxPainter(this);
+
+  @override
+  bool operator ==(Object other) =>
+      other is _RingDecoration && other.progress == progress && other.color == color;
+
+  @override
+  int get hashCode => Object.hash(progress, color);
+}
+
+class _RingBoxPainter extends BoxPainter {
+  final _RingDecoration ring;
+  _RingBoxPainter(this.ring);
+
+  static const _width = 2.5;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final size = configuration.size;
+    if (size == null || ring.progress <= 0) return;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _width
+      ..strokeCap = StrokeCap.round
+      ..color = ring.color;
+    final rect = Rect.fromCircle(
+      center: offset + size.center(Offset.zero),
+      radius: math.min(size.width, size.height) / 2 - _width / 2,
+    );
+    if (ring.progress >= 1) {
+      canvas.drawOval(rect, paint);
+    } else {
+      canvas.drawArc(rect, -math.pi / 2, 2 * math.pi * ring.progress, false, paint);
+    }
+  }
+}
 
 class CardWideButton extends StatelessWidget {
   final IconData icon;
@@ -287,19 +415,21 @@ class CardWideButton extends StatelessWidget {
         : (enabled
             ? cs.onSurfaceVariant
             : cs.onSurface.withValues(alpha: _inkAlpha(0.24, 0.85)));
+    final round = RoundButtonSlot.maybeOf(context) != null;
     return Pressable(
       onTap: enabled ? onTap : () => showInactiveToast(context),
       child: Container(
         padding: EdgeInsets.symmetric(vertical: vPad),
+        foregroundDecoration: round && highlighted ? _RingDecoration(1, _inkAccent(accent)) : null,
         decoration: BoxDecoration(
           color: highlighted
-              ? _buttonFill(cs, _inkAccent(accent), 0.1, 0.12)
-              : _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
+              ? _buttonFill(context, cs, _inkAccent(accent), 0.1, 0.12)
+              : _buttonFill(context, cs, cs.onSurface, 0.06, 0.03, neutral: true),
           borderRadius: cardButtonCorners(context, radius),
           border: Border.all(
               color: highlighted
-                  ? _buttonEdge(_inkAccent(accent), 0.3, 1.0)
-                  : _buttonEdge(cs.onSurface, 0.08, 0.55)),
+                  ? _buttonEdge(context, _inkAccent(accent), 0.3, 1.0)
+                  : _buttonEdge(context, cs.onSurface, 0.08, 0.55)),
         ),
         child: showIconOnly
           ? Center(child: Icon(icon, size: iconSize, color: fgColor))
@@ -340,22 +470,29 @@ class MoreMenuItem extends StatelessWidget {
   @override Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final ink = _inkAccent(accent);
+    // In a connected grid the pill takes its corners from its place in it,
+    // drops its outline, and rounds right off while it is switched on.
+    final cell = ExpressiveCell.cornersOf(context);
     // Grid pill: centered icon over a short label, fills its (fixed-height)
     // grid cell. Matches the book menu's quick-actions pills. The loose
     // Flexible lets a long label ellipsise inside the cell at big font scales.
     return Pressable(
       onTap: enabled ? onTap : () => showInactiveToast(context),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-        decoration: BoxDecoration(
-          color: active ? ink.withValues(alpha: _inkAlpha(0.18, 0.0)) : cs.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: active
-                ? ink.withValues(alpha: _inkAlpha(0.6, 1.0))
-                : cs.onSurface.withValues(alpha: _inkAlpha(0.08, 0.55)),
-            width: active ? 1.5 : 1,
-          ),
+        decoration: popupControl(
+          context,
+          fill: active ? ink.withValues(alpha: _inkAlpha(0.18, 0.0)) : cs.surfaceContainerHigh,
+          outline: active
+              ? ink.withValues(alpha: _inkAlpha(0.6, 1.0))
+              : cell != null
+                  ? Colors.transparent
+                  : cs.onSurface.withValues(alpha: _inkAlpha(0.08, 0.55)),
+          outlineWidth: active ? 1.5 : 1,
+          on: active,
+          borderRadius: cell == null ? BorderRadius.circular(16) : (active ? BorderRadius.circular(40) : cell),
         ),
         child: Column(mainAxisSize: MainAxisSize.max, mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(icon, size: 22, color: enabled
@@ -413,6 +550,13 @@ class CardSleepButtonInline extends StatelessWidget {
         final iconSz = compact ? 13.0 : (large ? 20.0 : 16.0);
         final fontSize = compact ? 10.0 : (large ? (active && isTime ? 15.0 : 14.0) : (active && isTime ? 13.0 : 12.0));
         final radius = compact ? 10.0 : (large ? 14.0 : 12.0);
+        // Grown into a pill by its row, there is room for the icon as well.
+        final pill = ExpressiveGroupSlot.maybeOf(context)?.pill ?? false;
+        // Round, the time left runs down a ring and the countdown is the
+        // name under the button, or sits inside it when names are off.
+        final round = RoundButtonSlot.maybeOf(context);
+        final countdownInside = round == null || !round.names;
+        final roundFont = h < 46 ? 11.0 : 12.5;
 
         return Pressable(
           onTap: isActive ? () {
@@ -421,17 +565,20 @@ class CardSleepButtonInline extends StatelessWidget {
           child: Container(
             height: h,
             clipBehavior: Clip.antiAlias,
+            foregroundDecoration: round != null && active
+                ? _RingDecoration(isTime ? sleep.timeProgress.clamp(0.0, 1.0) : 1, _inkAccent(accent))
+                : null,
             decoration: BoxDecoration(
               color: active
-                  ? _buttonFill(cs, _inkAccent(accent), 0.1, 0.12)
-                  : _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
+                  ? _buttonFill(context, cs, _inkAccent(accent), 0.1, 0.12)
+                  : _buttonFill(context, cs, cs.onSurface, 0.06, 0.03, neutral: true),
               borderRadius: cardButtonCorners(context, radius),
               border: Border.all(color: active
-                  ? _buttonEdge(_inkAccent(accent), 0.3, 1.0)
-                  : _buttonEdge(cs.onSurface, 0.08, 0.55)),
+                  ? _buttonEdge(context, _inkAccent(accent), 0.3, 1.0)
+                  : _buttonEdge(context, cs.onSurface, 0.08, 0.55)),
             ),
             child: Stack(children: [
-              if (active && isTime)
+              if (active && isTime && round == null)
                 FractionallySizedBox(
                   widthFactor: sleep.timeProgress.clamp(0.0, 1.0),
                   child: Container(
@@ -440,16 +587,24 @@ class CardSleepButtonInline extends StatelessWidget {
                     ),
                   ),
                 ),
-              Center(child: (compact || iconsOnly) && !active
+              Center(child: ((compact || iconsOnly) && !active) || (active && !countdownInside)
                 ? Icon(Icons.nightlight_round_outlined, size: iconSz,
-                    color: isActive ? cs.onSurfaceVariant : cs.onSurface.withValues(alpha: _inkAlpha(0.24, 0.85)))
-                : iconsOnly && active
-                  ? Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(
-                      color: _inkAccent(accent),
-                      fontSize: fontSize,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: isTime ? const [FontFeature.tabularFigures()] : null,
-                    ))
+                    color: active
+                        ? _inkAccent(accent)
+                        : isActive ? cs.onSurfaceVariant : cs.onSurface.withValues(alpha: _inkAlpha(0.24, 0.85)))
+                : iconsOnly && active && !pill
+                  ? Padding(
+                      padding: EdgeInsets.symmetric(horizontal: round != null ? 5 : 0),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(label, maxLines: 1, style: TextStyle(
+                          color: _inkAccent(accent),
+                          fontSize: round != null ? roundFont : fontSize,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: isTime ? const [FontFeature.tabularFigures()] : null,
+                        )),
+                      ),
+                    )
                   : Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -524,23 +679,28 @@ class CardDownloadButtonInline extends StatelessWidget {
         final iconSz = compact ? 13.0 : (large ? 20.0 : 16.0);
         final fontSize = compact ? 10.0 : (large ? 14.0 : 12.0);
         final radius = compact ? 10.0 : (large ? 14.0 : 12.0);
+        // Round, a download fills a ring and a saved book has the whole one.
+        final round = RoundButtonSlot.maybeOf(context) != null;
 
         return Pressable(
           onTap: () => _handleTap(context, dl),
           child: Container(
             height: h,
             clipBehavior: Clip.antiAlias,
+            foregroundDecoration: round && (downloaded || downloading)
+                ? _RingDecoration(downloaded ? 1 : progress.clamp(0.0, 1.0), downloaded ? dlGreen : accent)
+                : null,
             decoration: BoxDecoration(
               color: downloaded
-                  ? _buttonFill(cs, dlGreen, 0.1, 0.12)
-                  : _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
+                  ? _buttonFill(context, cs, dlGreen, 0.1, 0.12)
+                  : _buttonFill(context, cs, cs.onSurface, 0.06, 0.03, neutral: true),
               borderRadius: cardButtonCorners(context, radius),
               border: Border.all(color: downloaded
-                  ? _buttonEdge(dlGreen, 0.3, 0.9)
-                  : _buttonEdge(cs.onSurface, 0.08, 0.55)),
+                  ? _buttonEdge(context, dlGreen, 0.3, 0.9)
+                  : _buttonEdge(context, cs.onSurface, 0.08, 0.55)),
             ),
             child: Stack(children: [
-              if (downloading)
+              if (downloading && !round)
                 FractionallySizedBox(
                   widthFactor: progress.clamp(0.0, 1.0),
                   child: Container(
@@ -664,9 +824,9 @@ class _CardBookmarkButtonInlineState extends State<CardBookmarkButtonInline> {
         height: h,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
+          color: _buttonFill(context, cs, cs.onSurface, 0.06, 0.03, neutral: true),
           borderRadius: cardButtonCorners(context, radius),
-          border: Border.all(color: _buttonEdge(cs.onSurface, 0.08, 0.55)),
+          border: Border.all(color: _buttonEdge(context, cs.onSurface, 0.08, 0.55)),
         ),
         child: cp || widget.iconsOnly
           ? Center(child: Icon(Icons.bookmark_outline_rounded, size: iconSz, color: cs.onSurfaceVariant))
@@ -800,9 +960,9 @@ class _CardSpeedButtonInlineState extends State<CardSpeedButtonInline> {
           child: Container(
             height: h,
             decoration: BoxDecoration(
-              color: _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
+              color: _buttonFill(context, cs, cs.onSurface, 0.06, 0.03, neutral: true),
               borderRadius: cardButtonCorners(context, radius),
-              border: Border.all(color: _buttonEdge(cs.onSurface, 0.08, 0.55)),
+              border: Border.all(color: _buttonEdge(context, cs.onSurface, 0.08, 0.55)),
             ),
             child: content,
           ),
@@ -821,6 +981,10 @@ class CardSpeedSheet extends StatefulWidget {
 }
 
 class _CardSpeedSheetState extends State<CardSpeedSheet> {
+  // Under the Tonal background the accent is the one made to read on
+  // the pop-up's color.
+  Color get _accent => popupAccent(context, widget.accent);
+
   late double _speed;
   List<double> _presets = List<double>.from(PlayerSettings.defaultSpeedPresets);
 
@@ -913,8 +1077,14 @@ class _CardSpeedSheetState extends State<CardSpeedSheet> {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(color: a ? widget.accent : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: a ? widget.accent : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12))),
+                decoration: popupControl(
+                  context,
+                  fill: a ? _accent : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+                  outline: a ? _accent : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12),
+                  on: a,
+                  keepFill: a,
+                  borderRadius: BorderRadius.circular(20),
+                ),
                 child: Text('${s}x', style: TextStyle(color: a ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7), fontSize: 13, fontWeight: a ? FontWeight.w700 : FontWeight.w500)),
               ),
             );
@@ -923,12 +1093,13 @@ class _CardSpeedSheetState extends State<CardSpeedSheet> {
             onTap: _addCurrentAsPreset,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.04),
+              decoration: popupControl(
+                context,
+                fill: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.04),
+                outline: _accent.withValues(alpha: 0.4),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: widget.accent.withValues(alpha: 0.4), style: BorderStyle.solid),
               ),
-              child: Icon(Icons.add_rounded, size: 16, color: widget.accent),
+              child: Icon(Icons.add_rounded, size: 16, color: _accent),
             ),
           ),
         ]),
@@ -942,7 +1113,7 @@ class _CardSpeedSheetState extends State<CardSpeedSheet> {
               child: Icon(Icons.remove_rounded, size: 20, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7)),
             ),
           ),
-          Expanded(child: AbsorbSlider(value: _speed, min: 0.5, max: 5.0, divisions: 90, activeColor: widget.accent, onChanged: _setSpeed)),
+          Expanded(child: AbsorbSlider(value: _speed, min: 0.5, max: 5.0, divisions: 90, activeColor: _accent, onChanged: _setSpeed)),
           RemoteTap(
             onTap: () => _setSpeed(_speed + 0.05),
             child: Container(
@@ -979,6 +1150,10 @@ class SimpleBookmarkSheet extends StatefulWidget {
 }
 
 class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
+  // Under the Tonal background the accent is the one made to read on
+  // the pop-up's color.
+  Color get _accent => popupAccent(context, widget.accent);
+
   List<Bookmark>? _bookmarks;
   // The book's ebook highlights, for a book with an ebook beside its audio or
   // one that reads itself aloud.
@@ -1058,13 +1233,16 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? widget.accent.withValues(alpha: Tints.soft) : Colors.transparent,
+        decoration: popupControl(
+          context,
+          fill: selected ? _accent.withValues(alpha: Tints.soft) : Colors.transparent,
+          on: selected,
+          keepFill: !selected,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Text(label, style: Theme.of(context).textTheme.titleSmall?.copyWith(
           fontWeight: FontWeight.w600,
-          color: selected ? widget.accent : cs.onSurfaceVariant,
+          color: selected ? _accent : cs.onSurfaceVariant,
         )),
       ),
     );
@@ -1080,7 +1258,7 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
       final chapter = h.chapter;
       final meta = chapter != null && chapter.isNotEmpty ? l.highlightsMeta(chapter, date) : date;
       final hasNote = h.note != null && h.note!.isNotEmpty;
-      return InkWell(
+      return ExpressiveListItem(index: i, count: _highlights.length, child: InkWell(
         onTap: () => _openHighlight(h),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -1105,7 +1283,7 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
             ]),
           ),
         ),
-      );
+      ));
     },
   );
 
@@ -1159,8 +1337,8 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
           const Spacer(),
           if (_onHighlights) const SizedBox(width: 36) else RemoteTap(onTap: () => _addBookmark(), child: Container(
             width: 36, height: 36,
-            decoration: BoxDecoration(color: widget.accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
-            child: Icon(Icons.add_rounded, color: widget.accent, size: 20),
+            decoration: popupControl(context, fill: _accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
+            child: Icon(Icons.add_rounded, color: _accent, size: 20),
           )),
         ])),
         const SizedBox(height: 8),
@@ -1184,7 +1362,7 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
                     itemBuilder: (ctx, i) {
                       final bm = _bookmarks![i];
                       final hasNote = bm.note != null && bm.note!.isNotEmpty;
-                      return InkWell(
+                      return ExpressiveListItem(index: i, count: _bookmarks!.length, child: InkWell(
                         onTap: () async {
                           final result = await showAdaptiveActionMenu<BookmarkDetailResult>(
                             context: ctx,
@@ -1271,7 +1449,7 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
                             ),
                           ]),
                         ),
-                      );
+                      ));
                     })),
       ]),
     );
@@ -1456,11 +1634,18 @@ class MoreMenuSheet extends StatefulWidget {
   final void Function(List<String>, int) onReorder;
   // The transcript slot reads Read along on a card whose book has an epub.
   final bool readAlongLabel;
-  const MoreMenuSheet({super.key, required this.overflowIds, required this.allIds, this.visibleCount = 4, required this.accent, required this.buildItem, required this.onReorder, this.readAlongLabel = false});
+  // Opened from the desktop player, whose row always has icons with names
+  // under them and More in it.
+  final bool desktopRow;
+  const MoreMenuSheet({super.key, required this.overflowIds, required this.allIds, this.visibleCount = 4, required this.accent, required this.buildItem, required this.onReorder, this.readAlongLabel = false, this.desktopRow = false});
   @override State<MoreMenuSheet> createState() => _MoreMenuSheetState();
 }
 
 class _MoreMenuSheetState extends State<MoreMenuSheet> {
+  // Under the Tonal background the accent is the one made to read on
+  // the pop-up's color.
+  Color get _accent => popupAccent(context, widget.accent);
+
   bool _editing = false;
   late List<String> _order;
   late int _visibleCount;
@@ -1477,7 +1662,7 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
 
   void _loadToggles() async {
     final io = await PlayerSettings.getCardIconsOnly();
-    final mi = await PlayerSettings.getCardMoreInline();
+    final mi = widget.desktopRow || await PlayerSettings.getCardMoreInline();
     if (mounted) setState(() {
       _iconsOnly = io; _moreInline = mi;
       if (mi && !_order.contains('_more')) {
@@ -1530,14 +1715,27 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
               // menu): 3 across normally, 2 on a narrow screen or large font
               // scale, with cell height that tracks the text scale.
               LayoutBuilder(builder: (ctx, constraints) {
-                const gap = 10.0;
+                final connected = ExpressiveListItem.on;
+                final gap = connected ? connectedGap : 10.0;
                 final textScale = MediaQuery.textScalerOf(context).scale(1.0);
                 final cols = (constraints.maxWidth < 340 || textScale >= 1.3) ? 2 : 3;
-                final cellW = (constraints.maxWidth - gap * (cols - 1)) / cols;
+                // A hair under an even share, so rounding never wraps a row early.
+                final cellW = (constraints.maxWidth - gap * (cols - 1)) / cols - 0.01;
                 final cellH = (cols == 2 ? 72.0 : 80.0) * textScale.clamp(1.0, 1.7) + 8;
+                final ids = widget.overflowIds;
                 return Wrap(spacing: gap, runSpacing: gap, children: [
-                  for (final id in widget.overflowIds)
-                    SizedBox(width: cellW, height: cellH, child: widget.buildItem(id)),
+                  for (var i = 0; i < ids.length; i++)
+                    SizedBox(
+                      width: cellW,
+                      height: cellH,
+                      child: connected
+                          ? ExpressiveCell(
+                              corners: connectedCorners(i, ids.length, columns: cols)
+                                  .resolve(Directionality.of(context)),
+                              child: widget.buildItem(ids[i]),
+                            )
+                          : widget.buildItem(ids[i]),
+                    ),
                 ]);
               }),
               const SizedBox(height: 8),
@@ -1567,7 +1765,7 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                 Text(l.editLayout, style: tt.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                 const Spacer(),
                 IconButton(
-                  icon: Icon(Icons.check_rounded, color: widget.accent),
+                  icon: Icon(Icons.check_rounded, color: _accent),
                   onPressed: () {
                     // Ensure _more stays in visible zone
                     final moreIdx = _order.indexOf('_more');
@@ -1576,13 +1774,13 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                       final insertAt = (_visibleCount >= 9 ? 8 : _visibleCount - 1).clamp(0, _order.length);
                       _order.insert(insertAt, '_more');
                     }
+                    if (widget.desktopRow) PlayerSettings.setCardMoreInline(true);
                     widget.onReorder(List.from(_order), _visibleCount);
                     Navigator.pop(context);
                   },
                 ),
               ]),
             ),
-            // Toggles
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
               child: Wrap(spacing: 8, runSpacing: 4, children: [
@@ -1590,10 +1788,11 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                   label: Text(l.cardIconsOnlyChip, style: const TextStyle(fontSize: 12)),
                   selected: _iconsOnly,
                   onSelected: (v) { setState(() => _iconsOnly = v); PlayerSettings.setCardIconsOnly(v); },
-                  selectedColor: widget.accent.withValues(alpha: Tints.strong),
-                  checkmarkColor: widget.accent,
+                  selectedColor: _accent.withValues(alpha: Tints.strong),
+                  checkmarkColor: _accent,
                   visualDensity: VisualDensity.compact,
                 ),
+                if (!widget.desktopRow)
                 FilterChip(
                   label: Text(l.cardMoreInGridChip, style: const TextStyle(fontSize: 12)),
                   selected: _moreInline,
@@ -1614,8 +1813,8 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                     });
                     PlayerSettings.setCardMoreInline(v);
                   },
-                  selectedColor: widget.accent.withValues(alpha: Tints.strong),
-                  checkmarkColor: widget.accent,
+                  selectedColor: _accent.withValues(alpha: Tints.strong),
+                  checkmarkColor: _accent,
                   visualDensity: VisualDensity.compact,
                 ),
               ]),
@@ -1756,8 +1955,8 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
                         color: carried
-                            ? widget.accent.withValues(alpha: 0.3)
-                            : isOnCard ? widget.accent.withValues(alpha: 0.08) : Colors.transparent,
+                            ? _accent.withValues(alpha: 0.3)
+                            : isOnCard ? _accent.withValues(alpha: 0.08) : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
                         border: AppPlatform.isTv && (_rowFocus[id]?.hasFocus ?? false)
                             ? Border.all(color: cs.onSurface, width: 2)
@@ -1779,11 +1978,11 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                         if (isOnCard)
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
-                            child: Text('${orderIdx + 1}', style: tt.labelSmall?.copyWith(color: widget.accent, fontWeight: FontWeight.w700)),
+                            child: Text('${orderIdx + 1}', style: tt.labelSmall?.copyWith(color: _accent, fontWeight: FontWeight.w700)),
                           ),
                         if (AppPlatform.isTv)
                           Icon(carried ? Icons.unfold_more_rounded : Icons.drag_handle_rounded,
-                              size: 20, color: carried ? widget.accent : cs.onSurface.withValues(alpha: 0.3))
+                              size: 20, color: carried ? _accent : cs.onSurface.withValues(alpha: 0.3))
                         else
                           ReorderableDragStartListener(
                             index: i,
@@ -1854,6 +2053,15 @@ class CardActionDelegate {
   final bool moreInline;
   final List<String> buttonOrder;
   final bool showChaptersAction;
+  /// The desktop player, which always carries More among its buttons.
+  final bool desktopRow;
+  /// Round buttons with their names under them in place of the pill grid.
+  final bool roundButtons;
+  /// What the chapters button does in place of opening the chapters sheet.
+  final void Function(Color accent, TextTheme tt)? onChaptersTap;
+  /// A tap on the chapters button counts as inside this group, so what it
+  /// opens can close on a tap anywhere else without the button reopening it.
+  final Object? chaptersTapGroup;
   final VoidCallback removeFromAbsorbing;
   final VoidCallback? onRemoveExtra;
   final void Function(List<String>, int) onReorder;
@@ -1890,6 +2098,10 @@ class CardActionDelegate {
     this.moreInline = false,
     required this.buttonOrder,
     this.showChaptersAction = true,
+    this.desktopRow = false,
+    this.roundButtons = false,
+    this.onChaptersTap,
+    this.chaptersTapGroup,
     required this.removeFromAbsorbing,
     this.onRemoveExtra,
     required this.onReorder,
@@ -2050,6 +2262,8 @@ class CardActionDelegate {
         .where((id) => !showAll || buttonDefById(id) != null)
         .where((id) => showChaptersAction || id != 'chapters')
         .toList();
+    if (!showAll && roundButtons) return [buildRoundActions(accent, tt)];
+    if (desktopRow && !showAll && !ids.contains('_more')) ids.add('_more');
     final n = ids.length;
     if (n == 0) return [];
 
@@ -2091,8 +2305,11 @@ class CardActionDelegate {
       ];
       // The row's buttons join up into one connected group, everywhere. Only
       // the Expressive look has the one under the finger widen.
+      final sleepAt = rowSlots.indexOf('sleep');
       Widget row = slots.length > 1
-          ? ExpressiveButtonRow(widen: expressiveNotifier.value, children: slots)
+          ? (expressiveNotifier.value && sleepAt >= 0
+              ? _TimerGrowRow(sleepIndex: sleepAt, cardActive: isPlaybackActive, children: slots)
+              : ExpressiveButtonRow(widen: expressiveNotifier.value, children: slots))
           : Row(children: [Expanded(child: slots.first)]);
 
       // Center single-button rows at 1/3 width
@@ -2105,12 +2322,152 @@ class CardActionDelegate {
     return rows;
   }
 
-  Widget _buildInlineMoreButton(Color accent, {bool compact = false, bool short = false}) {
+  String _shortLabel(String id, AppLocalizations l) => switch (id) {
+        'speed' => l.speed,
+        'sleep' => l.timer,
+        'bookmarks' => l.bookmarks,
+        'details' => l.details,
+        'equalizer' => l.equalizerShort,
+        'cast' => l.cast,
+        'airplay' => 'AirPlay',
+        'history' => l.historyShort,
+        'remove' => l.remove,
+        'car' => l.carModeTitle,
+        'notes' => l.notes,
+        'wake' => l.keepScreenOn,
+        'download' => l.download,
+        'ebook' => 'Read',
+        'findinebook' => l.findInEbook,
+        'lyrics' => _readAlongInstead ? l.readAlong : l.lyricsMode,
+        'night' => l.tvNightMode,
+        'chapters' => l.chapters,
+        _ => '',
+      };
+
+  /// The buttons chosen to show on the card, in their saved order, as round
+  /// buttons with their names under them: up to five in a row, the rest on
+  /// rows of their own. "Icons only" leaves the names off. More sits where
+  /// it was put; the desktop player always has it, at the end if nowhere else.
+  Widget buildRoundActions(Color accent, TextTheme tt) {
+    final l = AppLocalizations.of(context)!;
+    final cs = Theme.of(context).colorScheme;
+    final ids = _shownOrder
+        .take(visibleButtonCount)
+        .where((id) => id == '_more' || ((showChaptersAction || id != 'chapters') && buttonDefById(id) != null))
+        .toList();
+    if (desktopRow && !ids.contains('_more')) ids.add('_more');
+    if (ids.isEmpty) return const SizedBox.shrink();
+    final big = desktopRow || MediaQuery.sizeOf(context).height > 700;
+    final side = big ? 48.0 : 42.0;
+    Widget name(String text, {Color? color}) => Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: big ? 12 : 11,
+            fontWeight: color == null ? FontWeight.w500 : FontWeight.w700,
+            color: color ?? cs.onSurfaceVariant,
+            fontFeatures: color == null ? null : const [FontFeature.tabularFigures()],
+          ),
+        );
+    // The timer's name is its countdown while it runs, and the download's
+    // is how far along it is.
+    Widget nameOf(String id, String label) => switch (id) {
+          'sleep' => ListenableBuilder(
+              listenable: SleepTimerService(),
+              builder: (_, __) {
+                final sleep = SleepTimerService();
+                if (!isPlaybackActive || !sleep.isActive) return name(label);
+                if (sleep.mode != SleepTimerMode.time) {
+                  return name(l.chaptersLeftCount(sleep.chaptersRemaining), color: _inkAccent(accent));
+                }
+                final left = sleep.timeRemaining;
+                return name(
+                  '${left.inMinutes.toString().padLeft(2, '0')}:${(left.inSeconds % 60).toString().padLeft(2, '0')}',
+                  color: _inkAccent(accent),
+                );
+              },
+            ),
+          'download' => ListenableBuilder(
+              listenable: DownloadService(),
+              builder: (_, __) {
+                final dl = DownloadService();
+                final key = episodeId != null ? '$itemId-$episodeId' : itemId;
+                if (dl.isDownloaded(key)) return name(l.saved);
+                if (!dl.isDownloading(key)) return name(label);
+                return name('${(dl.downloadProgress(key) * 100).toStringAsFixed(0)}%', color: _inkAccent(accent));
+              },
+            ),
+          _ => name(label),
+        };
+    Widget action(String id, Widget button, String label, double width) => SizedBox(
+          key: ValueKey('card-action-$id'),
+          width: width,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: side,
+                height: side,
+                child: RoundButtonSlot(
+                  names: !iconsOnly,
+                  child: ExpressiveGroupSlot(first: true, last: true, outer: side / 2, child: button),
+                ),
+              ),
+              if (!iconsOnly) ...[
+                SizedBox(height: big ? 6 : 4),
+                nameOf(id, label),
+              ],
+            ],
+          ),
+        );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // A phone puts as many in a row as fit, up to six, and spreads them
+        // over the card's width, so six buttons are one row and not a block
+        // of two short ones in the middle.
+        final room = constraints.maxWidth;
+        final fits = room.isFinite ? (room / (iconsOnly ? side + 6 : 58)).floor() : 5;
+        final perRow = desktopRow ? 5 : fits.clamp(3, 6);
+        final layout = _balancedRows(ids.length, perRow);
+        final widest = layout.reduce(math.max);
+        final width = !room.isFinite
+            ? 88.0
+            : math.min(88.0, room / (desktopRow ? 5 : widest));
+        final rows = <Widget>[];
+        var at = 0;
+        for (final count in layout) {
+          if (rows.isNotEmpty) rows.add(SizedBox(height: big ? 12 : 8));
+          rows.add(Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (final id in ids.sublist(at, at + count))
+                if (id == '_more')
+                  action(id, _buildInlineMoreButton(accent, short: true, icons: true), l.more, width)
+                else
+                  action(
+                    id,
+                    buildCardButton(id, accent, tt, short: true, iconsOnly: true, forceLarge: big),
+                    _shortLabel(id, l),
+                    width,
+                  ),
+            ],
+          ));
+          at += count;
+        }
+        return Column(mainAxisSize: MainAxisSize.min, children: rows);
+      },
+    );
+  }
+
+  Widget _buildInlineMoreButton(Color accent, {bool compact = false, bool short = false, bool? icons}) {
+    final iconsOnly = icons ?? this.iconsOnly;
     final cs = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
     final large = MediaQuery.sizeOf(context).height > 700;
     // Same height as the other buttons: icon, padding and border.
-        final h = compact ? 31.0 : (large ? 50.0 : 38.0);
+    final h = compact ? 31.0 : (large ? 50.0 : 38.0);
     final iconSz = compact ? 13.0 : (large ? 20.0 : 16.0);
     final fontSize = compact ? 10.0 : (large ? 13.0 : 11.0);
     final vPad = compact ? 8.0 : (large ? 14.0 : 10.0);
@@ -2131,12 +2488,12 @@ class CardActionDelegate {
             padding: EdgeInsets.symmetric(vertical: vPad),
             decoration: BoxDecoration(
               color: castActive
-                  ? _buttonFill(cs, _inkAccent(accent), 0.1, 0.12)
-                  : _buttonFill(cs, cs.onSurface, 0.06, 0.03, neutral: true),
+                  ? _buttonFill(slotContext, cs, _inkAccent(accent), 0.1, 0.12)
+                  : _buttonFill(slotContext, cs, cs.onSurface, 0.06, 0.03, neutral: true),
               borderRadius: cardButtonCorners(slotContext, radius),
               border: Border.all(color: castActive
-                  ? _buttonEdge(_inkAccent(accent), 0.3, 1.0)
-                  : _buttonEdge(cs.onSurface, 0.08, 0.55)),
+                  ? _buttonEdge(slotContext, _inkAccent(accent), 0.3, 1.0)
+                  : _buttonEdge(slotContext, cs.onSurface, 0.08, 0.55)),
             ),
             child: iconsOnly
               ? Center(child: Icon(moreIcon, size: iconSz, color: iconColor))
@@ -2165,16 +2522,22 @@ class CardActionDelegate {
     return snap['enabled'] as bool;
   }
 
-  Widget buildCardButton(String id, Color accent, TextTheme tt, {bool compact = false, bool short = false, bool iconsOnly = false}) {
-    final large = MediaQuery.sizeOf(context).height > 700;
+  Widget buildCardButton(String id, Color accent, TextTheme tt, {bool compact = false, bool short = false, bool iconsOnly = false, bool? forceLarge}) {
+    final large = forceLarge ?? MediaQuery.sizeOf(context).height > 700;
     final l = AppLocalizations.of(context)!;
     switch (id) {
       case 'chapters':
-        return CardWideButton(
+        final openChapters = onChaptersTap;
+        final button = CardWideButton(
           icon: Icons.list_rounded, label: l.chapters,
           accent: accent, isActive: true, alwaysEnabled: true, large: large, compact: compact, iconsOnly: iconsOnly,
-          onTap: chapters.isNotEmpty ? () => showChapters(context, accent, tt) : _showNoChapters,
+          onTap: chapters.isEmpty
+              ? _showNoChapters
+              : openChapters != null
+                  ? () => openChapters(accent, tt)
+                  : () => showChapters(context, accent, tt),
         );
+        return chaptersTapGroup == null ? button : TapRegion(groupId: chaptersTapGroup, child: button);
       case 'speed':
         return CardWideButton(
           icon: Icons.speed_rounded, label: l.speed,
@@ -2352,6 +2715,8 @@ class CardActionDelegate {
           onTap: () {
             Navigator.pop(ctx);
             if (chapters.isEmpty) { _showNoChapters(); return; }
+            final openChapters = onChaptersTap;
+            if (openChapters != null) { openChapters(accent, tt); return; }
             showChapters(context, accent, tt);
           },
         );
@@ -2573,9 +2938,10 @@ class CardActionDelegate {
         allIds: buttonOrder,
         visibleCount: count,
         accent: accent,
-        buildItem: (id) => buildMoreMenuItem(id, accent, tt, ctx),
+        buildItem: (id) => buildMoreMenuItem(id, popupAccent(ctx, accent), tt, ctx),
         onReorder: (order, newCount) => onReorder(order, newCount),
         readAlongLabel: _readAlongInstead,
+        desktopRow: desktopRow,
       ),
     );
   }
@@ -2687,6 +3053,7 @@ class CardActionDelegate {
       textTheme: tt,
       player: player,
       isActive: isActive,
+      chapters: chapters,
     );
   }
 
@@ -2745,6 +3112,7 @@ void showPlaybackHistorySheet(
   TextTheme? textTheme,
   AudioPlayerService? player,
   bool? isActive,
+  List<dynamic>? chapters,
 }) {
   final resolvedPlayer = player ?? AudioPlayerService();
   final resolvedIsActive = isActive ??
@@ -2770,6 +3138,7 @@ void showPlaybackHistorySheet(
       tt: textTheme ?? theme.textTheme,
       isActive: resolvedIsActive,
       player: resolvedPlayer,
+      chapters: chapters ?? const [],
       parentCtx: context,
       scrollController: scrollController,
       initialTab: initialTab,
@@ -2787,6 +3156,7 @@ class _PlaybackHistoryBody extends StatefulWidget {
   final TextTheme tt;
   final bool isActive;
   final AudioPlayerService player;
+  final List<dynamic> chapters;
   final BuildContext parentCtx;
   final ScrollController scrollController;
   final PlaybackHistoryTab initialTab;
@@ -2799,6 +3169,7 @@ class _PlaybackHistoryBody extends StatefulWidget {
     required this.tt,
     required this.isActive,
     required this.player,
+    required this.chapters,
     required this.parentCtx,
     required this.scrollController,
     required this.initialTab,
@@ -2811,6 +3182,10 @@ class _PlaybackHistoryBody extends StatefulWidget {
 
 class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
     with SingleTickerProviderStateMixin {
+  // Under the Tonal background the accent is the one made to read on
+  // the pop-up's color.
+  Color get _accent => popupAccent(context, widget.accent);
+
   bool _advanced = false;
   late int _selectedTab;
   late final TabController _tabController;
@@ -2950,8 +3325,8 @@ class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TabBar(
             controller: _tabController,
-            indicatorColor: widget.accent,
-            labelColor: widget.accent,
+            indicatorColor: _accent,
+            labelColor: _accent,
             unselectedLabelColor: cs.onSurfaceVariant,
             dividerColor: cs.onSurface.withValues(alpha: 0.08),
             tabs: [
@@ -3002,7 +3377,7 @@ class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
           child: Switch(
             value: _advanced,
             onChanged: (_) => _toggleAdvanced(),
-            activeThumbColor: widget.accent,
+            activeThumbColor: _accent,
           ),
         ),
       ]),
@@ -3036,49 +3411,52 @@ class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
           );
         }
 
-        final items = <Widget>[];
-        String? lastDate;
-        for (final event in events) {
-          final eventDate = dateLabel(event.timestamp, l);
-          if (eventDate != lastDate) {
-            lastDate = eventDate;
-            items.add(_dateHeader(eventDate));
+        // Whether the book was left playing after each event, so the line
+        // between two entries can show if that stretch was listened to.
+        final leftPlaying = <PlaybackEvent, bool>{};
+        var playing = false;
+        for (final event in all.reversed) {
+          switch (event.type) {
+            case PlaybackEventType.play:
+              playing = true;
+            case PlaybackEventType.pause:
+            case PlaybackEventType.bookFinished:
+            case PlaybackEventType.sessionEnd:
+              playing = false;
+            default:
+              break;
           }
+          leftPlaying[event] = playing;
+        }
+
+        final chapters = widget.chapters.isNotEmpty
+            ? widget.chapters
+            : (widget.isActive ? widget.player.chapters : const <dynamic>[]);
+        final days = <(String, List<Widget>)>[];
+        for (var i = 0; i < events.length; i++) {
+          final event = events[i];
+          final day = dateLabel(event.timestamp, l);
+          if (days.isEmpty || days.last.$1 != day) days.add((day, <Widget>[]));
+          final newer = i > 0 && dateLabel(events[i - 1].timestamp, l) == day ? event : null;
+          final older = i + 1 < events.length && dateLabel(events[i + 1].timestamp, l) == day
+              ? events[i + 1]
+              : null;
+          TimelineLink link(PlaybackEvent? from) => from == null
+              ? TimelineLink.none
+              : (leftPlaying[from] == true ? TimelineLink.solid : TimelineLink.dotted);
           final positionLabel = fmtTime(event.positionSeconds / _displaySpeed);
-          final isAdvancedEvent =
-              kAdvancedHistoryEvents.contains(event.type);
-          items.add(ListTile(
-            dense: true,
-            visualDensity: const VisualDensity(vertical: -2),
-            leading: Icon(
-              historyIcon(event.type),
-              size: 18,
-              color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(
-                alpha: isAdvancedEvent ? 0.45 : 0.7,
-              ),
-            ),
-            title: Text(
-              event.label,
-              style: widget.tt.bodySmall?.copyWith(
-                color: cs.onSurface.withValues(
-                  alpha: isAdvancedEvent ? 0.55 : 0.7,
-                ),
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(
-              l.atPosition(positionLabel),
-              style: widget.tt.labelSmall?.copyWith(
-                color: cs.onSurfaceVariant,
-              ),
-            ),
-            trailing: Text(
-              timeOfDay(event.timestamp, l),
-              style: widget.tt.labelSmall?.copyWith(
-                color: cs.onSurface.withValues(alpha: 0.3),
-              ),
-            ),
+          final minor = kAdvancedHistoryEvents.contains(event.type);
+          days.last.$2.add(TimelineEntry(
+            time: timeOfDay(event.timestamp, l),
+            accent: _accent,
+            mark: minor ? null : Icon(_timelineIcon(event.type)),
+            filled: event.type == PlaybackEventType.play,
+            minor: minor,
+            title: minor ? '${event.label} · $positionLabel' : event.label,
+            pillLead: minor ? null : _chapterTitleAt(chapters, event.positionSeconds),
+            pill: minor ? null : positionLabel,
+            above: link(newer),
+            below: link(older),
             onTap: widget.isActive
                 ? () {
                     widget.player.seekTo(
@@ -3095,12 +3473,33 @@ class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
           ));
         }
 
-        return ListView(
+        return ListView.builder(
           controller: widget.scrollController,
-          children: items,
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
+          itemCount: days.length,
+          itemBuilder: (_, i) => TimelineDay(label: days[i].$1, entries: days[i].$2),
         );
       },
     );
+  }
+
+  static IconData _timelineIcon(PlaybackEventType type) => switch (type) {
+        PlaybackEventType.skipForward => Icons.fast_forward_rounded,
+        PlaybackEventType.skipBackward => Icons.fast_rewind_rounded,
+        _ => historyIcon(type),
+      };
+
+  static String? _chapterTitleAt(List<dynamic> chapters, double position) {
+    for (final chapter in chapters) {
+      if (chapter is! Map) continue;
+      final start = (chapter['start'] as num?)?.toDouble() ?? 0;
+      final end = (chapter['end'] as num?)?.toDouble() ?? 0;
+      if (position >= start && position < end) {
+        final title = (chapter['title'] as String?)?.trim();
+        return title == null || title.isEmpty ? null : title;
+      }
+    }
+    return null;
   }
 
   Widget _buildServerHistory(AppLocalizations l, ColorScheme cs) {
@@ -3147,20 +3546,57 @@ class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
           ]);
         }
 
+        final days = <(String, List<Widget>)>[];
+        for (var i = 0; i < sessions.length; i++) {
+          final session = sessions[i];
+          final at = _sessionTime(session);
+          final day = at == null ? '' : dateLabel(at, l);
+          if (days.isEmpty || days.last.$1 != day) days.add((day, <Widget>[]));
+          bool sameDay(int other) {
+            if (other < 0 || other >= sessions.length) return false;
+            final otherAt = _sessionTime(sessions[other]);
+            return (otherAt == null ? '' : dateLabel(otherAt, l)) == day;
+          }
+
+          final seconds = (session['timeListening'] as num?)?.toDouble() ?? 0;
+          final length = ListeningSessionCard.formatDuration(seconds, l);
+          final reading = session['mediaPlayer'] == ApiService.readingMediaPlayer;
+          final client = ListeningSessionCard.clientNameOf(session);
+          final from = (session['startTime'] as num?)?.toDouble();
+          final to = (session['currentTime'] as num?)?.toDouble();
+          days.last.$2.add(TimelineEntry(
+            time: at == null ? '' : timeOfDay(at, l),
+            accent: _accent,
+            mark: ListeningSessionCard.clientMark(session),
+            title: [
+              reading ? l.sessionReadFor(length) : l.sessionListenedFor(length),
+              if (client.isNotEmpty) client,
+            ].join(' · '),
+            pill: reading || from == null || to == null || to <= 0
+                ? null
+                : '${fmtTime(from / _displaySpeed)} - ${fmtTime(to / _displaySpeed)}',
+            above: sameDay(i - 1) ? TimelineLink.dotted : TimelineLink.none,
+            below: sameDay(i + 1) ? TimelineLink.dotted : TimelineLink.none,
+            onTap: () => _showServerSessionDetails(session),
+          ));
+        }
+
         return ListView(
           controller: widget.scrollController,
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
           children: [
-            ?add,
-            for (final session in sessions)
-              ListeningSessionCard(
-                session: session,
-                onTap: () => _showServerSessionDetails(session),
-              ),
+            if (add != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: add),
+            for (final (label, entries) in days) TimelineDay(label: label, entries: entries),
           ],
         );
       },
     );
+  }
+
+  /// When a session started, or was last heard from when that is unknown.
+  static DateTime? _sessionTime(Map<String, dynamic> session) {
+    final at = session['startedAt'] is num ? session['startedAt'] : session['updatedAt'];
+    return at is num ? DateTime.fromMillisecondsSinceEpoch(at.toInt()) : null;
   }
 
   /// Logs listening done away from the app, to catch a book's listening
@@ -3318,20 +3754,6 @@ class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
               ),
             ],
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _dateHeader(String label) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Text(
-        label,
-        style: widget.tt.labelSmall?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.5,
         ),
       ),
     );

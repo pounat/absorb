@@ -37,7 +37,10 @@ class CardDualProgressBar extends StatefulWidget {
   /// How far the bar's sides have moved out to [grownInset], [grow] if unset.
   final double? edgeAlign;
   final double grownInset;
-  const CardDualProgressBar({super.key, required this.player, required this.accent, required this.isActive, required this.staticProgress, required this.staticDuration, required this.chapters, this.showBookBar = true, this.showChapterBar = true, this.chapterName, this.chapterIndex = 0, this.totalChapters = 0, this.itemId, this.compact = false, this.showBookPercentage = false, this.showCenterPercent = false, this.libraryId, this.grow = 0, this.edgeAlign, this.grownInset = 24});
+  /// Buttons at either end of the chapter bar, as tall as the bar.
+  final Widget? chapterLeading;
+  final Widget? chapterTrailing;
+  const CardDualProgressBar({super.key, required this.player, required this.accent, required this.isActive, required this.staticProgress, required this.staticDuration, required this.chapters, this.showBookBar = true, this.showChapterBar = true, this.chapterName, this.chapterIndex = 0, this.totalChapters = 0, this.itemId, this.compact = false, this.showBookPercentage = false, this.showCenterPercent = false, this.libraryId, this.grow = 0, this.edgeAlign, this.grownInset = 24, this.chapterLeading, this.chapterTrailing});
   @override State<CardDualProgressBar> createState() => _CardDualProgressBarState();
 }
 
@@ -50,6 +53,8 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
   double _chapterScrubSpeed = 1.0;
   CardScrubberMode _scrubberMode = CardScrubberMode.chapter;
   bool _speedAdjustedTime = true;
+  bool _chapterMarksOn = false;
+  final _chapterMarks = ChapterMarks();
   Timer? _smoothTicker;
   final _tickNotifier = ChangeNotifier(); // drives ListenableBuilder rebuilds
 
@@ -83,6 +88,7 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
       }
     });
     PlayerSettings.getSpeedAdjustedTime().then((v) { if (mounted && v != _speedAdjustedTime) setState(() => _speedAdjustedTime = v); });
+    PlayerSettings.getBookBarChapterMarks().then((v) { if (mounted && v != _chapterMarksOn) setState(() => _chapterMarksOn = v); });
     PlayerSettings.getProgressTextScale().then((v) { if (mounted && v != _progressTextScale) setState(() => _progressTextScale = v); });
     _loadSavedSpeed();
   }
@@ -337,6 +343,12 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
         }
         final chapterUnresolved =
             chapterSource.isNotEmpty && resolvedChapterIdx < 0 && posS > 0;
+        final marks = _chapterMarksOn ? _chapterMarks.of(chapterSource, totalDur) : const <double>[];
+        // The Expressive look has the played part of the book bar ripple
+        // while the book plays.
+        final wave = expressiveNotifier.value &&
+            !PlayerSettings.einkMode &&
+            !MediaQuery.disableAnimationsOf(context);
         final chapterDur = chapterEnd - chapterStart;
         final chapterPos = (posS - chapterStart).clamp(0.0, chapterDur);
         final chapterProgress = chapterDur > 0 ? chapterPos / chapterDur : 0.0;
@@ -376,7 +388,22 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
                   onHorizontalDragUpdate: active ? (d) { _bookScrubSpeed = _scrubScale((d.localPosition.dy - _bookDragStartDy).abs()); setState(() => _bookDragValue = ((_bookDragValue ?? bookProgress) + d.delta.dx / w * _bookScrubSpeed).clamp(0.0, 1.0)); } : null,
                   onHorizontalDragEnd: active ? (_) { if (_bookDragValue != null) { final seekMs = (_bookDragValue! * totalDur * 1000).round(); _doSeek(seekMs); } setState(() => _bookDragValue = null); } : null,
                   onTapUp: active ? (d) { final v = (d.localPosition.dx / w).clamp(0.0, 1.0); final seekMs = (v * totalDur * 1000).round(); _doSeek(seekMs); } : null,
-                  child: CustomPaint(size: Size(w, 32), painter: AbsorbProgressPainter(progress: p, accent: widget.accent.withValues(alpha: 0.5), isDragging: _bookDragValue != null)),
+                  child: RepaintBoundary(child: PlayingWave(
+                    enabled: wave,
+                    playing: isPlaying,
+                    builder: (_, strength, phase) => CustomPaint(
+                      size: Size(w, 32),
+                      painter: AbsorbProgressPainter(
+                        progress: p,
+                        accent: widget.accent.withValues(alpha: 0.5),
+                        isDragging: _bookDragValue != null,
+                        squiggly: wave,
+                        waveStrength: strength,
+                        wavePhase: 1 - phase / (2 * pi),
+                        marks: marks,
+                      ),
+                    ),
+                  )),
                 );
               })),
               Padding(padding: const EdgeInsets.only(top: 2, bottom: 6), child: Stack(
@@ -412,8 +439,21 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
               Row(children: [
                 Text(_fmt(_bookDragValue != null ? _bookDragValue! * totalDur / speedDiv : bookElapsed), style: tt.labelSmall?.copyWith(color: _bookDragValue != null ? cs.onSurface.withValues(alpha: 0.6) : cs.onSurface.withValues(alpha: 0.5), fontSize: 11 * _progressTextScale, fontWeight: FontWeight.w500, shadows: [Shadow(color: Theme.of(context).brightness == Brightness.dark ? Colors.black.withValues(alpha: 0.5) : Colors.white.withValues(alpha: 0.5), blurRadius: 3)])),
                 const SizedBox(width: 8),
-                Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(value: bookProgress, minHeight: 3, backgroundColor: cs.onSurface.withValues(alpha: 0.08), valueColor: AlwaysStoppedAnimation(widget.accent.withValues(alpha: 0.5))))),
+                Expanded(child: RepaintBoundary(child: PlayingWave(
+                  enabled: wave,
+                  playing: isPlaying,
+                  builder: (_, strength, phase) => CustomPaint(
+                    size: Size(double.infinity, wave ? 9 : 3),
+                    painter: BookLinePainter(
+                      progress: bookProgress,
+                      color: widget.accent.withValues(alpha: 0.5),
+                      track: cs.onSurface.withValues(alpha: 0.08),
+                      strength: strength,
+                      phase: phase,
+                      marks: marks,
+                    ),
+                  ),
+                ))),
                 if (widget.showBookPercentage) ...[
                   const SizedBox(width: 8),
                   Text(
@@ -431,7 +471,9 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
             // Chapter bar
             if (widget.showChapterBar) ...[
             // ── Chapter pill-scrubber ──
-            SizedBox(height: (widget.compact ? 22 : 30) + 8 * widget.grow, child: LayoutBuilder(builder: (_, cons) {
+            SizedBox(height: (widget.compact ? 22 : 30) + 8 * widget.grow, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (widget.chapterLeading != null) ...[widget.chapterLeading!, const SizedBox(width: 5)],
+              Expanded(child: LayoutBuilder(builder: (_, cons) {
               final w = cons.maxWidth;
               final p = _chapterDragValue ?? chapterProgress;
               final isDragging = _chapterDragValue != null;
@@ -481,7 +523,9 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
                   ),
                 ),
               );
-            })),
+              })),
+              if (widget.chapterTrailing != null) ...[const SizedBox(width: 5), widget.chapterTrailing!],
+            ])),
             // Time labels below pill — update during drag
             Padding(padding: EdgeInsets.only(top: widget.compact ? 1 : 3), child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,

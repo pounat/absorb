@@ -228,7 +228,7 @@ class _DownloadWideButtonState extends State<DownloadWideButton> {
 
   @override void initState() {
     super.initState();
-    if (!AppPlatform.lacksPhonePlugins) {
+    if (!AppPlatform.lacksDownloads) {
       _dl = DownloadService()..addListener(_rebuild);
     }
   }

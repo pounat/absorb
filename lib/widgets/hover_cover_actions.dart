@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../screens/book_edit_screen.dart';
+import '../utils/desktop_right_click.dart';
 import '../utils/desktop_workspace.dart';
 
 /// Desktop hover overlay for book/episode covers: a 3-dot menu opening the
@@ -107,11 +108,13 @@ class _HoverCoverActionsState extends State<HoverCoverActions> {
 
   @override
   Widget build(BuildContext context) {
-    if (!isDesktopWorkspace(context)) return widget.child;
+    // A right click opens the same menu as the hover button.
+    final child = RightClickAction(onRightClick: widget.onMenu, child: widget.child);
+    if (!isDesktopWorkspace(context)) return child;
     if (widget.onMenu == null &&
         widget.editItemId == null &&
         widget.onSelectionToggle == null) {
-      return widget.child;
+      return child;
     }
     final l = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
@@ -122,7 +125,7 @@ class _HoverCoverActionsState extends State<HoverCoverActions> {
       child: Stack(
         fit: StackFit.passthrough,
         children: [
-          widget.child,
+          child,
           if (widget.selected)
             Positioned.fill(
               child: IgnorePointer(

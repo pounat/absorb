@@ -30,6 +30,9 @@ namespace flutter_inappwebview_plugin
 
     bool Start();
     void Stop();
+    // Absorb patch: lets go of the capture objects on the thread that made
+    // them, for a bridge that is freed later on another thread.
+    void Shutdown();
 
     void SetOnFrameAvailable(FrameAvailableCallback callback)
     {
