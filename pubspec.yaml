@@ -180,6 +180,8 @@ flutter:
   assets:
     - assets/icon/
     - assets/audio/
+    - assets/fonts/Roboto-OFL.txt
+    - assets/fonts/Roboto-provenance.json
     - assets/foliate/
     - assets/foliate/foliate-js/
     - assets/foliate/foliate-js/vendor/
@@ -187,6 +189,12 @@ flutter:
     - shaders/page_curl.frag
     - shaders/page_ripple.frag
   fonts:
+    # Bundle Material's default font so web builds need no Google Fonts request for Roboto.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Variable.ttf
+        - asset: assets/fonts/Roboto-Italic-Variable.ttf
+          style: italic
     - family: NotoSansJP
       fonts:
         - asset: assets/fonts/NotoSansJP-Regular.otf
