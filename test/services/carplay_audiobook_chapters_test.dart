@@ -63,4 +63,25 @@ void main() {
     expect(matches(source: [...chapters]), isFalse);
     expect(matches(id: null), isFalse);
   });
+  test(
+    'marks the active chapter at the absolute position and exact boundary',
+    () {
+      final list = CarPlayAudiobookChapters(
+        itemId: 'book-a',
+        generation: 1,
+        chapters: [
+          {'start': 0, 'end': 120},
+          {'start': 120, 'end': 600},
+          {'start': 3902.5, 'end': 4200},
+          {'start': 4200},
+        ],
+      );
+      expect(list.indexAt(Duration.zero), 0);
+      expect(list.indexAt(const Duration(seconds: 120)), 1);
+      expect(list.indexAt(const Duration(seconds: 300)), 1);
+      expect(list.indexAt(const Duration(seconds: 600)), isNull);
+      expect(list.indexAt(const Duration(milliseconds: 3902500)), 2);
+      expect(list.indexAt(const Duration(seconds: 4215)), 3);
+    },
+  );
 }

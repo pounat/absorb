@@ -12,7 +12,7 @@ class CarPlayAudiobookChapters {
   final String itemId;
   final int generation;
   final List<dynamic> _source;
-  final List<({String title, Duration start})> entries;
+  final List<({String title, Duration start, Duration? end})> entries;
 
   bool matches({
     required String? itemId,
@@ -30,20 +30,39 @@ class CarPlayAudiobookChapters {
     return start is num && start.isFinite && start >= 0;
   });
 
-  static Iterable<({String title, Duration start})> _entries(
+  static Iterable<({String title, Duration start, Duration? end})> _entries(
     List<dynamic> chapters,
   ) sync* {
     for (final (index, chapter) in chapters.indexed) {
       final start = chapter is Map ? chapter['start'] : null;
       if (start is! num || !start.isFinite || start < 0) continue;
       final title = (chapter as Map)['title'];
+      final end = chapter['end'];
       yield (
         title: title is String && title.trim().isNotEmpty
             ? title
             : 'Chapter ${index + 1}',
         start: Duration(milliseconds: (start * 1000).round()),
+        end: end is num && end.isFinite && end > start
+            ? Duration(milliseconds: (end * 1000).round())
+            : null,
       );
     }
+  }
+
+  /// Return the chapter covering the absolute book position, not the
+  /// position within the current audio file. An explicit gap marks no row.
+  int? indexAt(Duration position) {
+    int? best;
+    for (final (index, chapter) in entries.indexed) {
+      if (chapter.start <= position &&
+          (best == null || chapter.start > entries[best].start)) {
+        best = index;
+      }
+    }
+    if (best == null) return null;
+    final end = entries[best].end;
+    return end != null && position >= end ? null : best;
   }
 
   static String timestamp(Duration start) {
