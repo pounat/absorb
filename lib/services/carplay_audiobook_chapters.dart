@@ -65,19 +65,6 @@ class CarPlayAudiobookChapters {
     return end != null && position >= end ? null : best;
   }
 
-  /// Give the current chapter its own leading row. CarPlay controls focus,
-  /// so this makes the active chapter the default without duplicating it.
-  ({int? current, List<int> remaining}) sectionsAt(Duration position) {
-    final current = indexAt(position);
-    return (
-      current: current,
-      remaining: [
-        for (final (index, _) in entries.indexed)
-          if (index != current) index,
-      ],
-    );
-  }
-
   static String timestamp(Duration start) {
     final seconds = (start.inSeconds % 60).toString().padLeft(2, '0');
     if (start.inHours == 0) return '${start.inMinutes}:$seconds';

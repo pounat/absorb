@@ -69,8 +69,11 @@ class CarPlayService {
         return;
       }
       if (_lastRootBuilt != null &&
-          DateTime.now().difference(_lastRootBuilt!) < const Duration(milliseconds: 500)) {
-        debugPrint('[CarPlay] onServerDataChanged - skipped (built ${DateTime.now().difference(_lastRootBuilt!).inMilliseconds}ms ago)');
+          DateTime.now().difference(_lastRootBuilt!) <
+              const Duration(milliseconds: 500)) {
+        debugPrint(
+          '[CarPlay] onServerDataChanged - skipped (built ${DateTime.now().difference(_lastRootBuilt!).inMilliseconds}ms ago)',
+        );
         return;
       }
       debugPrint('[CarPlay] onServerDataChanged - rebuilding root template');
@@ -213,7 +216,9 @@ class CarPlayService {
     // instead of starting a second one - two setRootTemplate invocations
     // racing within the same microtask leave CarPlay rendering blank tabs.
     if (_inFlightBuild != null) {
-      debugPrint('[CarPlay] _setRootTemplate ($label) - awaiting in-flight build');
+      debugPrint(
+        '[CarPlay] _setRootTemplate ($label) - awaiting in-flight build',
+      );
       return _inFlightBuild;
     }
     final fut = _doSetRootTemplate(label: label);
@@ -236,10 +241,12 @@ class CarPlayService {
     // the new list items, leaving taps stuck on an infinite spinner.
     await _flutterCarplay.forceUpdateRootTemplate();
     _lastRootBuilt = DateTime.now();
-    debugPrint('[CarPlay] Root template set ($label)'
-        ' continue=${_autoService.continueListening.length}'
-        ' downloads=${_autoService.downloaded.length}'
-        ' libraries=${_autoService.libraries.length}');
+    debugPrint(
+      '[CarPlay] Root template set ($label)'
+      ' continue=${_autoService.continueListening.length}'
+      ' downloads=${_autoService.downloaded.length}'
+      ' libraries=${_autoService.libraries.length}',
+    );
     // Configure the Now Playing buttons after the root template is built.
     await _configureNowPlayingButtons();
   }
@@ -378,8 +385,7 @@ class CarPlayService {
       return true;
     }
 
-    final bookSections = audiobook?.sectionsAt(player.position);
-    final activeChapter = bookSections?.current;
+    final activeChapter = audiobook?.indexAt(player.position);
     final chapters = audiobook != null
         ? audiobook.entries.indexed.map((entry) {
             final (index, chapter) = entry;
@@ -390,12 +396,14 @@ class CarPlayService {
               seek: () => seekInAudiobook(audiobook, chapter.start),
             );
           })
-        : handler.podcastChapters.map((chapter) => (
-            title: chapter.title,
-            timestamp: chapter.timestamp,
-            isCurrent: false,
-            seek: () => handler.seekToPodcastChapter(chapter.id),
-          ));
+        : handler.podcastChapters.map(
+            (chapter) => (
+              title: chapter.title,
+              timestamp: chapter.timestamp,
+              isCurrent: false,
+              seek: () => handler.seekToPodcastChapter(chapter.id),
+            ),
+          );
     late final CPListTemplate template;
     var selectionInProgress = false;
     final items = chapters.map((chapter) {
@@ -438,16 +446,7 @@ class CarPlayService {
     template = CPListTemplate(
       title: handler.podcastChaptersTitle,
       systemIcon: 'list.bullet',
-      sections: [
-        if (activeChapter != null && bookSections != null) ...[
-          CPListSection(header: 'Now Playing', items: [items[activeChapter]]),
-          if (bookSections.remaining.isNotEmpty)
-            CPListSection(
-              items: [for (final index in bookSections.remaining) items[index]],
-            ),
-        ] else
-          CPListSection(items: items),
-      ],
+      sections: [CPListSection(items: items)],
     );
     // Lock before pushing and keep it until this exact list is removed.
     _chaptersTemplateId = template.uniqueId;
@@ -544,7 +543,10 @@ class CarPlayService {
 
   // ─── Book library sub-categories ───────────────────────────────────
 
-  Future<CPListTemplate> _buildBookSubCategories(String libraryId, String title) async {
+  Future<CPListTemplate> _buildBookSubCategories(
+    String libraryId,
+    String title,
+  ) async {
     final items = [
       CPListItem(
         text: 'Books',
@@ -588,20 +590,20 @@ class CarPlayService {
         },
       ),
       if (!ServerBackend.active.isBookOrbit)
-      CPListItem(
-        text: 'Playlists',
-        accessoryType: CPListItemAccessoryTypes.disclosureIndicator,
-        onPress: (complete, self) async {
-          final template = await _buildGroupList(
-            title: 'Playlists',
-            icon: 'music.note.list',
-            groups: await _autoService.fetchPlaylistsData(libraryId),
-            entries: _autoService.fetchPlaylistItemsData,
-          );
-          _pushTemplate(template);
-          complete();
-        },
-      ),
+        CPListItem(
+          text: 'Playlists',
+          accessoryType: CPListItemAccessoryTypes.disclosureIndicator,
+          onPress: (complete, self) async {
+            final template = await _buildGroupList(
+              title: 'Playlists',
+              icon: 'music.note.list',
+              groups: await _autoService.fetchPlaylistsData(libraryId),
+              entries: _autoService.fetchPlaylistItemsData,
+            );
+            _pushTemplate(template);
+            complete();
+          },
+        ),
     ];
 
     return CPListTemplate(
@@ -654,11 +656,17 @@ class CarPlayService {
   }
 
   /// Leaf book list for one flat bucket [prefix].
-  Future<CPListTemplate> _buildBooksLeaf(String libraryId, String prefix) async {
+  Future<CPListTemplate> _buildBooksLeaf(
+    String libraryId,
+    String prefix,
+  ) async {
     final api = await _autoService.getApi();
     final sorted = await _autoService.fetchSortedBooks(libraryId);
-    final books =
-        _autoService.booksForPrefix(sorted.books, prefix, sort: sorted.sort);
+    final books = _autoService.booksForPrefix(
+      sorted.books,
+      prefix,
+      sort: sorted.sort,
+    );
     final items = books.map((e) => _playableListItem(e, api)).toList();
     return CPListTemplate(
       sections: [CPListSection(items: items)],
@@ -682,14 +690,17 @@ class CarPlayService {
         onPress: (complete, self) async {
           final api = await _autoService.getApi();
           final books = await entries(g.id);
-          _pushTemplate(CPListTemplate(
-            sections: [
-              CPListSection(
-                  items: books.map((e) => _playableListItem(e, api)).toList()),
-            ],
-            title: g.name,
-            systemIcon: icon,
-          ));
+          _pushTemplate(
+            CPListTemplate(
+              sections: [
+                CPListSection(
+                  items: books.map((e) => _playableListItem(e, api)).toList(),
+                ),
+              ],
+              title: g.name,
+              systemIcon: icon,
+            ),
+          );
           complete();
         },
       );
@@ -724,9 +735,16 @@ class CarPlayService {
     );
   }
 
-  Future<CPListTemplate> _buildSeriesBooks(String seriesId, String libraryId, String title) async {
+  Future<CPListTemplate> _buildSeriesBooks(
+    String seriesId,
+    String libraryId,
+    String title,
+  ) async {
     final api = await _autoService.getApi();
-    final entries = await _autoService.fetchSeriesBooksData(seriesId, libraryId);
+    final entries = await _autoService.fetchSeriesBooksData(
+      seriesId,
+      libraryId,
+    );
     final items = entries.map((e) => _playableListItem(e, api)).toList();
     return CPListTemplate(
       sections: [CPListSection(items: items)],
@@ -758,9 +776,16 @@ class CarPlayService {
     );
   }
 
-  Future<CPListTemplate> _buildAuthorBooks(String authorId, String libraryId, String title) async {
+  Future<CPListTemplate> _buildAuthorBooks(
+    String authorId,
+    String libraryId,
+    String title,
+  ) async {
     final api = await _autoService.getApi();
-    final entries = await _autoService.fetchAuthorBooksData(authorId, libraryId);
+    final entries = await _autoService.fetchAuthorBooksData(
+      authorId,
+      libraryId,
+    );
     final items = entries.map((e) => _playableListItem(e, api)).toList();
     return CPListTemplate(
       sections: [CPListSection(items: items)],
@@ -771,7 +796,10 @@ class CarPlayService {
 
   // ─── Podcast shows ─────────────────────────────────────────────────
 
-  Future<CPListTemplate> _buildPodcastShowsList(String libraryId, String title) async {
+  Future<CPListTemplate> _buildPodcastShowsList(
+    String libraryId,
+    String title,
+  ) async {
     final showsData = await _autoService.fetchPodcastShowsData(libraryId);
     final items = showsData.map((s) {
       return CPListItem(
@@ -793,7 +821,11 @@ class CarPlayService {
     );
   }
 
-  Future<CPListTemplate> _buildShowEpisodes(String showId, String libraryId, String title) async {
+  Future<CPListTemplate> _buildShowEpisodes(
+    String showId,
+    String libraryId,
+    String title,
+  ) async {
     final api = await _autoService.getApi();
     final entries = await _autoService.fetchShowEpisodesData(showId, libraryId);
     final items = entries.map((e) => _playableListItem(e, api)).toList();
@@ -820,7 +852,8 @@ class CarPlayService {
         : api?.getCoverUrl(coverItemId, updatedAt: ts);
     final coverUrl = safeCarPlayImageUrl(rawCoverUrl);
 
-    final isPodcastShow = entry.mediaType == 'podcast' &&
+    final isPodcastShow =
+        entry.mediaType == 'podcast' &&
         entry.episodeId == null &&
         entry.libraryId != null &&
         entry.libraryId!.isNotEmpty;
@@ -833,7 +866,10 @@ class CarPlayService {
         accessoryType: CPListItemAccessoryTypes.disclosureIndicator,
         onPress: (complete, self) async {
           final template = await _buildShowEpisodes(
-              entry.id, entry.libraryId!, entry.title);
+            entry.id,
+            entry.libraryId!,
+            entry.title,
+          );
           _pushTemplate(template);
           complete();
         },
