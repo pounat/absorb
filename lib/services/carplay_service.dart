@@ -1,10 +1,13 @@
 import 'dart:async';
+
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_carplay/flutter_carplay.dart';
 import 'android_auto_service.dart';
 import 'api_service.dart';
 import 'audio_player_service.dart';
+import 'carplay_audiobook_chapters.dart';
 import 'carplay_image_url.dart';
 import 'server_backend.dart';
 import '../utils/app_platform.dart';
@@ -25,6 +28,9 @@ class CarPlayService {
   static const _nowPlayingChannel = MethodChannel('com.absorb.carplay');
 
   double _lastPushedSpeed = -1;
+  bool _lastPushedHasChapters = false;
+  StreamSubscription<List<MediaItem>>? _chapterQueueSub;
+  String? _chaptersTemplateId;
   bool _bannerShowing = false;
   Timer? _bannerDismissTimer;
 
@@ -39,10 +45,13 @@ class CarPlayService {
     if (!AppPlatform.isIOS || _initialized) return;
     _initialized = true;
     _flutterCarplay.addListenerOnConnectionChange(_onConnectionChange);
+    _flutterCarplay.addListenerOnTemplateRemoved(_onTemplateRemoved);
     _nowPlayingChannel.setMethodCallHandler(_handleNativeCall);
-    // Keep the CarPlay speed button label in sync with rate changes from
-    // anywhere (the phone speed sheet, a per-book default, etc.).
+    // Keep the speed label and chapter button in sync with playback.
     AudioPlayerService().addListener(_onPlayerChanged);
+    _chapterQueueSub = AudioPlayerService.handler?.queue.listen(
+      (_) => _onPlayerChanged(),
+    );
     debugPrint('[CarPlay] Initialized');
     // Re-render the root template when the background server refresh
     // completes. AutoBrowse.refresh() returns immediately after downloads
@@ -60,8 +69,11 @@ class CarPlayService {
         return;
       }
       if (_lastRootBuilt != null &&
-          DateTime.now().difference(_lastRootBuilt!) < const Duration(milliseconds: 500)) {
-        debugPrint('[CarPlay] onServerDataChanged - skipped (built ${DateTime.now().difference(_lastRootBuilt!).inMilliseconds}ms ago)');
+          DateTime.now().difference(_lastRootBuilt!) <
+              const Duration(milliseconds: 500)) {
+        debugPrint(
+          '[CarPlay] onServerDataChanged - skipped (built ${DateTime.now().difference(_lastRootBuilt!).inMilliseconds}ms ago)',
+        );
         return;
       }
       debugPrint('[CarPlay] onServerDataChanged - rebuilding root template');
@@ -82,8 +94,11 @@ class CarPlayService {
 
   void dispose() {
     _connected = false;
+    _chaptersTemplateId = null;
     _flutterCarplay.removeListenerOnConnectionChange();
+    _flutterCarplay.removeListenerOnTemplateRemoved();
     AudioPlayerService().removeListener(_onPlayerChanged);
+    _chapterQueueSub?.cancel();
     _bannerDismissTimer?.cancel();
   }
 
@@ -91,6 +106,7 @@ class CarPlayService {
     debugPrint('[CarPlay] Connection status: $status');
     if (status == ConnectionStatusTypes.disconnected) {
       _connected = false;
+      _chaptersTemplateId = null;
       _rootTemplate = null;
       _lastRootBuilt = null;
       _bannerDismissTimer?.cancel();
@@ -200,7 +216,9 @@ class CarPlayService {
     // instead of starting a second one - two setRootTemplate invocations
     // racing within the same microtask leave CarPlay rendering blank tabs.
     if (_inFlightBuild != null) {
-      debugPrint('[CarPlay] _setRootTemplate ($label) - awaiting in-flight build');
+      debugPrint(
+        '[CarPlay] _setRootTemplate ($label) - awaiting in-flight build',
+      );
       return _inFlightBuild;
     }
     final fut = _doSetRootTemplate(label: label);
@@ -223,10 +241,12 @@ class CarPlayService {
     // the new list items, leaving taps stuck on an infinite spinner.
     await _flutterCarplay.forceUpdateRootTemplate();
     _lastRootBuilt = DateTime.now();
-    debugPrint('[CarPlay] Root template set ($label)'
-        ' continue=${_autoService.continueListening.length}'
-        ' downloads=${_autoService.downloaded.length}'
-        ' libraries=${_autoService.libraries.length}');
+    debugPrint(
+      '[CarPlay] Root template set ($label)'
+      ' continue=${_autoService.continueListening.length}'
+      ' downloads=${_autoService.downloaded.length}'
+      ' libraries=${_autoService.libraries.length}',
+    );
     // Configure the Now Playing buttons after the root template is built.
     await _configureNowPlayingButtons();
   }
@@ -239,19 +259,26 @@ class CarPlayService {
     if (!_connected) return;
     try {
       final speed = AudioPlayerService().speed;
+      final hasChapters = _hasChapterPicker(AudioPlayerService());
       _lastPushedSpeed = speed;
-      await _nowPlayingChannel
-          .invokeMethod('setupNowPlayingButtons', {'speed': speed});
+      _lastPushedHasChapters = hasChapters;
+      await _nowPlayingChannel.invokeMethod('setupNowPlayingButtons', {
+        'speed': speed,
+        'hasChapters': hasChapters,
+      });
     } catch (e) {
       debugPrint('[CarPlay] setupNowPlayingButtons failed: $e');
     }
   }
 
-  /// Refresh the CarPlay speed button when the rate changes anywhere.
   void _onPlayerChanged() {
     if (!_connected) return;
     final speed = AudioPlayerService().speed;
-    if ((speed - _lastPushedSpeed).abs() < 0.001) return;
+    final hasChapters = _hasChapterPicker(AudioPlayerService());
+    if ((speed - _lastPushedSpeed).abs() < 0.001 &&
+        hasChapters == _lastPushedHasChapters) {
+      return;
+    }
     _configureNowPlayingButtons();
   }
 
@@ -300,11 +327,132 @@ class CarPlayService {
     final action = (call.arguments as Map?)?['action'] as String?;
     if (action == null) return null;
     debugPrint('[CarPlay] Now Playing button: $action');
+    if (action == 'showChapters') {
+      await _showChapters();
+      return null;
+    }
     final result = await AudioPlayerService.handler?.customAction(action);
     if (action == 'bookmark' && result == true) {
       await _showBookmarkBanner();
     }
     return null;
+  }
+
+  void _onTemplateRemoved(String templateId) {
+    if (_chaptersTemplateId == templateId) {
+      _chaptersTemplateId = null;
+    }
+  }
+
+  bool _hasChapterPicker(AudioPlayerService player) {
+    if (player.currentEpisodeId != null) {
+      return AudioPlayerService.handler?.podcastChapters.isNotEmpty ?? false;
+    }
+    return player.hasActiveSession &&
+        !player.isLoadingNewItem &&
+        CarPlayAudiobookChapters.hasEntries(player.chapters);
+  }
+
+  Future<void> _showChapters() async {
+    if (_chaptersTemplateId != null) return;
+    final handler = AudioPlayerService.handler;
+    final player = AudioPlayerService();
+    if (handler == null || !_hasChapterPicker(player)) return;
+    final bookId = player.currentItemId;
+    final audiobook = player.currentEpisodeId == null && bookId != null
+        ? CarPlayAudiobookChapters(
+            itemId: bookId,
+            generation: player.playbackGeneration,
+            chapters: player.chapters,
+          )
+        : null;
+
+    Future<bool> seekInAudiobook(
+      CarPlayAudiobookChapters snapshot,
+      Duration start,
+    ) async {
+      if (!player.hasActiveSession ||
+          player.isLoadingNewItem ||
+          !snapshot.matches(
+            itemId: player.currentItemId,
+            episodeId: player.currentEpisodeId,
+            generation: player.playbackGeneration,
+            chapters: player.chapters,
+          )) {
+        return false;
+      }
+      await player.seekTo(start);
+      return true;
+    }
+
+    final chapters = audiobook != null
+        ? audiobook.rowsAt(player.position).map((chapter) {
+            return (
+              title: chapter.title,
+              timestamp: CarPlayAudiobookChapters.timestamp(chapter.start),
+              seek: () => seekInAudiobook(audiobook, chapter.start),
+            );
+          })
+        : handler.podcastChapters.map(
+            (chapter) => (
+              title: chapter.title,
+              timestamp: chapter.timestamp,
+              seek: () => handler.seekToPodcastChapter(chapter.id),
+            ),
+          );
+    late final CPListTemplate template;
+    var selectionInProgress = false;
+    final items = chapters.map((chapter) {
+      return CPListItem(
+        text: chapter.title,
+        detailText: chapter.timestamp,
+        onPress: (complete, self) async {
+          final templateId = template.uniqueId;
+          if (selectionInProgress || _chaptersTemplateId != templateId) {
+            complete();
+            return;
+          }
+          selectionInProgress = true;
+          var shouldClose = false;
+          try {
+            shouldClose = await chapter.seek();
+          } catch (e) {
+            debugPrint('[CarPlay] Chapter seek failed: $e');
+          } finally {
+            complete();
+          }
+
+          var closed = false;
+          try {
+            if (shouldClose && _chaptersTemplateId == templateId) {
+              closed = await FlutterCarplay.pop(ifTopTemplateId: templateId);
+            }
+          } catch (e) {
+            debugPrint('[CarPlay] Could not close chapters: $e');
+          } finally {
+            if (!closed) selectionInProgress = false;
+          }
+        },
+      );
+    }).toList();
+    template = CPListTemplate(
+      title: handler.podcastChaptersTitle,
+      systemIcon: 'list.bullet',
+      sections: [CPListSection(items: items)],
+    );
+    // Lock before pushing and keep it until this exact list is removed.
+    _chaptersTemplateId = template.uniqueId;
+    var pushed = false;
+    try {
+      pushed = await FlutterCarplay.push(
+        template: template,
+        waitForTransition: true,
+      );
+    } catch (e) {
+      debugPrint('[CarPlay] Could not open chapters: $e');
+    } finally {
+      if (!pushed) _onTemplateRemoved(template.uniqueId);
+    }
   }
 
   // ─── Continue Listening tab ─────────────────────────────────────────
@@ -387,7 +535,10 @@ class CarPlayService {
 
   // ─── Book library sub-categories ───────────────────────────────────
 
-  Future<CPListTemplate> _buildBookSubCategories(String libraryId, String title) async {
+  Future<CPListTemplate> _buildBookSubCategories(
+    String libraryId,
+    String title,
+  ) async {
     final items = [
       CPListItem(
         text: 'Books',
@@ -431,20 +582,20 @@ class CarPlayService {
         },
       ),
       if (!ServerBackend.active.isBookOrbit)
-      CPListItem(
-        text: 'Playlists',
-        accessoryType: CPListItemAccessoryTypes.disclosureIndicator,
-        onPress: (complete, self) async {
-          final template = await _buildGroupList(
-            title: 'Playlists',
-            icon: 'music.note.list',
-            groups: await _autoService.fetchPlaylistsData(libraryId),
-            entries: _autoService.fetchPlaylistItemsData,
-          );
-          _pushTemplate(template);
-          complete();
-        },
-      ),
+        CPListItem(
+          text: 'Playlists',
+          accessoryType: CPListItemAccessoryTypes.disclosureIndicator,
+          onPress: (complete, self) async {
+            final template = await _buildGroupList(
+              title: 'Playlists',
+              icon: 'music.note.list',
+              groups: await _autoService.fetchPlaylistsData(libraryId),
+              entries: _autoService.fetchPlaylistItemsData,
+            );
+            _pushTemplate(template);
+            complete();
+          },
+        ),
     ];
 
     return CPListTemplate(
@@ -497,11 +648,17 @@ class CarPlayService {
   }
 
   /// Leaf book list for one flat bucket [prefix].
-  Future<CPListTemplate> _buildBooksLeaf(String libraryId, String prefix) async {
+  Future<CPListTemplate> _buildBooksLeaf(
+    String libraryId,
+    String prefix,
+  ) async {
     final api = await _autoService.getApi();
     final sorted = await _autoService.fetchSortedBooks(libraryId);
-    final books =
-        _autoService.booksForPrefix(sorted.books, prefix, sort: sorted.sort);
+    final books = _autoService.booksForPrefix(
+      sorted.books,
+      prefix,
+      sort: sorted.sort,
+    );
     final items = books.map((e) => _playableListItem(e, api)).toList();
     return CPListTemplate(
       sections: [CPListSection(items: items)],
@@ -525,14 +682,17 @@ class CarPlayService {
         onPress: (complete, self) async {
           final api = await _autoService.getApi();
           final books = await entries(g.id);
-          _pushTemplate(CPListTemplate(
-            sections: [
-              CPListSection(
-                  items: books.map((e) => _playableListItem(e, api)).toList()),
-            ],
-            title: g.name,
-            systemIcon: icon,
-          ));
+          _pushTemplate(
+            CPListTemplate(
+              sections: [
+                CPListSection(
+                  items: books.map((e) => _playableListItem(e, api)).toList(),
+                ),
+              ],
+              title: g.name,
+              systemIcon: icon,
+            ),
+          );
           complete();
         },
       );
@@ -567,9 +727,16 @@ class CarPlayService {
     );
   }
 
-  Future<CPListTemplate> _buildSeriesBooks(String seriesId, String libraryId, String title) async {
+  Future<CPListTemplate> _buildSeriesBooks(
+    String seriesId,
+    String libraryId,
+    String title,
+  ) async {
     final api = await _autoService.getApi();
-    final entries = await _autoService.fetchSeriesBooksData(seriesId, libraryId);
+    final entries = await _autoService.fetchSeriesBooksData(
+      seriesId,
+      libraryId,
+    );
     final items = entries.map((e) => _playableListItem(e, api)).toList();
     return CPListTemplate(
       sections: [CPListSection(items: items)],
@@ -601,9 +768,16 @@ class CarPlayService {
     );
   }
 
-  Future<CPListTemplate> _buildAuthorBooks(String authorId, String libraryId, String title) async {
+  Future<CPListTemplate> _buildAuthorBooks(
+    String authorId,
+    String libraryId,
+    String title,
+  ) async {
     final api = await _autoService.getApi();
-    final entries = await _autoService.fetchAuthorBooksData(authorId, libraryId);
+    final entries = await _autoService.fetchAuthorBooksData(
+      authorId,
+      libraryId,
+    );
     final items = entries.map((e) => _playableListItem(e, api)).toList();
     return CPListTemplate(
       sections: [CPListSection(items: items)],
@@ -614,7 +788,10 @@ class CarPlayService {
 
   // ─── Podcast shows ─────────────────────────────────────────────────
 
-  Future<CPListTemplate> _buildPodcastShowsList(String libraryId, String title) async {
+  Future<CPListTemplate> _buildPodcastShowsList(
+    String libraryId,
+    String title,
+  ) async {
     final showsData = await _autoService.fetchPodcastShowsData(libraryId);
     final items = showsData.map((s) {
       return CPListItem(
@@ -636,7 +813,11 @@ class CarPlayService {
     );
   }
 
-  Future<CPListTemplate> _buildShowEpisodes(String showId, String libraryId, String title) async {
+  Future<CPListTemplate> _buildShowEpisodes(
+    String showId,
+    String libraryId,
+    String title,
+  ) async {
     final api = await _autoService.getApi();
     final entries = await _autoService.fetchShowEpisodesData(showId, libraryId);
     final items = entries.map((e) => _playableListItem(e, api)).toList();
@@ -663,7 +844,8 @@ class CarPlayService {
         : api?.getCoverUrl(coverItemId, updatedAt: ts);
     final coverUrl = safeCarPlayImageUrl(rawCoverUrl);
 
-    final isPodcastShow = entry.mediaType == 'podcast' &&
+    final isPodcastShow =
+        entry.mediaType == 'podcast' &&
         entry.episodeId == null &&
         entry.libraryId != null &&
         entry.libraryId!.isNotEmpty;
@@ -676,7 +858,10 @@ class CarPlayService {
         accessoryType: CPListItemAccessoryTypes.disclosureIndicator,
         onPress: (complete, self) async {
           final template = await _buildShowEpisodes(
-              entry.id, entry.libraryId!, entry.title);
+            entry.id,
+            entry.libraryId!,
+            entry.title,
+          );
           _pushTemplate(template);
           complete();
         },
