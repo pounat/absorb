@@ -342,22 +342,42 @@ class CarPlayService {
     if (_podcastChaptersTemplateId != null) return;
     final handler = AudioPlayerService.handler;
     if (handler == null || handler.podcastChapters.isEmpty) return;
+    late final CPListTemplate template;
+    var selectionInProgress = false;
     final items = handler.podcastChapters.map((chapter) {
       return CPListItem(
         text: chapter.title,
         detailText: chapter.timestamp,
         onPress: (complete, self) async {
+          final templateId = template.uniqueId;
+          if (selectionInProgress || _podcastChaptersTemplateId != templateId) {
+            complete();
+            return;
+          }
+          selectionInProgress = true;
+          var shouldClose = false;
           try {
-            await handler.seekToPodcastChapter(chapter.id);
+            shouldClose = await handler.seekToPodcastChapter(chapter.id);
           } catch (e) {
             debugPrint('[CarPlay] Chapter seek failed: $e');
           } finally {
             complete();
           }
+
+          var closed = false;
+          try {
+            if (shouldClose && _podcastChaptersTemplateId == templateId) {
+              closed = await FlutterCarplay.pop(ifTopTemplateId: templateId);
+            }
+          } catch (e) {
+            debugPrint('[CarPlay] Could not close chapters: $e');
+          } finally {
+            if (!closed) selectionInProgress = false;
+          }
         },
       );
     }).toList();
-    final template = CPListTemplate(
+    template = CPListTemplate(
       title: handler.podcastChaptersTitle,
       systemIcon: 'list.bullet',
       sections: [CPListSection(items: items)],

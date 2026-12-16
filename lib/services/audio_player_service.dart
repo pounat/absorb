@@ -1223,16 +1223,18 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
     }
   }
 
-  Future<void> seekToPodcastChapter(String id) async {
+  Future<bool> seekToPodcastChapter(String id) async {
     final service = _service;
     if (service == null ||
         !service.hasActiveSession ||
         service.isLoadingNewItem) {
-      return;
+      return false;
     }
     // A car may still be displaying the previous episode's chapter list.
     final chapter = _findPodcastChapter(id);
-    if (chapter != null) await service.seekTo(chapter.start);
+    if (chapter == null) return false;
+    await service.seekTo(chapter.start);
+    return true;
   }
 
   PodcastChapter? _findPodcastChapter(String id) {

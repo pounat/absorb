@@ -190,8 +190,20 @@ public class SwiftFlutterCarplayPlugin: NSObject, FlutterPlugin {
       result(true)
       break
     case FCPChannelTypes.popTemplate:
-      guard let args = call.arguments as? [String : Any],
-        SwiftFlutterCarplayPlugin.templateStack.count >= 2 else {
+      guard let args = call.arguments as? [String : Any] else {
+        result(false)
+        return
+      }
+      if let templateId = args["ifTopTemplateId"] as? String {
+        FlutterCarPlaySceneDelegate.pop(
+          ifTopTemplateId: templateId,
+          animated: args["animated"] as! Bool
+        ) { completed in
+          result(completed)
+        }
+        break
+      }
+      guard SwiftFlutterCarplayPlugin.templateStack.count >= 2 else {
           result(false)
           return
       }

@@ -70,6 +70,23 @@ class FlutterCarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelega
     self.interfaceController?.popTemplate(animated: animated)
   }
   
+  static func pop(
+    ifTopTemplateId: String,
+    animated: Bool,
+    completion: @escaping (Bool) -> Void
+  ) {
+    guard let controller = interfaceController,
+          controller.templates.count > 1,
+          controller.topTemplate?.elementId == ifTopTemplateId else {
+      completion(false)
+      return
+    }
+
+    controller.popTemplate(animated: animated) { completed, _ in
+      completion(completed)
+    }
+  }
+
   static public func popToRootTemplate(animated: Bool) {
     self.interfaceController?.popToRootTemplate(animated: animated)
   }

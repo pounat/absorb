@@ -56,4 +56,24 @@ void main() {
       expect(removed, [template.uniqueId]);
     },
   );
+  test('requests a guarded pop for only the chosen template', () async {
+    final messenger = binding.defaultBinaryMessenger;
+    addTearDown(() => messenger.setMockMethodCallHandler(methodChannel, null));
+
+    final requestedIds = <String?>[];
+    messenger.setMockMethodCallHandler(methodChannel, (call) async {
+      expect(call.method, 'popTemplate');
+      expect(call.arguments['count'], 1);
+      final templateId = call.arguments['ifTopTemplateId'] as String?;
+      requestedIds.add(templateId);
+      return templateId == 'current-chapters';
+    });
+
+    expect(await FlutterCarplay.pop(ifTopTemplateId: 'old-chapters'), isFalse);
+    expect(
+      await FlutterCarplay.pop(ifTopTemplateId: 'current-chapters'),
+      isTrue,
+    );
+    expect(requestedIds, ['old-chapters', 'current-chapters']);
+  });
 }

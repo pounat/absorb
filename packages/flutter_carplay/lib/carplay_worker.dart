@@ -319,10 +319,20 @@ class FlutterCarplay {
   ///
   /// - If animated is true, CarPlay animates the transition between templates.
   /// - count represents how many times this function will occur.
-  static Future<bool> pop({bool animated = true, int count = 1}) async {
+  /// - If ifTopTemplateId is set, remove only that template, and only if it
+  ///   is still on top of the native stack.
+  static Future<bool> pop({
+    bool animated = true,
+    int count = 1,
+    String? ifTopTemplateId,
+  }) async {
     final bool? isCompleted = await _carPlayController.flutterToNativeModule(
       FCPChannelTypes.popTemplate,
-      <String, dynamic>{'count': count, 'animated': animated},
+      <String, dynamic>{
+        'count': count,
+        'animated': animated,
+        if (ifTopTemplateId != null) 'ifTopTemplateId': ifTopTemplateId,
+      },
     );
 
     return isCompleted ?? false;
