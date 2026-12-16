@@ -10859,6 +10859,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Satz für Satz – tippen oder wischen, um weiterzukommen. Gilt für jedes Buch.';
 
   @override
+  String get readerShowCoverWhenFolded => 'Show cover when folded';
+
+  @override
+  String get readerShowCoverWhenFoldedHint =>
+      'Show the book cover on the outer screen when you close iPhone Duo while reading.';
+
+  @override
   String get readerSentencesAtATime => 'Satz für Satz';
 
   @override

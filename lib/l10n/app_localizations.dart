@@ -18461,6 +18461,18 @@ abstract class AppLocalizations {
   /// **'One sentence at a time, tap or swipe to move on. Applies to every book.'**
   String get readerSentenceModeHint;
 
+  /// No description provided for @readerShowCoverWhenFolded.
+  ///
+  /// In en, this message translates to:
+  /// **'Show cover when folded'**
+  String get readerShowCoverWhenFolded;
+
+  /// No description provided for @readerShowCoverWhenFoldedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the book cover on the outer screen when you close iPhone Duo while reading.'**
+  String get readerShowCoverWhenFoldedHint;
+
   /// No description provided for @readerSentencesAtATime.
   ///
   /// In en, this message translates to:

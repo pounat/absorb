@@ -82,6 +82,8 @@ class _GridBookTileState extends State<GridBookTile> {
     final lib = context.watch<LibraryProvider>();
 
     final itemId = widget.item['id'] as String? ?? '';
+    final detailSelected = !widget.selectionMode &&
+        BookDetailPaneScope.of(context)?.selectedBookId == itemId;
     final media = widget.item['media'] as Map<String, dynamic>? ?? {};
     final metadata = media['metadata'] as Map<String, dynamic>? ?? {};
     final title = metadata['title'] as String? ?? l.unknown;
@@ -263,6 +265,18 @@ class _GridBookTileState extends State<GridBookTile> {
                         isDownloaded: isDownloaded,
                         isFinished: isFinished,
                         isSkimmed: isSkimmed,
+                      ),
+                    ),
+
+                  if (detailSelected)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border.all(color: cs.primary, width: 3),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
                       ),
                     ),
 

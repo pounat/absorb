@@ -335,6 +335,8 @@ void main(List<String> args) async {
     await applyOrientationLock().timeout(const Duration(seconds: 2));
   } catch (_) {}
 
+  await AppPlatform.loadIOSDevice();
+
   // Known before the first frame: the app is laid out for a remote from the
   // start on a TV.
   if (AppPlatform.isAndroid) {

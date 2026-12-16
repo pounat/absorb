@@ -186,6 +186,8 @@ Absorb is translated by the community on [Crowdin](https://crowdin.com/project/a
 - An [Audiobookshelf](https://www.audiobookshelf.org/) or [BookOrbit](https://bookorbit.app) server
 - Android 7.0+, iOS 16+, or Windows 10 or 11
 
+For iPhone Duo builds and device checks, see the [iPhone Duo guide](docs/iphone-duo.md).
+
 ## Help
 
 Questions, bugs and ideas are welcome on [Discord](https://discord.gg/vkEg8w7RUd) or in [issues](../../issues).

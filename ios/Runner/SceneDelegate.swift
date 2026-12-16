@@ -4,6 +4,7 @@ import UIKit
 @available(iOS 13.0, *)
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
+  private let readerHinge = ReaderHingeObserver()
 
   // Stash a cold-launch shortcut so we can fire it once Dart is ready (in
   // sceneDidBecomeActive). Forwarding straight from willConnectTo would race
@@ -13,16 +14,22 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession,
              options connectionOptions: UIScene.ConnectionOptions) {
     guard let windowScene = scene as? UIWindowScene else { return }
-    window = UIWindow(windowScene: windowScene)
+    let application = UIApplication.shared
+    (application.delegate as? AppDelegate)?.startDeferredFlutterIfNeeded(application)
+    // The phone scene uses the shared Flutter engine and creates its own
+    // window. If UIKit supplied one for a restored scene, keep that window.
+    let sceneWindow = window ?? UIWindow(windowScene: windowScene)
+    window = sceneWindow
     let controller = FlutterViewController(engine: flutterEngine, nibName: nil, bundle: nil)
     controller.loadDefaultSplashScreenView()
-    window?.rootViewController = controller
-    window?.makeKeyAndVisible()
+    sceneWindow.rootViewController = controller
+    sceneWindow.makeKeyAndVisible()
+    readerHinge.observe(controller)
 
     // Forward any cold-launch URL (e.g. from a home screen widget tap) to the
     // AppDelegate so registered Flutter plugins like home_widget can receive it.
     if let url = connectionOptions.urlContexts.first?.url {
-      _ = UIApplication.shared.delegate?.application?(UIApplication.shared, open: url, options: [:])
+      _ = application.delegate?.application?(application, open: url, options: [:])
     }
 
     // Cold-launch via app-icon long-press shortcut. iOS delivers it here for
@@ -70,5 +77,36 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       performActionFor: shortcut,
       completionHandler: { _ in }
     )
+  }
+}
+
+private final class ReaderHingeObserver: NSObject, FlutterStreamHandler {
+  private var eventSink: FlutterEventSink?
+  private var folded: Bool?
+
+  func observe(_ controller: FlutterViewController) {
+    let channel = FlutterEventChannel(
+      name: "com.absorb.reader-hinge", binaryMessenger: controller.binaryMessenger
+    )
+    channel.setStreamHandler(self)
+
+    guard AppDelegate.isIPhoneDuo else { return }
+    AbsorbObserveReaderHinge(controller.view) { [weak self] state in
+      let folded = state?.boolValue
+      guard let self, self.folded != folded else { return }
+      self.folded = folded
+      self.eventSink?(folded.map { $0 as Any })
+    }
+  }
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+    eventSink = events
+    events(folded.map { $0 as Any })
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    eventSink = nil
+    return nil
   }
 }

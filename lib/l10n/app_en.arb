@@ -5937,6 +5937,8 @@
   "readerScrollMode": "Scroll mode",
   "readerSentenceMode": "Sentence mode",
   "readerSentenceModeHint": "One sentence at a time, tap or swipe to move on. Applies to every book.",
+  "readerShowCoverWhenFolded": "Show cover when folded",
+  "readerShowCoverWhenFoldedHint": "Show the book cover on the outer screen when you close iPhone Duo while reading.",
   "readerSentencesAtATime": "Sentences at a time",
   "readerSentenceTransition": "Transition",
   "readerSentenceTransitionFade": "Fade",
