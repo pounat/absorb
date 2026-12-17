@@ -11,6 +11,20 @@ enum YearCardLayout { highlights, covers, topBooks, months }
 
 enum YearCardShape { square, tall }
 
+/// The dates of [span] as they are written on the card.
+String reviewSpanLabel(ReviewSpan span, String locale) {
+  final from = span.from, last = span.last;
+  if (span.wholeYear != null) return '${from.year}';
+  if (span.period == ReviewPeriod.year) {
+    final month = DateFormat.yMMM(locale);
+    return '${month.format(from)} - ${month.format(last)}';
+  }
+  if (span.period == ReviewPeriod.month && !span.rolling) return DateFormat.yMMMM(locale).format(from);
+  final day = DateFormat.MMMd(locale);
+  final end = last.year == DateTime.now().year ? day : DateFormat.yMMMd(locale);
+  return '${day.format(from)} - ${end.format(last)}';
+}
+
 /// The colors a card can be made in. Null is the app's own color.
 const yearCardColors = <Color?>[
   null,
@@ -141,7 +155,7 @@ class _Palette {
   }
 }
 
-/// A year in review as a picture, drawn at a fixed size so it comes out the
+/// A review as a picture, drawn at a fixed size so it comes out the
 /// same on every screen. [cover] draws a book's cover to fill its box.
 class YearReviewCard extends StatelessWidget {
   static const double width = 360;
@@ -211,6 +225,26 @@ class YearReviewCard extends StatelessWidget {
     );
   }
 
+  // Under an hour goes by minutes, since a quiet week is mostly decimals.
+  bool get _short => review.totalSeconds >= 60 && review.totalSeconds < 3600;
+
+  String _total() => _short ? '${review.totalSeconds ~/ 60}' : _hours(review.totalSeconds);
+
+  String _booksLine(AppLocalizations l) =>
+      review.showsFinished ? l.yirBooksFinishedCount(review.booksFinished) : l.yirBooksCount(review.booksOpened);
+
+  String _barName(AppLocalizations l, int bar) {
+    final day = review.span.bars[bar];
+    return switch (review.span.period) {
+      ReviewPeriod.week => DateFormat.EEEE(l.localeName).format(day),
+      ReviewPeriod.month => DateFormat.MMMd(l.localeName).format(day),
+      ReviewPeriod.year => DateFormat.MMMM(l.localeName).format(day),
+    };
+  }
+
+  String _topBarLabel(AppLocalizations l) =>
+      review.span.period == ReviewPeriod.year ? l.yirTopMonth : l.yirTopDay;
+
   String _hours(int seconds) {
     final hours = seconds / 3600;
     if (hours >= 10) return '${hours.round()}';
@@ -226,21 +260,35 @@ class YearReviewCard extends StatelessWidget {
   }
 
   String _hoursLabel(AppLocalizations l) {
-    if (review.readingSeconds <= 0) return l.yirHoursListened;
-    if (review.listeningSeconds <= 0) return l.yirHoursRead;
-    return l.yirHoursBoth;
+    final n = review.totalSeconds ~/ 60;
+    if (review.readingSeconds <= 0) return _short ? l.yirMinutesListened(n) : l.yirHoursListened;
+    if (review.listeningSeconds <= 0) return _short ? l.yirMinutesRead(n) : l.yirHoursRead;
+    return _short ? l.yirMinutesBoth(n) : l.yirHoursBoth;
   }
 
   Widget _heading(AppLocalizations l, _Palette p) {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l.statsYearReview.toUpperCase(),
+          Text(
+              switch (review.span.period) {
+                ReviewPeriod.week => l.yirWeekInReview,
+                ReviewPeriod.month => l.yirMonthInReview,
+                ReviewPeriod.year => l.statsYearReview,
+              }
+                  .toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 10.5, letterSpacing: 1.6, fontWeight: FontWeight.w700, color: p.dim)),
-          Text('${review.year}',
-              style: TextStyle(fontSize: _s(40, 54), height: 1.05, fontWeight: FontWeight.w800)),
+          SizedBox(
+            height: _s(42, 57),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(reviewSpanLabel(review.span, l.localeName),
+                  maxLines: 1, style: TextStyle(fontSize: _s(40, 54), height: 1.05, fontWeight: FontWeight.w800)),
+            ),
+          ),
         ]),
       ),
       if (options.showMark)
@@ -250,7 +298,7 @@ class YearReviewCard extends StatelessWidget {
 
   Widget _hero(AppLocalizations l, _Palette p, double size) {
     return Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-      Text(_hours(review.totalSeconds),
+      Text(_total(),
           style: TextStyle(fontSize: size, height: 1.0, fontWeight: FontWeight.w800, color: p.accent)),
       const SizedBox(width: 8),
       Flexible(
@@ -309,12 +357,14 @@ class YearReviewCard extends StatelessWidget {
   }
 
   Widget _tiles(AppLocalizations l, _Palette p, {required bool all}) {
-    final month = review.topMonth;
+    final top = review.topBar;
     final tiles = [
-      _tile(p, '${review.booksFinished}', l.yirBooksFinished),
+      review.showsFinished
+          ? _tile(p, '${review.booksFinished}', l.yirBooksFinished)
+          : _tile(p, '${review.booksOpened}', l.yirBooks),
       _tile(p, '${review.activeDays}', l.yirDaysActive),
       if (all) _tile(p, l.yirDays(review.longestStreak), l.yirLongestStreak),
-      if (all) _tile(p, month == null ? '' : DateFormat.MMMM(l.localeName).format(DateTime(2000, month + 1)), l.yirTopMonth),
+      if (all) _tile(p, top == null ? '' : _barName(l, top), _topBarLabel(l)),
     ];
     return Column(children: [
       for (var i = 0; i < tiles.length; i += 2) ...[
@@ -446,7 +496,7 @@ class YearReviewCard extends StatelessWidget {
           _heading(l, p),
           const SizedBox(height: 4),
           Text(
-            '${l.yirBooksFinishedCount(review.booksFinished)}   ${_hours(review.totalSeconds)} ${_hoursLabel(l)}',
+            '${_booksLine(l)}   ${_total()} ${_hoursLabel(l)}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.dim),
@@ -464,7 +514,7 @@ class YearReviewCard extends StatelessWidget {
         _heading(l, p),
         const SizedBox(height: 4),
         Text(
-          '${_hours(review.totalSeconds)} ${_hoursLabel(l)}   ${l.yirBooksFinishedCount(review.booksFinished)}',
+          '${_total()} ${_hoursLabel(l)}   ${_booksLine(l)}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(fontSize: 12, color: p.dim),
@@ -485,32 +535,48 @@ class YearReviewCard extends StatelessWidget {
   }
 
   Widget _months(BuildContext context, AppLocalizations l, _Palette p) {
-    final most = review.months.fold<int>(0, math.max);
-    final top = review.topMonth;
-    final initial = DateFormat('MMMMM', l.localeName);
+    final most = review.bars.fold<int>(0, math.max);
+    final top = review.topBar;
+    final days = review.span.bars;
+    final monthly = review.span.period == ReviewPeriod.month;
+    final name = switch (review.span.period) {
+      ReviewPeriod.week => DateFormat.E(l.localeName),
+      ReviewPeriod.month => DateFormat.d(l.localeName),
+      ReviewPeriod.year => DateFormat('MMMMM', l.localeName),
+    };
     final bars = Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (var i = 0; i < 12; i++)
+      for (var i = 0; i < days.length; i++)
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
+            padding: EdgeInsets.symmetric(horizontal: monthly ? 1.2 : 3),
             child: Column(children: [
               Expanded(
                 child: Align(
                   alignment: Alignment.bottomCenter,
                   child: FractionallySizedBox(
-                    heightFactor: most <= 0 ? 0.03 : math.max(0.03, review.months[i] / most),
+                    heightFactor: most <= 0 ? 0.03 : math.max(0.03, review.bars[i] / most),
                     widthFactor: 1,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: i == top ? p.accent : p.text.withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(monthly ? 2.5 : 4),
                       ),
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 5),
-              Text(initial.format(DateTime(2000, i + 1)), style: TextStyle(fontSize: 9.5, color: p.dim)),
+              SizedBox(
+                height: 12,
+                // A month has no room for a number under every day.
+                child: monthly && i % 7 != 0
+                    ? null
+                    : OverflowBox(
+                        maxWidth: 44,
+                        child: Text(name.format(days[i]),
+                            maxLines: 1, style: TextStyle(fontSize: 9.5, color: p.dim)),
+                      ),
+              ),
             ]),
           ),
         ),
@@ -526,7 +592,7 @@ class YearReviewCard extends StatelessWidget {
         if (top != null) ...[
           const SizedBox(height: 10),
           Text(
-            '${l.yirTopMonth}: ${DateFormat.MMMM(l.localeName).format(DateTime(2000, top + 1))}, ${_duration(l, review.months[top])}',
+            '${_topBarLabel(l)}: ${_barName(l, top)}, ${_duration(l, review.bars[top])}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),

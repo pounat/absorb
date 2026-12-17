@@ -180,8 +180,7 @@ class BackupService {
       'readAlongStyle': await PlayerSettings.getReadAlongStyle(),
       'readAlongAsReading': await PlayerSettings.getReadAlongAsReading(),
       'lyricsFontSize': await PlayerSettings.getLyricsFontSize(),
-      'lyricsMaxLines': await PlayerSettings.getLyricsMaxLines(),
-      'lyricsFullCover': await PlayerSettings.getLyricsFullCover(),
+      'readAlongInReader': await PlayerSettings.getReadAlongInReader(),
       'transcriptionEnabled': await PlayerSettings.getTranscriptionEnabled(),
       'transcriptionWindowSeconds': await PlayerSettings.getTranscriptionWindowSeconds(),
       'transcriptOffset': await PlayerSettings.getTranscriptOffsetMs(bluetooth: false),
@@ -769,8 +768,7 @@ class BackupService {
     if (s['readAlongStyle'] is String) await PlayerSettings.setReadAlongStyle(s['readAlongStyle'] as String);
     if (s['readAlongAsReading'] is bool) await PlayerSettings.setReadAlongAsReading(s['readAlongAsReading'] as bool);
     if (s['lyricsFontSize'] is num) await PlayerSettings.setLyricsFontSize((s['lyricsFontSize'] as num).toDouble());
-    if (s['lyricsMaxLines'] is int) await PlayerSettings.setLyricsMaxLines(s['lyricsMaxLines'] as int);
-    if (s['lyricsFullCover'] is bool) await PlayerSettings.setLyricsFullCover(s['lyricsFullCover'] as bool);
+    if (s['readAlongInReader'] is bool) await PlayerSettings.setReadAlongInReader(s['readAlongInReader'] as bool);
     if (s['transcriptionEnabled'] is bool) await PlayerSettings.setTranscriptionEnabled(s['transcriptionEnabled'] as bool);
     if (s['transcriptionWindowSeconds'] is int) await PlayerSettings.setTranscriptionWindowSeconds(s['transcriptionWindowSeconds'] as int);
     if (s['transcriptOffset'] is int) await PlayerSettings.setTranscriptOffsetMs(s['transcriptOffset'] as int, bluetooth: false);

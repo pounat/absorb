@@ -4698,6 +4698,114 @@ abstract class AppLocalizations {
   /// **'Share your year'**
   String get yirShareYear;
 
+  /// No description provided for @yirShareStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your stats'**
+  String get yirShareStats;
+
+  /// No description provided for @yirWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get yirWeek;
+
+  /// No description provided for @yirMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get yirMonth;
+
+  /// No description provided for @yirYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get yirYear;
+
+  /// No description provided for @yirPastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Past 7 days'**
+  String get yirPastWeek;
+
+  /// No description provided for @yirPastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Past 30 days'**
+  String get yirPastMonth;
+
+  /// No description provided for @yirPastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Past 12 months'**
+  String get yirPastYear;
+
+  /// No description provided for @yirWeekInReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Week in Review'**
+  String get yirWeekInReview;
+
+  /// No description provided for @yirMonthInReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Month in Review'**
+  String get yirMonthInReview;
+
+  /// No description provided for @yirLayoutDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get yirLayoutDays;
+
+  /// No description provided for @yirTopDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest day'**
+  String get yirTopDay;
+
+  /// No description provided for @yirBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Books'**
+  String get yirBooks;
+
+  /// No description provided for @yirLoadFailedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your stats'**
+  String get yirLoadFailedHere;
+
+  /// No description provided for @yirNothingHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in these dates yet'**
+  String get yirNothingHere;
+
+  /// No description provided for @yirBooksCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 book} other{{n} books}}'**
+  String yirBooksCount(int n);
+
+  /// No description provided for @yirMinutesListened.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{minute listened} other{minutes listened}}'**
+  String yirMinutesListened(int n);
+
+  /// No description provided for @yirMinutesRead.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{minute read} other{minutes read}}'**
+  String yirMinutesRead(int n);
+
+  /// No description provided for @yirMinutesBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{minute listening and reading} other{minutes listening and reading}}'**
+  String yirMinutesBoth(int n);
+
   /// No description provided for @yirLayout.
   ///
   /// In en, this message translates to:
@@ -4821,7 +4929,7 @@ abstract class AppLocalizations {
   /// No description provided for @yirShortBooksHelp.
   ///
   /// In en, this message translates to:
-  /// **'Books with less time than this in the year are left out.'**
+  /// **'Books with less time than this are left out.'**
   String get yirShortBooksHelp;
 
   /// No description provided for @yirShortOff.
@@ -4961,18 +5069,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{m}m'**
   String yirDurM(int m);
-
-  /// No description provided for @yirLoadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load {year}'**
-  String yirLoadFailed(int year);
-
-  /// No description provided for @yirNothing.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing in {year} yet'**
-  String yirNothing(int year);
 
   /// No description provided for @breqSort.
   ///
@@ -20429,6 +20525,24 @@ abstract class AppLocalizations {
   /// **'Listening ahead...'**
   String get lyricsListeningAhead;
 
+  /// No description provided for @lyricsFindingWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the book...'**
+  String get lyricsFindingWords;
+
+  /// No description provided for @lyricsNoWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the words for this book'**
+  String get lyricsNoWords;
+
+  /// No description provided for @cardShowCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get cardShowCover;
+
   /// No description provided for @lyricsDisplaySection.
   ///
   /// In en, this message translates to:
@@ -20441,28 +20555,88 @@ abstract class AppLocalizations {
   /// **'Line size'**
   String get lyricsFontSize;
 
-  /// No description provided for @lyricsMaxLines.
+  /// No description provided for @readAlongSettingsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Lines shown'**
-  String get lyricsMaxLines;
+  /// **'What it needs, and how the words look'**
+  String get readAlongSettingsSubtitle;
 
-  /// No description provided for @lyricsFullCover.
+  /// No description provided for @readAlongNeedsOne.
   ///
   /// In en, this message translates to:
-  /// **'Use the whole cover'**
-  String get lyricsFullCover;
+  /// **'Read along needs one of these'**
+  String get readAlongNeedsOne;
 
-  /// No description provided for @lyricsFullCoverHint.
+  /// No description provided for @readAlongNeedsThis.
   ///
   /// In en, this message translates to:
-  /// **'Shows the transcript in place of the artwork while it runs, fitting as many lines as there is room for.'**
-  String get lyricsFullCoverHint;
+  /// **'Read along needs this'**
+  String get readAlongNeedsThis;
+
+  /// No description provided for @readAlongNeedsEpub.
+  ///
+  /// In en, this message translates to:
+  /// **'A read aloud EPUB'**
+  String get readAlongNeedsEpub;
+
+  /// No description provided for @readAlongNeedsEpubHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The narration and its timing are already in the book, so there is nothing to set up.'**
+  String get readAlongNeedsEpubHint;
+
+  /// No description provided for @readAlongNeedsWhisper.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcription'**
+  String get readAlongNeedsWhisper;
+
+  /// No description provided for @readAlongNeedsWhisperHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For other audiobooks, Whisper listens along and writes out the words on this device.'**
+  String get readAlongNeedsWhisperHint;
+
+  /// No description provided for @readAlongWhisperReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get readAlongWhisperReady;
+
+  /// No description provided for @readAlongWhisperSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up'**
+  String get readAlongWhisperSetUp;
+
+  /// No description provided for @readAlongOpens.
+  ///
+  /// In en, this message translates to:
+  /// **'Read along opens'**
+  String get readAlongOpens;
+
+  /// No description provided for @readAlongOpensHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The card shows the words in place of the cover while you listen. The reader opens the whole ebook.'**
+  String get readAlongOpensHint;
+
+  /// No description provided for @readAlongOpensCard.
+  ///
+  /// In en, this message translates to:
+  /// **'On the card'**
+  String get readAlongOpensCard;
+
+  /// No description provided for @readAlongOpensReader.
+  ///
+  /// In en, this message translates to:
+  /// **'In the reader'**
+  String get readAlongOpensReader;
 
   /// No description provided for @lyricsBatteryInfo.
   ///
   /// In en, this message translates to:
-  /// **'Live transcript and read along use extra battery and processing while they run. On phones with slower processors, lines can take longer to appear.'**
+  /// **'Transcribing while you listen uses extra battery and processing. On phones with slower processors, lines can take longer to appear.'**
   String get lyricsBatteryInfo;
 
   /// No description provided for @lyricsClearCache.
@@ -20684,7 +20858,7 @@ abstract class AppLocalizations {
   /// No description provided for @readAlongFollowHint.
   ///
   /// In en, this message translates to:
-  /// **'Word timing is worked out between the transcript\'s timestamps, so it can drift slightly inside a sentence.'**
+  /// **'Most read aloud EPUBs only have timing for whole sentences. With transcription, word timing is worked out and can drift slightly.'**
   String get readAlongFollowHint;
 
   /// No description provided for @readAlongFollowWord.
@@ -20708,7 +20882,7 @@ abstract class AppLocalizations {
   /// No description provided for @readAlongStyleHint.
   ///
   /// In en, this message translates to:
-  /// **'Classic colors the words as they are read. Disappearing Ink writes them onto the page as they are read and fades them out behind'**
+  /// **'Classic colors the words as they are read. Disappearing Ink writes them onto the page as they are read and fades them out behind. Only used in the reader.'**
   String get readAlongStyleHint;
 
   /// No description provided for @readAlongStyleClassic.

@@ -1222,6 +1222,52 @@
   "breqSomethingWrong": "Something went wrong",
   "breqShowHidden": "Show hidden",
   "yirShareYear": "Share your year",
+  "yirShareStats": "Share your stats",
+  "yirWeek": "Week",
+  "yirMonth": "Month",
+  "yirYear": "Year",
+  "yirPastWeek": "Past 7 days",
+  "yirPastMonth": "Past 30 days",
+  "yirPastYear": "Past 12 months",
+  "yirWeekInReview": "Week in Review",
+  "yirMonthInReview": "Month in Review",
+  "yirLayoutDays": "Days",
+  "yirTopDay": "Busiest day",
+  "yirBooks": "Books",
+  "yirLoadFailedHere": "Couldn't load your stats",
+  "yirNothingHere": "Nothing in these dates yet",
+  "yirBooksCount": "{n, plural, =1{1 book} other{{n} books}}",
+  "@yirBooksCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "yirMinutesListened": "{n, plural, =1{minute listened} other{minutes listened}}",
+  "@yirMinutesListened": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "yirMinutesRead": "{n, plural, =1{minute read} other{minutes read}}",
+  "@yirMinutesRead": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "yirMinutesBoth": "{n, plural, =1{minute listening and reading} other{minutes listening and reading}}",
+  "@yirMinutesBoth": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "yirLayout": "Layout",
   "yirLayoutHighlights": "Highlights",
   "yirLayoutCovers": "Covers",
@@ -1242,7 +1288,7 @@
   "yirCountReading": "Reading",
   "yirCountPodcasts": "Count podcasts",
   "yirShortBooks": "Leave out short books",
-  "yirShortBooksHelp": "Books with less time than this in the year are left out.",
+  "yirShortBooksHelp": "Books with less time than this are left out.",
   "yirShortOff": "Keep all",
   "yirHoursListened": "hours listened",
   "yirHoursRead": "hours read",
@@ -1314,22 +1360,6 @@
   "@yirDurM": {
     "placeholders": {
       "m": {
-        "type": "int"
-      }
-    }
-  },
-  "yirLoadFailed": "Couldn't load {year}",
-  "@yirLoadFailed": {
-    "placeholders": {
-      "year": {
-        "type": "int"
-      }
-    }
-  },
-  "yirNothing": "Nothing in {year} yet",
-  "@yirNothing": {
-    "placeholders": {
-      "year": {
         "type": "int"
       }
     }
@@ -6472,12 +6502,25 @@
   "transcriptionUseEbookText": "Use the ebook's exact text when it can be matched",
   "lyricsMode": "Live transcript",
   "lyricsListeningAhead": "Listening ahead...",
+  "lyricsFindingWords": "Opening the book...",
+  "lyricsNoWords": "Couldn't load the words for this book",
+  "cardShowCover": "Cover",
   "lyricsDisplaySection": "Live transcript",
   "lyricsFontSize": "Line size",
-  "lyricsMaxLines": "Lines shown",
-  "lyricsFullCover": "Use the whole cover",
-  "lyricsFullCoverHint": "Shows the transcript in place of the artwork while it runs, fitting as many lines as there is room for.",
-  "lyricsBatteryInfo": "Live transcript and read along use extra battery and processing while they run. On phones with slower processors, lines can take longer to appear.",
+  "readAlongSettingsSubtitle": "What it needs, and how the words look",
+  "readAlongNeedsOne": "Read along needs one of these",
+  "readAlongNeedsThis": "Read along needs this",
+  "readAlongNeedsEpub": "A read aloud EPUB",
+  "readAlongNeedsEpubHint": "The narration and its timing are already in the book, so there is nothing to set up.",
+  "readAlongNeedsWhisper": "Transcription",
+  "readAlongNeedsWhisperHint": "For other audiobooks, Whisper listens along and writes out the words on this device.",
+  "readAlongWhisperReady": "Ready",
+  "readAlongWhisperSetUp": "Set up",
+  "readAlongOpens": "Read along opens",
+  "readAlongOpensHint": "The card shows the words in place of the cover while you listen. The reader opens the whole ebook.",
+  "readAlongOpensCard": "On the card",
+  "readAlongOpensReader": "In the reader",
+  "lyricsBatteryInfo": "Transcribing while you listen uses extra battery and processing. On phones with slower processors, lines can take longer to appear.",
   "lyricsClearCache": "Clear transcript cache",
   "lyricsClearCacheHint": "{size} of saved transcript lines. Cleared books and episodes are transcribed again as you listen.",
   "@lyricsClearCacheHint": { "placeholders": { "size": { "type": "String" } } },
@@ -6527,11 +6570,11 @@
   "syncFailed": "Couldn't sync your place",
   "syncAlreadyTogether": "Already in sync",
   "syncPosition": "Sync position",
-  "readAlongFollowHint": "Word timing is worked out between the transcript's timestamps, so it can drift slightly inside a sentence.",
+  "readAlongFollowHint": "Most read aloud EPUBs only have timing for whole sentences. With transcription, word timing is worked out and can drift slightly.",
   "readAlongFollowWord": "Word",
   "readAlongFollowSentence": "Sentence",
   "readAlongStyle": "Highlight style",
-  "readAlongStyleHint": "Classic colors the words as they are read. Disappearing Ink writes them onto the page as they are read and fades them out behind",
+  "readAlongStyleHint": "Classic colors the words as they are read. Disappearing Ink writes them onto the page as they are read and fades them out behind. Only used in the reader.",
   "readAlongStyleClassic": "Classic",
   "readAlongStyleInk": "Disappearing Ink",
   "readAlongAsReading": "Count read along as reading time",

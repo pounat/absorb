@@ -1,3 +1,75 @@
+enum ReviewPeriod { week, month, year }
+
+/// The days a review covers: a week, a month or a year off the calendar, or
+/// the same length counted back from today.
+class ReviewSpan {
+  final ReviewPeriod period;
+
+  /// The first day, at midnight.
+  final DateTime from;
+
+  /// The day after the last one, at midnight.
+  final DateTime to;
+
+  /// Counted back from today instead of off the calendar.
+  final bool rolling;
+
+  const ReviewSpan._(this.period, this.from, this.to, {this.rolling = false});
+
+  factory ReviewSpan.year(int year) =>
+      ReviewSpan._(ReviewPeriod.year, DateTime(year), DateTime(year + 1));
+
+  factory ReviewSpan.month(int year, int month) =>
+      ReviewSpan._(ReviewPeriod.month, DateTime(year, month), DateTime(year, month + 1));
+
+  factory ReviewSpan.week(DateTime first) => ReviewSpan._(ReviewPeriod.week,
+      DateTime(first.year, first.month, first.day), DateTime(first.year, first.month, first.day + 7));
+
+  /// The 7 days, 30 days or 12 months up to and including [today].
+  factory ReviewSpan.past(ReviewPeriod period, DateTime today) {
+    final from = switch (period) {
+      ReviewPeriod.week => DateTime(today.year, today.month, today.day - 6),
+      ReviewPeriod.month => DateTime(today.year, today.month, today.day - 29),
+      ReviewPeriod.year => DateTime(today.year, today.month - 11),
+    };
+    final to = period == ReviewPeriod.year
+        ? DateTime(today.year, today.month + 1)
+        : DateTime(today.year, today.month, today.day + 1);
+    return ReviewSpan._(period, from, to, rolling: true);
+  }
+
+  DateTime get last => DateTime(to.year, to.month, to.day - 1);
+
+  /// The calendar year this is, or null for anything else.
+  int? get wholeYear => period == ReviewPeriod.year && !rolling ? from.year : null;
+
+  Iterable<int> get years => [for (var y = from.year; y <= last.year; y++) y];
+
+  bool contains(DateTime at) => !at.isBefore(from) && at.isBefore(to);
+
+  /// A bar for each month of a year, and for each day of anything shorter.
+  List<DateTime> get bars => period == ReviewPeriod.year
+      ? [for (var i = 0; i < 12; i++) DateTime(from.year, from.month + i)]
+      : [for (var d = from; d.isBefore(to); d = DateTime(d.year, d.month, d.day + 1)) d];
+
+  int barOf(DateTime at) => period == ReviewPeriod.year
+      ? (at.year - from.year) * 12 + at.month - from.month
+      : DateTime.utc(at.year, at.month, at.day)
+          .difference(DateTime.utc(from.year, from.month, from.day))
+          .inDays;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReviewSpan &&
+      other.period == period &&
+      other.from == from &&
+      other.to == to &&
+      other.rolling == rolling;
+
+  @override
+  int get hashCode => Object.hash(period, from, to, rolling);
+}
+
 /// One sitting with a book.
 class YearSession {
   final String bookId;
@@ -19,7 +91,7 @@ class YearSession {
   });
 }
 
-/// One read of a book that ended in the year.
+/// One read of a book that ended in the days covered.
 class YearRead {
   final String? bookId;
   final String title;
@@ -62,29 +134,33 @@ class YearRead {
       );
 }
 
-/// Everything a year in review is worked out from, before any of the
-/// reader's own choices are applied.
+/// Everything a review is worked out from, before any of the reader's own
+/// choices are applied.
 class YearReviewSource {
-  final int year;
+  final ReviewSpan span;
   final List<YearSession> sessions;
   final List<YearRead> reads;
 
-  /// Authors of books that have no read ending in the year, by book id.
+  /// Authors of books that have no read ending in these days, by book id.
   final Map<String, List<String>> authors;
 
   /// The server's own count of books finished, for a server too old to list
   /// them. Null when [reads] is the real list.
   final int? finishedCount;
 
-  /// Weeks of the year that could not be fetched, so the times run short.
+  /// False when the server could not say what was finished in these days.
+  final bool finishedKnown;
+
+  /// Weeks that could not be fetched, so the times run short.
   final int missingWeeks;
 
   const YearReviewSource({
-    required this.year,
+    required this.span,
     required this.sessions,
     required this.reads,
     this.authors = const {},
     this.finishedCount,
+    this.finishedKnown = true,
     this.missingWeeks = 0,
   });
 
@@ -93,16 +169,17 @@ class YearReviewSource {
 
   bool get hasPodcasts => sessions.any((s) => s.podcast);
 
-  /// The same year with the finishes of [bookIds] taken out.
-  YearReviewSource withoutFinished(Set<String> bookIds) => YearReviewSource(
-        year: year,
+  /// The same days with the finishes [bookIds] had in [year] taken out.
+  YearReviewSource withoutFinished(Set<String> bookIds, int year) => YearReviewSource(
+        span: span,
         sessions: sessions,
         reads: [
           for (final r in reads)
-            if (!(r.completed && bookIds.contains(r.bookId))) r,
+            if (!(r.completed && bookIds.contains(r.bookId) && (r.endedOn ?? span.from).year == year)) r,
         ],
         authors: authors,
         finishedCount: finishedCount,
+        finishedKnown: finishedKnown,
         missingWeeks: missingWeeks,
       );
 }
@@ -112,7 +189,7 @@ enum YearReviewCount { all, listening, reading }
 class YearReviewFilter {
   final YearReviewCount count;
 
-  /// Books with less time than this in the year are left out. 0 keeps all.
+  /// Books with less time than this are left out. 0 keeps all.
   final int minBookSeconds;
 
   /// Whether podcast episodes count.
@@ -150,7 +227,7 @@ class YearAuthor {
 }
 
 class YearReview {
-  final int year;
+  final ReviewSpan span;
   final int listeningSeconds;
   final int readingSeconds;
   final int sessions;
@@ -159,14 +236,15 @@ class YearReview {
   final DateTime? busiestDay;
   final int busiestDaySeconds;
 
-  /// Seconds for each month, January first.
-  final List<int> months;
+  /// Seconds for each of the span's bars.
+  final List<int> bars;
 
   /// Books finished, oldest first.
   final List<YearBook> finished;
 
   /// Used when the server could not list the finished books.
   final int? finishedCount;
+  final bool finishedKnown;
 
   /// Books by time spent, most first.
   final List<YearBook> topBooks;
@@ -174,7 +252,7 @@ class YearReview {
   final int booksOpened;
 
   const YearReview({
-    required this.year,
+    required this.span,
     required this.listeningSeconds,
     required this.readingSeconds,
     required this.sessions,
@@ -182,9 +260,10 @@ class YearReview {
     required this.longestStreak,
     required this.busiestDay,
     required this.busiestDaySeconds,
-    required this.months,
+    required this.bars,
     required this.finished,
     required this.finishedCount,
+    required this.finishedKnown,
     required this.topBooks,
     required this.topAuthors,
     required this.booksOpened,
@@ -194,11 +273,15 @@ class YearReview {
   int get booksFinished => finishedCount ?? finished.length;
   bool get isEmpty => totalSeconds <= 0 && booksFinished == 0;
 
-  /// 0 is January. Null for a year with no time in it.
-  int? get topMonth {
+  /// Whether books finished is worth showing. Few weeks have one, so a short
+  /// stretch without any goes by the books opened instead.
+  bool get showsFinished => finishedKnown && (span.period == ReviewPeriod.year || booksFinished > 0);
+
+  /// The bar with the most time. Null when there is no time at all.
+  int? get topBar {
     int? top;
-    for (var i = 0; i < months.length; i++) {
-      if (months[i] > 0 && (top == null || months[i] > months[top])) top = i;
+    for (var i = 0; i < bars.length; i++) {
+      if (bars[i] > 0 && (top == null || bars[i] > bars[top])) top = i;
     }
     return top;
   }
@@ -211,9 +294,10 @@ YearReview buildYearReview(YearReviewSource source, YearReviewFilter filter) {
         YearReviewCount.reading => !listening,
       };
 
-  final inYear = [
+  final span = source.span;
+  final inSpan = [
     for (final s in source.sessions)
-      if (s.start.year == source.year &&
+      if (span.contains(s.start) &&
           s.seconds > 0 &&
           counts(s.listening) &&
           (filter.podcasts || !s.podcast))
@@ -221,7 +305,7 @@ YearReview buildYearReview(YearReviewSource source, YearReviewFilter filter) {
   ];
   final bookSeconds = <String, int>{};
   final bookTitle = <String, String>{};
-  for (final s in inYear) {
+  for (final s in inSpan) {
     bookSeconds[s.bookId] = (bookSeconds[s.bookId] ?? 0) + s.seconds;
     final title = s.title;
     if (title != null && title.isNotEmpty) bookTitle[s.bookId] = title;
@@ -237,8 +321,7 @@ YearReview buildYearReview(YearReviewSource source, YearReviewFilter filter) {
     if (r.title.isNotEmpty) bookTitle.putIfAbsent(id, () => r.title);
   }
 
-  // A book finished early in the year can have most of its time in the year
-  // before, so a finished book is measured by the whole read when that is
+  // A book finished early on can have most of its time from before, so a finished book is measured by the whole read when that is
   // the bigger number.
   final kept = <String>{};
   final finished = <YearBook>[];
@@ -250,8 +333,8 @@ YearReview buildYearReview(YearReviewSource source, YearReviewFilter filter) {
     });
   for (final r in reads) {
     final id = r.bookId;
-    final inYearSeconds = id == null ? 0 : (bookSeconds[id] ?? 0);
-    final seconds = r.seconds > inYearSeconds ? r.seconds : inYearSeconds;
+    final spanSeconds = id == null ? 0 : (bookSeconds[id] ?? 0);
+    final seconds = r.seconds > spanSeconds ? r.seconds : spanSeconds;
     if (!r.unmeasured && seconds < filter.minBookSeconds) continue;
     if (id != null) {
       kept.add(id);
@@ -270,9 +353,9 @@ YearReview buildYearReview(YearReviewSource source, YearReviewFilter filter) {
   });
 
   var listening = 0, reading = 0, count = 0;
-  final months = List<int>.filled(12, 0);
+  final bars = List<int>.filled(span.bars.length, 0);
   final days = <DateTime, int>{};
-  for (final s in inYear) {
+  for (final s in inSpan) {
     if (!kept.contains(s.bookId)) continue;
     if (s.listening) {
       listening += s.seconds;
@@ -280,7 +363,7 @@ YearReview buildYearReview(YearReviewSource source, YearReviewFilter filter) {
       reading += s.seconds;
     }
     count++;
-    months[s.start.month - 1] += s.seconds;
+    bars[span.barOf(s.start)] += s.seconds;
     final day = DateTime(s.start.year, s.start.month, s.start.day);
     days[day] = (days[day] ?? 0) + s.seconds;
   }
@@ -336,7 +419,7 @@ YearReview buildYearReview(YearReviewSource source, YearReviewFilter filter) {
   ]..sort((a, b) => b.seconds.compareTo(a.seconds));
 
   return YearReview(
-    year: source.year,
+    span: span,
     listeningSeconds: listening,
     readingSeconds: reading,
     sessions: count,
@@ -344,22 +427,23 @@ YearReview buildYearReview(YearReviewSource source, YearReviewFilter filter) {
     longestStreak: streak,
     busiestDay: busiest,
     busiestDaySeconds: busiestSeconds,
-    months: months,
+    bars: bars,
     finished: finished,
     finishedCount: source.finishedCount,
+    finishedKnown: source.finishedKnown,
     topBooks: topBooks,
     topAuthors: topAuthors.take(5).toList(),
     booksOpened: opened.length,
   );
 }
 
-/// A year in review from what an Audiobookshelf server keeps: listening
+/// A review from what an Audiobookshelf server keeps: listening
 /// sessions as `/api/me/listening-sessions` gives them, and the account's
 /// media progress for what was finished. [items] names finished books that
 /// no session does. With no [progress], [finishedCount] stands in for the
 /// list of finished books.
 YearReviewSource audiobookshelfYearSource({
-  required int year,
+  required ReviewSpan span,
   required List<Map<String, dynamic>> sessions,
   required List<Map<String, dynamic>>? progress,
   Map<String, ({String title, List<String> authors})> items = const {},
@@ -422,7 +506,7 @@ YearReviewSource audiobookshelfYearSource({
     final at = p['finishedAt'];
     if (at is! num) continue;
     final ended = DateTime.fromMillisecondsSinceEpoch(at.toInt());
-    if (ended.year != year) continue;
+    if (!span.contains(ended)) continue;
     final id = text(p['libraryItemId']) ?? text(p['mediaItemId']);
     if (id == null) continue;
     // The book's own length stands in for the time the read took, which the
@@ -442,11 +526,12 @@ YearReviewSource audiobookshelfYearSource({
   }
 
   return YearReviewSource(
-    year: year,
+    span: span,
     sessions: out,
     reads: reads,
     authors: authors,
     finishedCount: progress == null ? finishedCount : null,
+    finishedKnown: progress != null || finishedCount != null,
     missingWeeks: complete ? 0 : 1,
   );
 }

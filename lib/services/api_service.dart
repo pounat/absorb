@@ -4463,17 +4463,17 @@ class ApiService {
     return null;
   }
 
-  /// What a shareable year in review is built from. Null where the server
+  /// What a shareable review of [span] is built from. Null where the server
   /// can't supply it or the fetch failed.
-  Future<YearReviewSource?> yearReviewSource(int year) async {
+  Future<YearReviewSource?> yearReviewSource(ReviewSpan span) async {
     try {
       // Sessions come newest first, so paging stops at the first one from
-      // before the year. Two days of slack cover a server in another time
+      // before the span. Two days of slack cover a server in another time
       // zone.
       const slack = Duration(days: 2);
-      final from = DateTime(year).subtract(slack).millisecondsSinceEpoch;
-      final to = DateTime(year + 1).add(slack).millisecondsSinceEpoch;
-      const perPage = 500;
+      final from = span.from.subtract(slack).millisecondsSinceEpoch;
+      final to = span.to.add(slack).millisecondsSinceEpoch;
+      final perPage = span.period == ReviewPeriod.year ? 500 : 100;
       final sessions = <Map<String, dynamic>>[];
       var complete = true;
       for (var page = 0;; page++) {
@@ -4485,10 +4485,10 @@ class ApiService {
           if (r.statusCode == 200) {
             body = jsonDecode(r.body) as Map<String, dynamic>;
           } else {
-            debugPrint('[API] Year $year: sessions page $page gave ${r.statusCode}');
+            debugPrint('[API] Review: sessions page $page gave ${r.statusCode}');
           }
         } catch (e) {
-          debugPrint('[API] Year $year: sessions page $page failed: $e');
+          debugPrint('[API] Review: sessions page $page failed: $e');
         }
         if (body == null) {
           if (page == 0) return null;
@@ -4516,11 +4516,12 @@ class ApiService {
           .toList();
       int? finishedCount;
       if (progress == null) {
-        finishedCount = ((await getMyYearStats(year))?['numBooksFinished'] as num?)?.toInt();
+        final year = span.wholeYear;
+        if (year != null) finishedCount = ((await getMyYearStats(year))?['numBooksFinished'] as num?)?.toInt();
         if (finishedCount == null && sessions.isEmpty) return null;
       }
       var source = audiobookshelfYearSource(
-        year: year,
+        span: span,
         sessions: sessions,
         progress: progress,
         finishedCount: finishedCount,
@@ -4551,13 +4552,13 @@ class ApiService {
               ],
             );
           } catch (e) {
-            debugPrint('[API] Year $year: naming $id failed: $e');
+            debugPrint('[API] Review: naming $id failed: $e');
           }
         }));
       }
       if (items.isEmpty) return source;
       return audiobookshelfYearSource(
-        year: year,
+        span: span,
         sessions: sessions,
         progress: progress,
         items: items,
@@ -4565,7 +4566,7 @@ class ApiService {
         complete: complete,
       );
     } catch (e) {
-      debugPrint('[API] Year in review for $year failed: $e');
+      debugPrint('[API] Review failed: $e');
       return null;
     }
   }

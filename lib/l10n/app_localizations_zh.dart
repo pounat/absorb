@@ -2519,6 +2519,92 @@ class AppLocalizationsZh extends AppLocalizations {
   String get yirShareYear => '分享你的年度回顾';
 
   @override
+  String get yirShareStats => 'Share your stats';
+
+  @override
+  String get yirWeek => 'Week';
+
+  @override
+  String get yirMonth => 'Month';
+
+  @override
+  String get yirYear => 'Year';
+
+  @override
+  String get yirPastWeek => 'Past 7 days';
+
+  @override
+  String get yirPastMonth => 'Past 30 days';
+
+  @override
+  String get yirPastYear => 'Past 12 months';
+
+  @override
+  String get yirWeekInReview => 'Week in Review';
+
+  @override
+  String get yirMonthInReview => 'Month in Review';
+
+  @override
+  String get yirLayoutDays => 'Days';
+
+  @override
+  String get yirTopDay => 'Busiest day';
+
+  @override
+  String get yirBooks => 'Books';
+
+  @override
+  String get yirLoadFailedHere => 'Couldn\'t load your stats';
+
+  @override
+  String get yirNothingHere => 'Nothing in these dates yet';
+
+  @override
+  String yirBooksCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n books',
+      one: '1 book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirMinutesListened(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'minutes listened',
+      one: 'minute listened',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirMinutesRead(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'minutes read',
+      one: 'minute read',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirMinutesBoth(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'minutes listening and reading',
+      one: 'minute listening and reading',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get yirLayout => '布局';
 
   @override
@@ -2673,16 +2759,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String yirDurM(int m) {
     return '$m 分钟';
-  }
-
-  @override
-  String yirLoadFailed(int year) {
-    return '无法加载 $year 年';
-  }
-
-  @override
-  String yirNothing(int year) {
-    return '$year 年还没有内容';
   }
 
   @override
@@ -11500,19 +11576,62 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lyricsListeningAhead => '正在提前收听...';
 
   @override
+  String get lyricsFindingWords => 'Opening the book...';
+
+  @override
+  String get lyricsNoWords => 'Couldn\'t load the words for this book';
+
+  @override
+  String get cardShowCover => 'Cover';
+
+  @override
   String get lyricsDisplaySection => '实时文字稿';
 
   @override
   String get lyricsFontSize => '行大小';
 
   @override
-  String get lyricsMaxLines => '显示行数';
+  String get readAlongSettingsSubtitle =>
+      'What it needs, and how the words look';
 
   @override
-  String get lyricsFullCover => '使用整个封面';
+  String get readAlongNeedsOne => 'Read along needs one of these';
 
   @override
-  String get lyricsFullCoverHint => '运行期间用文字稿取代封面图，尽可能多地容纳行数。';
+  String get readAlongNeedsThis => 'Read along needs this';
+
+  @override
+  String get readAlongNeedsEpub => 'A read aloud EPUB';
+
+  @override
+  String get readAlongNeedsEpubHint =>
+      'The narration and its timing are already in the book, so there is nothing to set up.';
+
+  @override
+  String get readAlongNeedsWhisper => 'Transcription';
+
+  @override
+  String get readAlongNeedsWhisperHint =>
+      'For other audiobooks, Whisper listens along and writes out the words on this device.';
+
+  @override
+  String get readAlongWhisperReady => 'Ready';
+
+  @override
+  String get readAlongWhisperSetUp => 'Set up';
+
+  @override
+  String get readAlongOpens => 'Read along opens';
+
+  @override
+  String get readAlongOpensHint =>
+      'The card shows the words in place of the cover while you listen. The reader opens the whole ebook.';
+
+  @override
+  String get readAlongOpensCard => 'On the card';
+
+  @override
+  String get readAlongOpensReader => 'In the reader';
 
   @override
   String get lyricsBatteryInfo =>

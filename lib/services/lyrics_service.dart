@@ -26,7 +26,8 @@ import 'transcription_service.dart';
 /// Watches for the app leaving the foreground. Transcribing is heavy enough
 /// to be felt on the whole phone, and it is only worth anything while you are
 /// looking at it - so backgrounding the app stops it, and it has to be turned
-/// on again deliberately.
+/// on again deliberately. A book's own words cost next to nothing, so those
+/// only rest until the app is back.
 class _LyricsLifecycle extends WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -36,10 +37,16 @@ class _LyricsLifecycle extends WidgetsBindingObserver {
         state == AppLifecycleState.hidden) {
       final svc = LyricsService.instance;
       if (!svc.isOn) return;
+      if (svc.followsBook) {
+        svc._rest();
+        return;
+      }
       // The transcript is only worth anything on screen, so it stops. The
       // runway built so far is on disk and is still there next time.
       debugPrint('[Lyrics] app backgrounded - stopping');
       svc.disable();
+    } else if (state == AppLifecycleState.resumed) {
+      LyricsService.instance._wake();
     }
   }
 }
@@ -119,8 +126,6 @@ class LyricsService extends ChangeNotifier {
   bool _gatePassed = false;
   double _gateProgress = 0;
   double fontSize = 16;
-  int maxLines = 3;
-  bool fullCover = true;
   /// Read-along coloring: the ARGB value the spoken words are painted in,
   /// and whether tracking follows single words or whole sentences.
   int readAlongColor = PlayerSettings.defaultReadAlongColor;
@@ -140,6 +145,15 @@ class LyricsService extends ChangeNotifier {
   bool _reachedEnd = false;
 
   bool get isOn => _on;
+
+  /// The book's own words, timed by its narration, when those are what is
+  /// showing. Nothing is transcribed then.
+  List<TranscriptLine>? _book;
+  bool _findingWords = false;
+  bool get followsBook => _book != null || _findingWords;
+
+  /// Turned on, with the book's words still being looked up.
+  bool get findingWords => _findingWords;
 
   /// True while the ebook reader's read along is driving the transcript.
   /// The card overlay stays out of the way then - one of them at a time -
@@ -179,7 +193,7 @@ class LyricsService extends ChangeNotifier {
   /// True when the transcript has taken this item's cover over, so the card
   /// should hide its artwork and let the transcript sit on the card's own
   /// background instead.
-  bool coversArtFor(String key) => _on && fullCover && _key == key;
+  bool coversArtFor(String key) => _on && _key == key;
 
   /// True when the playhead is past coverage and a chunk is being worked on -
   /// the overlay shows a subtle "listening ahead" state instead of nothing.
@@ -195,9 +209,121 @@ class LyricsService extends ChangeNotifier {
     return ep != null ? '$itemId-$ep' : itemId;
   }
 
+  /// Shows the words [load] finds for what the player has loaded, following
+  /// its narration. On at once, with the words filled in when they arrive.
+  /// False when there were none, and it is off again.
+  Future<bool> followBook(Future<List<TranscriptLine>?> Function() load) async {
+    final key = playerKey();
+    if (key == null) return false;
+    disable();
+    _key = key;
+    _on = true;
+    _findingWords = true;
+    _routeLoaded = false;
+    _rate = null;
+    _gatePassed = true;
+    final session = ++_session;
+    _watch();
+    notifyListeners();
+    List<TranscriptLine>? lines;
+    try {
+      await refreshRoute();
+      await reloadDisplayPrefs();
+      lines = await load();
+    } catch (e) {
+      debugPrint('[Lyrics] finding the words for $key failed: $e');
+    }
+    // Turned off, or on for something else, while they were coming.
+    if (session != _session) return true;
+    if (lines == null || lines.isEmpty) {
+      disable();
+      return false;
+    }
+    _findingWords = false;
+    _book = lines;
+    debugPrint('[Lyrics] following the narration of $key (${lines.length} lines)');
+    _wake();
+    return true;
+  }
+
+  int _session = 0;
+
+  @visibleForTesting
+  static double? debugPlayhead;
+
+  double get _playhead => debugPlayhead ?? AudioPlayerService().position.inMilliseconds / 1000.0;
+
+  void _watch() {
+    if (_watching) return;
+    _watching = true;
+    WidgetsBinding.instance.addObserver(_lifecycle);
+  }
+
+  void _rest() {
+    _tick?.cancel();
+    _tick = null;
+  }
+
+  void _wake() {
+    if (_book == null || _tick != null) return;
+    _tick = Timer.periodic(const Duration(milliseconds: 200), (_) => _onTick());
+    _onTick();
+  }
+
+  /// The line that begins at [start] with those around it.
+  List<TranscriptLine> linesAround(double start, {int before = 0, int after = 16}) {
+    final key = _key;
+    if (key == null) return const [];
+    final book = _book;
+    if (book == null) return TranscriptLineStore.instance.around(key, start, before, after);
+    final i = _bookIndexAt(book, start);
+    if (i < 0) return const [];
+    return book.sublist(math.max(0, i - before), math.min(book.length, i + after + 1));
+  }
+
+  /// The last line to have started by [t], so the pause after a sentence
+  /// keeps it up.
+  static int _bookIndexAt(List<TranscriptLine> lines, double t) {
+    var lo = 0, hi = lines.length - 1, at = -1;
+    while (lo <= hi) {
+      final mid = (lo + hi) >> 1;
+      if (lines[mid].start <= t) {
+        at = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return at;
+  }
+
+  /// How far through [current] the voice is, 0 to 1.
+  double get currentFraction {
+    final line = _current;
+    if (line == null || line.end <= line.start) return 0;
+    return ((_playhead - offsetSeconds - line.start) /
+            (line.end - line.start))
+        .clamp(0.0, 1.0);
+  }
+
+  void _followBook(List<TranscriptLine> book, double pos) {
+    final heard = pos - offsetSeconds;
+    final line = book[math.max(0, _bookIndexAt(book, heard + 0.05))];
+    final word = line.wordIndexAt(heard + 0.05);
+    // A sentence too long to fit moves as it is read.
+    final long = line.text.length > 160 && _routeTick % 5 == 0;
+    final changed = !identical(line, _current) || long || (readAlongMode == 'word' && word != _wordIndex);
+    _current = line;
+    _wordIndex = word;
+    if (changed) notifyListeners();
+  }
+
   Future<void> enableForCurrent() async {
     final key = playerKey();
     if (key == null) return;
+    _session++;
+    _book = null;
+    _findingWords = false;
     _key = key;
     final ep = AudioPlayerService().currentEpisodeId;
     _epubItemId = ep == null ? AudioPlayerService().currentItemId : null;
@@ -211,10 +337,7 @@ class LyricsService extends ChangeNotifier {
     _reachedEnd = false;
     _chunker?.reset();
     _routeLoaded = false;
-    if (!_watching) {
-      _watching = true;
-      WidgetsBinding.instance.addObserver(_lifecycle);
-    }
+    _watch();
     await refreshRoute();
     await reloadDisplayPrefs();
     await TranscriptLineStore.instance.hydrate(key);
@@ -284,8 +407,6 @@ class LyricsService extends ChangeNotifier {
   /// changes apply live while lyrics are running.
   Future<void> reloadDisplayPrefs() async {
     fontSize = await PlayerSettings.getLyricsFontSize();
-    maxLines = await PlayerSettings.getLyricsMaxLines();
-    fullCover = await PlayerSettings.getLyricsFullCover();
     readAlongColor = await PlayerSettings.getReadAlongColor();
     readAlongMode = await PlayerSettings.getReadAlongMode();
     readAlongStyle = await PlayerSettings.getReadAlongStyle();
@@ -294,6 +415,9 @@ class LyricsService extends ChangeNotifier {
 
   void disable() {
     _on = false;
+    _session++;
+    _book = null;
+    _findingWords = false;
     if (_watching) {
       _watching = false;
       WidgetsBinding.instance.removeObserver(_lifecycle);
@@ -325,8 +449,13 @@ class LyricsService extends ChangeNotifier {
       disable();
       return;
     }
-    final pos = AudioPlayerService().position.inMilliseconds / 1000.0;
+    final pos = _playhead;
     if (++_routeTick % 25 == 0) refreshRoute();
+    final book = _book;
+    if (book != null) {
+      _followBook(book, pos);
+      return;
+    }
     final speed = AudioPlayerService().speed;
     final covered = _coveredUntil(key, pos);
     final lead = covered - pos;

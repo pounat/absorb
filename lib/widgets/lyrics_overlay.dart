@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'expressive.dart';
 import 'dart:math' as math;
 
@@ -9,7 +8,8 @@ import '../services/audio_player_service.dart';
 import '../services/lyrics_service.dart';
 import '../services/transcript_line_store.dart';
 
-/// Live transcript on the player cover.
+/// Live transcript in place of the cover on the workspace player. The phone
+/// card gives the words more room than that, in CardWords.
 ///
 /// It reads like a page of a book: sentences fill downwards, the spoken one
 /// lights up as the narration walks down them, and only when it reaches the
@@ -17,10 +17,8 @@ import '../services/transcript_line_store.dart';
 /// drawn, so a page holds what fits whole - a long sentence takes the room it
 /// needs instead of being cut off.
 ///
-/// Taking over the cover (the default) the card hides its artwork, and the
-/// transcript sits straight on the card's own background - blur, gradient or
-/// flat, whatever the user has it set to. Otherwise it's a strip across the
-/// bottom of the artwork, which works the same way in less room.
+/// The player hides its artwork for it, and the transcript sits straight on
+/// the background - blur, gradient or flat, whatever the user has it set to.
 class LyricsOverlay extends StatefulWidget {
   /// When set, renders only while lyrics run for this store key - card lists
   /// show several books, and the line belongs to the playing one alone.
@@ -64,30 +62,7 @@ class _LyricsOverlayState extends State<LyricsOverlay> {
   /// re-centring on every sentence.
   double? _pageStart;
 
-  /// The sync nudge is a tuning control, not something to stare at all
-  /// session, so it shows itself when it is likely to be wanted - the
-  /// transcript starting, or the output changing to or from headphones - and
-  /// otherwise waits for a long press on the transcript.
-  bool _pillVisible = false;
-  Timer? _pillTimer;
-  bool _lastOn = false;
-  bool? _lastBluetooth;
-
   static const _linePad = 6.0;
-
-  void _revealPill() {
-    _pillTimer?.cancel();
-    if (mounted && !_pillVisible) setState(() => _pillVisible = true);
-    _pillTimer = Timer(const Duration(seconds: 6), () {
-      if (mounted) setState(() => _pillVisible = false);
-    });
-  }
-
-  @override
-  void dispose() {
-    _pillTimer?.cancel();
-    super.dispose();
-  }
 
   Color get _ink => widget.onSurface ?? Colors.white;
   Color get _inkQuiet => _ink.withValues(alpha: 0.4);
@@ -138,7 +113,7 @@ class _LyricsOverlayState extends State<LyricsOverlay> {
         style: style,
       );
     }
-    return _RollingLine(
+    return RollingLine(
       key: ValueKey('roll-${svc.current?.start}'),
       words: words,
       index: index,
@@ -163,7 +138,7 @@ class _LyricsOverlayState extends State<LyricsOverlay> {
   /// page on its own - it gets scaled down rather than clipped.
   List<TranscriptLine> _fit(String key, double anchor, double maxWidth,
       double maxHeight, TextStyle style) {
-    final candidates = TranscriptLineStore.instance.fromLine(key, anchor, 16);
+    final candidates = LyricsService.instance.linesAround(anchor, after: 15);
     final out = <TranscriptLine>[];
     var used = 0.0;
     for (final l in candidates) {
@@ -224,60 +199,6 @@ class _LyricsOverlayState extends State<LyricsOverlay> {
     return tall ? FittedBox(fit: BoxFit.scaleDown, child: column) : column;
   }
 
-  /// Waiting on the transcript. Says what it is waiting for rather than
-  /// spinning forever: how far the initial runway has got, or - when this
-  /// device simply cannot transcribe as fast as you are listening - that it
-  /// cannot.
-  Widget _waiting(BuildContext context, LyricsService svc) {
-    final l = AppLocalizations.of(context)!;
-    final quiet = TextStyle(color: _inkQuiet, fontSize: 12);
-    final progress = svc.gateProgress;
-    final rows = <Widget>[];
-    if (progress != null) {
-      final percent = '${(progress * 100).round()}%';
-      rows.add(Text(l.lyricsBuildingLead(percent),
-          textAlign: TextAlign.center, style: quiet));
-      rows.add(const SizedBox(height: 8));
-      rows.add(SizedBox(
-        width: 180,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 4,
-            backgroundColor: _ink.withValues(alpha: 0.15),
-            valueColor: AlwaysStoppedAnimation(_ink.withValues(alpha: 0.6)),
-          ),
-        ),
-      ));
-    } else if (svc.cannotKeepUp) {
-      final speed = AudioPlayerService().speed;
-      rows.add(Text(
-          l.lyricsCantKeepUp('${speed.toStringAsFixed(speed % 1 == 0 ? 0 : 2)}x'),
-          textAlign: TextAlign.center,
-          style: quiet));
-    } else {
-      rows.add(Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 12,
-            height: 12,
-            child: AdaptiveSpinner(strokeWidth: 1.5, color: _inkQuiet),
-          ),
-          const SizedBox(width: 8),
-          Text(l.lyricsListeningAhead, style: quiet),
-        ],
-      ));
-    }
-    return Column(
-      key: const ValueKey('_buffering'),
-      mainAxisSize: MainAxisSize.min,
-      children: rows,
-    );
-  }
-
   /// Fades between pages, not between sentences - inside a page the spoken
   /// line just moves down, which shouldn't animate the whole block.
   Widget _switcher(Widget child) => AnimatedSwitcher(
@@ -297,80 +218,6 @@ class _LyricsOverlayState extends State<LyricsOverlay> {
         child: child,
       );
 
-  /// Sync nudge, on the player itself: shifting the transcript against the
-  /// audio is only judgeable while listening to it, so it can't live in a
-  /// settings screen you have to walk back and forth from. Bluetooth runs a
-  /// couple of hundred milliseconds behind the playhead, and every pair of
-  /// headphones is different.
-  Widget _syncPill(LyricsService svc) {
-    return AnimatedOpacity(
-      opacity: _pillVisible ? 1 : 0,
-      duration: const Duration(milliseconds: 250),
-      child: IgnorePointer(
-        ignoring: !_pillVisible,
-        child: _syncPillBody(svc),
-      ),
-    );
-  }
-
-  Widget _syncPillBody(LyricsService svc) {
-    final ms = svc.offsetMs;
-    final label = ms == 0
-        ? '0'
-        : '${ms > 0 ? '+' : '-'}${(ms.abs() / 1000).toStringAsFixed(2)}s';
-    Widget button(IconData icon, int delta) => GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            svc.nudgeOffset(delta);
-            _revealPill();
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Icon(icon, size: 16, color: _ink.withValues(alpha: 0.75)),
-          ),
-        );
-    return Container(
-      decoration: BoxDecoration(
-        color: _ink.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 10, right: 2),
-            child: Icon(
-                svc.onBluetooth
-                    ? Icons.bluetooth_rounded
-                    : Icons.volume_up_rounded,
-                size: 13,
-                color: _ink.withValues(alpha: 0.5)),
-          ),
-          button(Icons.remove_rounded, -50),
-          // Long press to drop back to no offset.
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onLongPress: () {
-              svc.clearOffset();
-              _revealPill();
-            },
-            child: SizedBox(
-              width: 52,
-              child: Text(label,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: _ink.withValues(alpha: 0.75))),
-            ),
-          ),
-          button(Icons.add_rounded, 50),
-          const SizedBox(width: 4),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -386,116 +233,88 @@ class _LyricsOverlayState extends State<LyricsOverlay> {
         // The initial runway build shows its progress even when the playhead
         // is inside saved coverage - lines are held back until the gate opens.
         final showBuffer =
-            line.isEmpty && (svc.buffering || svc.gateProgress != null);
+            line.isEmpty && (svc.findingWords || svc.buffering || svc.gateProgress != null);
         if (line.isEmpty && !showBuffer) return const SizedBox.shrink();
         final size = widget.compact ? svc.fontSize * 0.8 : svc.fontSize;
         final padH = widget.compact ? 14.0 : 18.0;
-        // Starting the transcript, or plugging in headphones, is exactly when
-        // the offset might need a nudge - so offer it, briefly, unasked.
-        if (svc.isOn != _lastOn || svc.onBluetooth != _lastBluetooth) {
-          _lastOn = svc.isOn;
-          _lastBluetooth = svc.onBluetooth;
-          if (svc.isOn && !widget.compact) {
-            WidgetsBinding.instance
-                .addPostFrameCallback((_) => _revealPill());
-          }
-        }
 
-        // Taking the cover: the card hides its artwork, so the transcript
-        // paints nothing of its own and sits on the card's background.
-        if (svc.fullCover) {
-          return Positioned.fill(
-            child: Stack(
-              children: [
-                IgnorePointer(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                        horizontal: padH, vertical: widget.compact ? 10 : 14),
-                    child: LayoutBuilder(
-                      builder: (context, box) => Align(
-                        alignment: Alignment.topCenter,
-                        child: _switcher(showBuffer
-                            ? _waiting(context, svc)
-                            : _page(
-                                svc,
-                                box.maxWidth,
-                                box.maxHeight.isFinite ? box.maxHeight : 260,
-                                size)),
-                      ),
-                    ),
-                  ),
-                ),
-                if (!widget.compact) ...[
-                  // Long press claims only the long press, so a plain tap
-                  // still falls through to play/pause on the cover.
-                  Positioned.fill(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onLongPress: _revealPill,
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 8,
-                    child: Center(child: _syncPill(svc)),
-                  ),
-                ],
-              ],
-            ),
-          );
-        }
-
-        // Strip across the bottom of the artwork: the same page in less room,
-        // capped so it never swallows the whole cover.
         return Positioned.fill(
-          child: Stack(children: [
-            IgnorePointer(
-            child: Align(
-              alignment: Alignment.bottomCenter,
+          child: IgnorePointer(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: padH, vertical: widget.compact ? 10 : 14),
               child: LayoutBuilder(
-                builder: (context, box) {
-                  final height = box.maxHeight.isFinite ? box.maxHeight : 260.0;
-                  return Container(
-                    padding: EdgeInsets.fromLTRB(padH, widget.compact ? 26 : 36,
-                        padH, widget.compact ? 10 : 16),
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black54,
-                          Colors.black87
-                        ],
-                      ),
-                    ),
-                    child: _switcher(showBuffer
-                        ? _waiting(context, svc)
-                        : _page(svc, box.maxWidth - padH * 2, height * 0.6,
-                            size)),
-                  );
-                },
+                builder: (context, box) => Align(
+                  alignment: Alignment.topCenter,
+                  child: _switcher(showBuffer
+                      ? TranscriptWaiting(key: const ValueKey('_buffering'), ink: _ink)
+                      : _page(svc, box.maxWidth, box.maxHeight.isFinite ? box.maxHeight : 260, size)),
+                ),
               ),
             ),
           ),
-            if (!widget.compact) ...[
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onLongPress: _revealPill,
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 8,
-                child: Center(child: _syncPill(svc)),
-              ),
-            ],
-          ]),
         );
       },
+    );
+  }
+}
+
+/// Waiting on the transcript. Says what it is waiting for rather than
+/// spinning forever: how far the initial runway has got, or - when this
+/// device simply cannot transcribe as fast as you are listening - that it
+/// cannot.
+class TranscriptWaiting extends StatelessWidget {
+  final Color ink;
+  const TranscriptWaiting({super.key, required this.ink});
+
+  @override
+  Widget build(BuildContext context) {
+    final svc = LyricsService.instance;
+    final l = AppLocalizations.of(context)!;
+    final quietInk = ink.withValues(alpha: 0.6);
+    final quiet = TextStyle(color: quietInk, fontSize: 13);
+    final progress = svc.gateProgress;
+    final rows = <Widget>[];
+    if (progress != null) {
+      final percent = '${(progress * 100).round()}%';
+      rows.add(Text(l.lyricsBuildingLead(percent),
+          textAlign: TextAlign.center, style: quiet));
+      rows.add(const SizedBox(height: 8));
+      rows.add(SizedBox(
+        width: 180,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 4,
+            backgroundColor: ink.withValues(alpha: 0.15),
+            valueColor: AlwaysStoppedAnimation(ink.withValues(alpha: 0.6)),
+          ),
+        ),
+      ));
+    } else if (svc.cannotKeepUp) {
+      final speed = AudioPlayerService().speed;
+      rows.add(Text(
+          l.lyricsCantKeepUp('${speed.toStringAsFixed(speed % 1 == 0 ? 0 : 2)}x'),
+          textAlign: TextAlign.center,
+          style: quiet));
+    } else {
+      rows.add(Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 12,
+            height: 12,
+            child: AdaptiveSpinner(strokeWidth: 1.5, color: quietInk),
+          ),
+          const SizedBox(width: 8),
+          Flexible(child: Text(svc.findingWords ? l.lyricsFindingWords : l.lyricsListeningAhead, style: quiet)),
+        ],
+      ));
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: rows,
     );
   }
 }
@@ -504,8 +323,8 @@ class _LyricsOverlayState extends State<LyricsOverlay> {
 /// quiet lines around it - with the color roll painted over the top: a
 /// second copy of the line, transparent except for the current word, masked
 /// to reveal left to right across that word's measured box.
-class _RollingLine extends StatefulWidget {
-  const _RollingLine({
+class RollingLine extends StatefulWidget {
+  const RollingLine({
     super.key,
     required this.words,
     required this.index,
@@ -513,8 +332,10 @@ class _RollingLine extends StatefulWidget {
     required this.rest,
     required this.style,
     this.maxLines,
+    this.textAlign = TextAlign.center,
   });
 
+  final TextAlign textAlign;
   final List<String> words;
   final int index;
   final Color accent;
@@ -523,10 +344,10 @@ class _RollingLine extends StatefulWidget {
   final int? maxLines;
 
   @override
-  State<_RollingLine> createState() => _RollingLineState();
+  State<RollingLine> createState() => _RollingLineState();
 }
 
-class _RollingLineState extends State<_RollingLine>
+class _RollingLineState extends State<RollingLine>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
@@ -534,7 +355,7 @@ class _RollingLineState extends State<_RollingLine>
   )..forward();
 
   @override
-  void didUpdateWidget(_RollingLine old) {
+  void didUpdateWidget(RollingLine old) {
     super.didUpdateWidget(old);
     if (old.index != widget.index) _c.forward(from: 0);
   }
@@ -560,7 +381,7 @@ class _RollingLineState extends State<_RollingLine>
             style: TextStyle(color: i < widget.index ? widget.accent : widget.rest),
           ),
       ]),
-      textAlign: TextAlign.center,
+      textAlign: widget.textAlign,
       maxLines: widget.maxLines,
       overflow: overflow,
       style: widget.style,
@@ -574,7 +395,7 @@ class _RollingLineState extends State<_RollingLine>
                 color: i == widget.index ? widget.accent : Colors.transparent),
           ),
       ]),
-      textAlign: TextAlign.center,
+      textAlign: widget.textAlign,
       maxLines: widget.maxLines,
       overflow: overflow,
       style: widget.style.copyWith(shadows: const []),
@@ -587,8 +408,8 @@ class _RollingLineState extends State<_RollingLine>
       }
       final end = start + widget.words[widget.index].length;
       final tp = TextPainter(
-        text: TextSpan(text: widget.words.join(' '), style: widget.style),
-        textAlign: TextAlign.center,
+        text: TextSpan(text: widget.words.join(' '), style: DefaultTextStyle.of(context).style.merge(widget.style)),
+        textAlign: widget.textAlign,
         textDirection: TextDirection.ltr,
         maxLines: widget.maxLines,
         ellipsis: widget.maxLines == null ? null : '…',

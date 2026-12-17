@@ -771,7 +771,15 @@ class _StatsScreenState extends State<StatsScreen>
                     AbsorbPageHeader(
                       title: l.statsTitle,
                       padding: EdgeInsets.only(top: isWide ? 24 : 12),
-                      actions: [if (bo != null && isWide) _mediaPicker(cs, l)],
+                      actions: [
+                        if (bo != null && isWide) _mediaPicker(cs, l),
+                        IconButton(
+                          icon: Icon(Icons.ios_share_rounded, size: 20, color: cs.onSurfaceVariant),
+                          tooltip: l.yirShareStats,
+                          onPressed: () => contentNavigator(context).push(
+                              MaterialPageRoute<void>(builder: (_) => const YearReviewScreen())),
+                        ),
+                      ],
                     ),
                     SizedBox(height: isWide ? 24 : 16),
                     if (bo != null && !isWide) ...[

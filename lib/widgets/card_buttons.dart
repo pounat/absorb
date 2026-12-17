@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../tv/tv_focus_ring.dart';
 import 'remote_ok.dart';
@@ -27,6 +28,8 @@ import '../services/transcription_service.dart';
 import '../services/equalizer_service.dart';
 import '../services/playback_history_service.dart';
 import '../services/narrated_books.dart';
+import '../services/narration_service.dart';
+import '../services/transcript_line_store.dart';
 import '../services/scoped_prefs.dart';
 import '../services/screen_wake.dart';
 import '../services/sleep_timer_service.dart';
@@ -2071,6 +2074,14 @@ class CardActionDelegate {
   final VoidCallback? onFindInEbookTap;
   final VoidCallback? onReadAlongTap;
 
+  /// The words of a narrated book, for the card to show. Null leaves Read
+  /// along to the reader.
+  final Future<List<TranscriptLine>?> Function()? bookWords;
+
+  /// The card has the words up, with its buttons folded away: More lists
+  /// every one of them.
+  final bool allInMore;
+
   CardActionDelegate({
     required this.context,
     required this.player,
@@ -2106,7 +2117,60 @@ class CardActionDelegate {
     this.onEbookTap,
     this.onFindInEbookTap,
     this.onReadAlongTap,
+    this.bookWords,
+    this.allInMore = false,
   });
+
+  String get _wordsKey => episodeId != null ? '$itemId-$episodeId' : itemId;
+
+  bool get _wordsShowing => LyricsService.instance.isOn && LyricsService.instance.activeKey == _wordsKey;
+
+  // Desktop and TV have the reader for this, and a browser can't transcribe.
+  bool get _wordsOnCard => !desktopRow && !AppPlatform.isTv && !kIsWeb && bookWords != null;
+
+  /// Read along: the words on the card itself. A book that reads itself aloud
+  /// has them ready, any other book's are transcribed.
+  Future<void> _tapReadAlong() async {
+    if (!_wordsOnCard) {
+      onReadAlongTap?.call();
+      return;
+    }
+    if (!_wordsShowing && await PlayerSettings.getReadAlongInReader()) {
+      onReadAlongTap?.call();
+      return;
+    }
+    if (!context.mounted) return;
+    if (_wordsShowing || !(_narratedEbook || hasReadAlongEbook(item) || NarrationService.readAlongBesideAudio(item))) {
+      return _toggleLyrics();
+    }
+    final l = AppLocalizations.of(context)!;
+    if (!await _loadHere()) return;
+    if (await LyricsService.instance.followBook(bookWords!) || !context.mounted) return;
+    showOverlayToast(context, l.lyricsNoWords, icon: Icons.auto_stories_rounded);
+  }
+
+  /// Has this card's book loaded in the player, paused when it wasn't.
+  Future<bool> _loadHere() async {
+    if (LyricsService.playerKey() == _wordsKey) return true;
+    if (!context.mounted) return false;
+    final api = context.read<AuthProvider>().apiService;
+    if (api == null) return false;
+    final error = await player.playItem(
+      api: api,
+      itemId: itemId,
+      episodeId: episodeId,
+      title: title,
+      author: author ?? '',
+      coverUrl: coverUrl,
+      totalDuration: duration,
+      chapters: chapters,
+      libraryId: item['libraryId'] as String?,
+      loadOnly: true,
+    );
+    if (error == null) return true;
+    if (context.mounted) showOverlayToast(context, error, icon: Icons.error_outline_rounded);
+    return false;
+  }
 
   bool get _readAlongInstead =>
       isEbookEpub && episodeId == null && onReadAlongTap != null;
@@ -2149,8 +2213,9 @@ class CardActionDelegate {
   Future<void> _toggleLyrics() async {
     final l = AppLocalizations.of(context)!;
     if (LyricsService.instance.isOn) {
+      final here = _wordsShowing;
       LyricsService.instance.disable();
-      return;
+      if (here) return;
     }
     if (!await PlayerSettings.getTranscriptionEnabled()) {
       if (context.mounted) {
@@ -2159,8 +2224,7 @@ class CardActionDelegate {
       }
       return;
     }
-    final cardKey = episodeId != null ? '$itemId-$episodeId' : itemId;
-    if (!TranscriptionService.instance.canTranscribeBook(cardKey)) {
+    if (!TranscriptionService.instance.canTranscribeBook(_wordsKey)) {
       if (context.mounted) {
         await promptDownloadForTranscription(context,
             itemId: itemId,
@@ -2199,29 +2263,7 @@ class CardActionDelegate {
     // The transcript is for THIS card's book. When something else (or
     // nothing) is loaded, load it paused with no session - the runway builds
     // while it sits ready, and pressing play is still the user's move.
-    if (LyricsService.playerKey() != cardKey) {
-      if (!context.mounted) return;
-      final api = context.read<AuthProvider>().apiService;
-      if (api == null) return;
-      final error = await player.playItem(
-        api: api,
-        itemId: itemId,
-        episodeId: episodeId,
-        title: title,
-        author: author ?? '',
-        coverUrl: coverUrl,
-        totalDuration: duration,
-        chapters: chapters,
-        libraryId: item['libraryId'] as String?,
-        loadOnly: true,
-      );
-      if (error != null) {
-        if (context.mounted) {
-          showOverlayToast(context, error, icon: Icons.error_outline_rounded);
-        }
-        return;
-      }
-    }
+    if (!await _loadHere()) return;
     await LyricsService.instance.enableForCurrent();
   }
 
@@ -2680,7 +2722,8 @@ class CardActionDelegate {
             icon: Icons.auto_stories_rounded,
             label: l.readAlong,
             accent: accent, isActive: true, alwaysEnabled: true, large: large, compact: compact, iconsOnly: iconsOnly,
-            onTap: () => onReadAlongTap?.call(),
+            highlighted: _wordsShowing,
+            onTap: _tapReadAlong,
           );
         }
         // Usable with nothing playing: the handler hot-loads this card's
@@ -2689,7 +2732,7 @@ class CardActionDelegate {
           icon: Icons.subtitles_rounded,
           label: l.lyricsMode,
           accent: accent, isActive: true, alwaysEnabled: true, large: large, compact: compact, iconsOnly: iconsOnly,
-          highlighted: LyricsService.instance.isOn,
+          highlighted: _wordsShowing,
           onTap: _toggleLyrics,
         );
       default:
@@ -2894,7 +2937,7 @@ class CardActionDelegate {
             label: l.readAlong, accent: accent,
             onTap: () {
               Navigator.pop(ctx);
-              onReadAlongTap?.call();
+              _tapReadAlong();
             },
           );
         }
@@ -2922,7 +2965,7 @@ class CardActionDelegate {
   void showMoreMenu(Color accent, TextTheme tt) {
     final count = visibleButtonCount;
     final overflowIds = _shownOrder
-        .skip(count)
+        .skip(allInMore ? 0 : count)
         .where((id) => id != '_more')
         .toList();
     showAdaptiveActionMenu(

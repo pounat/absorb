@@ -2548,6 +2548,92 @@ class AppLocalizationsJa extends AppLocalizations {
   String get yirShareYear => '年間の振り返りを共有';
 
   @override
+  String get yirShareStats => 'Share your stats';
+
+  @override
+  String get yirWeek => 'Week';
+
+  @override
+  String get yirMonth => 'Month';
+
+  @override
+  String get yirYear => 'Year';
+
+  @override
+  String get yirPastWeek => 'Past 7 days';
+
+  @override
+  String get yirPastMonth => 'Past 30 days';
+
+  @override
+  String get yirPastYear => 'Past 12 months';
+
+  @override
+  String get yirWeekInReview => 'Week in Review';
+
+  @override
+  String get yirMonthInReview => 'Month in Review';
+
+  @override
+  String get yirLayoutDays => 'Days';
+
+  @override
+  String get yirTopDay => 'Busiest day';
+
+  @override
+  String get yirBooks => 'Books';
+
+  @override
+  String get yirLoadFailedHere => 'Couldn\'t load your stats';
+
+  @override
+  String get yirNothingHere => 'Nothing in these dates yet';
+
+  @override
+  String yirBooksCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n books',
+      one: '1 book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirMinutesListened(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'minutes listened',
+      one: 'minute listened',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirMinutesRead(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'minutes read',
+      one: 'minute read',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirMinutesBoth(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'minutes listening and reading',
+      one: 'minute listening and reading',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get yirLayout => 'レイアウト';
 
   @override
@@ -2709,16 +2795,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String yirDurM(int m) {
     return '$m分';
-  }
-
-  @override
-  String yirLoadFailed(int year) {
-    return '$year年のデータを読み込めませんでした';
-  }
-
-  @override
-  String yirNothing(int year) {
-    return '$year年の記録はまだありません';
   }
 
   @override
@@ -11660,20 +11736,62 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lyricsListeningAhead => '先読み中…';
 
   @override
+  String get lyricsFindingWords => 'Opening the book...';
+
+  @override
+  String get lyricsNoWords => 'Couldn\'t load the words for this book';
+
+  @override
+  String get cardShowCover => 'Cover';
+
+  @override
   String get lyricsDisplaySection => 'ライブ文字起こし';
 
   @override
   String get lyricsFontSize => '文字サイズ';
 
   @override
-  String get lyricsMaxLines => '表示行数';
+  String get readAlongSettingsSubtitle =>
+      'What it needs, and how the words look';
 
   @override
-  String get lyricsFullCover => 'カバー全体に表示';
+  String get readAlongNeedsOne => 'Read along needs one of these';
 
   @override
-  String get lyricsFullCoverHint =>
-      '実行中はカバー画像の代わりに文字起こしを表示し、画面に収まるだけの行数を表示します。';
+  String get readAlongNeedsThis => 'Read along needs this';
+
+  @override
+  String get readAlongNeedsEpub => 'A read aloud EPUB';
+
+  @override
+  String get readAlongNeedsEpubHint =>
+      'The narration and its timing are already in the book, so there is nothing to set up.';
+
+  @override
+  String get readAlongNeedsWhisper => 'Transcription';
+
+  @override
+  String get readAlongNeedsWhisperHint =>
+      'For other audiobooks, Whisper listens along and writes out the words on this device.';
+
+  @override
+  String get readAlongWhisperReady => 'Ready';
+
+  @override
+  String get readAlongWhisperSetUp => 'Set up';
+
+  @override
+  String get readAlongOpens => 'Read along opens';
+
+  @override
+  String get readAlongOpensHint =>
+      'The card shows the words in place of the cover while you listen. The reader opens the whole ebook.';
+
+  @override
+  String get readAlongOpensCard => 'On the card';
+
+  @override
+  String get readAlongOpensReader => 'In the reader';
 
   @override
   String get lyricsBatteryInfo =>

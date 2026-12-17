@@ -6609,6 +6609,8 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     await _readAlongJumpToAudio();
     if (!mounted || !_readAlongOn) return;
     setState(() => _readAlongPrep = 'listening');
+    // The card's words came from the book's own timings, which this can't use.
+    if (LyricsService.instance.followsBook) LyricsService.instance.disable();
     if (!LyricsService.instance.isOn) {
       await LyricsService.instance.enableForCurrent();
       _readAlongStartedPipeline = true;

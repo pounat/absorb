@@ -2606,6 +2606,92 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yirShareYear => 'Share your year';
 
   @override
+  String get yirShareStats => 'Share your stats';
+
+  @override
+  String get yirWeek => 'Week';
+
+  @override
+  String get yirMonth => 'Month';
+
+  @override
+  String get yirYear => 'Year';
+
+  @override
+  String get yirPastWeek => 'Past 7 days';
+
+  @override
+  String get yirPastMonth => 'Past 30 days';
+
+  @override
+  String get yirPastYear => 'Past 12 months';
+
+  @override
+  String get yirWeekInReview => 'Week in Review';
+
+  @override
+  String get yirMonthInReview => 'Month in Review';
+
+  @override
+  String get yirLayoutDays => 'Days';
+
+  @override
+  String get yirTopDay => 'Busiest day';
+
+  @override
+  String get yirBooks => 'Books';
+
+  @override
+  String get yirLoadFailedHere => 'Couldn\'t load your stats';
+
+  @override
+  String get yirNothingHere => 'Nothing in these dates yet';
+
+  @override
+  String yirBooksCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n books',
+      one: '1 book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirMinutesListened(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'minutes listened',
+      one: 'minute listened',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirMinutesRead(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'minutes read',
+      one: 'minute read',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirMinutesBoth(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'minutes listening and reading',
+      one: 'minute listening and reading',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get yirLayout => 'Layout';
 
   @override
@@ -2667,7 +2753,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yirShortBooksHelp =>
-      'Books with less time than this in the year are left out.';
+      'Books with less time than this are left out.';
 
   @override
   String get yirShortOff => 'Keep all';
@@ -2769,16 +2855,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String yirDurM(int m) {
     return '${m}m';
-  }
-
-  @override
-  String yirLoadFailed(int year) {
-    return 'Couldn\'t load $year';
-  }
-
-  @override
-  String yirNothing(int year) {
-    return 'Nothing in $year yet';
   }
 
   @override
@@ -11896,24 +11972,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lyricsListeningAhead => 'Listening ahead...';
 
   @override
+  String get lyricsFindingWords => 'Opening the book...';
+
+  @override
+  String get lyricsNoWords => 'Couldn\'t load the words for this book';
+
+  @override
+  String get cardShowCover => 'Cover';
+
+  @override
   String get lyricsDisplaySection => 'Live transcript';
 
   @override
   String get lyricsFontSize => 'Line size';
 
   @override
-  String get lyricsMaxLines => 'Lines shown';
+  String get readAlongSettingsSubtitle =>
+      'What it needs, and how the words look';
 
   @override
-  String get lyricsFullCover => 'Use the whole cover';
+  String get readAlongNeedsOne => 'Read along needs one of these';
 
   @override
-  String get lyricsFullCoverHint =>
-      'Shows the transcript in place of the artwork while it runs, fitting as many lines as there is room for.';
+  String get readAlongNeedsThis => 'Read along needs this';
+
+  @override
+  String get readAlongNeedsEpub => 'A read aloud EPUB';
+
+  @override
+  String get readAlongNeedsEpubHint =>
+      'The narration and its timing are already in the book, so there is nothing to set up.';
+
+  @override
+  String get readAlongNeedsWhisper => 'Transcription';
+
+  @override
+  String get readAlongNeedsWhisperHint =>
+      'For other audiobooks, Whisper listens along and writes out the words on this device.';
+
+  @override
+  String get readAlongWhisperReady => 'Ready';
+
+  @override
+  String get readAlongWhisperSetUp => 'Set up';
+
+  @override
+  String get readAlongOpens => 'Read along opens';
+
+  @override
+  String get readAlongOpensHint =>
+      'The card shows the words in place of the cover while you listen. The reader opens the whole ebook.';
+
+  @override
+  String get readAlongOpensCard => 'On the card';
+
+  @override
+  String get readAlongOpensReader => 'In the reader';
 
   @override
   String get lyricsBatteryInfo =>
-      'Live transcript and read along use extra battery and processing while they run. On phones with slower processors, lines can take longer to appear.';
+      'Transcribing while you listen uses extra battery and processing. On phones with slower processors, lines can take longer to appear.';
 
   @override
   String get lyricsClearCache => 'Clear transcript cache';
@@ -12043,7 +12161,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readAlongFollowHint =>
-      'Word timing is worked out between the transcript\'s timestamps, so it can drift slightly inside a sentence.';
+      'Most read aloud EPUBs only have timing for whole sentences. With transcription, word timing is worked out and can drift slightly.';
 
   @override
   String get readAlongFollowWord => 'Word';
@@ -12056,7 +12174,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readAlongStyleHint =>
-      'Classic colors the words as they are read. Disappearing Ink writes them onto the page as they are read and fades them out behind';
+      'Classic colors the words as they are read. Disappearing Ink writes them onto the page as they are read and fades them out behind. Only used in the reader.';
 
   @override
   String get readAlongStyleClassic => 'Classic';

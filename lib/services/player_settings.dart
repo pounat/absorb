@@ -400,25 +400,10 @@ class PlayerSettings {
         bluetooth ? 'transcriptOffsetBt' : 'transcriptOffset', value);
   }
 
-  /// Whether the live transcript takes over the whole cover instead of
-  /// sitting in a strip across the bottom of it.
-  static Future<bool> getLyricsFullCover() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool('lyricsFullCover') ?? true;
-  }
-  static Future<void> setLyricsFullCover(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('lyricsFullCover', value);
-  }
-
-  static Future<int> getLyricsMaxLines() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getInt('lyricsMaxLines') ?? 3;
-  }
-  static Future<void> setLyricsMaxLines(int value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('lyricsMaxLines', value);
-  }
+  /// Whether Read along on the player card opens the ebook reader, instead of
+  /// showing the words on the card.
+  static Future<bool> getReadAlongInReader() => _get('readAlongInReader', false);
+  static Future<void> setReadAlongInReader(bool value) => _set('readAlongInReader', value);
 
   /// Where Find in audiobook lands on success: true = switch to the player,
   /// false = stay in the reader while the audio plays.

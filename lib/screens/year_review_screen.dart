@@ -13,6 +13,7 @@ import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
 import '../services/api_service.dart';
+import '../services/player_settings.dart';
 import '../services/year_review.dart';
 import '../utils/app_platform.dart';
 import '../utils/share_origin.dart';
@@ -22,12 +23,14 @@ import '../widgets/overlay_toast.dart';
 import '../widgets/settings_tiles.dart';
 import '../widgets/year_review_card.dart';
 
-/// A year in review as a picture to share, with the reader's pick of layout,
-/// shape, color and what counts.
+/// A week, month or year of listening and reading as a picture to share, with
+/// the reader's pick of layout, shape, color and what counts.
 class YearReviewScreen extends StatefulWidget {
-  final int year;
+  /// Opens on this year. Without one it opens on the length shared last time,
+  /// up to today.
+  final int? year;
 
-  const YearReviewScreen({super.key, required this.year});
+  const YearReviewScreen({super.key, this.year});
 
   @override
   State<YearReviewScreen> createState() => _YearReviewScreenState();
@@ -35,10 +38,15 @@ class YearReviewScreen extends StatefulWidget {
 
 class _YearReviewScreenState extends State<YearReviewScreen> {
   static const _prefsKey = 'year_review_card';
+  static const _periodKey = 'year_review_period';
   static const _shortBookMinutes = [0, 30, 60, 120];
 
   final _cardKey = GlobalKey();
-  late int _year = widget.year;
+  ReviewSpan _span = ReviewSpan.past(ReviewPeriod.week, DateTime.now());
+  final Map<ReviewSpan, YearReviewSource> _loaded = {};
+
+  /// The first day of a week, as picked for Stats. 0 is Sunday.
+  int _weekStart = 1;
   YearCardOptions _options = const YearCardOptions();
   YearReviewSource? _source;
   bool _loading = true;
@@ -55,21 +63,67 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       _options = YearCardOptions.decode(prefs.getString(_prefsKey));
+      _weekStart = await PlayerSettings.getStatsWeekStart();
+      final year = widget.year;
+      _span = year != null
+          ? ReviewSpan.year(year)
+          : _spansFor(ReviewPeriod.values.firstWhere((p) => p.name == prefs.getString(_periodKey),
+                  orElse: () => ReviewPeriod.week))
+              .first;
     } catch (_) {}
-    if (mounted) _load(_year);
+    if (mounted) _load(_span);
   }
 
-  Future<void> _load(int year) async {
+  /// What can be picked for [period], nearest first.
+  List<ReviewSpan> _spansFor(ReviewPeriod period) {
+    final now = DateTime.now();
+    final past = ReviewSpan.past(period, now);
+    switch (period) {
+      case ReviewPeriod.week:
+        final into = (now.weekday % 7 - _weekStart + 7) % 7;
+        return [
+          past,
+          for (var i = 0; i < 26; i++) ReviewSpan.week(DateTime(now.year, now.month, now.day - into - 7 * i)),
+        ];
+      case ReviewPeriod.month:
+        return [
+          past,
+          for (var i = 0; i < 24; i++)
+            ReviewSpan.month(DateTime(now.year, now.month - i).year, DateTime(now.year, now.month - i).month),
+        ];
+      case ReviewPeriod.year:
+        return [
+          for (var y = now.year; y >= now.year - 6; y--) ReviewSpan.year(y),
+          // In December this is the year itself.
+          if (now.month != 12) past,
+        ];
+    }
+  }
+
+  void _setPeriod(ReviewPeriod period) {
+    if (period == _span.period) return;
+    _load(_spansFor(period).first);
+    SharedPreferences.getInstance()
+        .then((p) => p.setString(_periodKey, period.name))
+        .catchError((_) => false);
+  }
+
+  Future<void> _load(ReviewSpan span) async {
     final generation = ++_generation;
+    final kept = _loaded[span];
     setState(() {
-      _year = year;
-      _loading = true;
+      _span = span;
+      _loading = kept == null;
+      if (kept != null) _source = kept;
     });
+    if (kept != null) return;
     // Books taken off this year's finished list stay off the picture too.
-    final hidden = year == DateTime.now().year ? context.read<LibraryProvider?>()?.yearHiddenIds : null;
-    var source = await context.read<AuthProvider>().apiService?.yearReviewSource(year);
+    final thisYear = DateTime.now().year;
+    final hidden = span.years.contains(thisYear) ? context.read<LibraryProvider?>()?.yearHiddenIds : null;
+    var source = await context.read<AuthProvider>().apiService?.yearReviewSource(span);
     if (!mounted || generation != _generation) return;
-    if (source != null && hidden != null && hidden.isNotEmpty) source = source.withoutFinished(hidden);
+    if (source != null && hidden != null && hidden.isNotEmpty) source = source.withoutFinished(hidden, thisYear);
+    if (source != null && source.missingWeeks == 0) _loaded[span] = source;
     setState(() {
       _source = source;
       _loading = false;
@@ -95,7 +149,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
       if (data == null) throw StateError('no picture data');
       final desktop = AppPlatform.isDesktop;
       final dir = (desktop ? await getDownloadsDirectory() : null) ?? await getTemporaryDirectory();
-      final file = File('${dir.path}/absorb-$_year-${_options.layout.name}.png');
+      final file = File('${dir.path}/absorb-$_fileDates-${_options.layout.name}.png');
       await file.writeAsBytes(data.buffer.asUint8List(), flush: true);
       if (!mounted) return;
       if (desktop) {
@@ -109,6 +163,12 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
+  }
+
+  String get _fileDates {
+    if (_span.wholeYear != null) return '${_span.wholeYear}';
+    String day(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+    return '${day(_span.from)}-to-${day(_span.last)}';
   }
 
   Widget _cover(ApiService api, ColorScheme cs, String bookId) {
@@ -129,19 +189,18 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
     final api = context.watch<AuthProvider>().apiService;
-    final thisYear = DateTime.now().year;
     final source = _source;
     final review = source == null ? null : buildYearReview(source, _filterFor(source));
 
     Widget body;
-    if (_loading) {
+    if (_loading && source == null) {
       body = const Center(child: AdaptiveSpinner(strokeWidth: 2));
     } else if (source == null || api == null) {
       body = Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(l.yirLoadFailed(_year), style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+          Text(l.yirLoadFailedHere, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
           const SizedBox(height: 8),
-          TextButton(onPressed: () => _load(_year), child: Text(l.retry)),
+          TextButton(onPressed: () => _load(_span), child: Text(l.retry)),
         ]),
       );
     } else {
@@ -165,7 +224,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
         if (card == null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 48),
-            child: Text(l.yirNothing(_year),
+            child: Text(l.yirNothingHere,
                 textAlign: TextAlign.center, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
           )
         else ...[
@@ -175,7 +234,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
           ),
           const SizedBox(height: 14),
           FilledButton.icon(
-            onPressed: _sharing ? null : _share,
+            onPressed: _sharing || _loading ? null : _share,
             icon: Icon(AppPlatform.isDesktop ? Icons.download_rounded : Icons.ios_share_rounded, size: 18),
             label: Text(AppPlatform.isDesktop ? l.yirSavePicture : l.yirShare),
           ),
@@ -184,7 +243,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
           const SizedBox(height: 12),
           Text(l.yirMissingWeeks,
               textAlign: TextAlign.center, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-          TextButton(onPressed: () => _load(_year), child: Text(l.retry)),
+          TextButton(onPressed: () => _load(_span), child: Text(l.retry)),
         ],
       ]);
       final options = Column(mainAxisSize: MainAxisSize.min, children: _optionGroups(context, source));
@@ -206,6 +265,20 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
           options,
         ]);
       });
+      // The last picture stays, dimmed, until the next one is in.
+      body = Stack(children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            ignoring: _loading,
+            child: AnimatedOpacity(
+              opacity: _loading ? 0.35 : 1,
+              duration: const Duration(milliseconds: 220),
+              child: body,
+            ),
+          ),
+        ),
+        if (_loading) const Positioned.fill(child: Center(child: AdaptiveSpinner(strokeWidth: 2))),
+      ]);
     }
 
     return Scaffold(
@@ -215,29 +288,70 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 8, 0),
             child: Row(children: [
-              Expanded(child: AbsorbPageHeader(title: l.statsYearReview, padding: EdgeInsets.zero)),
-              DropdownButtonHideUnderline(
-                child: DropdownButton<int>(
-                  value: _year,
-                  isDense: true,
-                  borderRadius: BorderRadius.circular(12),
-                  style: tt.bodyMedium?.copyWith(color: cs.onSurface),
-                  items: [
-                    for (var y = thisYear; y >= thisYear - 6; y--) DropdownMenuItem(value: y, child: Text('$y')),
-                  ],
-                  onChanged: (y) {
-                    if (y != null && y != _year) _load(y);
-                  },
-                ),
-              ),
+              Expanded(child: AbsorbPageHeader(title: l.yirShareStats, padding: EdgeInsets.zero)),
               IconButton(
                 icon: Icon(Icons.close_rounded, color: cs.onSurfaceVariant),
                 onPressed: () => Navigator.pop(context),
               ),
             ]),
           ),
+          _spanRow(cs, tt, l),
           Expanded(child: body),
         ]),
+      ),
+    );
+  }
+
+  Widget _spanRow(ColorScheme cs, TextTheme tt, AppLocalizations l) {
+    final spans = _spansFor(_span.period);
+    String label(ReviewSpan s) => !s.rolling
+        ? reviewSpanLabel(s, l.localeName)
+        : switch (s.period) {
+            ReviewPeriod.week => l.yirPastWeek,
+            ReviewPeriod.month => l.yirPastMonth,
+            ReviewPeriod.year => l.yirPastYear,
+          };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Wrap(
+          spacing: 16,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Wrap(spacing: 8, children: [
+              for (final (period, name) in [
+                (ReviewPeriod.week, l.yirWeek),
+                (ReviewPeriod.month, l.yirMonth),
+                (ReviewPeriod.year, l.yirYear),
+              ])
+                ChoiceChip(
+                  label: Text(name),
+                  selected: period == _span.period,
+                  showCheckmark: false,
+                  onSelected: (_) => _setPeriod(period),
+                ),
+            ]),
+            DropdownButtonHideUnderline(
+              child: DropdownButton<ReviewSpan>(
+                value: _span,
+                isDense: true,
+                menuMaxHeight: 420,
+                borderRadius: BorderRadius.circular(12),
+                style: tt.bodyMedium?.copyWith(color: cs.onSurface),
+                items: [
+                  // Midnight can pass with the page open.
+                  for (final s in {if (!spans.contains(_span)) _span, ...spans})
+                    DropdownMenuItem(value: s, child: Text(label(s))),
+                ],
+                onChanged: (s) {
+                  if (s != null && s != _span) _load(s);
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -248,7 +362,8 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
     final chosen = _options.filter;
     return YearReviewFilter(
       count: source.hasReading ? chosen.count : YearReviewCount.all,
-      minBookSeconds: chosen.minBookSeconds,
+      // Little time in a week or a month doesn't make it a short book.
+      minBookSeconds: source.span.period == ReviewPeriod.year ? chosen.minBookSeconds : 0,
       podcasts: chosen.podcasts,
     );
   }
@@ -297,7 +412,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
           (YearCardLayout.highlights, l.yirLayoutHighlights),
           (YearCardLayout.covers, l.yirLayoutCovers),
           (YearCardLayout.topBooks, l.yirLayoutTopBooks),
-          (YearCardLayout.months, l.yirLayoutMonths),
+          (YearCardLayout.months, source.span.period == ReviewPeriod.year ? l.yirLayoutMonths : l.yirLayoutDays),
         ], o.layout, (v) => _set(o.copyWith(layout: v))),
         _title(context, l.yirShape),
         _choices<YearCardShape>([
@@ -354,6 +469,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
           onChanged: (v) => _set(o.copyWith(showMark: v)),
         ),
       ]),
+      if (source.hasReading || source.hasPodcasts || source.span.period == ReviewPeriod.year)
       SettingsGroup(children: [
         if (source.hasReading) ...[
           _title(context, l.yirCount),
@@ -369,6 +485,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
             value: o.podcasts,
             onChanged: (v) => _set(o.copyWith(podcasts: v)),
           ),
+        if (source.span.period == ReviewPeriod.year) ...[
         _title(context, l.yirShortBooks, help: l.yirShortBooksHelp),
         _choices<int>([
           for (final minutes in _shortBookMinutes)
@@ -381,6 +498,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
                       : l.yirUnderHours(minutes ~/ 60),
             ),
         ], o.minBookMinutes, (v) => _set(o.copyWith(minBookMinutes: v))),
+        ],
       ]),
     ];
   }

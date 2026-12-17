@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show Ticker, TickerCallback;
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
@@ -22,8 +23,12 @@ import 'ebook_router.dart';
 import 'overlay_toast.dart';
 import '../services/ebook_cache.dart';
 import '../services/find_in_ebook.dart';
+import '../services/book_words.dart';
 import '../services/lyrics_service.dart';
+import '../services/transcript_line_store.dart';
 import 'lyrics_overlay.dart';
+import 'card_words.dart';
+import 'fold_away.dart';
 import 'card_edge_progress_bar.dart';
 import 'cover_pattern.dart';
 import 'card_progress_bar.dart';
@@ -470,6 +475,11 @@ class AbsorbingCardState extends State<AbsorbingCard>
     DownloadService().addListener(_onDownloadChanged);
     PlayerSettings.settingsChanged.addListener(_reloadButtonOrder);
     NativeTabBar.active.addListener(_onLookChanged);
+    LyricsService.instance.addListener(_onWords);
+    if (_wantsWords) {
+      _wordsUp = true;
+      _wordsTurn.value = 1;
+    }
     _colorSettings.addListener(_onColorSettings);
     _reloadButtonOrder();
     if (AppPlatform.isTv && _fullScreen) {
@@ -819,6 +829,9 @@ class AbsorbingCardState extends State<AbsorbingCard>
     _removeGrowEntry();
     _tvPlayFocus.dispose();
     _grow.dispose();
+    LyricsService.instance.removeListener(_onWords);
+    _words.dispose();
+    _wordsTurn.dispose();
     _liftTick.dispose();
     widget.player.removeListener(_onPlaybackMoved);
     PlayerSettings.settingsChanged.removeListener(_reloadButtonOrder);
@@ -1087,6 +1100,144 @@ class AbsorbingCardState extends State<AbsorbingCard>
   /// The store key the live transcript runs under for this card.
   String get _lyricsKey =>
       _episodeId != null ? '$_itemId-$_episodeId' : _itemId;
+
+  // With the words up the cover makes way for them, the buttons fold into
+  // More and the controls move down: 0 as the cover, 1 as the words.
+  late final AnimationController _wordsTurn = AnimationController(
+    vsync: const _UnpausedTicks(),
+    duration: const Duration(milliseconds: 640),
+    reverseDuration: const Duration(milliseconds: 560),
+  );
+  late final CurvedAnimation _words = CurvedAnimation(
+    parent: _wordsTurn,
+    curve: Curves.easeInOutCubic,
+  );
+  bool _wordsUp = false;
+  final FoldedHeight _foldedButtons = FoldedHeight();
+
+  bool get _wantsWords =>
+      widget.presentation != AbsorbingCardPresentation.desktop &&
+      LyricsService.instance.coversArtFor(_lyricsKey) &&
+      !LyricsService.instance.readerOwns;
+
+  void _onWords() {
+    if (!mounted || _wantsWords == _wordsUp) return;
+    setState(() => _wordsUp = !_wordsUp);
+    if (PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context)) {
+      _wordsTurn.value = _wordsUp ? 1 : 0;
+    } else if (_wordsUp) {
+      _wordsTurn.forward();
+    } else {
+      _wordsTurn.reverse();
+    }
+  }
+
+  Future<List<TranscriptLine>?> _bookWords() async {
+    final api = context.read<AuthProvider>().apiService;
+    var ebookFile = _ebookFile ?? await cachedEbookFileFor(_itemId);
+    if (ebookFile == null) {
+      await _fetchChaptersIfNeeded();
+      ebookFile = _ebookFile;
+    }
+    return ebookFile == null ? null : BookWords.of(api, _itemId, ebookFile, _title);
+  }
+
+  /// The cover, or the words where it was. One leaves before the other comes.
+  Widget _coverOrWords(Widget cover, ColorScheme cs) => AnimatedBuilder(
+        animation: _words,
+        child: cover,
+        builder: (context, child) {
+          final v = _words.value.clamp(0.0, 1.0);
+          final art = (1 - v / 0.45).clamp(0.0, 1.0);
+          final words = ((v - 0.45) / 0.55).clamp(0.0, 1.0);
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              IgnorePointer(
+                ignoring: v > 0,
+                child: Offstage(
+                  offstage: art == 0,
+                  child: Opacity(
+                    opacity: art,
+                    child: Transform.scale(scale: 0.72 + 0.28 * art, child: child),
+                  ),
+                ),
+              ),
+              if (v > 0)
+                Opacity(
+                  opacity: words,
+                  child: Transform.translate(
+                    offset: Offset(0, 28 * (1 - words)),
+                    child: CardWords(
+                      forKey: _lyricsKey,
+                      ink: cs.onSurface,
+                      surface: cs.surface,
+                      onTap: _coverPlayButton
+                          ? () => _isActive ? widget.player.togglePlayPause(fromUi: true) : _startPlayback()
+                          : null,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      );
+
+  Widget _smallPill(IconData icon, String label, ColorScheme cs, VoidCallback onTap, {Color? accent}) {
+    final ink = accent ?? cs.onSurface.withValues(alpha: 0.54);
+    return Pressable(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        decoration: BoxDecoration(
+          color: accent?.withValues(alpha: 0.15) ?? cs.onSurface.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 18, color: ink),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: ink)),
+        ]),
+      ),
+    );
+  }
+
+  /// The row left under the controls: More, with the way back to the cover
+  /// and into the book on either side of it while the words are up.
+  Widget _moreRow(BuildContext context, Color accent, TextTheme tt, ColorScheme cs, AppLocalizations l) {
+    Widget beside(Widget pill, {required bool left}) => FoldAway(
+          folded: _words,
+          reverse: true,
+          axis: Axis.horizontal,
+          child: Padding(padding: EdgeInsets.only(left: left ? 0 : 8, right: left ? 8 : 0), child: pill),
+        );
+    final row = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          beside(_smallPill(Icons.image_rounded, l.cardShowCover, cs, LyricsService.instance.disable), left: true),
+          ListenableBuilder(
+            listenable: ChromecastService(),
+            builder: (context, _) {
+              final casting = ChromecastService().isCasting &&
+                  (_wordsUp || !_buttonOrder.take(_visibleButtonCount).contains('cast'));
+              return casting
+                  ? _smallPill(Icons.cast_connected_rounded, l.casting, cs, () => _showMoreMenu(context, accent, tt),
+                      accent: accent)
+                  : _smallPill(Icons.more_horiz_rounded, l.more, cs, () => _showMoreMenu(context, accent, tt));
+            },
+          ),
+          if (_ebookExt == 'epub' && _episodeId == null)
+            beside(_smallPill(Icons.menu_book_rounded, l.readEbook, cs, _openReadAlong), left: false),
+        ],
+      ),
+    );
+    final padded = Padding(padding: const EdgeInsets.only(top: 6), child: Center(heightFactor: 1, child: row));
+    // With More among the buttons this row is only there for the words.
+    return _moreInline ? FoldAway(folded: _words, reverse: true, child: padded) : padded;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1537,7 +1688,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                                 AnimatedBuilder(
                                   animation: LyricsService.instance,
                                   builder: (context, child) =>
-                                      LyricsService.instance
+                                      desktopPresentation && LyricsService.instance
                                               .coversArtFor(_lyricsKey)
                                           ? Offstage(child: child)
                                           : child!,
@@ -1601,7 +1752,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                                   child: AnimatedBuilder(
                                     animation: LyricsService.instance,
                                     builder: (context, child) =>
-                                        LyricsService.instance
+                                        desktopPresentation && LyricsService.instance
                                                 .coversArtFor(_lyricsKey)
                                             ? Offstage(child: child)
                                             : child!,
@@ -1649,7 +1800,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                                   ),
                                 )),
                                 // Live transcript (lyrics mode)
-                                LyricsOverlay(
+                                if (desktopPresentation) LyricsOverlay(
                                     compact: true,
                                     forKey: _lyricsKey,
                                     surface: cs.surface,
@@ -1706,7 +1857,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
             builder: (context, room) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: coverArea),
+                Expanded(child: desktopPresentation ? coverArea : _coverOrWords(coverArea, cs)),
                 if (room.maxHeight >= 160)
                   JumpUndoSlot(
                     itemId: _itemId,
@@ -1743,18 +1894,24 @@ class AbsorbingCardState extends State<AbsorbingCard>
 
           final controlsRow = Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: CardPlaybackControls(
-                    player: widget.player,
-                    accent: accent,
-                    isActive: _isActive,
-                    isStarting: _isStarting,
-                    onStart: _startPlayback,
-                    itemId: _itemId,
-                    showPlayButton: !_coverPlayButton,
-                    libraryId: _resolveLibraryId(),
-                    playFocusNode: _tvPlayFocus,
-                    grow: growG,
-                    showChapterButtons: !chapterStepsOnBar,
+                  // A play button that lives on the cover moves in between
+                  // the skips while the cover is away.
+                  child: AnimatedBuilder(
+                    animation: _words,
+                    builder: (context, _) => CardPlaybackControls(
+                      player: widget.player,
+                      accent: accent,
+                      isActive: _isActive,
+                      isStarting: _isStarting,
+                      onStart: _startPlayback,
+                      itemId: _itemId,
+                      showPlayButton: !_coverPlayButton || _words.value > 0,
+                      playShown: _coverPlayButton ? _words.value.clamp(0.0, 1.0) : 1,
+                      libraryId: _resolveLibraryId(),
+                      playFocusNode: _tvPlayFocus,
+                      grow: growG,
+                      showChapterButtons: !chapterStepsOnBar,
+                    ),
                   ),
                 );
 
@@ -1772,42 +1929,15 @@ class AbsorbingCardState extends State<AbsorbingCard>
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          ..._buildButtonGrid(accent, tt),
-                          if (!desktopPresentation && !_moreInline) ...[
-                          const SizedBox(height: 6),
-                          Center(
-                            child: ListenableBuilder(
-                              listenable: ChromecastService(),
-                              builder: (context, _) {
-                                final castActive = ChromecastService().isCasting && !_buttonOrder.take(_visibleButtonCount).contains('cast');
-                                return Pressable(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => _showMoreMenu(context, accent, tt),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: castActive ? accent.withValues(alpha: 0.15) : cs.onSurface.withValues(alpha: 0.08),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: castActive
-                                          ? [
-                                              Icon(Icons.cast_connected_rounded, size: 18, color: accent),
-                                              const SizedBox(width: 4),
-                                              Text(l.casting, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: accent)),
-                                            ]
-                                          : [
-                                              Icon(Icons.more_horiz_rounded, size: 18, color: cs.onSurface.withValues(alpha: 0.54)),
-                                              const SizedBox(width: 4),
-                                              Text(l.more, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: cs.onSurface.withValues(alpha: 0.54))),
-                                            ],
-                                    ),
-                                  ),
-                                );
-                              },
+                          if (desktopPresentation)
+                            ..._buildButtonGrid(accent, tt)
+                          else ...[
+                            FoldAway(
+                              folded: _words,
+                              held: _foldedButtons,
+                              child: Column(mainAxisSize: MainAxisSize.min, children: _buildButtonGrid(accent, tt)),
                             ),
-                          ),
+                            _moreRow(context, accent, tt, cs, l),
                           ],
                           SizedBox(height: compact ? 4 : 8),
                         ],
@@ -2060,6 +2190,8 @@ class AbsorbingCardState extends State<AbsorbingCard>
           return CustomMultiChildLayout(
             delegate: _CardColumnLayout(
               grow: g,
+              words: _words,
+              folded: _foldedButtons,
               coverNeed: (_rectangleCovers ? coverMaxW * 1.5 : coverMaxW) + 24 + titleBlock,
               gapAboveScrubber: compact ? 6 : 10,
               gapAboveControls: compact ? 6 : 10,
@@ -2620,6 +2752,8 @@ class AbsorbingCardState extends State<AbsorbingCard>
     onEbookTap: _openEbookReader,
     onFindInEbookTap: _findInEbook,
     onReadAlongTap: _openReadAlong,
+    bookWords: _bookWords,
+    allInMore: _wordsUp,
   );
 
   int get _visibleButtonCount => _buttonVisibleCount;
@@ -2668,6 +2802,12 @@ enum _CardSlot { stats, cover, scrubber, controls, buttons, edge }
 /// three gaps under the cover each take an equal part.
 class _CardColumnLayout extends MultiChildLayoutDelegate {
   final double grow;
+
+  /// 0 with the cover up, 1 with the words, which take all the room there is.
+  final Animation<double> words;
+
+  /// What the buttons would add to the column if they weren't folded away.
+  final FoldedHeight folded;
   /// The height the cover's area wants when the cover is as wide as it goes.
   final double coverNeed;
   final double gapAboveScrubber;
@@ -2686,6 +2826,8 @@ class _CardColumnLayout extends MultiChildLayoutDelegate {
 
   _CardColumnLayout({
     required this.grow,
+    required this.words,
+    required this.folded,
     required this.coverNeed,
     required this.gapAboveScrubber,
     required this.gapAboveControls,
@@ -2694,7 +2836,7 @@ class _CardColumnLayout extends MultiChildLayoutDelegate {
     required this.edgeInset,
     this.grownBy = 1,
     this.onMeasured,
-  });
+  }) : super(relayout: words);
 
   @override
   void performLayout(Size size) {
@@ -2715,7 +2857,7 @@ class _CardColumnLayout extends MultiChildLayoutDelegate {
           gapAboveControls -
           gapAboveButtons,
     );
-    final spare = math.max(0.0, room - coverNeed) * grow;
+    final spare = math.max(0.0, room - coverNeed) * grow * (1 - words.value.clamp(0.0, 1.0));
     final share = spare / 4;
     final cover = room - spare;
     layoutChild(_CardSlot.cover, BoxConstraints.tightFor(width: size.width, height: cover));
@@ -2738,7 +2880,7 @@ class _CardColumnLayout extends MultiChildLayoutDelegate {
     onMeasured?.call(
       size.height,
       stats + scrubber + coverNeed + gapBelowStats + gapAboveScrubber + gapAboveControls + gapAboveButtons,
-      controls + buttons,
+      controls + buttons + folded.value * grownBy,
       grownBy,
     );
   }
@@ -2753,6 +2895,15 @@ class _CardColumnLayout extends MultiChildLayoutDelegate {
       old.gapBelowStats != gapBelowStats ||
       old.grownBy != grownBy ||
       old.edgeInset != edgeInset;
+}
+
+/// Keeps going while the card is up in the full player, which covers the
+/// slot this state lives in and would pause anything timed by it.
+class _UnpausedTicks implements TickerProvider {
+  const _UnpausedTicks();
+
+  @override
+  Ticker createTicker(TickerCallback onTick) => Ticker(onTick);
 }
 
 class _CardLift extends InheritedWidget {

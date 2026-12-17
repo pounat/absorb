@@ -186,6 +186,7 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     if (UpdateCheckerService.updatesFromGitHub)
       SettingSearchEntry('Advanced', l.sectionAdvanced, l.includePreReleases, [l.includePreReleasesOnSubtitle, l.includePreReleasesOffSubtitle]),
     SettingSearchEntry('Advanced', l.sectionAdvanced, l.adminRmab, [l.adminRmabConnected, l.adminRmabAskAdmin]),
+    SettingSearchEntry('Advanced', l.sectionAdvanced, l.readAlong, [l.readAlongSettingsSubtitle, l.readAlongOpens, l.lyricsFontSize, l.readAlongFollow, l.readAlongStyle, l.readAlongColor, l.readAlongAsReading]),
     SettingSearchEntry('Advanced', l.sectionAdvanced, l.transcriptionTitle, [l.transcriptionAdvancedSubtitle, l.syncReadingListening]),
   ];
 }

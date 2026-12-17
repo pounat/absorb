@@ -49,6 +49,7 @@ import '../screens/backup_sync_screen.dart';
 import '../services/settings_sync_service.dart';
 import '../screens/change_password_screen.dart';
 import '../screens/auth_sessions_screen.dart';
+import '../screens/read_along_settings_screen.dart';
 import '../screens/transcription_settings_screen.dart';
 import '../main.dart' show applyThemeMode, applyTrustAllCerts, applyFlatBackground, applyTonalBackground, applyTonalStrength, applyColorSource, applyManualSeed, applyGradientIntensity, applyUseColorEverywhere, applyTrueCoverColors, applyEinkModeTheme, applyOrientationLock, localeNotifier, flatNotifier, snappyTransitionsNotifier;
 import '../services/wording.dart';
@@ -5617,6 +5618,14 @@ class SettingsScreenState extends State<SettingsScreen> {
                   : l.adminRmabAskAdmin,
             trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
             onTap: _openRmabSheetFromSettings,
+          ),
+          SettingsTile(
+            icon: Icons.auto_stories_rounded,
+            title: l.readAlong,
+            subtitle: l.readAlongSettingsSubtitle,
+            trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+            onTap: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => const ReadAlongSettingsScreen())),
           ),
           // Transcription runs on-device; the web build only has a stub.
           if (!AppPlatform.isWeb) ...[

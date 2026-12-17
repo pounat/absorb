@@ -7393,12 +7393,16 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     return finished;
   }
 
-  /// Every session in the weeks that touch [year], out of the web's session
-  /// timeline, and how many of those weeks could not be fetched.
-  Future<({List<Map<String, dynamic>> sessions, int missingWeeks})> _yearSessions(int year) async {
+  Future<({List<Map<String, dynamic>> sessions, int missingWeeks})> _yearSessions(int year) =>
+      _sessionsBetween(DateTime(year), DateTime(year + 1));
+
+  /// Every session in the weeks that touch the days from [from] up to [to],
+  /// out of the web's session timeline, and how many of those weeks could not
+  /// be fetched.
+  Future<({List<Map<String, dynamic>> sessions, int missingWeeks})> _sessionsBetween(DateTime from, DateTime to) async {
     final now = DateTime.now();
     final weeks = <({int year, int week})>{};
-    for (var d = DateTime(year); d.year == year && !d.isAfter(now); d = DateTime(d.year, d.month, d.day + 1)) {
+    for (var d = from; d.isBefore(to) && !d.isAfter(now); d = DateTime(d.year, d.month, d.day + 1)) {
       weeks.add(_isoWeek(d));
     }
     final list = weeks.toList();
@@ -7410,7 +7414,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
         try {
           return await _timelineWeek(w.year, w.week);
         } catch (e) {
-          debugPrint('[BookOrbit] Year $year: week ${w.year}-${w.week} failed: $e');
+          debugPrint('[BookOrbit] Sessions of week ${w.year}-${w.week} failed: $e');
           return null;
         }
       }))) {
@@ -7464,9 +7468,19 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
   /// BookOrbit keeps its own year in review for its own apps, so this one is
   /// put together from the session timeline and the reading history.
   @override
-  Future<YearReviewSource?> yearReviewSource(int year) async {
+  Future<YearReviewSource?> yearReviewSource(ReviewSpan span) async {
     try {
-      final (timeline, reads) = await (_yearSessions(year), _yearReads(year)).wait;
+      final whole = span.wholeYear;
+      final (timeline, yearly) =
+          await (_sessionsBetween(span.from, span.to), Future.wait(span.years.map(_yearReads))).wait;
+      // The server hands reads out by the year they ended in.
+      final reads = yearly.contains(null)
+          ? null
+          : [
+              for (final list in yearly)
+                for (final r in list!)
+                  if (whole != null || (r.endedOn != null && span.contains(r.endedOn!))) r,
+            ];
       final sessions = <YearSession>[];
       final seconds = <String, int>{}, heard = <String, int>{};
       for (final s in timeline.sessions) {
@@ -7481,7 +7495,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
           start: start,
           seconds: secs,
         ));
-        if (start.year == year) {
+        if (span.contains(start)) {
           seconds['$id'] = (seconds['$id'] ?? 0) + secs;
           if (s['mediaBucket'] == 'listening') heard['$id'] = (heard['$id'] ?? 0) + secs;
         }
@@ -7493,7 +7507,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
               : r)
           .toList();
 
-      // A book still being read has no read ending in the year to name its
+      // A book still being read has no read ending in these days to name its
       // authors, so the ones with the most time are looked up.
       final known = {for (final r in reads ?? const <YearRead>[]) if (r.authors.isNotEmpty) r.bookId};
       final unnamed = [
@@ -7515,20 +7529,21 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
             authors[id] = [single.trim()];
           }
         } catch (e) {
-          debugPrint('[BookOrbit] Year $year: authors of $id failed: $e');
+          debugPrint('[BookOrbit] Review: authors of $id failed: $e');
         }
       }));
 
       return YearReviewSource(
-        year: year,
+        span: span,
         sessions: sessions,
         reads: finishedReads ?? const [],
         authors: authors,
-        finishedCount: reads == null ? await _finishedIn(year) : null,
+        finishedCount: reads == null && whole != null ? await _finishedIn(whole) : null,
+        finishedKnown: reads != null || whole != null,
         missingWeeks: timeline.missingWeeks,
       );
     } catch (e) {
-      debugPrint('[BookOrbit] Year in review for $year failed: $e');
+      debugPrint('[BookOrbit] Review failed: $e');
       return null;
     }
   }

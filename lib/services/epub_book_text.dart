@@ -323,6 +323,68 @@ class EpubBookText {
     return out;
   }
 
+  /// The text of each element of section [si] named in [ids], spaces tidied,
+  /// with the punctuation left just outside it ("word</span>,").
+  Map<String, String> narratedTexts(int si, Set<String> ids) {
+    final s = _section(si);
+    if (s == null) return const {};
+    final spans = <String, ({int from, int to})>{};
+    for (var k = 0; k < s.nodes.length; k++) {
+      final from = s.starts[k], to = from + s.nodes[k].data.length;
+      if (to == from) continue;
+      for (html.Node? up = s.nodes[k].parent; up != null; up = up.parent) {
+        if (up is html.Element && ids.contains(up.id)) {
+          final had = spans[up.id];
+          spans[up.id] = (from: had?.from ?? from, to: to);
+        }
+        if (identical(up, s.root)) break;
+      }
+    }
+    final edges = [for (final v in spans.values) ...[v.from, v.to]]..sort();
+    // The first edge at or past [at].
+    int edgeFrom(int at) {
+      var lo = 0, hi = edges.length;
+      while (lo < hi) {
+        final mid = (lo + hi) >> 1;
+        if (edges[mid] < at) {
+          lo = mid + 1;
+        } else {
+          hi = mid;
+        }
+      }
+      return lo;
+    }
+
+    final out = <String, String>{};
+    for (final e in spans.entries) {
+      final (:from, :to) = e.value;
+      // Never into the sentence on either side.
+      var before = from > 3 ? from - 3 : 0;
+      var after = to + 4 < s.text.length ? to + 4 : s.text.length;
+      final i = edgeFrom(from), j = edgeFrom(to + 1);
+      if (edgeFrom(from + 1) - i > 1) {
+        // One ends right where this starts.
+        before = from;
+      } else if (i > 0 && edges[i - 1] > before) {
+        before = edges[i - 1];
+      }
+      if (j - edgeFrom(to) > 1) {
+        // Another one starts right where this ends.
+        after = to;
+      } else if (j < edges.length && edges[j] < after) {
+        after = edges[j];
+      }
+      final head = _opening.firstMatch(s.text.substring(before, from))?.group(0) ?? '';
+      final tail = _closing.firstMatch(s.text.substring(to, after))?.group(0) ?? '';
+      final text = _flat('$head${s.text.substring(from, to)}$tail');
+      if (text.isNotEmpty) out[e.key] = text;
+    }
+    return out;
+  }
+
+  static final RegExp _opening = RegExp(r'[“‘"«(\[¿¡]+$');
+  static final RegExp _closing = RegExp(r'^[^\s\p{L}\p{N}“‘«(\[¿¡]+', unicode: true);
+
   /// The TOC title for a spine href, matched the way the reader matches it:
   /// by file name first, then by the end of the path.
   String? chapterForHref(String href) {

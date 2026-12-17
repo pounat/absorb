@@ -72,6 +72,9 @@ class CardPlaybackControls extends StatefulWidget {
   final VoidCallback onStart;
   final String? itemId;
   final bool showPlayButton;
+  /// How much of the play button is there, 0 to 1, as it squeezes in between
+  /// the skips or back out from them.
+  final double playShown;
   final double playButtonSize;
   final String? libraryId;
   final FocusNode? playFocusNode;
@@ -80,7 +83,7 @@ class CardPlaybackControls extends StatefulWidget {
   final double grow;
   /// Off when the chapter buttons sit at the ends of the chapter bar instead.
   final bool showChapterButtons;
-  const CardPlaybackControls({super.key, required this.player, required this.accent, required this.isActive, required this.isStarting, required this.onStart, this.itemId, this.showPlayButton = false, this.playButtonSize = 65, this.libraryId, this.playFocusNode, this.grow = 0, this.showChapterButtons = true});
+  const CardPlaybackControls({super.key, required this.player, required this.accent, required this.isActive, required this.isStarting, required this.onStart, this.itemId, this.showPlayButton = false, this.playShown = 1, this.playButtonSize = 65, this.libraryId, this.playFocusNode, this.grow = 0, this.showChapterButtons = true});
   @override State<CardPlaybackControls> createState() => _CardPlaybackControlsState();
 }
 
@@ -137,7 +140,10 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
   // With the play circle plus the long pair the row holds seven controls, so
   // everything steps down a notch to keep it airy. The six-control cover-play
   // row keeps the regular sizes.
-  bool get _sevenControls => _longSkip && widget.showPlayButton && widget.showChapterButtons;
+  double get _crowded => _longSkip && widget.showPlayButton && widget.showChapterButtons ? widget.playShown : 0;
+
+  /// [roomy], or [tight] with seven controls in the row.
+  double _fit(double roomy, double tight) => roomy + (tight - roomy) * _crowded;
 
   // Without the chapter buttons at its ends the row is spread evenly, or the
   // skips would sit out at the card's edges.
@@ -179,9 +185,9 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
     return LayoutBuilder(builder: (context, constraints) {
       final width = constraints.maxWidth;
       if (!width.isFinite) return row;
-      final chBox = _sevenControls ? 46.0 : 52.0;
-      final skBox = _sevenControls ? 54.0 : 60.0;
-      final play = !widget.showPlayButton ? 0.0 : (_sevenControls ? 56.0 : widget.playButtonSize);
+      final chBox = _fit(52.0, 46.0);
+      final skBox = _fit(60.0, 54.0);
+      final play = !widget.showPlayButton ? 0.0 : _fit(widget.playButtonSize, 56.0) * widget.playShown;
       final chapterButtons = widget.showChapterButtons ? 2 : 0;
       final buttons = chapterButtons * chBox + 2 * skBox + play + (_longSkip ? 96.0 : 0.0);
       final count = 2 + chapterButtons + (widget.showPlayButton ? 1 : 0) + (_longSkip ? 2 : 0);
@@ -197,7 +203,19 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
   }
 
   Widget _playPauseButton(ColorScheme cs, {required bool playing, required bool loading, required VoidCallback? onTap}) {
-    final s = _sevenControls ? 56.0 : widget.playButtonSize;
+    final shown = widget.playShown.clamp(0.0, 1.0);
+    final button = _playPause(cs, playing: playing, loading: loading, onTap: onTap);
+    if (shown >= 1) return button;
+    final s = _fit(widget.playButtonSize, 56.0);
+    return SizedBox(
+      width: s * shown,
+      height: s * shown,
+      child: FittedBox(child: Opacity(opacity: shown, child: button)),
+    );
+  }
+
+  Widget _playPause(ColorScheme cs, {required bool playing, required bool loading, required VoidCallback? onTap}) {
+    final s = _fit(widget.playButtonSize, 56.0);
     final iconSize = s * 0.49;
     final spinnerSize = s * 0.4;
     // The same soft cover color as the played part of the chapter bar,
@@ -254,17 +272,62 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
     );
   }
 
+  /// The row, with the rest sliding over as the play button comes in between
+  /// them: one more button changes every gap at once, which would be a jump.
+  Widget _row(List<Widget> buttons) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final shown = widget.showPlayButton ? widget.playShown.clamp(0.0, 1.0) : 1.0;
+      final skip = _fit(60, 54), chapter = _fit(52, 46);
+      final side = [if (widget.showChapterButtons) chapter, if (_longSkip) 48.0, skip];
+      final rest = [...side, ...side.reversed];
+      final all = [...side, if (widget.showPlayButton) _fit(widget.playButtonSize, 56) * shown, ...side.reversed];
+      final from = _leftEdges(rest, constraints.maxWidth), to = _leftEdges(all, constraints.maxWidth);
+      return Row(
+        mainAxisAlignment: _spread,
+        children: [
+          for (final (i, b) in buttons.indexed)
+            Flexible(
+              child: Transform.translate(
+                offset: Offset(
+                  shown >= 1 || i == side.length
+                      ? 0
+                      : (from[i > side.length ? i - 1 : i] - to[i]) * (1 - shown),
+                  0,
+                ),
+                child: (b as Flexible).child,
+              ),
+            ),
+        ],
+      );
+    });
+  }
+
+  /// Where a row of buttons this wide starts each of them.
+  List<double> _leftEdges(List<double> widths, double room) {
+    final most = room / widths.length;
+    final fitted = [for (final w in widths) math.min(w, most)];
+    final spare = room - fitted.fold<double>(0, (a, b) => a + b);
+    final gap = widget.showChapterButtons ? spare / (widths.length - 1) : spare / (widths.length + 1);
+    var x = widget.showChapterButtons ? 0.0 : gap;
+    return [
+      for (final w in fitted)
+        () {
+          final at = x;
+          x += w + gap;
+          return at;
+        }(),
+    ];
+  }
+
   /// Controls that route to ChromecastService
   Widget _buildCastControls(ChromecastService cast) {
     final cs = Theme.of(context).colorScheme;
-    final chIcon = _sevenControls ? 30.0 : 34.0;
-    final chBox = _sevenControls ? 46.0 : 52.0;
-    final skIcon = _sevenControls ? 38.0 : 42.0;
-    final skBox = _sevenControls ? 54.0 : 60.0;
+    final chIcon = _fit(34.0, 30.0);
+    final chBox = _fit(52.0, 46.0);
+    final skIcon = _fit(42.0, 38.0);
+    final skBox = _fit(60.0, 54.0);
 
-    return Row(
-      mainAxisAlignment: _spread,
-      children: [
+    return _row([
         if (widget.showChapterButtons)
         Flexible(child: Pressable(focusCircle: true, 
           onTap: () => JumpUndo.around(cast.skipToPreviousChapter, casting: true),
@@ -299,22 +362,19 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
             child: Icon(Icons.skip_next_rounded, size: chIcon, color: cs.onSurfaceVariant),
           )),
         )),
-      ],
-    );
+    ]);
   }
 
   /// Original local player controls
   Widget _buildLocalControls() {
     final cs = Theme.of(context).colorScheme;
     final loading = widget.isStarting || (widget.isActive && widget.player.isLoadingOrBuffering && !widget.player.isPlaying);
-    final chIcon = _sevenControls ? 30.0 : 34.0;
-    final chBox = _sevenControls ? 46.0 : 52.0;
-    final skIcon = _sevenControls ? 38.0 : 42.0;
-    final skBox = _sevenControls ? 54.0 : 60.0;
+    final chIcon = _fit(34.0, 30.0);
+    final chBox = _fit(52.0, 46.0);
+    final skIcon = _fit(42.0, 38.0);
+    final skBox = _fit(60.0, 54.0);
 
-    return Row(
-      mainAxisAlignment: _spread,
-      children: [
+    return _row([
         if (widget.showChapterButtons)
         Flexible(child: Pressable(focusCircle: true, 
           onTap: widget.isActive ? () => JumpUndo.around(widget.player.skipToPreviousChapter) : null,
@@ -350,7 +410,6 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
             child: Icon(Icons.skip_next_rounded, size: chIcon, color: widget.isActive ? cs.onSurfaceVariant : cs.onSurface.withValues(alpha: 0.12)),
           )),
         )),
-      ],
-    );
+    ]);
   }
 }
