@@ -1463,6 +1463,32 @@ class PlayerSettings {
   static Future<void> setLibraryAlphabetBar(bool value) =>
       _set('libraryAlphabetBar', value, notify: true);
 
+  /// Sorts every library tab A to Z, for turning the A to Z strip on. Books
+  /// already sorted by author stay that way, since the strip works there too.
+  static Future<void> sortLibraryByName() async {
+    const byName = {'alphabetical', 'authorName', 'authorFirstLast'};
+    for (final (get, set, setAsc) in [
+      (getLibrarySort, setLibrarySort, setLibrarySortAsc),
+      (getPodcastSort, setPodcastSort, setPodcastSortAsc),
+    ]) {
+      if (!byName.contains(await get())) {
+        await set('alphabetical');
+        await setAsc(true);
+      }
+    }
+    for (final (get, set, setAsc) in [
+      (getSeriesSort, setSeriesSort, setSeriesSortAsc),
+      (getAuthorSort, setAuthorSort, setAuthorSortAsc),
+      (getNarratorSort, setNarratorSort, setNarratorSortAsc),
+      (getListsSort, setListsSort, setListsSortAsc),
+    ]) {
+      if (await get() != 'alphabetical') {
+        await set('alphabetical');
+        await setAsc(true);
+      }
+    }
+  }
+
   /// Series, collections and playlists as one row each, with their covers
   /// side by side, in place of stacked-cover tiles.
   static Future<bool> getLibraryShelfRows() => _get('libraryShelfRows', false);

@@ -677,6 +677,7 @@ class LibraryScreenState extends State<LibraryScreen>
   bool _libraryRows = false;
   bool _alphabetBar = false;
   bool _shelfRows = false;
+  bool _browseLayoutLoaded = false;
   // Desktop grid tile size, stepped by the control at the bottom right. Phone
   // grids take their size from the cover size setting instead.
   int _bookshelfCoverSize = 120;
@@ -1254,6 +1255,8 @@ class LibraryScreenState extends State<LibraryScreen>
       PlayerSettings.getLibraryShelfRows(),
     ]);
     if (!mounted) return;
+    final alphabetTurnedOn = _browseLayoutLoaded && values[1] && !_alphabetBar;
+    _browseLayoutLoaded = true;
     if (values[0] != _libraryRows || values[1] != _alphabetBar || values[2] != _shelfRows) {
       setState(() {
         _libraryRows = values[0];
@@ -1261,6 +1264,38 @@ class LibraryScreenState extends State<LibraryScreen>
         _shelfRows = values[2];
       });
     }
+    if (alphabetTurnedOn) _sortEveryTabByName();
+  }
+
+  /// Settings has just turned the A to Z strip on and saved every tab's sort
+  /// as A to Z: bring the open tabs round to it.
+  void _sortEveryTabByName() {
+    const byName = {
+      LibrarySort.alphabetical,
+      LibrarySort.authorName,
+      LibrarySort.authorFirstLast,
+    };
+    if (!byName.contains(_sort)) {
+      final isPodcast = context.read<LibraryProvider>().isPodcastLibrary;
+      setState(() {
+        _sort = LibrarySort.alphabetical;
+        _sortAsc = true;
+        if (isPodcast) {
+          _podcastSort = _sort;
+          _podcastSortAsc = true;
+        }
+        _items.clear();
+        _page = 0;
+        _hasMore = true;
+        _isLoadingPage = false;
+      });
+      if (_scrollController.hasClients) _scrollController.jumpTo(0);
+      _loadPage();
+    }
+    if (_seriesSort != LibrarySort.alphabetical) _changeSeriesSort(LibrarySort.alphabetical);
+    if (_authorSort != LibrarySort.alphabetical) _changeAuthorSort(LibrarySort.alphabetical);
+    if (_narratorSort != LibrarySort.alphabetical) _changeNarratorSort(LibrarySort.alphabetical);
+    if (_listsSort != LibrarySort.alphabetical) _changeListsSort(LibrarySort.alphabetical);
   }
 
   void _onSettingsChanged() {

@@ -5069,9 +5069,12 @@ class SettingsScreenState extends State<SettingsScreen> {
                   ? l.libraryAlphabetBarSettingOnSubtitle
                   : l.libraryAlphabetBarSettingOffSubtitle,
             value: _libraryAlphabetBar,
-            onChanged: _loaded ? (v) {
+            onChanged: _loaded ? (v) async {
               setState(() => _libraryAlphabetBar = v);
-              PlayerSettings.setLibraryAlphabetBar(v);
+              // The strip only shows while sorted by name, so turning it on
+              // sorts the library that way.
+              if (v) await PlayerSettings.sortLibraryByName();
+              await PlayerSettings.setLibraryAlphabetBar(v);
             } : null,
           ),
           SettingsSwitchTile(
