@@ -79,11 +79,12 @@ class CoverOrigin extends StatefulWidget {
     this.radius = 12,
     this.round = false,
     required this.child,
-  }) : pile = 0;
+  })  : pile = 0,
+        decodeWidth = null;
 
   /// A pile of covers, as a series or a list has. They fan out to their own
   /// places when what opens has places for them.
-  const CoverOrigin.pile({super.key, required this.pile, this.radius = 10, required this.child})
+  const CoverOrigin.pile({super.key, required this.pile, this.decodeWidth, this.radius = 10, required this.child})
       : item = null,
         cover = null,
         round = false;
@@ -92,6 +93,10 @@ class CoverOrigin extends StatefulWidget {
 
   /// How many covers the tile shows behind each other.
   final int pile;
+
+  /// How wide the covers of a pile were decoded, or null for as they are.
+  /// The same ones can then be shown again without loading.
+  final int? decodeWidth;
 
   /// A person's picture, which is a circle.
   final bool round;
@@ -186,6 +191,13 @@ class CoverOriginState extends State<CoverOrigin> {
     }
     return _lastRect;
   }
+
+  /// The tile's picture to show away from the page it is on, with the text
+  /// and icons still styled as they are there.
+  Widget get tile => Material(
+        type: MaterialType.transparency,
+        child: mounted ? InheritedTheme.captureAll(context, widget.child) : widget.child,
+      );
 
   Size get size => rect?.size ?? const Size.square(120);
   double get aspect => size.width / size.height;
@@ -650,6 +662,22 @@ class BookDetailsCardRoute<T> extends PopupRoute<T> {
   // Off gently, then slowing for a long way as it settles.
   static const _growCurve = Cubic(0.35, 0, 0.1, 1);
 
+  /// From here down the card is home: what it came from is all there is to
+  /// see, so letting go of it or closing it all the way changes nothing.
+  static const _home = 0.06;
+  static const _landed = 0.005;
+
+  /// [shown] for how big the card is and where its cover is. It comes to rest
+  /// gently, a little before [shown] gets to 0.
+  double get _travelled {
+    const give = 0.08;
+    final x = ((shown - _home) / (1 - _home)).clamp(0.0, 1.0);
+    return x * x / (x + give) * (1 + give);
+  }
+
+  /// How much of the tile itself is back over the covers of its pile.
+  double get _tileBack => ((_home - shown) / (_home - _landed)).clamp(0.0, 1.0);
+
   double _shown = 0;
   // Going back it starts from wherever it had got to.
   double _backFrom = 1;
@@ -763,7 +791,7 @@ class BookDetailsCardRoute<T> extends PopupRoute<T> {
     final used = next - _pulled;
     _pulled = next;
     _following = true;
-    c.value = (1 - next / (height * 0.7)).clamp(0.02, 1.0);
+    c.value = (1 - next / (height * 0.7)).clamp(_landed, 1.0);
     return delta - used;
   }
 
@@ -973,6 +1001,9 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
         } else {
           final origin = route.origin;
           final from = origin?.rect ?? route.from;
+          final t = from == null ? route.shown : route._travelled;
+          // Only the cover lands. What is around it is gone by then.
+          final around = from == null ? 1.0 : (t * 9).clamp(0.0, 1.0);
           // Opened from something too big to grow out of, it rises into place.
           final shape = from == null
               ? slot.shift(Offset(0, (screen.height - slot.top) * (1 - t)))
@@ -982,16 +1013,19 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
           layers = [
             Positioned.fromRect(
               rect: shape,
-              child: card(
-                OverflowBox(
-                  minWidth: slot.width,
-                  maxWidth: slot.width,
-                  minHeight: slot.height,
-                  maxHeight: slot.height,
-                  alignment: Alignment.topCenter,
-                  child: Transform.scale(scale: scale, alignment: Alignment.topCenter, child: child),
+              child: Opacity(
+                opacity: around,
+                child: card(
+                  OverflowBox(
+                    minWidth: slot.width,
+                    maxWidth: slot.width,
+                    minHeight: slot.height,
+                    maxHeight: slot.height,
+                    alignment: Alignment.topCenter,
+                    child: Transform.scale(scale: scale, alignment: Alignment.topCenter, child: child),
+                  ),
+                  corner,
                 ),
-                corner,
               ),
             ),
             if (origin != null && from != null && route._flying)
@@ -999,7 +1033,9 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
                 rect: shape,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(corner),
-                  child: Stack(children: _flights(origin, from, slot, shape, t)),
+                  // The shadow round the tile's covers is part of it.
+                  clipBehavior: around < 1 ? Clip.none : Clip.antiAlias,
+                  child: Stack(clipBehavior: Clip.none, children: _flights(origin, from, slot, shape, t)),
                 ),
               ),
           ];
@@ -1017,6 +1053,18 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
 
   /// What flies between the tile and the card.
   List<Widget> _flights(CoverOriginState origin, Rect from, Rect slot, Rect shape, double t) {
+    if (_route._tileBack == 1) {
+      return [
+        Positioned.fromRect(
+          rect: from.shift(-shape.topLeft),
+          child: IgnorePointer(
+            child: origin.widget.pile > 0
+                ? origin.tile
+                : ClipRRect(borderRadius: BorderRadius.circular(origin.radius), child: origin.tile),
+          ),
+        ),
+      ];
+    }
     if (origin.widget.pile > 0 && _route._fan.isNotEmpty) return _fanOut(origin, from, slot, shape, t);
     if (origin.widget.cover != null && (_landing() ?? _lastLanding) != null) {
       return [_flight(origin, from, slot, shape, t)];
@@ -1034,19 +1082,14 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
         child: IgnorePointer(
           child: Opacity(
             opacity: 1 - gone,
-            child: FittedBox(fit: BoxFit.fill, child: SizedBox.fromSize(size: from.size, child: origin.widget.child)),
+            child: FittedBox(fit: BoxFit.fill, child: SizedBox.fromSize(size: from.size, child: origin.tile)),
           ),
         ),
       ),
     ];
   }
 
-  List<Widget> _fanOut(CoverOriginState origin, Rect from, Rect slot, Rect shape, double grown) {
-    // The covers are back in their pile a moment before the card is all the
-    // way down. Only then does the tile itself show, right over them, so no
-    // cover is ever seen in two places.
-    const home = 0.02;
-    final t = ((grown - home) / (1 - home)).clamp(0.0, 1.0);
+  List<Widget> _fanOut(CoverOriginState origin, Rect from, Rect slot, Rect shape, double t) {
     final content = _route._contentKey.currentContext?.findRenderObject();
     final places = _route._fan.keys.toList()..sort();
     final pieces = <Widget>[];
@@ -1072,13 +1115,15 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
         ),
       ));
     }
-    final tile = (1 - grown / home).clamp(0.0, 1.0);
+    // Only once the covers are back in their pile does the tile itself show,
+    // right over them, so no cover is ever seen in two places.
+    final tile = _route._tileBack;
     return [
       for (final piece in pieces) piece,
       if (tile > 0)
         Positioned.fromRect(
           rect: from.shift(-shape.topLeft),
-          child: IgnorePointer(child: Opacity(opacity: tile, child: origin.widget.child)),
+          child: IgnorePointer(child: Opacity(opacity: tile, child: origin.tile)),
         ),
     ];
   }
@@ -1118,7 +1163,7 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
                 children: [
                   asTile(origin.widget.cover!),
                   if (_route.cover != null) _route.cover!,
-                  if (badges > 0) Opacity(opacity: badges, child: asTile(origin.widget.child)),
+                  if (badges > 0) Opacity(opacity: badges, child: asTile(origin.tile)),
                 ],
               ),
             ),

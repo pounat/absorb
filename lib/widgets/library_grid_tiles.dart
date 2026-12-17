@@ -445,7 +445,7 @@ Widget _rowCover(BuildContext context, String? url, double aspectRatio, String t
   final placeholder = CoverPlaceholder(title: title);
   return AspectRatio(
     aspectRatio: aspectRatio,
-    child: CoverOrigin.pile(pile: 1, radius: 8, child: ClipRRect(
+    child: CoverOrigin.pile(pile: 1, decodeWidth: 160, radius: 8, child: ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: url == null
           ? placeholder
@@ -500,7 +500,7 @@ class _StackedCovers extends StatelessWidget {
 
     return AspectRatio(
       aspectRatio: coverAspectRatio,
-      child: CoverOrigin.pile(pile: count, child: RepaintBoundary(
+      child: CoverOrigin.pile(pile: count, decodeWidth: coverGridDecodeWidth(context), child: RepaintBoundary(
         child: Stack(
         children: [
           // Back covers (furthest back first so front paints on top). Drop

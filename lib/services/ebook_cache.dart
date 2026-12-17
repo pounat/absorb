@@ -252,6 +252,14 @@ Future<bool> cachedEbookIsCurrent(File cached, Map<String, dynamic> ebookFile) a
   }
 }
 
+/// Has [cached] fetched again the next time it is opened with a server in
+/// reach, for a copy that turned out not to be the file it should be.
+Future<void> doubtCachedEbook(File cached) async {
+  try {
+    await _versionFileFor(cached).writeAsString('?');
+  } catch (_) {}
+}
+
 /// Notes which server copy [cached] is, once it has been fetched.
 Future<void> rememberEbookVersion(File cached, Map<String, dynamic> ebookFile) async {
   final version = ebookFileVersion(ebookFile);

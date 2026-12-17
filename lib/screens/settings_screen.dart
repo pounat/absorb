@@ -2233,20 +2233,20 @@ class SettingsScreenState extends State<SettingsScreen> {
                         children: [
                           SizedBox(
                             width: 40,
-                            child: Icon(Icons.auto_awesome_rounded, color: cs.onPrimaryContainer, size: 22),
+                            child: Icon(Icons.auto_awesome_rounded, color: cs.onSurface, size: 22),
                           ),
                           const SizedBox(width: 14),
                           Expanded(child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(l.tipsAndHiddenFeatures, style: tt.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w600, color: cs.onPrimaryContainer)),
+                                fontWeight: FontWeight.w600, color: cs.onSurface)),
                               const SizedBox(height: 2),
                               Text(l.tipsSubtitle, style: tt.bodySmall?.copyWith(
-                                color: cs.onPrimaryContainer.withValues(alpha: 0.7))),
+                                color: cs.onSurfaceVariant)),
                             ],
                           )),
-                          Icon(Icons.chevron_right_rounded, color: cs.onPrimaryContainer.withValues(alpha: 0.5)),
+                          Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant.withValues(alpha: 0.7)),
                         ],
                       ),
                     ),

@@ -1067,9 +1067,12 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     final flyIn = (route?.origin?.widget.pile ?? 0) > 0;
     Widget cover(String id) => AnimatedBuilder(
           animation: flyIn ? route!.animation! : kAlwaysCompleteAnimation,
-          child: _coverImage(lib, id),
+          child: ColoredBox(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            child: SizedBox.expand(child: _coverImage(lib, id)),
+          ),
           builder: (context, image) {
-            final out = flyIn ? (route!.shown * 4).clamp(0.0, 1.0) : 1.0;
+            final out = flyIn ? ((route!.shown - 0.06) * 4).clamp(0.0, 1.0) : 1.0;
             final ring = (id == nextId ? 2 : 1) * out;
             return Container(
               width: w,
@@ -1111,13 +1114,31 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     );
   }
 
-  Widget _coverImage(LibraryProvider lib, String bookId) {
+  /// The addresses the covers at the top opened with. The books can come in
+  /// with newer ones, which would load the same pictures all over again.
+  final _stripUrls = <String, String>{};
+
+  String? _stripUrl(LibraryProvider lib, String bookId) {
+    final known = _stripUrls[bookId];
+    if (known != null) return known;
     final url = lib.getCoverUrl(bookId);
+    if (url != null && url.isNotEmpty) _stripUrls[bookId] = url;
+    return url;
+  }
+
+  Widget _coverImage(LibraryProvider lib, String bookId) {
+    final url = _stripUrl(lib, bookId);
     if (url == null || url.isEmpty) return const ColoredBox(color: Colors.black26);
-    if (isLocalFilePath(url)) return Image.file(File(url), fit: BoxFit.cover);
+    // Decoded as the tile this opened from does, so the ones on it are there
+    // from the first frame.
+    final tile = BookDetailsCardScope.maybeOf(context)?.route.origin?.widget;
+    final decodeWidth = (tile?.pile ?? 0) > 0 ? tile!.decodeWidth : coverGridDecodeWidth(context);
+    if (isLocalFilePath(url)) return Image.file(File(url), fit: BoxFit.cover, cacheWidth: decodeWidth);
     return CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
       imageUrl: url,
       httpHeaders: lib.mediaHeaders,
+      memCacheWidth: decodeWidth,
+      fadeInDuration: const Duration(milliseconds: 180),
       fit: BoxFit.cover,
       errorWidget: (_, __, ___) => const ColoredBox(color: Colors.black26),
     );
@@ -1473,7 +1494,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
         orElse: () => null);
     _jumpTargetId = nextUp?['id'] as String?;
     _jumpTargetIndex = nextUp == null ? -1 : _books.indexOf(nextUp);
-    if (stripIds.isNotEmpty) _maybeDeriveScheme(lib.getCoverUrl(stripNext ?? stripIds.first) ?? '');
+    if (stripIds.isNotEmpty) _maybeDeriveScheme(_stripUrl(lib, stripNext ?? stripIds.first) ?? '');
     // Under the Tonal background the sheet's theme is already in the cover's
     // color, with an accent that reads on it.
     final coverScheme = tonalLook ? null : _coverScheme;

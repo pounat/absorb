@@ -2074,9 +2074,9 @@ class CardActionDelegate {
   final VoidCallback? onFindInEbookTap;
   final VoidCallback? onReadAlongTap;
 
-  /// The words of a narrated book, for the card to show. Null leaves Read
-  /// along to the reader.
-  final Future<List<TranscriptLine>?> Function()? bookWords;
+  /// The words of a narrated book's EPUB, from the book's details, for the
+  /// card to show. Null leaves Read along to the reader.
+  final Future<List<TranscriptLine>?> Function(Map<String, dynamic> item)? bookWords;
 
   /// The card has the words up, with its buttons folded away: More lists
   /// every one of them.
@@ -2140,13 +2140,43 @@ class CardActionDelegate {
       return;
     }
     if (!context.mounted) return;
-    if (_wordsShowing || !(_narratedEbook || hasReadAlongEbook(item) || NarrationService.readAlongBesideAudio(item))) {
-      return _toggleLyrics();
-    }
+    await _followOrTranscribe();
+  }
+
+  static bool _lookingForWords = false;
+
+  /// The words from the book's narrated EPUB when it has one that goes with
+  /// its audio, and a transcript for any other book.
+  Future<void> _followOrTranscribe() async {
+    if (_wordsShowing || episodeId != null || !_wordsOnCard) return _toggleLyrics();
+    if (_lookingForWords) return;
+    _lookingForWords = true;
     final l = AppLocalizations.of(context)!;
-    if (!await _loadHere()) return;
-    if (await LyricsService.instance.followBook(bookWords!) || !context.mounted) return;
-    showOverlayToast(context, l.lyricsNoWords, icon: Icons.auto_stories_rounded);
+    final narrated = _narratedEbook;
+    final api = context.read<AuthProvider>().apiService;
+    Future<Map<String, dynamic>?> look() => NarrationService.instance.itemToFollow(api, itemId);
+    try {
+      // A book known to have one starts at once and looks while it does.
+      final known = narrated || hasReadAlongEbook(item) || NarrationService.readAlongBesideAudio(item);
+      final book = known ? null : await look();
+      if (!context.mounted) return;
+      if (known || book != null) {
+        if (!await _loadHere()) return;
+        Future<List<TranscriptLine>?> words() async {
+          final from = book ?? await look() ?? (narrated ? item : null);
+          return from == null ? null : bookWords!(from);
+        }
+
+        if (await LyricsService.instance.followBook(words) || !context.mounted) return;
+        if (narrated) {
+          showOverlayToast(context, l.lyricsNoWords, icon: Icons.auto_stories_rounded);
+          return;
+        }
+      }
+    } finally {
+      _lookingForWords = false;
+    }
+    return _toggleLyrics();
   }
 
   /// Has this card's book loaded in the player, paused when it wasn't.
@@ -2733,7 +2763,7 @@ class CardActionDelegate {
           label: l.lyricsMode,
           accent: accent, isActive: true, alwaysEnabled: true, large: large, compact: compact, iconsOnly: iconsOnly,
           highlighted: _wordsShowing,
-          onTap: _toggleLyrics,
+          onTap: _followOrTranscribe,
         );
       default:
         return const SizedBox.shrink();
@@ -2946,7 +2976,7 @@ class CardActionDelegate {
           label: l.lyricsMode, accent: accent,
           onTap: () {
             Navigator.pop(ctx);
-            _toggleLyrics();
+            _followOrTranscribe();
           },
         );
       default:

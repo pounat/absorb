@@ -14996,7 +14996,7 @@ abstract class AppLocalizations {
   /// No description provided for @tipsSheetCoverPlayPauseDesc.
   ///
   /// In en, this message translates to:
-  /// **'Tap the cover art on any card to play or pause. Toggle this in Settings under Absorbing Cards. A faint pause icon shows when playing so you know it\'s tappable.'**
+  /// **'Turn on Cover play/pause in Settings under Absorbing Cards, then tap the cover on any card to play or pause. The controls below lose their play button to make room.'**
   String get tipsSheetCoverPlayPauseDesc;
 
   /// No description provided for @tipsSheetFullScreenPlayerTitle.
@@ -15044,7 +15044,7 @@ abstract class AppLocalizations {
   /// No description provided for @tipsSheetSeriesNavigationDesc.
   ///
   /// In en, this message translates to:
-  /// **'Tap the series name in any book\'s detail popup to see all books in the series, sorted in reading order with sequence badges on each cover.'**
+  /// **'Tap the series name in a book\'s details to see every book in the series, in reading order.'**
   String get tipsSheetSeriesNavigationDesc;
 
   /// No description provided for @tipsSheetSwipeBetweenBooksTitle.
@@ -15128,7 +15128,7 @@ abstract class AppLocalizations {
   /// No description provided for @tipsSheetOfflineModeDesc.
   ///
   /// In en, this message translates to:
-  /// **'Tap the green cloud at the top of the Absorbing screen to go offline. Syncing stops, nothing uses data and only your downloads show. The cloud goes orange while you\'re offline, and tapping it again reconnects. A red cloud means you\'ve been signed out: your downloads still play, and what you listen to syncs once you sign back in. Holding a tab can switch offline mode too, under Tab hold shortcuts in Settings.'**
+  /// **'Tap the green cloud at the top of Home, Library or Absorbing to go offline. Syncing stops, nothing uses data and only your downloads show. The cloud goes orange while you\'re offline, and tapping it again reconnects. A red cloud means you\'ve been signed out: your downloads still play, and what you listen to syncs once you sign back in.'**
   String get tipsSheetOfflineModeDesc;
 
   /// No description provided for @tipsSheetUpcomingReleasesTitle.
@@ -15176,7 +15176,7 @@ abstract class AppLocalizations {
   /// No description provided for @tipsSheetAutoSleepWindowDesc.
   ///
   /// In en, this message translates to:
-  /// **'Pick the hours you usually fall asleep and the sleep timer will start itself when you begin listening in that window.'**
+  /// **'Turn on Auto sleep timer in Settings under Sleep Timer and pick the hours you usually fall asleep. The timer starts itself when you listen in that window.'**
   String get tipsSheetAutoSleepWindowDesc;
 
   /// No description provided for @tipsSheetSleepFadeChimeTitle.
@@ -15206,13 +15206,13 @@ abstract class AppLocalizations {
   /// No description provided for @tipsSheetAudibleSeriesTitle.
   ///
   /// In en, this message translates to:
-  /// **'Audible Series Discovery'**
+  /// **'Find Missing Books'**
   String get tipsSheetAudibleSeriesTitle;
 
   /// No description provided for @tipsSheetAudibleSeriesDesc.
   ///
   /// In en, this message translates to:
-  /// **'Open a series and use the overflow menu (the three dots) to pull the full series list from Audible, including missing entries and books you haven\'t started.'**
+  /// **'Open a series and tap Find Missing Books to compare it with the full list on Audible and see what you don\'t have yet.'**
   String get tipsSheetAudibleSeriesDesc;
 
   /// No description provided for @tipsSheetTranscribeBookmarkTitle.
@@ -15236,7 +15236,7 @@ abstract class AppLocalizations {
   /// No description provided for @tipsSheetFindBetweenFormatsDesc.
   ///
   /// In en, this message translates to:
-  /// **'With transcription on and the book downloaded, pause and tap Find position in ebook on the player to open the ebook at the passage you just heard. In the reader, select some text and tap the headphones to start the audiobook right there.'**
+  /// **'Tap Find in ebook on a card to open the ebook where you\'re listening. In the reader, select some text and tap the headphones to start the audiobook right there. Most books need Transcription turned on in Settings under Advanced. A read aloud EPUB works without it.'**
   String get tipsSheetFindBetweenFormatsDesc;
 
   /// No description provided for @tipsSheetShareQuoteTitle.
@@ -15308,8 +15308,170 @@ abstract class AppLocalizations {
   /// No description provided for @tipsSheetNavLongPressDesc.
   ///
   /// In en, this message translates to:
-  /// **'Hold the Home tab to switch libraries from any page. Hold the Library tab to jump straight into search.'**
+  /// **'Hold any tab at the bottom and pick what holding it does, like play or pause, search or your current book\'s details. Change it later in Settings under Advanced, in Tab hold shortcuts.'**
   String get tipsSheetNavLongPressDesc;
+
+  /// No description provided for @tipsSheetReadAlongTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read Along on the Card'**
+  String get tipsSheetReadAlongTitle;
+
+  /// No description provided for @tipsSheetReadAlongDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Read along on a card and the cover makes way for the words as they\'re read. A read aloud EPUB works right away, and other audiobooks need Transcription turned on. Size, color and where it opens are in Settings under Advanced.'**
+  String get tipsSheetReadAlongDesc;
+
+  /// No description provided for @tipsSheetJumpUndoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo a Jump'**
+  String get tipsSheetJumpUndoTitle;
+
+  /// No description provided for @tipsSheetJumpUndoDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Bumped the progress bar? Tap Undo on the card right after and you\'re back where you were.'**
+  String get tipsSheetJumpUndoDesc;
+
+  /// No description provided for @tipsSheetReaderSwipeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe the Reader\'s Player'**
+  String get tipsSheetReaderSwipeTitle;
+
+  /// No description provided for @tipsSheetReaderSwipeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'While a book plays in the reader, swipe the small player right or left to skip. Swipe it up for the rest of the controls.'**
+  String get tipsSheetReaderSwipeDesc;
+
+  /// No description provided for @tipsSheetSentenceModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sentence Mode'**
+  String get tipsSheetSentenceModeTitle;
+
+  /// No description provided for @tipsSheetSentenceModeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Read one sentence at a time, with nothing else on the page. Turn it on in the reader\'s settings.'**
+  String get tipsSheetSentenceModeDesc;
+
+  /// No description provided for @tipsSheetTapZonesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Own Tap Zones'**
+  String get tipsSheetTapZonesTitle;
+
+  /// No description provided for @tipsSheetTapZonesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what tapping each part of a page does, and drag the lines to resize the squares. Look for Tap zones in the reader\'s settings.'**
+  String get tipsSheetTapZonesDesc;
+
+  /// No description provided for @tipsSheetAutoScrollTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto Scroll'**
+  String get tipsSheetAutoScrollTitle;
+
+  /// No description provided for @tipsSheetAutoScrollDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Auto scroll in the reader and the pages move on their own. Drag the middle of the screen to change the speed and tap to stop. Hold the button to set a sleep timer for it.'**
+  String get tipsSheetAutoScrollDesc;
+
+  /// No description provided for @tipsSheetQuickMenuTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold a Book'**
+  String get tipsSheetQuickMenuTitle;
+
+  /// No description provided for @tipsSheetQuickMenuDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold a book on Home or in the Library for quick actions, without opening its details.'**
+  String get tipsSheetQuickMenuDesc;
+
+  /// No description provided for @tipsSheetShareStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Your Stats'**
+  String get tipsSheetShareStatsTitle;
+
+  /// No description provided for @tipsSheetShareStatsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the share button on the Stats page to turn your week, month or year of listening and reading into pictures. You choose what goes in them.'**
+  String get tipsSheetShareStatsDesc;
+
+  /// No description provided for @tipsSheetLibrarySpeedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A Speed for Each Library'**
+  String get tipsSheetLibrarySpeedTitle;
+
+  /// No description provided for @tipsSheetLibrarySpeedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Give each library its own default speed and skip times, so podcasts can start faster than audiobooks. It\'s in Settings under Library.'**
+  String get tipsSheetLibrarySpeedDesc;
+
+  /// No description provided for @tipsSheetEditLayoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange the Card\'s Buttons'**
+  String get tipsSheetEditLayoutTitle;
+
+  /// No description provided for @tipsSheetEditLayoutDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Open More on a card and tap the pencil to pick which buttons show on the card and in what order.'**
+  String get tipsSheetEditLayoutDesc;
+
+  /// No description provided for @tipsSheetAppLookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Color From the Cover'**
+  String get tipsSheetAppLookTitle;
+
+  /// No description provided for @tipsSheetAppLookDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'In Settings under Appearance, let the app take its color from the book you\'re playing. The Tonal style carries that color through every page.'**
+  String get tipsSheetAppLookDesc;
+
+  /// No description provided for @tipsSectionListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening'**
+  String get tipsSectionListening;
+
+  /// No description provided for @tipsSectionReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get tipsSectionReading;
+
+  /// No description provided for @tipsSectionFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding books'**
+  String get tipsSectionFinding;
+
+  /// No description provided for @tipsSectionSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks and sharing'**
+  String get tipsSectionSaving;
+
+  /// No description provided for @tipsSectionYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it yours'**
+  String get tipsSectionYours;
 
   /// No description provided for @bookCardUnknownTitle.
   ///

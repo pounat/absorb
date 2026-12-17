@@ -8641,6 +8641,98 @@ class AppLocalizationsZh extends AppLocalizations {
       '按住“首页”标签，可在任何页面切换媒体库。按住“媒体库”标签，可直接进入搜索。';
 
   @override
+  String get tipsSheetReadAlongTitle => 'Read Along on the Card';
+
+  @override
+  String get tipsSheetReadAlongDesc =>
+      'Tap Read along on a card and the cover makes way for the words as they\'re read. A read aloud EPUB works right away, and other audiobooks need Transcription turned on. Size, color and where it opens are in Settings under Advanced.';
+
+  @override
+  String get tipsSheetJumpUndoTitle => 'Undo a Jump';
+
+  @override
+  String get tipsSheetJumpUndoDesc =>
+      'Bumped the progress bar? Tap Undo on the card right after and you\'re back where you were.';
+
+  @override
+  String get tipsSheetReaderSwipeTitle => 'Swipe the Reader\'s Player';
+
+  @override
+  String get tipsSheetReaderSwipeDesc =>
+      'While a book plays in the reader, swipe the small player right or left to skip. Swipe it up for the rest of the controls.';
+
+  @override
+  String get tipsSheetSentenceModeTitle => 'Sentence Mode';
+
+  @override
+  String get tipsSheetSentenceModeDesc =>
+      'Read one sentence at a time, with nothing else on the page. Turn it on in the reader\'s settings.';
+
+  @override
+  String get tipsSheetTapZonesTitle => 'Your Own Tap Zones';
+
+  @override
+  String get tipsSheetTapZonesDesc =>
+      'Choose what tapping each part of a page does, and drag the lines to resize the squares. Look for Tap zones in the reader\'s settings.';
+
+  @override
+  String get tipsSheetAutoScrollTitle => 'Auto Scroll';
+
+  @override
+  String get tipsSheetAutoScrollDesc =>
+      'Tap Auto scroll in the reader and the pages move on their own. Drag the middle of the screen to change the speed and tap to stop. Hold the button to set a sleep timer for it.';
+
+  @override
+  String get tipsSheetQuickMenuTitle => 'Hold a Book';
+
+  @override
+  String get tipsSheetQuickMenuDesc =>
+      'Press and hold a book on Home or in the Library for quick actions, without opening its details.';
+
+  @override
+  String get tipsSheetShareStatsTitle => 'Share Your Stats';
+
+  @override
+  String get tipsSheetShareStatsDesc =>
+      'Tap the share button on the Stats page to turn your week, month or year of listening and reading into pictures. You choose what goes in them.';
+
+  @override
+  String get tipsSheetLibrarySpeedTitle => 'A Speed for Each Library';
+
+  @override
+  String get tipsSheetLibrarySpeedDesc =>
+      'Give each library its own default speed and skip times, so podcasts can start faster than audiobooks. It\'s in Settings under Library.';
+
+  @override
+  String get tipsSheetEditLayoutTitle => 'Arrange the Card\'s Buttons';
+
+  @override
+  String get tipsSheetEditLayoutDesc =>
+      'Open More on a card and tap the pencil to pick which buttons show on the card and in what order.';
+
+  @override
+  String get tipsSheetAppLookTitle => 'Color From the Cover';
+
+  @override
+  String get tipsSheetAppLookDesc =>
+      'In Settings under Appearance, let the app take its color from the book you\'re playing. The Tonal style carries that color through every page.';
+
+  @override
+  String get tipsSectionListening => 'Listening';
+
+  @override
+  String get tipsSectionReading => 'Reading';
+
+  @override
+  String get tipsSectionFinding => 'Finding books';
+
+  @override
+  String get tipsSectionSaving => 'Bookmarks and sharing';
+
+  @override
+  String get tipsSectionYours => 'Make it yours';
+
+  @override
   String get bookCardUnknownTitle => '未知标题';
 
   @override

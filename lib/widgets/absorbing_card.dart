@@ -24,6 +24,7 @@ import 'overlay_toast.dart';
 import '../services/ebook_cache.dart';
 import '../services/find_in_ebook.dart';
 import '../services/book_words.dart';
+import '../services/narration_service.dart';
 import '../services/lyrics_service.dart';
 import '../services/transcript_line_store.dart';
 import 'lyrics_overlay.dart';
@@ -1163,14 +1164,15 @@ class AbsorbingCardState extends State<AbsorbingCard>
     }
   }
 
-  Future<List<TranscriptLine>?> _bookWords() async {
+  /// The words of the narrated EPUB [item] comes with, from its details.
+  Future<List<TranscriptLine>?> _bookWords(Map<String, dynamic> item) async {
     final api = context.read<AuthProvider>().apiService;
-    var ebookFile = _ebookFile ?? await cachedEbookFileFor(_itemId);
-    if (ebookFile == null) {
-      await _fetchChaptersIfNeeded();
-      ebookFile = _ebookFile;
+    final id = _itemId, title = _title, inline = _ebookFile;
+    if (api != null && NarrationService.instance.hasReadAlongToLookFor(api, item)) {
+      await NarrationService.instance.findReadAlong(api, item);
     }
-    return ebookFile == null ? null : BookWords.of(api, _itemId, ebookFile, _title);
+    final ebookFile = resolveEbookFile(item) ?? await cachedEbookFileFor(id) ?? inline;
+    return ebookFile == null ? null : BookWords.of(api, id, ebookFile, title);
   }
 
   /// The cover, or the words where it was. One leaves before the other comes.

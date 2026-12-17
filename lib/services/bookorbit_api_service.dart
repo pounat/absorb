@@ -2225,11 +2225,23 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       if (bookId == null) continue;
       books.add(_stubItem('$bookId', title: v['title'] as String?, seriesId: id, seriesName: s['name'] as String?, sequence: v['index']));
     }
+    final covers = [for (final c in (s['coverBookIds'] as List<dynamic>? ?? const [])) '$c'];
     if (books.isEmpty) {
-      for (final bookId in (s['coverBookIds'] as List<dynamic>? ?? const [])) {
-        books.add(_stubItem('$bookId', seriesId: id, seriesName: s['name'] as String?));
+      for (final bookId in covers) {
+        books.add(_stubItem(bookId, seriesId: id, seriesName: s['name'] as String?));
       }
     }
+    // The volumes put a book numbered 0.5 or 4.5 after all the whole numbers.
+    // The covers come in reading order.
+    final at = {for (final (i, c) in covers.indexed) c: i};
+    final inOrder = [
+      ...books.where((b) => at.containsKey(b['id'])).toList()
+        ..sort((a, b) => at[a['id']]!.compareTo(at[b['id']]!)),
+      ...books.where((b) => !at.containsKey(b['id'])),
+    ];
+    books
+      ..clear()
+      ..addAll(inOrder);
     return BookOrbitMapper.series(s, books: books)..['libraryId'] = libId ?? '';
   }
 

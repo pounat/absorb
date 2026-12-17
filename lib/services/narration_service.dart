@@ -745,6 +745,36 @@ class NarrationService {
       await audioNarration(api, itemId) ??
       (api is BookOrbitApiService ? await api.readAlongTimingsFor(itemId) : await readAlongBeside(itemId));
 
+  /// [itemId]'s details when its words can come from a narrated EPUB: one
+  /// that is its audio, or one beside its audiobook. Asks the server, since
+  /// the books in lists don't say. Also for an Audiobookshelf book with an
+  /// EPUB still to be looked into ([findReadAlong]). Null when there is none.
+  Future<Map<String, dynamic>?> itemToFollow(ApiService? api, String itemId) async {
+    await ReadAlongFiles.load();
+    Map<String, dynamic>? item;
+    try {
+      item = await api?.getLibraryItem(itemId).timeout(const Duration(seconds: 8));
+    } catch (e) {
+      debugPrint('[ReadAlong] $itemId: could not ask the server about its EPUBs: $e');
+    }
+    if (api != null && item != null) {
+      if ((item['media'] as Map?)?['narration'] != null ||
+          NarratedBooks.contains(itemId) ||
+          readAlongBesideAudio(item) ||
+          hasReadAlongToLookFor(api, item)) {
+        return item;
+      }
+      debugPrint('[ReadAlong] $itemId: no narrated EPUB that follows its audio'
+          '${hasReadAlongEbook(item) ? ' (it has one, but not for this recording or with its sync off)' : ''}');
+      return null;
+    }
+    // Out of reach: what this phone kept says so.
+    final kept = NarratedBooks.contains(itemId) ||
+        ReadAlongFiles.audioFor(itemId) != null ||
+        (api != null && api.isBookOrbit && await localOverlay(itemId) != null);
+    return kept ? {'id': itemId} : null;
+  }
+
   List<String> _trackNames(List<Map<String, dynamic>> tracks) => [
         for (final t in tracks)
           ((t['metadata'] as Map)['filename'] as String).replaceAll(RegExp(r'[\\/:*?"<>|]'), '_'),

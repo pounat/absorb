@@ -25,29 +25,37 @@ class BookWords {
     String title,
   ) async {
     final narration = NarrationService.instance;
-    final timings = await narration.sentenceTimings(api, itemId) ??
-        (api != null && api.isBookOrbit ? await narration.localOverlay(itemId) : null);
+    final timings = api != null && api.isBookOrbit
+        ? (await narration.overlayFor(api, itemId))?.overlay
+        : await narration.sentenceTimings(api, itemId);
     if (timings == null || timings.isEmpty) {
       debugPrint('[BookWords] $itemId has no timings to follow');
       return null;
     }
     final kept = _kept[itemId];
     if (kept != null && identical(kept.timings, timings)) return kept.lines;
-    final File epub;
-    try {
-      epub = api == null
-          ? await ebookCacheFileFor(itemId, ebookFile)
-          : await narration.readerFile(api, itemId, ebookFile, title);
-    } catch (e) {
-      debugPrint('[BookWords] could not get the EPUB for $itemId: $e');
-      return null;
+    var lines = const <TranscriptLine>[];
+    // A copy kept from before may be the book's plain EPUB, which has none of
+    // the sentences the timings name: that one is fetched again, once.
+    for (var again = false; lines.isEmpty; again = true) {
+      final File epub;
+      try {
+        epub = api == null
+            ? await ebookCacheFileFor(itemId, ebookFile)
+            : await narration.readerFile(api, itemId, ebookFile, title);
+      } catch (e) {
+        debugPrint('[BookWords] could not get the EPUB for $itemId: $e');
+        return null;
+      }
+      if (!epub.existsSync()) return null;
+      final started = DateTime.now();
+      lines = await compute(narratedLines, (epubPath: epub.path, overlay: timings));
+      debugPrint('[BookWords] $itemId: ${lines.length} lines from ${timings.clips.length} clips in '
+          '${DateTime.now().difference(started).inMilliseconds}ms');
+      if (lines.isNotEmpty) break;
+      if (again || api == null || ebookFile['ino'] == null) return null;
+      await doubtCachedEbook(epub);
     }
-    if (!epub.existsSync()) return null;
-    final started = DateTime.now();
-    final lines = await compute(narratedLines, (epubPath: epub.path, overlay: timings));
-    debugPrint('[BookWords] $itemId: ${lines.length} lines from ${timings.clips.length} clips in '
-        '${DateTime.now().difference(started).inMilliseconds}ms');
-    if (lines.isEmpty) return null;
     if (_kept.length >= 2) _kept.remove(_kept.keys.first);
     _kept[itemId] = (timings: timings, lines: lines);
     return lines;

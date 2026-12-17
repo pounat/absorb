@@ -411,23 +411,24 @@ class CoverPlayButton extends StatelessWidget {
   }
 }
 
-/// How the loader moves from one shape to the next: it drifts round slowly for
-/// the first half, then snaps over to the next shape like a spring, going a
-/// little past it and settling back.
+/// How the loader moves from one shape to the next: it turns slowly and swells
+/// a little, then springs over to the next shape, shrinking slightly as it
+/// settles there.
 abstract final class LoaderMotion {
-  static const stepMs = 1100;
+  static const stepMs = 1500;
 
-  static const _snapFrom = 0.5;
-  static const _driftTurn = 34.0;
-  static const _snapTurn = 110.0;
+  static const _snapFrom = 0.38;
+  static const _driftTurn = 54.0;
+  static const _snapTurn = 90.0;
 
   /// Degrees turned per step. A whole run of shapes has to add up to full
   /// turns, or the loader jumps each time it starts over.
   static const stepTurn = _driftTurn + _snapTurn;
 
-  // Material's own loader spring: stiffness 200, damping ratio 0.6.
-  static const _damping = 0.6;
-  static final double _omega = math.sqrt(200);
+  // Softer than Material's own loader spring (stiffness 200, damping ratio
+  // 0.6), which turns too far between two frames to look smooth.
+  static const _damping = 0.7;
+  static final double _omega = math.sqrt(90);
   static final double _rest = _spring(1);
 
   static double _spring(double t) {
@@ -441,6 +442,15 @@ abstract final class LoaderMotion {
   /// for a moment on the way.
   static double morph(double t) =>
       t <= _snapFrom ? 0 : _spring(_span(t, _snapFrom, 1)) / _rest;
+
+  /// How big it is next to its largest. Settled on a shape it is smallest.
+  static double size(double t) {
+    final swell = Curves.easeInOutSine.transform(_span(t, 0, _snapFrom));
+    final settle = Curves.easeInOutSine.transform(_span(t, _snapFrom, 0.85));
+    return _settled + (1 - _settled) * (swell - settle);
+  }
+
+  static const _settled = 0.86;
 
   /// Radians turned since the step began.
   static double turn(double t) => (_driftTurn * t + _snapTurn * morph(t)) * math.pi / 180;
@@ -473,7 +483,7 @@ class _ExpressiveLoaderState extends State<ExpressiveLoader>
   Widget build(BuildContext context) {
     final color = widget.color ?? Theme.of(context).colorScheme.primary;
     return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+      constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
       child: RepaintBoundary(
         child: CustomPaint(
           painter: _LoaderPainter(progress: _controller, color: color),
@@ -510,7 +520,7 @@ class _LoaderPainter extends CustomPainter {
       _shapes[(index + 1) % _shapes.length],
       morph,
     );
-    final radius = size.shortestSide / 2;
+    final radius = size.shortestSide / 2 * LoaderMotion.size(t);
     canvas.translate(size.width / 2, size.height / 2);
     canvas.rotate(step * LoaderMotion.stepTurn * math.pi / 180 + LoaderMotion.turn(t));
     canvas.scale(radius, radius);

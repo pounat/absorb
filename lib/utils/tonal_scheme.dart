@@ -103,12 +103,15 @@ Color _inkOn(Color fill) =>
 Color _readableOn(Color fill, Color preferred) =>
     _contrast(preferred, fill) >= 4.5 ? preferred : _inkOn(fill);
 
-/// [color] moved lighter or darker, a little at a time, until it reads on
-/// [surface].
-Color _readable(Color color, Color surface, {required bool lighten}) {
-  if (_contrast(color, surface) >= 4.5) return color;
+/// [color] moved lighter or darker, a little at a time, until it stands out
+/// from [surface] by [least]: 4.5 for text, 3 for icons and large labels.
+Color readableColor(Color color, Color surface, {required bool lighten, double least = 4.5}) =>
+    _readable(color, surface, lighten: lighten, least: least);
+
+Color _readable(Color color, Color surface, {required bool lighten, double least = 4.5}) {
+  if (_contrast(color, surface) >= least) return color;
   var hsl = HSLColor.fromColor(color);
-  while (_contrast(hsl.toColor(), surface) < 4.5) {
+  while (_contrast(hsl.toColor(), surface) < least) {
     final next = hsl.lightness + (lighten ? 0.02 : -0.02);
     if (next <= 0 || next >= 1) break;
     hsl = hsl.withLightness(next);
