@@ -374,6 +374,17 @@ class PlayerSettings {
     await prefs.setString('readAlongStyle', value);
   }
 
+  /// Whether time spent reading along counts as reading instead of listening.
+  /// Only BookOrbit keeps the two apart.
+  static Future<bool> getReadAlongAsReading() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('readAlongAsReading') ?? false;
+  }
+  static Future<void> setReadAlongAsReading(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('readAlongAsReading', value);
+  }
+
   /// How far ahead of your ears the playhead runs, in milliseconds, so the
   /// transcript can be held back to match. Bluetooth adds a couple of hundred
   /// milliseconds that the phone's own speaker doesn't, so the two are

@@ -6531,6 +6531,8 @@
   "readAlongStyleHint": "Classic colors the words as they are read. Disappearing Ink writes them onto the page as they are read and fades them out behind",
   "readAlongStyleClassic": "Classic",
   "readAlongStyleInk": "Disappearing Ink",
+  "readAlongAsReading": "Count read along as reading time",
+  "readAlongAsReadingHint": "When this is off, it counts as listening time in your stats.",
   "readAlongColor": "Read along color",
   "readAlongLost": "Can't find the narration on the page",
   "@readAlongLost": {

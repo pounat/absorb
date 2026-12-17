@@ -519,8 +519,12 @@ class _StatsScreenState extends State<StatsScreen>
   Widget _buildContent(ColorScheme cs, TextTheme tt, AppLocalizations l) {
     final bo = _stats!['bookOrbit'] as Map<String, dynamic>?;
     final dailyMap = _countedDays(_stats!);
+    // The split by day can reach back less far than the totals do.
+    final everTotals = bo?['totals'] as Map?;
     final totalSeconds = bo != null
-        ? dailyMap.values.fold<double>(0, (sum, v) => sum + _safeNum(v))
+        ? everTotals != null && _media != 'all'
+            ? _safeNum(everTotals[_media])
+            : dailyMap.values.fold<double>(0, (sum, v) => sum + _safeNum(v))
         : _safeNum(_stats!['totalTime']);
     final hourValues = bo == null ? const <double>[] : _hourValues(bo['hours'] as List<dynamic>? ?? const []);
     final finishedMonths = bo == null ? const <({DateTime month, int count})>[] : _finishedMonths(bo);
@@ -558,7 +562,9 @@ class _StatsScreenState extends State<StatsScreen>
         _heroStat(tt, cs, l, totalSeconds,
             bookOrbit: bo != null,
             split: bothKinds
-                ? (listening: sumOf(listenDays), reading: sumOf(readDays))
+                ? everTotals != null
+                    ? (listening: _safeNum(everTotals['listening']), reading: _safeNum(everTotals['reading']))
+                    : (listening: sumOf(listenDays), reading: sumOf(readDays))
                 : null,
             recent: [
               for (final day in _lastNDays(dailyMap, 30))

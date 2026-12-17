@@ -3,6 +3,7 @@ import '../widgets/expressive.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../l10n/app_localizations.dart';
 import '../services/player_settings.dart';
+import '../services/server_backend.dart';
 import '../services/transcription_service.dart';
 import '../services/lyrics_service.dart';
 import '../services/sync_point_store.dart';
@@ -33,6 +34,7 @@ class _TranscriptionSettingsScreenState
   bool _syncReadingListening = false;
   String _readAlongMode = 'word';
   String _readAlongStyle = 'classic';
+  bool _readAlongAsReading = false;
   int _readAlongColor = PlayerSettings.defaultReadAlongColor;
   final Map<TranscriptionModelSize, bool> _downloaded = {};
   TranscriptionModelSize? _downloading;
@@ -52,6 +54,7 @@ class _TranscriptionSettingsScreenState
     _lyricsFullCover = await PlayerSettings.getLyricsFullCover();
     _readAlongMode = await PlayerSettings.getReadAlongMode();
     _readAlongStyle = await PlayerSettings.getReadAlongStyle();
+    _readAlongAsReading = await PlayerSettings.getReadAlongAsReading();
     _syncReadingListening = await PlayerSettings.getSyncReadingListening();
     _readAlongColor = await PlayerSettings.getReadAlongColor();
     for (final s in TranscriptionModelSize.values) {
@@ -409,6 +412,17 @@ class _TranscriptionSettingsScreenState
                     ],
                   ),
                 ),
+                if (ServerBackend.active == ServerBackend.bookorbit)
+                  SwitchListTile(
+                    title: Text(l.readAlongAsReading),
+                    subtitle: Text(l.readAlongAsReadingHint,
+                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant, height: 1.35)),
+                    value: _readAlongAsReading,
+                    onChanged: (v) async {
+                      setState(() => _readAlongAsReading = v);
+                      await PlayerSettings.setReadAlongAsReading(v);
+                    },
+                  ),
                 ListTile(
                   title: Text(l.lyricsClearCache),
                   subtitle: Text(

@@ -3,7 +3,9 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'api_service.dart';
 import 'download_service.dart';
+import 'player_settings.dart';
 import 'progress_sync_service.dart';
+import 'read_along_time.dart';
 import 'scoped_prefs.dart';
 
 /// Owns client-built LOCAL playback sessions for downloaded/offline plays.
@@ -123,6 +125,11 @@ class LocalSessionService {
         'dayOfWeek': s['dayOfWeek'],
         if (s['keepProgress'] == true) 'keepProgress': true,
         if (s['playMethod'] != null) 'playMethod': s['playMethod'],
+        if (s['readSeconds'] != null) ...{
+          'readSeconds': s['readSeconds'],
+          'readAdvance': s['readAdvance'],
+          'readStartedAt': s['readStartedAt'],
+        },
       };
 
   /// Swap the payload's duration for the item's server-side duration when it
@@ -244,6 +251,7 @@ class LocalSessionService {
   }) async {
     if (seconds <= 0) return;
     if (DownloadService().isFromOtherAccount(progressKey)) return;
+    final asReading = await PlayerSettings.getReadAlongAsReading();
     await _loadActive();
     if (_active == null) {
       debugPrint('[LocalSession] accrue with no active session — skipping');
@@ -292,6 +300,16 @@ class LocalSessionService {
       if (api != null) await flushPending(api: api);
     }
 
+    final read = asReading && _active!['episodeId'] == null
+        ? ReadAlongTime.instance.within('${_active!['libraryItemId']}', seconds)
+        : 0;
+    if (read > 0) {
+      final from = (_active!['currentTime'] as num?)?.toDouble() ?? currentTime;
+      _active!['readSeconds'] = _seconds(_active!, 'readSeconds') + read;
+      _active!['readAdvance'] = ((_active!['readAdvance'] as num?)?.toDouble() ?? 0) +
+          max(0.0, currentTime - from) * read / seconds;
+      _active!['readStartedAt'] ??= nowMs - read * 1000;
+    }
     _active!['timeListening'] = (_active!['timeListening'] as num).toInt() + seconds;
     _active!['currentTime'] = currentTime;
     _active!['updatedAt'] = nowMs;

@@ -47,6 +47,19 @@ class YearRead {
     this.rating,
     this.endedOn,
   });
+
+  /// The same read, counted as listening.
+  YearRead heard() => YearRead(
+        bookId: bookId,
+        title: title,
+        authors: authors,
+        listening: true,
+        completed: completed,
+        seconds: seconds,
+        unmeasured: unmeasured,
+        rating: rating,
+        endedOn: endedOn,
+      );
 }
 
 /// Everything a year in review is worked out from, before any of the

@@ -23,11 +23,13 @@ import 'bookorbit_media_proxy_stub.dart'
 import 'player_settings.dart';
 import 'bookorbit_chapters.dart';
 import 'read_along_jobs.dart';
+import 'read_along_time.dart';
 import 'reader_font_service.dart';
 import 'scoped_prefs.dart';
 import 'server_notifications.dart';
 import 'server_backend.dart';
 import 'socket_service.dart';
+import 'user_account_service.dart';
 import '../models/auth_session.dart';
 import '../utils/app_platform.dart';
 import 'android_auto_service.dart';
@@ -2595,7 +2597,9 @@ class ApiService {
     final out = Map<String, dynamic>.from(session)..remove('keepProgress');
     final id = session['libraryItemId'];
     final narration = id is String ? NarratedBooks.duration(id) : null;
-    if (isBookOrbit || id is! String || (!reading && narration == null)) return out;
+    if (isBookOrbit) return out;
+    out.removeWhere((k, _) => const {'readSeconds', 'readAdvance', 'readStartedAt'}.contains(k));
+    if (id is! String || (!reading && narration == null)) return out;
     var row = await getItemProgress(id);
     if (row == null && reading) debugPrint('[Session] $id: no progress row yet - reading time waits');
     if (row == null && narration != null) {

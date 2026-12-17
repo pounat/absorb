@@ -36,6 +36,7 @@ import '../services/reader_font_service.dart';
 import '../services/scoped_prefs.dart';
 import '../services/lyrics_service.dart';
 import '../services/read_along_script.dart';
+import '../services/read_along_time.dart';
 import '../services/read_listen_sync.dart';
 import '../services/ebook_history.dart';
 import '../services/local_session_service.dart';
@@ -280,6 +281,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   int _readAlongColor = PlayerSettings.defaultReadAlongColor;
   String _readAlongMode = 'word';
   String _readAlongStyle = 'classic';
+  bool _readAlongAsReading = false;
   // What Disappearing Ink was last told: whether the page shows whole.
   bool? _inkResting;
   int _inkRestTick = 0;
@@ -1170,6 +1172,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _marginV = await ScopedPrefs.getInt(_kMarginV) ?? legacyMargin;
     final si = (await ScopedPrefs.getInt(_kSpread) ?? 0).clamp(0, 2);
     _spread = _spreadModes[si];
+    _readAlongAsReading = await PlayerSettings.getReadAlongAsReading();
     final prefs = await SharedPreferences.getInstance();
     // A TV pages, never scrolls (the text blinks as the web view scrolls), and
     // turns with a slide: a drawn turn is too much for its graphics to show.
@@ -3932,6 +3935,20 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                         ),
                       ),
                   ]),
+                  if (_readingApi?.isBookOrbit == true) ...[
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l.readAlongAsReading, style: tt.bodyMedium),
+                      subtitle: Text(l.readAlongAsReadingHint,
+                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                      value: _readAlongAsReading,
+                      onChanged: (v) {
+                        setSheetState(() => _readAlongAsReading = v);
+                        unawaited(PlayerSettings.setReadAlongAsReading(v));
+                      },
+                    ),
+                  ],
                   const SizedBox(height: 16),
                 ],
 
@@ -6032,6 +6049,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
         _narrationReadAlong = true;
         _readAlongBrowsing = false;
       });
+      ReadAlongTime.instance.start(widget.itemId);
     }
     ScreenWake.hold('reader', true);
     await LyricsService.instance.refreshRoute();
@@ -6312,6 +6330,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
         _readAlongOn = true;
         _readAlongPrep = 'finding';
       });
+      ReadAlongTime.instance.start(widget.itemId);
     }
     // Go to where the audio is before anything else. Waiting for the first
     // sentence to arrive and then paging forward from the saved spot took a
@@ -6674,6 +6693,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   }
 
   void _stopReadAlong() {
+    ReadAlongTime.instance.stop();
     _readAlongTimer?.cancel();
     _readAlongTimer = null;
     _flushEbookPush();
