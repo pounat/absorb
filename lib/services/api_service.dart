@@ -1287,7 +1287,7 @@ class ApiService {
     try {
       final response = await http.get(Uri.parse(url), headers: customHeaders.isNotEmpty ? customHeaders : null)
           .timeout(const Duration(seconds: 10));
-      return response.statusCode == 200 && !isProxyOrPortalResponse(response);
+      return response.statusCode == 200;
     } catch (_) {
       return false;
     }

@@ -9,6 +9,7 @@ import '../services/auth_tokens.dart';
 import '../services/android_auto_service.dart';
 import '../services/book_search_index.dart';
 import '../services/carplay_service.dart';
+import '../services/download_service.dart';
 import '../services/audio_player_service.dart';
 import '../services/equalizer_service.dart';
 import '../services/session_cache.dart';
@@ -703,10 +704,22 @@ class AuthProvider extends ChangeNotifier {
         // cold launches (e.g. after iOS kills the process) never lock the user
         // out of their downloads. Explicit logouts remove the SavedAccount and
         // clear username, so they still land on the login screen.
-        final expired = SignedOutPlayback.expiredAccount();
+        final expired = AppPlatform.lacksDownloads
+            ? null
+            : SignedOutPlayback.expiredAccount();
         if (expired != null &&
             normalizeServerUrl(expired.serverUrl) == normalizeServerUrl(savedUrl) &&
             (savedUsername == null || expired.username == savedUsername)) {
+          try {
+            await DownloadService().init().timeout(const Duration(seconds: 8));
+          } catch (e) {
+            debugPrint('[Auth] DownloadService.init failed during restore: $e');
+          }
+        }
+        if (expired != null &&
+            normalizeServerUrl(expired.serverUrl) == normalizeServerUrl(savedUrl) &&
+            (savedUsername == null || expired.username == savedUsername) &&
+            DownloadService().downloadedItems.isNotEmpty) {
           _serverUrl = normalizeServerUrl(expired.serverUrl);
           _username = expired.username;
           _userId = expired.userId ?? prefs.getString('user_id');
@@ -897,12 +910,6 @@ class AuthProvider extends ChangeNotifier {
     }
 
     BookOrbitApiService.clearCaches();
-    _signedOut = false;
-    _serverUrl = url;
-    // The old account's local address must not pair with the new
-    // tokens while the rest of the switch is still awaiting.
-    _useLocalServer = false;
-    _backend = backend;
     // Prefer the JWTs returned inside user by current servers, while accepting
     // the top-level shape and legacy token used by older servers.
     final tokens = AuthTokens.fromResponse(result);
@@ -911,6 +918,12 @@ class AuthProvider extends ChangeNotifier {
           l?.authUnexpectedServerResponse ?? 'Unexpected server response';
       return false;
     }
+    _signedOut = false;
+    _serverUrl = url;
+    // The old account's local address must not pair with the new
+    // tokens while the rest of the switch is still awaiting.
+    _useLocalServer = false;
+    _backend = backend;
     _isLegacyToken = tokens.isLegacy;
     _accessToken = tokens.token;
     _refreshToken = tokens.refreshToken;
@@ -1166,10 +1179,6 @@ class AuthProvider extends ChangeNotifier {
     }
 
     BookOrbitApiService.clearCaches();
-    _signedOut = false;
-    _serverUrl = url;
-    _useLocalServer = false;
-    _backend = backend;
     final tokens = AuthTokens.fromResponse(result);
     if (tokens.token == null) {
       _errorMessage =
@@ -1177,6 +1186,10 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+    _signedOut = false;
+    _serverUrl = url;
+    _useLocalServer = false;
+    _backend = backend;
     _isLegacyToken = tokens.isLegacy;
     _accessToken = tokens.token;
     _refreshToken = tokens.refreshToken;
