@@ -98,6 +98,7 @@ void showBookDetailSheet(
     useSafeArea: true,
     initialChildSize: 0.85,
     maxChildSize: 0.95,
+    desktopWidth: 1040,
     address: WebLocation.bookPopup(itemId),
     builder: (ctx, sc) => TonalBookTheme(
       child: _BookDetailSheetContent(
@@ -869,18 +870,26 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           'duration=${duration.toStringAsFixed(0)}s)');
     }
 
-    return ListView(controller: widget.scrollController, padding: EdgeInsets.fromLTRB(20, 8, 20, 32 + MediaQuery.of(context).viewPadding.bottom), children: [
+    // The workspace layout has the room to put the book's cover and facts
+    // beside its words and buttons. Anything narrower reads top to bottom.
+    final twoColumns = ModalSurface.isDesktopOf(context) && MediaQuery.sizeOf(context).width >= 860;
+    final textAlign = twoColumns ? TextAlign.start : TextAlign.center;
+    final wrapAlign = twoColumns ? WrapAlignment.start : WrapAlignment.center;
+
+    final handle = <Widget>[
       if (!ModalSurface.isDesktopOf(context)) Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))
       // A desktop pop-up has no handle, so the cover gets the same room
       // above it as blank space.
       else const SizedBox(height: 20),
+    ];
+    final cover = <Widget>[
       if (_coverUrl != null) ...[
         Center(child: GestureDetector(
           onTap: () => _showFullCover(context, _fullResCoverUrl ?? _coverUrl!, lib.mediaHeaders, title),
           child: Container(
-            height: 240,
-            width: _squareCovers ? 240 : null,
+            height: twoColumns ? (_squareCovers ? _sideWidth : null) : 240,
+            width: twoColumns ? _sideWidth : (_squareCovers ? 240 : null),
             decoration: OutsideShadowDecoration(
               borderRadius: BorderRadius.circular(12),
               shadow: BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 4)),
@@ -917,21 +926,23 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         )),
         const SizedBox(height: 16),
       ],
-      Text(title, textAlign: TextAlign.center, style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: cs.onSurface)),
+    ];
+    final heading = <Widget>[
+      Text(title, textAlign: textAlign, style: (twoColumns ? tt.headlineMedium : tt.headlineSmall)?.copyWith(fontWeight: FontWeight.w700, color: cs.onSurface)),
       if (subtitle.isNotEmpty) ...[
         const SizedBox(height: 4),
-        Text(subtitle, textAlign: TextAlign.center,
+        Text(subtitle, textAlign: textAlign,
           style: tt.titleSmall?.copyWith(color: cs.onSurfaceVariant)),
       ],
       const SizedBox(height: 4),
-      _buildAuthorLinks(context, metadata, cs, tt, accent),
-      _buildNarratorLinks(context, metadata, cs, tt, accent),
+      _buildAuthorLinks(context, metadata, cs, tt, accent, align: wrapAlign),
+      _buildNarratorLinks(context, metadata, cs, tt, accent, align: wrapAlign),
       // Series as a pill in the rating's style: a bounded target with its
       // own edges, so it can't be mistaken for the narrator line above it.
       if (seriesEntries.isNotEmpty) ...[
         const SizedBox(height: 8),
         Wrap(
-          alignment: WrapAlignment.center,
+          alignment: wrapAlign,
           spacing: 8,
           runSpacing: 6,
           children: [
@@ -964,9 +975,10 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       // ─── AUDIBLE RATING (space always reserved) ─────────
       const SizedBox(height: 8),
       if (providerBadges.isNotEmpty)
-        _providerBadgeRow(cs, lib, providerBadges)
+        _providerBadgeRow(cs, lib, providerBadges, left: twoColumns)
       else if (_rating != null && (_rating!['rating'] as num).toDouble() > 0)
-        Center(
+        Align(
+          alignment: twoColumns ? Alignment.centerLeft : Alignment.center,
           child: GestureDetector(
             onTap: _asin != null ? () => _showAudibleReviews(context) : null,
             child: Container(
@@ -995,6 +1007,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       else
         const SizedBox(height: 20),
       const SizedBox(height: 12),
+    ];
+    final play = <Widget>[
       if (_lookingForNarration)
         _lookingButton(accent, _coverScheme?.onPrimary ?? cs.onPrimary)
       else if (isEbookOnly && AppPlatform.isWeb)
@@ -1205,6 +1219,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           },
         ),
       ),
+    ];
+    final syncNote = <Widget>[
       ListenableBuilder(
         listenable: Listenable.merge([ReadListenSync.instance.syncing, ReadListenSync.instance.failed]),
         builder: (context, _) {
@@ -1260,19 +1276,21 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           );
         },
       ),
+    ];
+    final read = <Widget>[
       // A companion ebook gets its own, smaller button under Absorb with the
       // reading progress filled in the same way. Ebook-only books already
       // have Read as the big button above.
       if (!isEbookOnly && ebookFile != null && canReadEbook(ebookFile)) ...[
-        const SizedBox(height: 8),
+        if (!twoColumns) const SizedBox(height: 8),
         Builder(builder: (context) {
           final ebookProgress = lib.getEbookProgress(widget.itemId);
           final showFill = ebookProgress > 0 && ebookProgress < 1;
           return SizedBox(
-            height: 40,
+            height: twoColumns ? 52 : 40,
             child: Material(
               color: accent.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(twoColumns ? 16 : 14),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () => _openEbookReader(context, auth, ebookFile, title),
@@ -1284,10 +1302,11 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                     ),
                   Center(
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.menu_book_rounded, size: 18, color: accent),
+                      Icon(Icons.menu_book_rounded, size: twoColumns ? 24 : 18, color: accent),
                       const SizedBox(width: 8),
                       Text(l.readEbook,
-                          style: tt.labelLarge?.copyWith(fontWeight: FontWeight.w600, color: accent)),
+                          style: (twoColumns ? tt.titleMedium : tt.labelLarge)
+                              ?.copyWith(fontWeight: FontWeight.w600, color: accent)),
                     ]),
                   ),
                   if (showFill)
@@ -1311,6 +1330,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           );
         }),
       ],
+    ];
+    final syncButton = <Widget>[
       // With the automatic sync off, an audiobook and its separate EPUB come
       // together by hand: whichever is behind moves up to the other.
       if (!_autoSync &&
@@ -1352,9 +1373,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           },
         ),
       ],
+    ];
+    final buttons = <Widget>[
       // Primary action row: Download | Fully Absorb | ebook download (ebook-only)
-      const SizedBox(height: 12),
-      Row(children: [
         if (!isEbookOnly && !AppPlatform.lacksDownloads) ...[
           Expanded(child: DownloadWideButton(itemId: widget.itemId, coverUrl: _coverUrl, title: title, author: authorName, accent: accent)),
           const SizedBox(width: 8),
@@ -1428,9 +1449,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                   },
                 )),
         ],
-      ]),
+    ];
+    final preview = <Widget>[
       if (showPreview) ...[
-        const SizedBox(height: 8),
         GestureDetector(
           onTap: () => _togglePreview(context, chapters, duration),
           child: Container(
@@ -1453,8 +1474,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           ),
         ),
       ],
+    ];
+    final more = <Widget>[
       // More button below primary row
-      const SizedBox(height: 8),
       GestureDetector(
         onTap: () => _showMoreSheet(context, auth, lib, title, authorName, progress, isFinished, duration, ebookFile, isEbookOnly,
           ),
@@ -1472,12 +1494,15 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           ]),
         ),
       ),
+    ];
+    final activity = <Widget>[
       if (!lib.isOffline && !isEbookOnly) ...[
         const SizedBox(height: 16),
         _listeningStatsBlock(context, cs, tt, accent, title),
       ],
-      const SizedBox(height: 16),
-      Wrap(spacing: 8, runSpacing: 8, children: [
+    ];
+    final audioFacts = _audioInfoChips(media);
+    final facts = <BookDetailInfoChip>[
         if (bookOrbitOnline)
           _chip(
             _readStatusIcon(readStatus),
@@ -1487,8 +1512,10 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         if (year.isNotEmpty) _chip(Icons.calendar_today_rounded, year),
         _chip(Icons.schedule_rounded, formatHm(duration)),
         if (chapters.isNotEmpty) _chip(Icons.list_rounded, l.chaptersChip(chapters.length)),
-        ..._audioInfoChips(media),
+        ...audioFacts,
         if (publisher.isNotEmpty) _chip(Icons.business_rounded, publisher),
+    ];
+    final topics = <Widget>[
         ...genres.map((g) => _chip(
               Icons.tag_rounded,
               g,
@@ -1505,6 +1532,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                 AppShell.openLibraryWithTagFilterGlobal(t);
               },
             )),
+    ];
+    final dates = <BookDetailInfoChip>[
         if (progressData?['startedAt'] is num)
           _chip(Icons.play_circle_outline_rounded, l.startedDate(_fmtDate((progressData!['startedAt'] as num).toInt())),
                 key: ValueKey('book-started-date-${widget.itemId}'),
@@ -1526,7 +1555,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                   editingFinishedDate: true,
                   startedAt: (progressData['startedAt'] as num).toInt(),
                   finishedAt: (progressData['finishedAt'] as num).toInt())),
-      ]),
+    ];
+    final rest = <Widget>[
       if (descRaw.isNotEmpty) ...[const SizedBox(height: 16),
         Text(l.aboutSection, style: tt.titleSmall?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
@@ -1634,9 +1664,107 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           ),
         ),
       ],
-      const SizedBox(height: 20),
+    ];
+
+    if (twoColumns) {
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SingleChildScrollView(
+          primary: false,
+          // Room on the right for the cover's shadow, which the scroll view
+          // would cut off.
+          padding: const EdgeInsets.fromLTRB(28, 28, 20, 28),
+          child: SizedBox(
+            width: _sideWidth,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              ...cover,
+              for (final fact in facts.followedBy(dates))
+                if (!audioFacts.contains(fact))
+                  _factRow(cs, tt, fact)
+                else if (fact == audioFacts.first)
+                  _factRow(cs, tt, fact, label: audioFacts.map((f) => f.label).join('  \u00b7  ')),
+              ...activity,
+            ]),
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            controller: widget.scrollController,
+            padding: const EdgeInsets.fromLTRB(12, 24, 28, 28),
+            children: [
+              // Clear of the dialog's close button.
+              Padding(
+                padding: const EdgeInsets.only(right: 36),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: heading),
+              ),
+              Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: play)),
+                if (read.isNotEmpty) ...[
+                  const SizedBox(width: 10),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: read)),
+                ],
+              ]),
+              ...syncNote,
+              ...syncButton,
+              const SizedBox(height: 10),
+              Row(children: [
+                ...buttons,
+                for (final button in preview.followedBy(more)) ...[
+                  const SizedBox(width: 8),
+                  Expanded(child: button),
+                ],
+              ]),
+              if (topics.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Wrap(spacing: 8, runSpacing: 8, children: topics),
+              ],
+              ...rest,
+              const SizedBox(height: 20),
+            ],
+          ),
+        ),
       ]);
+    }
+
+    return ListView(controller: widget.scrollController, padding: EdgeInsets.fromLTRB(20, 8, 20, 32 + MediaQuery.of(context).viewPadding.bottom), children: [
+      ...handle,
+      ...cover,
+      ...heading,
+      ...play,
+      ...syncNote,
+      ...read,
+      ...syncButton,
+      const SizedBox(height: 12),
+      Row(children: buttons),
+      if (preview.isNotEmpty) const SizedBox(height: 8),
+      ...preview,
+      const SizedBox(height: 8),
+      ...more,
+      ...activity,
+      const SizedBox(height: 16),
+      Wrap(spacing: 8, runSpacing: 8, children: [...facts, ...topics, ...dates]),
+      ...rest,
+      const SizedBox(height: 20),
+    ]);
   }
+
+  static const double _sideWidth = 264;
+
+  /// A chip's fact as a plain line, for the narrow column under the cover.
+  Widget _factRow(ColorScheme cs, TextTheme tt, BookDetailInfoChip fact, {String? label}) => InkWell(
+        key: fact.key,
+        onTap: fact.onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          child: Row(children: [
+            Icon(fact.icon, size: 16, color: cs.onSurfaceVariant),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(label ?? fact.label, style: tt.bodyMedium?.copyWith(color: cs.onSurface.withValues(alpha: 0.85))),
+            ),
+          ]),
+        ),
+      );
 
   Future<void> _loadSimilar(ApiService api) async {
     final list = await api.getSimilarBooks(widget.itemId);
@@ -1819,9 +1947,10 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     return badges;
   }
 
-  Widget _providerBadgeRow(ColorScheme cs, LibraryProvider lib, List<Map<String, dynamic>> badges) {
+  Widget _providerBadgeRow(ColorScheme cs, LibraryProvider lib, List<Map<String, dynamic>> badges, {bool left = false}) {
     final base = context.read<AuthProvider>().apiService?.baseUrl.replaceAll(RegExp(r'/+$'), '');
-    return Center(
+    return Align(
+      alignment: left ? Alignment.centerLeft : Alignment.center,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -2880,7 +3009,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         icon: ok ? Icons.check_circle_outline_rounded : Icons.error_outline_rounded);
   }
 
-  List<Widget> _audioInfoChips(Map<String, dynamic> media) {
+  List<BookDetailInfoChip> _audioInfoChips(Map<String, dynamic> media) {
     final audioFiles = media['audioFiles'] as List<dynamic>?;
     if (audioFiles == null || audioFiles.isEmpty) return [];
     final first = audioFiles.first as Map<String, dynamic>;
@@ -2911,7 +3040,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     return '${(bytes / 1073741824).toStringAsFixed(2)} GB';
   }
 
-  Widget _chip(IconData icon, String text, {Key? key, VoidCallback? onTap}) {
+  BookDetailInfoChip _chip(IconData icon, String text, {Key? key, VoidCallback? onTap}) {
     return BookDetailInfoChip(key: key, icon: icon, label: text, onTap: onTap);
   }
 
@@ -3170,7 +3299,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     );
   }
 
-  Widget _buildAuthorLinks(BuildContext context, Map<String, dynamic> metadata, ColorScheme cs, TextTheme tt, Color accent) {
+  Widget _buildAuthorLinks(BuildContext context, Map<String, dynamic> metadata, ColorScheme cs, TextTheme tt, Color accent,
+      {WrapAlignment align = WrapAlignment.center}) {
     final authors = metadata['authors'] as List<dynamic>? ?? [];
     // Fall back to authorName string if no structured authors array
     if (authors.isEmpty) {
@@ -3192,7 +3322,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     final commaStyle = tt.bodyMedium?.copyWith(color: accent);
 
     return Wrap(
-      alignment: WrapAlignment.center,
+      alignment: align,
       children: [
         for (int i = 0; i < visible.length; i++)
           _nameLink(
@@ -3223,7 +3353,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     );
   }
 
-  Widget _buildNarratorLinks(BuildContext context, Map<String, dynamic> metadata, ColorScheme cs, TextTheme tt, Color accent) {
+  Widget _buildNarratorLinks(BuildContext context, Map<String, dynamic> metadata, ColorScheme cs, TextTheme tt, Color accent,
+      {WrapAlignment align = WrapAlignment.center}) {
     final raw = metadata['narrators'] as List<dynamic>? ?? [];
     final names = <String>[
       for (final n in raw)
@@ -3264,7 +3395,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     return Padding(
       padding: const EdgeInsets.only(top: 2),
       child: Wrap(
-        alignment: WrapAlignment.center,
+        alignment: align,
         children: [
           if (prefix.isNotEmpty)
             Padding(

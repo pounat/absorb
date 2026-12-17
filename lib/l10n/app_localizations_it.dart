@@ -818,18 +818,6 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get downloadsFreeUpSpace => 'Free up space';
-
-  @override
-  String get downloadsPickFinished => 'Finished';
-
-  @override
-  String get downloadsPickUnopened => 'Not opened in a month';
-
-  @override
-  String get downloadsPickLarge => 'Over 500 MB';
-
-  @override
   String get downloadsDeleteContent =>
       'I file scaricati verranno rimossi da questo dispositivo.';
 
@@ -887,60 +875,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get highlightOpenInBook => 'Apri nel libro';
-
-  @override
-  String get bookmarksTabWords => 'Words';
-
-  @override
-  String get wordsEmpty => 'Words you look up while reading are kept here.';
-
-  @override
-  String wordsReviewDue(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Review $count words',
-      one: 'Review 1 word',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get wordsReviewTitle => 'Review words';
-
-  @override
-  String wordsReviewLeft(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count words left',
-      one: '1 word left',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get wordsReviewDone => 'All caught up';
-
-  @override
-  String get wordsShowMeaning => 'Show meaning';
-
-  @override
-  String get wordsForgot => 'Forgot';
-
-  @override
-  String get wordsGotIt => 'Got it';
-
-  @override
-  String get wordsSave => 'Save word';
-
-  @override
-  String get wordsRemoveFromSaved => 'Remove from saved words';
-
-  @override
-  String wordsRemoved(String word) {
-    return 'Removed \"$word\"';
-  }
 
   @override
   String get highlightDeleteAction => 'Elimina contenuto in evidenza';
@@ -4950,12 +4884,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String jumpedToPosition(String position) {
     return 'Jumped to $position';
   }
-
-  @override
-  String get jumpUndoMessage => 'Moved your spot';
-
-  @override
-  String get jumpUndoAction => 'Undo';
 
   @override
   String booksInSeriesCount(int count) {
@@ -11054,11 +10982,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get readerNoHighlights => 'No highlights yet';
 
   @override
-  String readerWords(int count) {
-    return 'Words ($count)';
-  }
-
-  @override
   String get readerHistory => 'History';
 
   @override
@@ -11138,13 +11061,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get syncSettingsExtras => 'Also sync';
-
-  @override
-  String get syncSettingsIncludeLook => 'Theme and look';
-
-  @override
-  String get syncSettingsIncludeLookSub =>
-      'Turn off to keep this device\'s own theme, colors and card background';
 
   @override
   String get syncSettingsIncludeRmab => 'ReadMeABook settings';

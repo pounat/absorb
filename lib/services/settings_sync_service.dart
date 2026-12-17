@@ -187,6 +187,7 @@ class SettingsSyncService {
     'bookmarkSort',
     'upcomingReleasesSortByDate',
     'sheetGridView',
+    'libraryListView',
     'sectionGridView',
     'sleepTimerTab',
     'sleepTimerMinutes',

@@ -5,6 +5,7 @@ import '../screens/library_screen.dart';
 import '../utils/desktop_workspace.dart';
 import 'books_sheet_shared.dart';
 import 'library_grid_tiles.dart';
+import 'library_list_row.dart';
 
 class LibraryBooksTab extends StatelessWidget {
   final List<Map<String, dynamic>> items;
@@ -49,8 +50,12 @@ class LibraryBooksTab extends StatelessWidget {
   /// collide on the PrimaryScrollController.
   final ScrollController? scrollController;
 
+  /// Rows in place of cover tiles.
+  final bool listView;
+
   const LibraryBooksTab({
     super.key,
+    this.listView = false,
     required this.items,
     required this.isLoadingPage,
     required this.hasMore,
@@ -207,7 +212,7 @@ class LibraryBooksTab extends StatelessWidget {
       // the loader cell itself gets built on a tall viewport a page can't
       // fill - so this covers both the scroll case and the iPad fill case.
       final cols = responsiveGridCount(context);
-      final loadAheadAt = items.length - cols * _loadAheadRows;
+      final loadAheadAt = items.length - (listView ? 24 : cols * _loadAheadRows);
       // Not while a sheet is open on top: on a slow server every grid page
       // is seconds of work, queued ahead of whatever the sheet is asking for.
       final route = ModalRoute.of(context);
@@ -220,43 +225,7 @@ class LibraryBooksTab extends StatelessWidget {
         });
       }
 
-      body = CustomScrollView(
-        controller: scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          ...headers,
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              8,
-              16,
-              libraryGridBottomPadding(context),
-            ),
-            sliver: SliverGrid(
-              gridDelegate: isDesktopWorkspace(context)
-                  ? CoverTileGridDelegate(
-                      maxCrossAxisExtent: desktopMaxCrossAxisExtent,
-                      coverAspectRatio: coverAspectRatio,
-                      labelHeight:
-                          coverTileLabelHeight(context, subtitle: showSubtitles),
-                    )
-                  : libraryGridDelegate(
-                      context,
-                      childAspectRatio: rectangleCovers ? 0.48 : 0.68,
-                      desktopMaxCrossAxisExtent: desktopMaxCrossAxisExtent,
-                      crossAxisCount: cols,
-                      // Subtitles add a line under every title, and how much
-                      // room that needs depends on the cover size, so size
-                      // the cell from the tile itself rather than from a
-                      // second fixed ratio.
-                      mainAxisExtent: showSubtitles
-                          ? coverGridTileWidth(context) /
-                                  (rectangleCovers ? 0.48 : 0.68) +
-                              coverGridSubtitleHeight(context)
-                          : null,
-                    ),
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
+      Widget tile(BuildContext context, int index) {
                   maybeLoadAhead(index);
                   if (index >= items.length) {
                     if (loadFailed) {
@@ -283,10 +252,11 @@ class LibraryBooksTab extends StatelessWidget {
                   }
                   final item = items[index];
                   if (item.containsKey('collapsedSeries')) {
-                    return GridSeriesTile(item: item, coverAspectRatio: coverAspectRatio);
+                    return GridSeriesTile(item: item, coverAspectRatio: coverAspectRatio, row: listView);
                   }
                   final itemId = item['id'] as String?;
                   return GridBookTile(
+                    row: listView,
                     item: item,
                     coverAspectRatio: coverAspectRatio,
                     showSubtitle: showSubtitles,
@@ -296,9 +266,47 @@ class LibraryBooksTab extends StatelessWidget {
                         ? null
                         : () => onSelectionToggle!(item, index),
                   );
-                },
-                childCount: items.length + (hasMore ? 1 : 0),
-              ),
+                }
+
+      final tileCount = items.length + (hasMore ? 1 : 0);
+      body = CustomScrollView(
+        controller: scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          ...headers,
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              8,
+              16,
+              libraryGridBottomPadding(context),
+            ),
+            sliver: listView
+                ? LibraryListSliver(count: tileCount, itemBuilder: tile)
+                : SliverGrid(
+              gridDelegate: isDesktopWorkspace(context)
+                  ? CoverTileGridDelegate(
+                      maxCrossAxisExtent: desktopMaxCrossAxisExtent,
+                      coverAspectRatio: coverAspectRatio,
+                      labelHeight:
+                          coverTileLabelHeight(context, subtitle: showSubtitles),
+                    )
+                  : libraryGridDelegate(
+                      context,
+                      childAspectRatio: rectangleCovers ? 0.48 : 0.68,
+                      desktopMaxCrossAxisExtent: desktopMaxCrossAxisExtent,
+                      crossAxisCount: cols,
+                      // Subtitles add a line under every title, and how much
+                      // room that needs depends on the cover size, so size
+                      // the cell from the tile itself rather than from a
+                      // second fixed ratio.
+                      mainAxisExtent: showSubtitles
+                          ? coverGridTileWidth(context) /
+                                  (rectangleCovers ? 0.48 : 0.68) +
+                              coverGridSubtitleHeight(context)
+                          : null,
+                    ),
+              delegate: SliverChildBuilderDelegate(tile, childCount: tileCount),
             ),
           ),
         ],

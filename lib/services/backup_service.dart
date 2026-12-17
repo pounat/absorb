@@ -113,6 +113,7 @@ class BackupService {
       'sleepRewindSeconds': await PlayerSettings.getSleepRewindSeconds(),
       'sleepTimerTab': await PlayerSettings.getSleepTimerTab(),
       'sheetGridView': await PlayerSettings.getSheetGridView(),
+      'libraryListView': await PlayerSettings.getLibraryListView(),
       'sheetCollapseSeries': await PlayerSettings.getSheetCollapseSeries(),
       'skipChapterBarrier': await PlayerSettings.getSkipChapterBarrier(),
       'audibleRegion': await PlayerSettings.getAudibleRegion(),
@@ -705,6 +706,7 @@ class BackupService {
     if (s['sleepRewindSeconds'] != null) PlayerSettings.setSleepRewindSeconds(s['sleepRewindSeconds'] as int);
     if (s['sleepTimerTab'] != null) PlayerSettings.setSleepTimerTab(s['sleepTimerTab'] as int);
     if (s['sheetGridView'] != null) PlayerSettings.setSheetGridView(s['sheetGridView'] as bool);
+    if (s['libraryListView'] is bool) PlayerSettings.setLibraryListView(s['libraryListView'] as bool);
     if (s['sheetCollapseSeries'] != null) PlayerSettings.setSheetCollapseSeries(s['sheetCollapseSeries'] as bool);
     if (s['skipChapterBarrier'] != null) PlayerSettings.setSkipChapterBarrier(s['skipChapterBarrier'] as bool);
     if (s['longSkipButtons'] != null) PlayerSettings.setLongSkipButtons(s['longSkipButtons'] as bool);

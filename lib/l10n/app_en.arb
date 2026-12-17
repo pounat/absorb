@@ -266,6 +266,8 @@
   },
   "sort": "Sort",
   "filter": "Filter",
+  "libraryViewGrid": "Grid",
+  "libraryViewList": "List",
   "filterActive": "Filter ●",
   "name": "Name",
   "title": "Title",

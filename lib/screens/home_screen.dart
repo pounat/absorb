@@ -2,6 +2,7 @@ import 'dart:convert';
 import '../widgets/expressive.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -383,7 +384,7 @@ class HomeScreenState extends State<HomeScreen>
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final desktop = isDesktopWorkspace(context);
-    final desktopCardWidth = 180 * (_bookshelfCoverSize / 120);
+    final desktopCardWidth = 290 * (_bookshelfCoverSize / 120);
     Widget card(Map<String, dynamic> item) => RepaintBoundary(
       child: _ContinueListeningCard(
         item: item,
@@ -461,9 +462,9 @@ class HomeScreenState extends State<HomeScreen>
           child: SizedBox(
             // Taller row when 2:3 covers are on; the card's
             // cover alone is ~225 with rectangle covers.
-            height:
-                (_rectangleCovers ? 320 : 250) *
-                (desktop ? _desktopShelfScale : 1.0),
+            height: desktop
+                ? _ContinueListeningCard.workspaceHeight(context, desktopCardWidth)
+                : (_rectangleCovers ? 320 : 250),
             child: desktop
                 ? SnapScrollList(
                     cardWidth: desktopCardWidth,
@@ -1062,6 +1063,16 @@ class _ContinueListeningCard extends StatefulWidget {
     this.onSelectionToggle,
   });
 
+  static const double _workspaceCoverShare = 0.62;
+
+  /// The room the workspace card keeps under its cover for the words, the
+  /// progress and the play button.
+  static double _workspaceTextHeight(BuildContext context) =>
+      54 + MediaQuery.textScalerOf(context).scale(74);
+
+  static double workspaceHeight(BuildContext context, double width) =>
+      width * _workspaceCoverShare + _workspaceTextHeight(context);
+
   @override
   State<_ContinueListeningCard> createState() => _ContinueListeningCardState();
 }
@@ -1314,6 +1325,14 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
       }
     }
 
+    final workspace = isDesktopWorkspace(context);
+    final narrator = recentEpisode == null
+        ? (metadata['narratorName'] as String? ?? '')
+        : '';
+    final series = recentEpisode == null
+        ? (metadata['seriesName'] as String? ?? '')
+        : '';
+
     final canEdit =
         !lib.isPodcastLibrary &&
         !lib.isOffline &&
@@ -1350,8 +1369,26 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
                 ? openQuickActions
                 : null,
             borderRadius: BorderRadius.circular(14),
-            child: SizedBox(
-              width: isDesktopWorkspace(context) ? widget.desktopWidth : 150,
+            child: workspace
+                ? _workspaceBody(
+                    context,
+                    cover: _buildCoverImage(coverUrl, cs, lib.mediaHeaders),
+                    rowAccent: rowAccent,
+                    current: isCurrentItem,
+                    title: title,
+                    author: author,
+                    series: series,
+                    narrator: widget.reading ? '' : narrator,
+                    progress: progressValue,
+                    remaining: remaining,
+                    downloaded: DownloadService().isDownloaded(
+                      playbackDownloadKey(itemId, episodeId),
+                    ),
+                    playing: isCurrentItem && player.isPlaying,
+                    onPlay: widget.selectionMode ? null : resume,
+                  )
+                : SizedBox(
+              width: 150,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1520,6 +1557,219 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _workspaceBody(
+    BuildContext context, {
+    required Widget cover,
+    required bool current,
+    required Color rowAccent,
+    required String title,
+    required String author,
+    required String series,
+    required String narrator,
+    required double progress,
+    required double remaining,
+    required bool downloaded,
+    required bool playing,
+    required VoidCallback? onPlay,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final l = AppLocalizations.of(context)!;
+    final width = widget.desktopWidth;
+    final coverHeight = width * _ContinueListeningCard._workspaceCoverShare - 28;
+    final quiet = tt.bodySmall?.copyWith(color: cs.onSurfaceVariant);
+    // Only the book that is on gets the filled button; the rest stay quiet.
+    final onAccent = !current
+        ? rowAccent
+        : ThemeData.estimateBrightnessForColor(rowAccent) == Brightness.dark
+        ? Colors.white
+        : Colors.black87;
+    Widget line(String text, TextStyle? style) =>
+        Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+    return SizedBox(
+      width: width,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (!PlayerSettings.einkMode)
+                  ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (bounds) => const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x8C000000), Color(0x66000000), Color(0x00000000)],
+                      stops: [0, 0.6, 1],
+                    ).createShader(bounds),
+                    child: ClipRect(
+                      child: ImageFiltered(
+                        imageFilter: ui.ImageFilter.blur(
+                          sigmaX: 22,
+                          sigmaY: 22,
+                          tileMode: TileMode.mirror,
+                        ),
+                        child: cover,
+                      ),
+                    ),
+                  ),
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: Container(
+                      height: coverHeight,
+                      width: widget.rectangleCovers
+                          ? coverHeight * 2 / 3
+                          : coverHeight,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.35),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          cover,
+                          if (downloaded)
+                            const Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              child: CoverStateBadges(
+                                isDownloaded: true,
+                                isFinished: false,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: _ContinueListeningCard._workspaceTextHeight(context),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  line(
+                    title,
+                    tt.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  line(
+                    [
+                      if (author.isNotEmpty) author,
+                      if (series.isNotEmpty) series,
+                    ].join('  \u00b7  '),
+                    quiet,
+                  ),
+                  const Spacer(),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (narrator.isNotEmpty) ...[
+                              line(
+                                l.narratedBy(narrator),
+                                tt.labelSmall?.copyWith(
+                                  color: cs.onSurfaceVariant.withValues(alpha: 0.8),
+                                ),
+                              ),
+                              const SizedBox(height: 7),
+                            ],
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(2),
+                              child: LinearProgressIndicator(
+                                value: progress,
+                                minHeight: 4,
+                                backgroundColor: rowAccent.withValues(alpha: 0.22),
+                                valueColor: AlwaysStoppedAnimation(rowAccent),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text.rich(
+                              TextSpan(
+                                text: '${(progress * 100).round()}%',
+                                style: tt.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: rowAccent,
+                                ),
+                                children: [
+                                  if (remaining > 0)
+                                    TextSpan(
+                                      text: '   ${_fmtRemaining(remaining)}',
+                                      style: tt.labelMedium?.copyWith(
+                                        color: cs.onSurfaceVariant,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Material(
+                        color: current
+                            ? rowAccent
+                            : rowAccent.withValues(alpha: Tints.strong),
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: onPlay,
+                          child: SizedBox.square(
+                            dimension: 42,
+                            child: _isLoading
+                                ? Padding(
+                                    padding: const EdgeInsets.all(12),
+                                    child: AdaptiveSpinner(
+                                      strokeWidth: 2,
+                                      color: onAccent,
+                                    ),
+                                  )
+                                : Icon(
+                                    widget.reading
+                                        ? Icons.menu_book_rounded
+                                        : playing
+                                        ? Icons.pause_rounded
+                                        : Icons.play_arrow_rounded,
+                                    size: widget.reading ? 20 : 26,
+                                    color: onAccent,
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

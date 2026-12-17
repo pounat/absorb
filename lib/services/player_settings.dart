@@ -1450,6 +1450,10 @@ class PlayerSettings {
   static Future<void> setSeriesSortAsc(bool value) =>
       _set('seriesSortAsc', value);
 
+  /// Workspace layout only: the library as rows in place of cover tiles.
+  static Future<bool> getLibraryListView() => _get('libraryListView', false);
+  static Future<void> setLibraryListView(bool value) => _set('libraryListView', value);
+
   static Future<String> getListsSort() => _get('listsSort', 'alphabetical');
   static Future<void> setListsSort(String value) => _set('listsSort', value);
 

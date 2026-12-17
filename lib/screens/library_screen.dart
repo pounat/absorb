@@ -651,6 +651,7 @@ class LibraryScreenState extends State<LibraryScreen>
   // ── Cover aspect ratio ──
   bool _rectangleCovers = false;
   bool _showSubtitles = false;
+  bool _listView = false;
   // Desktop grid tile size, stepped by the control at the bottom right. Phone
   // grids take their size from the cover size setting instead.
   int _bookshelfCoverSize = 120;
@@ -997,6 +998,9 @@ class LibraryScreenState extends State<LibraryScreen>
     });
     PlayerSettings.getCollapseSeries().then((v) {
       if (mounted) setState(() => _collapseSeries = v);
+    });
+    PlayerSettings.getLibraryListView().then((v) {
+      if (mounted && v != _listView) setState(() => _listView = v);
     });
     PlayerSettings.getRectangleCoversFor(lib.selectedLibraryId).then((v) {
       if (mounted) setState(() => _rectangleCovers = v);
@@ -2756,6 +2760,7 @@ class LibraryScreenState extends State<LibraryScreen>
     ColorScheme cs,
     TextTheme tt, {
     int initialTab = 0,
+    int? only,
   }) async {
     final LibraryTab tab;
     final LibrarySort currentSort;
@@ -2804,6 +2809,7 @@ class LibraryScreenState extends State<LibraryScreen>
         availablePublishers: _availablePublishers,
         availablePublishedDecades: _availablePublishedDecades,
         initialTab: initialTab,
+        only: only,
         cs: cs,
         tt: tt,
         libraryTab: tab,
@@ -3029,6 +3035,7 @@ class LibraryScreenState extends State<LibraryScreen>
     final showCoverControl =
         desktopWorkspace &&
         !_isInSearchMode &&
+        !_showsRows &&
         (hasTabs ? _currentTab != 3 : _podcastView == 0);
     final selectableItems = selectionAvailable && _selectionMode
         ? _selectableVisibleItems()
@@ -3347,6 +3354,8 @@ class LibraryScreenState extends State<LibraryScreen>
       primary: false,
       toolbarHeight: _isInSearchMode
           ? 112
+          : desktop
+          ? 176
           : ((_filter != LibraryFilter.none ||
                     _seriesFilter != SeriesFilter.none)
                 ? 160
@@ -3440,7 +3449,10 @@ class LibraryScreenState extends State<LibraryScreen>
                           ),
                         // Holds the row at the select button's height on
                         // tabs without it, so the search bar doesn't jump.
-                        if (!canSelectItems) const SizedBox(height: 48),
+                        if (!canSelectItems)
+                          SizedBox(
+                            height: 48 + Theme.of(context).visualDensity.baseSizeAdjustment.dy,
+                          ),
                         if (canSelectItems)
                           Tooltip(
                             message: _selectionMode
@@ -3510,8 +3522,7 @@ class LibraryScreenState extends State<LibraryScreen>
                         child: searchBar,
                       );
                     }
-                    // Desktop: the tab pill sits next to the search box, and a
-                    // refresh chip stands in for pull to refresh.
+                    // Desktop: the tab pill sits next to the search box.
                     final hasBookTabs =
                         _tabController != null && !_isInSearchMode;
                     final showsPodcastPill =
@@ -3522,11 +3533,7 @@ class LibraryScreenState extends State<LibraryScreen>
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                       child: Row(
                         children: [
-                          // Flex against the Spacer below: at an even split
-                          // the box only got half the room and cut off its
-                          // own placeholder.
                           Flexible(
-                            flex: 4,
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 560),
                               child: searchBar,
@@ -3544,25 +3551,16 @@ class LibraryScreenState extends State<LibraryScreen>
                               _buildFloatingManageButton(cs),
                             ],
                           ],
-                          const Spacer(),
-                          if (!lib.isOffline)
-                            Tooltip(
-                              message: l.refreshTooltip,
-                              child: IconButton(
-                                onPressed: _refreshCurrentTab,
-                                icon: Icon(
-                                  Icons.refresh_rounded,
-                                  color: cs.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
                         ],
                       ),
                     );
                   },
                 ),
                 // Item count + filter badge row
-                if (!_isInSearchMode) _buildInfoRow(cs, tt, l),
+                if (!_isInSearchMode)
+                  desktop
+                      ? _buildDesktopToolRow(cs, tt, l)
+                      : _buildInfoRow(cs, tt, l),
               ],
             ),
           ],
@@ -3607,6 +3605,7 @@ class LibraryScreenState extends State<LibraryScreen>
   }
 
   Widget _podcastViewPillRow(ColorScheme cs, List<String> labels) {
+    final desktop = isDesktopWorkspace(context);
     return Builder(builder: (context) {
       return Row(
             mainAxisSize: MainAxisSize.min,
@@ -3617,7 +3616,7 @@ class LibraryScreenState extends State<LibraryScreen>
                   if (!active) {
                     setState(() => _podcastView = i);
                     PlayerSettings.setPodcastView(i);
-                  } else if (i == 0) {
+                  } else if (i == 0 && !desktop) {
                     // Re-tap on the active Shows pill opens the sort sheet,
                     // same as the book libraries' pills.
                     _showSortFilterSheet(
@@ -3655,7 +3654,7 @@ class LibraryScreenState extends State<LibraryScreen>
                           color: active ? cs.primary : cs.onSurfaceVariant,
                         ),
                       ),
-                      if (active && i == 0) ...[
+                      if (active && i == 0 && !desktop) ...[
                         const SizedBox(width: 4),
                         Icon(Icons.sort_rounded, size: 14, color: cs.primary),
                       ],
@@ -3724,6 +3723,7 @@ class LibraryScreenState extends State<LibraryScreen>
   }
 
   Widget _tabPillRow(ColorScheme cs, List<String> labels) {
+    final desktop = isDesktopWorkspace(context);
     return FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(
@@ -3735,6 +3735,7 @@ class LibraryScreenState extends State<LibraryScreen>
                     return GestureDetector(
                       onTap: () {
                         if (active) {
+                          if (desktop) return;
                           _showSortFilterSheet(
                             context,
                             cs,
@@ -3778,7 +3779,7 @@ class LibraryScreenState extends State<LibraryScreen>
                                     : cs.onSurfaceVariant,
                               ),
                             ),
-                            if (active) ...[
+                            if (active && !desktop) ...[
                               const SizedBox(width: 4),
                               Icon(
                                 Icons.sort_rounded,
@@ -3841,7 +3842,7 @@ class LibraryScreenState extends State<LibraryScreen>
     );
   }
 
-  Widget _buildInfoRow(ColorScheme cs, TextTheme tt, AppLocalizations l) {
+  String _countLabel(AppLocalizations l) {
     String countText;
     switch (_currentTab) {
       case 1:
@@ -3862,13 +3863,237 @@ class LibraryScreenState extends State<LibraryScreen>
       default:
         final lib = context.read<LibraryProvider>();
         final visibleCount = _visibleLibraryItems(lib).length;
-        countText = l.libraryBooksCount(
-          visibleCount,
-          _filter == LibraryFilter.subscribed ? visibleCount : _totalItems,
-        );
+        final total = _filter == LibraryFilter.subscribed ? visibleCount : _totalItems;
+        countText = isDesktopWorkspace(context) && visibleCount == total && !lib.isPodcastLibrary
+            ? l.seriesBooksBookCount(total)
+            : l.libraryBooksCount(visibleCount, total);
         break;
     }
+    return countText;
+  }
 
+  /// Rows in place of cover tiles, in the workspace layout only. Narrators
+  /// have no covers and are always a list.
+  bool get _showsRows => _listView && isDesktopWorkspace(context);
+
+  LibraryTab get _libraryTab => switch (_currentTab) {
+    1 => LibraryTab.series,
+    2 => LibraryTab.authors,
+    3 => LibraryTab.narrators,
+    4 => LibraryTab.lists,
+    _ => LibraryTab.library,
+  };
+
+  (LibrarySort, bool) get _currentSort => switch (_currentTab) {
+    1 => (_seriesSort, _seriesSortAsc),
+    2 => (_authorSort, _authorSortAsc),
+    3 => (_narratorSort, _narratorSortAsc),
+    4 => (_listsSort, _listsSortAsc),
+    _ => (_sort, _sortAsc),
+  };
+
+  /// The workspace layout's row under the search box: how many there are,
+  /// then Sort, Filter and the grid or list switch.
+  Widget _buildDesktopToolRow(ColorScheme cs, TextTheme tt, AppLocalizations l) {
+    final podcasts = context.read<LibraryProvider>().isPodcastLibrary;
+    final episodes = _tabController == null && podcasts && _podcastView == 1;
+    final (sort, ascending) = _currentSort;
+    final sortName = librarySortOptions(
+      l,
+      tab: _libraryTab,
+      isPodcastLibrary: podcasts,
+      inSeriesFilter: _filter == LibraryFilter.series,
+    ).where((o) => o.$1 == sort).map((o) => o.$2).firstOrNull;
+    final filterable = _currentTab == 0 || _currentTab == 1;
+    final filterName = _currentTab == 1
+        ? (_seriesFilter == SeriesFilter.none ? null : _seriesFilterLabelOf(l))
+        : (_filter == LibraryFilter.none ? null : _filterLabelOf(l));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 16, 0),
+      child: SizedBox(
+        height: 36,
+        child: Row(
+          children: [
+            if (!episodes)
+              Text(
+                _countLabel(l),
+                style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+              ),
+            if (_currentTab == 2 && _matchingAuthors) ...[
+              const SizedBox(width: 16),
+              Text(
+                _authorMatchTotal > 0
+                    ? '${l.adminMatching} $_authorMatchPosition/$_authorMatchTotal'
+                    : l.adminMatching,
+                style: tt.labelMedium?.copyWith(color: cs.primary),
+              ),
+            ],
+            const Spacer(),
+            if (!episodes) ...[
+              _toolButton(
+                cs,
+                icon: Icons.sort_rounded,
+                label: sortName ?? l.sort,
+                tooltip: l.sort,
+                trailing: sort == LibrarySort.random
+                    ? null
+                    : ascending
+                    ? Icons.arrow_upward_rounded
+                    : Icons.arrow_downward_rounded,
+                onTap: () => _showSortFilterSheet(context, cs, tt, only: 0),
+              ),
+              if (filterable) ...[
+                const SizedBox(width: 8),
+                _toolButton(
+                  cs,
+                  icon: Icons.filter_list_rounded,
+                  label: filterName ?? l.filter,
+                  tooltip: l.filter,
+                  active: filterName != null,
+                  onTap: () => _showSortFilterSheet(context, cs, tt, only: 1),
+                  onClear: filterName == null
+                      ? null
+                      : () => _currentTab == 1
+                          ? _changeSeriesFilter(SeriesFilter.none)
+                          : _changeFilter(LibraryFilter.none),
+                ),
+              ],
+              if (_currentTab != 3) ...[
+                const SizedBox(width: 8),
+                _viewSwitch(cs, l),
+              ],
+            ],
+            // Stands in for pull to refresh.
+            if (!context.read<LibraryProvider>().isOffline) ...[
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: l.refreshTooltip,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                onPressed: _refreshCurrentTab,
+                icon: Icon(
+                  Icons.refresh_rounded,
+                  size: 20,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _toolButton(
+    ColorScheme cs, {
+    required IconData icon,
+    required String label,
+    required String tooltip,
+    required VoidCallback onTap,
+    IconData? trailing,
+    bool active = false,
+    VoidCallback? onClear,
+  }) {
+    final color = active ? cs.primary : cs.onSurfaceVariant;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: active
+            ? cs.primary.withValues(alpha: Tints.soft)
+            : cs.surfaceContainerLow,
+        shape: StadiumBorder(
+          side: active
+              ? BorderSide.none
+              : BorderSide(color: cs.outlineVariant.withValues(alpha: 0.45)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            height: 36,
+            padding: EdgeInsets.only(left: 14, right: onClear != null ? 6 : 14),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: color),
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 180),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: active ? cs.primary : cs.onSurface,
+                    ),
+                  ),
+                ),
+                if (trailing != null) ...[
+                  const SizedBox(width: 6),
+                  Icon(trailing, size: 15, color: color),
+                ],
+                if (onClear != null) ...[
+                  const SizedBox(width: 2),
+                  InkResponse(
+                    onTap: onClear,
+                    radius: 14,
+                    child: Padding(
+                      padding: const EdgeInsets.all(5),
+                      child: Icon(Icons.close_rounded, size: 16, color: color),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _viewSwitch(ColorScheme cs, AppLocalizations l) {
+    Widget half(bool list, IconData icon, String tooltip) {
+      final active = _listView == list;
+      return Tooltip(
+        message: tooltip,
+        child: InkWell(
+          onTap: active
+              ? null
+              : () {
+                  setState(() => _listView = list);
+                  PlayerSettings.setLibraryListView(list);
+                },
+          child: Container(
+            width: 42,
+            height: 36,
+            color: active ? cs.primary.withValues(alpha: Tints.soft) : null,
+            alignment: Alignment.center,
+            child: Icon(icon, size: 18, color: active ? cs.primary : cs.onSurfaceVariant),
+          ),
+        ),
+      );
+    }
+
+    return Material(
+      color: cs.surfaceContainerLow,
+      shape: StadiumBorder(
+        side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.45)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          half(false, Icons.grid_view_rounded, l.libraryViewGrid),
+          half(true, Icons.view_list_rounded, l.libraryViewList),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(ColorScheme cs, TextTheme tt, AppLocalizations l) {
+    final countText = _countLabel(l);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Row(
@@ -3998,6 +4223,7 @@ class LibraryScreenState extends State<LibraryScreen>
     final entries = _sortedLists();
     final loading = _listsLoadFuture != null;
     return LibraryListsTab(
+      listView: _showsRows,
       entries: entries,
       // Only claim the library has none once a load has actually said so.
       isLoading: entries.isEmpty && loading && !_listsFailed,
@@ -4071,6 +4297,7 @@ class LibraryScreenState extends State<LibraryScreen>
   Widget _buildGrid(Widget headerSliver) {
     final lib = context.watch<LibraryProvider>();
     return LibraryBooksTab(
+      listView: _showsRows,
       desktopMaxCrossAxisExtent: _desktopTileMaxExtent,
       items: _visibleLibraryItems(lib),
       isLoadingPage: _isLoadingPage,
@@ -4332,6 +4559,7 @@ class LibraryScreenState extends State<LibraryScreen>
   // ═══════════════════════════════════════════════════════════════
   Widget _buildSeriesGrid(Widget headerSliver) {
     return LibrarySeriesTab(
+      listView: _showsRows,
       seriesItems: _seriesItems,
       isLoadingSeriesPage: _isLoadingSeriesPage,
       hasMoreSeries: _hasMoreSeries,
@@ -4349,6 +4577,7 @@ class LibraryScreenState extends State<LibraryScreen>
   // ═══════════════════════════════════════════════════════════════
   Widget _buildAuthorsGrid(Widget headerSliver) {
     return LibraryAuthorsTab(
+      listView: _showsRows,
       desktopMaxCrossAxisExtent: _desktopTileMaxExtent,
       authors: _authors,
       isLoadingAuthors: _isLoadingAuthors,

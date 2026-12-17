@@ -18,6 +18,10 @@ class HoverCoverActions extends StatefulWidget {
   final bool selected;
   final VoidCallback? onSelectionToggle;
 
+  /// On a list row the buttons sit at its end, centered, and the row's own
+  /// check stands in for the circle.
+  final bool row;
+
   /// Item id to open in the book editor; null hides the edit shortcut.
   /// Callers gate this on `auth.canUpdateMetadata && !lib.isOffline`.
   final String? editItemId;
@@ -30,6 +34,7 @@ class HoverCoverActions extends StatefulWidget {
     this.selectionMode = false,
     this.selected = false,
     this.onSelectionToggle,
+    this.row = false,
   });
 
   @override
@@ -140,8 +145,8 @@ class _HoverCoverActionsState extends State<HoverCoverActions> {
             ),
           if (widget.onSelectionToggle != null)
             Positioned(
-              top: 4,
-              left: 4,
+              top: widget.row ? 10 : 4,
+              left: widget.row ? 14 : 4,
               child: AnimatedOpacity(
                 opacity: _hovering || showSelection ? 1 : 0,
                 duration: const Duration(milliseconds: 120),
@@ -158,8 +163,9 @@ class _HoverCoverActionsState extends State<HoverCoverActions> {
               ),
             ),
           Positioned(
-            top: 4,
-            right: 4,
+            top: widget.row ? 0 : 4,
+            bottom: widget.row ? 0 : null,
+            right: widget.row ? 10 : 4,
             child: AnimatedOpacity(
               opacity: _hovering && !widget.selectionMode ? 1 : 0,
               duration: const Duration(milliseconds: 120),
