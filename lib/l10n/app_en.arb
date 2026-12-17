@@ -351,6 +351,15 @@
   "downloadsCompleted": "Completed",
   "downloadsEbooks": "Ebooks",
   "downloadsWaiting": "Waiting...",
+  "downloadsTimeLeft": "{time} left",
+  "@downloadsTimeLeft": {
+    "description": "Time until an active download is done, shown after its speed, e.g. 4:05 left",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "downloadsCancel": "Cancel",
   "downloadsDelete": "Delete",
   "downloadsDeleteCount": "Delete {count} download(s)?",

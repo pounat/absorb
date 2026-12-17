@@ -812,6 +812,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get downloadsWaiting => 'Подождите...';
 
   @override
+  String downloadsTimeLeft(String time) {
+    return '$time left';
+  }
+
+  @override
   String get downloadsCancel => 'Отменить';
 
   @override

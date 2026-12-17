@@ -798,6 +798,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get downloadsWaiting => '待機中…';
 
   @override
+  String downloadsTimeLeft(String time) {
+    return '$time left';
+  }
+
+  @override
   String get downloadsCancel => 'キャンセル';
 
   @override

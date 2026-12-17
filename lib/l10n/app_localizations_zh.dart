@@ -788,6 +788,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloadsWaiting => '等待中...';
 
   @override
+  String downloadsTimeLeft(String time) {
+    return '$time left';
+  }
+
+  @override
   String get downloadsCancel => '取消';
 
   @override

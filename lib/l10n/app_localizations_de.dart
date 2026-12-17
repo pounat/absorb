@@ -817,6 +817,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get downloadsWaiting => 'Warten...';
 
   @override
+  String downloadsTimeLeft(String time) {
+    return 'noch $time';
+  }
+
+  @override
   String get downloadsCancel => 'Abbrechen';
 
   @override

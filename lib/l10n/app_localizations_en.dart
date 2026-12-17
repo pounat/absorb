@@ -809,6 +809,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadsWaiting => 'Waiting...';
 
   @override
+  String downloadsTimeLeft(String time) {
+    return '$time left';
+  }
+
+  @override
   String get downloadsCancel => 'Cancel';
 
   @override

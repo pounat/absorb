@@ -1590,6 +1590,12 @@ abstract class AppLocalizations {
   /// **'Waiting...'**
   String get downloadsWaiting;
 
+  /// Time until an active download is done, shown after its speed, e.g. 4:05 left
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String downloadsTimeLeft(String time);
+
   /// No description provided for @downloadsCancel.
   ///
   /// In en, this message translates to:

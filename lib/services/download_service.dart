@@ -22,6 +22,7 @@ import 'narration_service.dart';
 import 'offline_source.dart';
 import 'server_backend.dart';
 import '../utils/app_platform.dart';
+import '../utils/download_rate.dart';
 import '../utils/percent_escapes.dart';
 import 'user_account_service.dart';
 
@@ -41,6 +42,14 @@ class DownloadInfo {
   final String? localDirPath;
   final String? libraryId;
 
+  /// While downloading: current speed in bytes per second, null when not
+  /// known yet. Live only, never stored.
+  final double? bytesPerSecond;
+
+  /// While downloading: time until done, null when not known yet. Live
+  /// only, never stored.
+  final Duration? timeRemaining;
+
   DownloadInfo({
     required this.itemId,
     this.status = DownloadStatus.none,
@@ -53,6 +62,8 @@ class DownloadInfo {
     this.localCoverPath,
     this.localDirPath,
     this.libraryId,
+    this.bytesPerSecond,
+    this.timeRemaining,
   });
 
   Map<String, dynamic> toJson() => {
@@ -183,10 +194,16 @@ class _PendingBook {
 
   final Map<int, double> trackProgress = {};
   final Map<int, TaskStatus> trackStatus = {};
+  /// Latest speed and size each track reported, for the book's speed and
+  /// time left.
+  final Map<int, DownloadFileRate> trackRates = {};
+  /// The book's smoothed speed and time left, null until a track has a speed.
+  DownloadRate? rate;
   DateTime lastUi = DateTime.fromMillisecondsSinceEpoch(0);
   /// Throttle state for the byte-accurate notification overlay.
   int notifPct = -1;
   int notifDone = -1;
+  String notifBody = '';
   DateTime notifPost = DateTime.fromMillisecondsSinceEpoch(0);
   /// Last time any track update arrived, so the slot-leak reconciler can spot a
   /// book whose terminal updates were missed.
@@ -1437,6 +1454,10 @@ class DownloadService extends ChangeNotifier {
     _downloaderConfigured = true;
   }
 
+  /// Running text of a single-file download's notification. The package
+  /// fills in the tokens itself, so speed and time left update with the bar.
+  static const _singleFileRunningBody = '{progress} · {networkSpeed} · {timeRemaining}';
+
   AppLocalizations? _l() {
     final ctx = rootNavigatorKey.currentContext;
     return ctx != null ? AppLocalizations.of(ctx) : null;
@@ -2435,7 +2456,7 @@ class DownloadService extends ChangeNotifier {
           // Static text on iOS: iOS can't update a notification in place, so
           // dynamic tokens would re-issue it on every change.
           ? TaskNotification(title, l?.downloadNotifDownloadingTitle ?? 'Downloading')
-          : TaskNotification(title, multiFile ? '{numFinished} / {numTotal}' : '{progress}');
+          : TaskNotification(title, multiFile ? '{numFinished} / {numTotal}' : _singleFileRunningBody);
       final completeNotif = TaskNotification(
         l?.downloadNotifCompleteTitle ?? 'Download Complete',
         l?.downloadNotifCompleteBody(title) ?? '$title is ready to listen offline',
@@ -2617,7 +2638,7 @@ class DownloadService extends ChangeNotifier {
       final l = _l();
       final runningNotif = AppPlatform.isIOS
           ? TaskNotification(title, l?.downloadNotifDownloadingTitle ?? 'Downloading')
-          : TaskNotification(title, '{progress}');
+          : TaskNotification(title, _singleFileRunningBody);
       final completeNotif = TaskNotification(
         l?.downloadNotifCompleteTitle ?? 'Download Complete',
         l?.downloadNotifCompleteBody(title) ?? '$title is ready to listen offline',
@@ -2986,9 +3007,27 @@ class DownloadService extends ChangeNotifier {
       final prog = update.progress;
       if (prog >= 0 && prog <= 1) {
         p.trackProgress[i] = prog;
+        p.trackRates[i] = DownloadFileRate(
+          progress: prog,
+          expectedBytes: update.hasExpectedFileSize ? update.expectedFileSize : -1,
+          // The package reports MB/s in decimal megabytes.
+          bytesPerSecond: update.hasNetworkSpeed ? update.networkSpeed * 1000 * 1000 : -1,
+          active: prog < 1,
+        );
         _emitBookProgress(itemId, p);
       }
     } else if (update is TaskStatusUpdate) {
+      // A track that stopped (paused, waiting, done, failed) no longer adds to
+      // the book's speed.
+      final last = p.trackRates[i];
+      if (last != null && update.status != TaskStatus.running) {
+        p.trackRates[i] = DownloadFileRate(
+          progress: update.status == TaskStatus.complete ? 1 : last.progress,
+          expectedBytes: last.expectedBytes,
+          bytesPerSecond: -1,
+          active: false,
+        );
+      }
       if (_signInRanOut(itemId, p, update)) {
         p.signInRenewals++;
         unawaited(_carryOnWithFreshSignIn(itemId, i, update));
@@ -3077,6 +3116,8 @@ class DownloadService extends ChangeNotifier {
     final now = DateTime.now();
     if (now.difference(p.lastUi).inMilliseconds < 250) return;
     p.lastUi = now;
+    final reading = DownloadRate.combine(p.trackRates.values, p.trackCount);
+    if (reading != null) p.rate = reading.smoothedWith(p.rate);
     unawaited(_updateBookNotification(itemId, p, now));
     _downloads[itemId] = DownloadInfo(
       itemId: itemId,
@@ -3086,6 +3127,8 @@ class DownloadService extends ChangeNotifier {
       author: p.author,
       coverUrl: p.coverUrl,
       libraryId: p.libraryId,
+      bytesPerSecond: p.rate?.bytesPerSecond,
+      timeRemaining: p.rate?.remaining,
     );
     notifyListeners();
   }
@@ -3446,16 +3489,21 @@ class DownloadService extends ChangeNotifier {
     final done = p.trackStatus.values.where((s) => s == TaskStatus.complete).length;
     if (done >= p.trackCount) return; // the terminal post owns it from here
     final pct = (p.overallProgress * 100).clamp(0.0, 100.0).round();
-    if (pct == p.notifPct && done == p.notifDone) return;
+    final body = [
+      '$done / ${p.trackCount}',
+      ...bookRateParts(p.rate, _l()?.localeName),
+    ].join(' · ');
+    if (pct == p.notifPct && done == p.notifDone && body == p.notifBody) return;
     if (now.difference(p.notifPost).inMilliseconds < 1000) return;
     p.notifPct = pct;
     p.notifDone = done;
+    p.notifBody = body;
     p.notifPost = now;
     try {
       await FlutterLocalNotificationsPlugin().show(
         _groupNotifId(itemId),
         p.title,
-        '$done / ${p.trackCount}',
+        body,
         NotificationDetails(
           // Same channel the package posts on, so no second channel shows up
           // in the app's notification settings.
