@@ -438,7 +438,7 @@ class OidcService {
     final authMethods = status['authMethods'] as List<dynamic>? ?? [];
     final hasOidc = authMethods.contains('openid');
     final authFormData = status['authFormData'] as Map<String, dynamic>? ?? {};
-    final buttonText = authFormData['openIDButtonText'] as String? ?? 'Login with OpenID';
+    final buttonText = authFormData['authOpenIDButtonText'] as String? ?? 'Login with OpenID';
 
     return OidcConfig(
       enabled: hasOidc,
