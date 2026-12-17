@@ -19,6 +19,7 @@ import 'audio_player_service.dart';
 import 'api_service.dart';
 import 'bookorbit_media_proxy.dart';
 import 'server_backend.dart';
+import 'signed_out_playback.dart';
 import 'download_service.dart';
 import 'metadata_override_service.dart';
 import 'native_tab_bar.dart';
@@ -678,16 +679,20 @@ class HomeWidgetService {
       return null;
     }
 
-    final api = _apiFromPrefs(prefs);
+    final sessionApi = _apiFromPrefs(prefs);
+    final signedOut = sessionApi == null && SignedOutPlayback.expiredAccount() != null;
+    final api = sessionApi ?? (signedOut ? SignedOutPlayback.api() : null);
     debugPrint(
-      '[HomeWidget] play_pause: api=${api != null}',
+      '[HomeWidget] play_pause: api=${api != null} signedOut=$signedOut',
     );
     if (api == null) return null;
+    if (signedOut) SignedOutPlayback.started();
 
     // A car that sends play as it connects then started a book finished
     // elsewhere from the top, and the first sync un-finished it.
     Map<String, dynamic>? serverProgress;
     if (!offline &&
+        !signedOut &&
         await finishedOnServer(
           () async => serverProgress = await api.getItemProgress(progressKey),
         )) {
