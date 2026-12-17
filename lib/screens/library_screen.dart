@@ -80,6 +80,22 @@ double libraryGridBottomPadding(BuildContext context) =>
         // needs extra room to clear them.
         : (NativeTabBar.overPage ? 230 : 180);
 
+/// Where the A to Z strip starts: below the library header.
+double libraryAlphabetBarTop(BuildContext context) =>
+    isDesktopWorkspace(context)
+        ? 184
+        : NativeTabBar.sideways
+        ? 112
+        : 164;
+
+/// Where the A to Z strip stops: above the tab bar and the mini player.
+double libraryAlphabetBarBottom(BuildContext context) =>
+    isDesktopWorkspace(context)
+        ? 24
+        : NativeTabBar.sideways
+        ? 16
+        : libraryGridBottomPadding(context) - 50;
+
 const double kDesktopLibraryTileMaxExtent = 220;
 
 /// [crossAxisCount] is the phone column count from the cover size setting;
@@ -656,6 +672,11 @@ class LibraryScreenState extends State<LibraryScreen>
   bool _rectangleCovers = false;
   bool _showSubtitles = false;
   bool _listView = false;
+
+  // Phones and tablets: the books as rows (the workspace has [_listView]).
+  bool _libraryRows = false;
+  bool _alphabetBar = false;
+  bool _shelfRows = false;
   // Desktop grid tile size, stepped by the control at the bottom right. Phone
   // grids take their size from the cover size setting instead.
   int _bookshelfCoverSize = 120;
@@ -1006,6 +1027,7 @@ class LibraryScreenState extends State<LibraryScreen>
     PlayerSettings.getLibraryListView().then((v) {
       if (mounted && v != _listView) setState(() => _listView = v);
     });
+    _loadBrowseLayout();
     PlayerSettings.getRectangleCoversFor(lib.selectedLibraryId).then((v) {
       if (mounted) setState(() => _rectangleCovers = v);
     });
@@ -1224,7 +1246,25 @@ class LibraryScreenState extends State<LibraryScreen>
     }
   }
 
+  /// The list view, A to Z strip and shelf rows switches from Settings.
+  Future<void> _loadBrowseLayout() async {
+    final values = await Future.wait([
+      PlayerSettings.getLibraryRows(),
+      PlayerSettings.getLibraryAlphabetBar(),
+      PlayerSettings.getLibraryShelfRows(),
+    ]);
+    if (!mounted) return;
+    if (values[0] != _libraryRows || values[1] != _alphabetBar || values[2] != _shelfRows) {
+      setState(() {
+        _libraryRows = values[0];
+        _alphabetBar = values[1];
+        _shelfRows = values[2];
+      });
+    }
+  }
+
   void _onSettingsChanged() {
+    _loadBrowseLayout();
     Future.wait([
       PlayerSettings.getHideEbookOnly(),
       PlayerSettings.getCollapseSeries(),
@@ -3925,6 +3965,38 @@ class LibraryScreenState extends State<LibraryScreen>
   /// have no covers and are always a list.
   bool get _showsRows => _listView && isDesktopWorkspace(context);
 
+  /// The books tab as rows: the workspace's own switch there, the setting
+  /// everywhere else.
+  bool get _booksAsRows =>
+      isDesktopWorkspace(context) ? _listView : _libraryRows;
+
+  /// The letter a book is filed under for the A to Z strip, while the books
+  /// are sorted by title or author. null hides the strip.
+  String Function(Map<String, dynamic>)? get _bookAlphabetKey {
+    if (!_alphabetBar) return null;
+    String? field(Map<String, dynamic> item, List<String> keys) {
+      final collapsed = item['collapsedSeries'];
+      if (collapsed is Map) {
+        return (collapsed['nameIgnorePrefix'] ?? collapsed['name'])?.toString();
+      }
+      final media = item['media'];
+      final metadata = media is Map ? media['metadata'] : null;
+      if (metadata is! Map) return null;
+      for (final k in keys) {
+        final v = metadata[k]?.toString() ?? '';
+        if (v.isNotEmpty) return v;
+      }
+      return null;
+    }
+
+    return switch (_sort) {
+      LibrarySort.alphabetical => (i) => field(i, const ['titleIgnorePrefix', 'title']) ?? '',
+      LibrarySort.authorName => (i) => field(i, const ['authorNameLF', 'author', 'authorName']) ?? '',
+      LibrarySort.authorFirstLast => (i) => field(i, const ['authorName', 'author']) ?? '',
+      _ => null,
+    };
+  }
+
   LibraryTab get _libraryTab => switch (_currentTab) {
     1 => LibraryTab.series,
     2 => LibraryTab.authors,
@@ -4273,6 +4345,9 @@ class LibraryScreenState extends State<LibraryScreen>
     final loading = _listsLoadFuture != null;
     return LibraryListsTab(
       listView: _showsRows,
+      shelfRows: _shelfRows,
+      alphabetBar: _alphabetBar && _listsSort == LibrarySort.alphabetical,
+      alphabetDescending: !_listsSortAsc,
       entries: entries,
       // Only claim the library has none once a load has actually said so.
       isLoading: entries.isEmpty && loading && !_listsFailed,
@@ -4346,7 +4421,9 @@ class LibraryScreenState extends State<LibraryScreen>
   Widget _buildGrid(Widget headerSliver) {
     final lib = context.watch<LibraryProvider>();
     return LibraryBooksTab(
-      listView: _showsRows,
+      listView: _booksAsRows,
+      alphabetKey: _bookAlphabetKey,
+      alphabetDescending: !_sortAsc,
       desktopMaxCrossAxisExtent: _desktopTileMaxExtent,
       items: _visibleLibraryItems(lib),
       isLoadingPage: _isLoadingPage,
@@ -4609,6 +4686,9 @@ class LibraryScreenState extends State<LibraryScreen>
   Widget _buildSeriesGrid(Widget headerSliver) {
     return LibrarySeriesTab(
       listView: _showsRows,
+      shelfRows: _shelfRows,
+      alphabetBar: _alphabetBar && _seriesSort == LibrarySort.alphabetical,
+      alphabetDescending: !_seriesSortAsc,
       seriesItems: _seriesItems,
       isLoadingSeriesPage: _isLoadingSeriesPage,
       hasMoreSeries: _hasMoreSeries,

@@ -370,6 +370,9 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _showAudibleRating = true;
   bool _showGoodreadsButton = false;
   bool _homeCardsOpenDetails = false;
+  bool _libraryRows = false;
+  bool _libraryAlphabetBar = false;
+  bool _libraryShelfRows = false;
   bool _showExplicitBadge = true;
   bool _showEbookBadge = true;
   bool _loggingEnabled = false;
@@ -1650,6 +1653,16 @@ class SettingsScreenState extends State<SettingsScreen> {
     });
     final cardsOpenDetails = await PlayerSettings.getHomeCardsOpenDetails();
     if (mounted) setState(() => _homeCardsOpenDetails = cardsOpenDetails);
+    final libraryRows = await PlayerSettings.getLibraryRows();
+    final alphabetBar = await PlayerSettings.getLibraryAlphabetBar();
+    final shelfRows = await PlayerSettings.getLibraryShelfRows();
+    if (mounted) {
+      setState(() {
+        _libraryRows = libraryRows;
+        _libraryAlphabetBar = alphabetBar;
+        _libraryShelfRows = shelfRows;
+      });
+    }
     final libId = mounted ? context.read<LibraryProvider>().selectedLibraryId : null;
     if (libId != null) _loadCurrentLibraryOverrides(libId);
     if (AppPlatform.isIOS) _refreshSiriStatus();
@@ -5023,6 +5036,42 @@ class SettingsScreenState extends State<SettingsScreen> {
             onChanged: _loaded ? (v) {
               setState(() => _homeCardsOpenDetails = v);
               PlayerSettings.setHomeCardsOpenDetails(v);
+            } : null,
+          ),
+          // The workspace layout switches grid and list from the library's
+          // own tool row.
+          if (!isDesktopWorkspace(context))
+            SettingsSwitchTile(
+              title: l.libraryRowsSetting,
+              subtitle: _libraryRows
+                    ? l.libraryRowsSettingOnSubtitle
+                    : l.libraryRowsSettingOffSubtitle,
+              value: _libraryRows,
+              onChanged: _loaded ? (v) {
+                setState(() => _libraryRows = v);
+                PlayerSettings.setLibraryRows(v);
+              } : null,
+            ),
+          SettingsSwitchTile(
+            title: l.libraryShelfRowsSetting,
+            subtitle: _libraryShelfRows
+                  ? l.libraryShelfRowsSettingOnSubtitle
+                  : l.libraryShelfRowsSettingOffSubtitle,
+            value: _libraryShelfRows,
+            onChanged: _loaded ? (v) {
+              setState(() => _libraryShelfRows = v);
+              PlayerSettings.setLibraryShelfRows(v);
+            } : null,
+          ),
+          SettingsSwitchTile(
+            title: l.libraryAlphabetBarSetting,
+            subtitle: _libraryAlphabetBar
+                  ? l.libraryAlphabetBarSettingOnSubtitle
+                  : l.libraryAlphabetBarSettingOffSubtitle,
+            value: _libraryAlphabetBar,
+            onChanged: _loaded ? (v) {
+              setState(() => _libraryAlphabetBar = v);
+              PlayerSettings.setLibraryAlphabetBar(v);
             } : null,
           ),
           SettingsSwitchTile(

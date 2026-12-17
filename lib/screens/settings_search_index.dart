@@ -150,6 +150,10 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     // ── Library ──
     SettingSearchEntry('Library', l.sectionLibrary, l.settingsPodcastTab, [l.settingsPodcastTabDesc]),
     SettingSearchEntry('Library', l.sectionLibrary, l.settingsPodcastTabLibrary, const []),
+    if (!desktop)
+      SettingSearchEntry('Library', l.sectionLibrary, l.libraryRowsSetting, [l.libraryRowsSettingOnSubtitle, l.libraryRowsSettingOffSubtitle]),
+    SettingSearchEntry('Library', l.sectionLibrary, l.libraryShelfRowsSetting, [l.libraryShelfRowsSettingOnSubtitle, l.libraryShelfRowsSettingOffSubtitle]),
+    SettingSearchEntry('Library', l.sectionLibrary, l.libraryAlphabetBarSetting, [l.libraryAlphabetBarSettingOnSubtitle, l.libraryAlphabetBarSettingOffSubtitle]),
     SettingSearchEntry('Library', l.sectionLibrary, l.hideEbookOnlyTitles, [l.hideEbookOnlyOnSubtitle, l.hideEbookOnlyOffSubtitle]),
     SettingSearchEntry('Library', l.sectionLibrary, l.showGoodreadsButton, [l.showGoodreadsOnSubtitle, l.showGoodreadsOffSubtitle]),
     SettingSearchEntry('Library', l.sectionLibrary, l.showExplicitBadge, [l.showExplicitBadgeOnSubtitle, l.showExplicitBadgeOffSubtitle]),

@@ -1450,6 +1450,25 @@ class PlayerSettings {
   static Future<bool> getLibraryListView() => _get('libraryListView', false);
   static Future<void> setLibraryListView(bool value) => _set('libraryListView', value);
 
+  /// Phones and tablets: the books tab as rows with title, author,
+  /// narrator and length in place of cover tiles. The workspace layout has
+  /// its own grid or list switch ([getLibraryListView]).
+  static Future<bool> getLibraryRows() => _get('libraryRows', false);
+  static Future<void> setLibraryRows(bool value) =>
+      _set('libraryRows', value, notify: true);
+
+  /// A letter strip down the edge of the books, series and lists tabs that
+  /// jumps to a letter while they are sorted by name.
+  static Future<bool> getLibraryAlphabetBar() => _get('libraryAlphabetBar', false);
+  static Future<void> setLibraryAlphabetBar(bool value) =>
+      _set('libraryAlphabetBar', value, notify: true);
+
+  /// Series, collections and playlists as one row each, with their covers
+  /// side by side, in place of stacked-cover tiles.
+  static Future<bool> getLibraryShelfRows() => _get('libraryShelfRows', false);
+  static Future<void> setLibraryShelfRows(bool value) =>
+      _set('libraryShelfRows', value, notify: true);
+
   static Future<String> getListsSort() => _get('listsSort', 'alphabetical');
   static Future<void> setListsSort(String value) => _set('listsSort', value);
 

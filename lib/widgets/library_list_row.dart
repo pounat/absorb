@@ -9,6 +9,9 @@ typedef LibraryRowCell = ({String text, int flex, double from});
 double libraryListRowHeight(BuildContext context) =>
     32 + MediaQuery.textScalerOf(context).scale(36);
 
+/// The room [LibraryListSliver] gives each row.
+double libraryListRowExtent(BuildContext context) => libraryListRowHeight(context) + 2;
+
 /// A library tile laid out as a row: cover, title and who it is by, then
 /// whatever columns fit. Only the workspace layout shows these.
 class LibraryListRow extends StatefulWidget {
@@ -145,11 +148,14 @@ class _LibraryListRowState extends State<LibraryListRow> {
 class LibraryListSliver extends StatelessWidget {
   final int count;
   final NullableIndexedWidgetBuilder itemBuilder;
-  const LibraryListSliver({super.key, required this.count, required this.itemBuilder});
+
+  /// Each row's height. Defaults to [libraryListRowExtent].
+  final double? itemExtent;
+  const LibraryListSliver({super.key, required this.count, required this.itemBuilder, this.itemExtent});
 
   @override
   Widget build(BuildContext context) => SliverFixedExtentList(
-        itemExtent: libraryListRowHeight(context) + 2,
+        itemExtent: itemExtent ?? libraryListRowExtent(context),
         delegate: SliverChildBuilderDelegate(itemBuilder, childCount: count),
       );
 }

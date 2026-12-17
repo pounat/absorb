@@ -3762,6 +3762,38 @@ class AppLocalizationsFr extends AppLocalizations {
       'Désactivé - tous les éléments de la bibliothèque sont affichés';
 
   @override
+  String get libraryRowsSetting => 'List view';
+
+  @override
+  String get libraryRowsSettingOnSubtitle =>
+      'Books are a list with title, author, narrator and length';
+
+  @override
+  String get libraryRowsSettingOffSubtitle =>
+      'Off - books are a grid of covers';
+
+  @override
+  String get libraryShelfRowsSetting => 'Series and lists as rows';
+
+  @override
+  String get libraryShelfRowsSettingOnSubtitle =>
+      'Each series, collection and playlist is a row with its covers side by side';
+
+  @override
+  String get libraryShelfRowsSettingOffSubtitle =>
+      'Off - stacked covers in a grid';
+
+  @override
+  String get libraryAlphabetBarSetting => 'A–Z scrollbar';
+
+  @override
+  String get libraryAlphabetBarSettingOnSubtitle =>
+      'A letter strip on the edge jumps through the list view and the series and list rows while they are sorted by name';
+
+  @override
+  String get libraryAlphabetBarSettingOffSubtitle => 'Off - no letter strip';
+
+  @override
   String get audibleRatings => 'Notes Audible';
 
   @override

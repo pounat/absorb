@@ -6498,6 +6498,60 @@ abstract class AppLocalizations {
   /// **'Off - all library items shown'**
   String get hideEbookOnlyOffSubtitle;
 
+  /// No description provided for @libraryRowsSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'List view'**
+  String get libraryRowsSetting;
+
+  /// No description provided for @libraryRowsSettingOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Books are a list with title, author, narrator and length'**
+  String get libraryRowsSettingOnSubtitle;
+
+  /// No description provided for @libraryRowsSettingOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Off - books are a grid of covers'**
+  String get libraryRowsSettingOffSubtitle;
+
+  /// No description provided for @libraryShelfRowsSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Series and lists as rows'**
+  String get libraryShelfRowsSetting;
+
+  /// No description provided for @libraryShelfRowsSettingOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Each series, collection and playlist is a row with its covers side by side'**
+  String get libraryShelfRowsSettingOnSubtitle;
+
+  /// No description provided for @libraryShelfRowsSettingOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Off - stacked covers in a grid'**
+  String get libraryShelfRowsSettingOffSubtitle;
+
+  /// No description provided for @libraryAlphabetBarSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'A–Z scrollbar'**
+  String get libraryAlphabetBarSetting;
+
+  /// No description provided for @libraryAlphabetBarSettingOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A letter strip on the edge jumps through the list view and the series and list rows while they are sorted by name'**
+  String get libraryAlphabetBarSettingOnSubtitle;
+
+  /// No description provided for @libraryAlphabetBarSettingOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Off - no letter strip'**
+  String get libraryAlphabetBarSettingOffSubtitle;
+
   /// No description provided for @audibleRatings.
   ///
   /// In en, this message translates to:

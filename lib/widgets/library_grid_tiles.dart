@@ -20,6 +20,7 @@ import 'book_details_card.dart';
 import 'books_sheet_shared.dart' show coverGridTextScale, coverGridDecodeWidth;
 import 'episode_list_sheet.dart';
 import 'hover_cover_actions.dart';
+import 'library_book_row.dart';
 import 'library_list_row.dart';
 import '../utils/duration_format.dart';
 import '../services/upcoming_releases_service.dart';
@@ -161,7 +162,30 @@ class _GridBookTileState extends State<GridBookTile> {
               !lib.isPodcastLibrary)
           ? () => showQuickActionsSheet(context, itemId, initialItem: widget.item)
           : null,
-      child: widget.row ? LibraryListRow(
+      child: widget.row && !isDesktopWorkspace(context) ? LibraryBookRow(
+        cover: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: CoverOrigin(item: widget.item, radius: 8, cover: picture(), child: picture()),
+        ),
+        coverAspectRatio: widget.coverAspectRatio,
+        byline: [
+          author,
+          metadata['publishedYear']?.toString() ?? '',
+        ].where((s) => s.isNotEmpty).join(' · '),
+        title: title,
+        series: metadata['seriesName'] as String? ?? '',
+        narrator: (metadata['narratorName'] as String? ?? '').isEmpty
+            ? ''
+            : l.narratedBy(metadata['narratorName'] as String),
+        pill: lib.isPodcastLibrary
+            ? (unfinishedCount > 0 ? l.episodeListEpisodeCount(unfinishedCount) : '')
+            : _rowLength(l, (media['duration'] as num?)?.toDouble() ?? 0, progress, isFinished),
+        pillIcon: lib.isPodcastLibrary ? Icons.podcasts_rounded : Icons.headphones_rounded,
+        progress: progress,
+        finished: isFinished,
+        selectionMode: widget.selectionMode,
+        selected: widget.selected,
+      ) : widget.row ? LibraryListRow(
         cover: AspectRatio(
           aspectRatio: widget.coverAspectRatio,
           child: ClipRRect(
@@ -441,6 +465,13 @@ class _GridBookTileState extends State<GridBookTile> {
   }
 }
 
+/// The pill on a phone list row: the length, or the time left once started.
+String _rowLength(AppLocalizations l, double duration, double progress, bool finished) {
+  if (duration <= 0) return '';
+  if (finished || progress <= 0) return formatHm(duration);
+  return l.nowPlayingTimeLeft(formatHm(duration * (1 - progress.clamp(0.0, 1.0))));
+}
+
 Widget _rowCover(BuildContext context, String? url, double aspectRatio, String title) {
   final placeholder = CoverPlaceholder(title: title);
   return AspectRatio(
@@ -697,7 +728,16 @@ class GridSeriesTile extends StatelessWidget {
       onLongPress: seriesId.isNotEmpty
           ? () => showSeriesScanMenu(context, seriesId, seriesName)
           : null,
-      child: row ? LibraryListRow(
+      child: row && !isDesktopWorkspace(context) ? LibraryBookRow(
+        cover: _rowCover(context, coverUrls.firstOrNull, coverAspectRatio, seriesName),
+        coverAspectRatio: coverAspectRatio,
+        byline: author,
+        title: seriesName,
+        pill: l.seriesBooksBookCount(numBooks),
+        pillIcon: Icons.collections_bookmark_rounded,
+        progress: seriesProgress,
+        finished: itemIds.isNotEmpty && finished == itemIds.length,
+      ) : row ? LibraryListRow(
         cover: _rowCover(context, coverUrls.firstOrNull, coverAspectRatio, seriesName),
         title: seriesName,
         subtitle: author,
