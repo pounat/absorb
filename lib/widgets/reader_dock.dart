@@ -63,6 +63,9 @@ class ReaderDock extends StatefulWidget {
 
   final double waveWidth;
 
+  /// The widest the panel gets with every control on it.
+  final double fullWidth;
+
   /// The wave was tapped.
   final VoidCallback onWaveTap;
 
@@ -85,6 +88,7 @@ class ReaderDock extends StatefulWidget {
     required this.onSkip,
     this.above,
     this.waveWidth = 48,
+    this.fullWidth = 520,
   });
 
   static const pillHeight = 56.0;
@@ -149,7 +153,7 @@ class _ReaderDockState extends State<ReaderDock> {
       final width = switch (_shown) {
         ReaderDockMode.wave => widget.waveWidth,
         ReaderDockMode.pill => null,
-        _ => (box.maxWidth - 24).clamp(0.0, 520.0),
+        _ => (box.maxWidth - 24).clamp(0.0, widget.fullWidth),
       };
       Widget content = switch (_shown) {
         ReaderDockMode.wave => InkWell(

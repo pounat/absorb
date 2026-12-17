@@ -1,4 +1,5 @@
 import '../utils/app_platform.dart';
+import '../utils/phone_sideways.dart';
 import '../utils/reader_frame_stub.dart' if (dart.library.js_interop) '../utils/reader_frame_web.dart';
 import 'expressive.dart';
 import 'dart:async';
@@ -8125,8 +8126,10 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     final percent = chapterOnly
         ? (_chapterPageTotal > 0 ? '${(chapterProgress * 100).round()}%' : '')
         : '${(bookProgress * 100).toStringAsFixed(1)}%';
+    // Turned sideways the place in the book goes up beside the title.
+    final oneLine = PhoneSideways.of(context);
     final content = Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+      padding: EdgeInsets.fromLTRB(8, oneLine ? 2 : 4, 8, oneLine ? 6 : 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -8143,12 +8146,13 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                   onPressed: _handleClose,
                 ),
               ),
+              if (oneLine) const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   widget.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
+                  textAlign: oneLine ? TextAlign.start : TextAlign.center,
                   style: TextStyle(
                     color: fg,
                     fontWeight: FontWeight.w600,
@@ -8156,6 +8160,13 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                   ),
                 ),
               ),
+              if (oneLine)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: _topBarDetails(fg.withValues(alpha: 0.87), percent, end: true),
+                  ),
+                ),
               if (!AppPlatform.isTv)
                 SizedBox(
                   width: 40,
@@ -8183,7 +8194,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
           ),
           // Both bars fit in the height one bar takes, so a pinned page
           // doesn't change size and re-paginate when this is switched.
-          SizedBox(height: both ? 2 : 6),
+          SizedBox(height: oneLine ? (both ? 0 : 4) : (both ? 2 : 6)),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Column(
@@ -8194,8 +8205,10 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                   bar(bookProgress, 2),
                 ] else
                   bar(chapterOnly ? chapterProgress : bookProgress, 3),
-                const SizedBox(height: 4),
-                _topBarDetails(fg.withValues(alpha: 0.87), percent),
+                if (!oneLine) ...[
+                  const SizedBox(height: 4),
+                  _topBarDetails(fg.withValues(alpha: 0.87), percent),
+                ],
               ],
             ),
           ),
@@ -8207,27 +8220,27 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   }
 
   /// Where you are, under the bar: read at arm's length, so not small print.
-  Widget _topBarDetails(Color color, String percent) {
+  Widget _topBarDetails(Color color, String percent, {bool end = false}) {
     final style = TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w500);
+    final chapter = Padding(
+      padding: EdgeInsets.symmetric(horizontal: end ? 14 : 8),
+      child: Text(
+        _currentChapterTitle ?? '',
+        textAlign: TextAlign.center,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      ),
+    );
     return Row(
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
               if (_chapterPageTotal > 0)
                 Text(
                   '$_chapterPage / $_chapterPageTotal',
                   style: style,
                 ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Text(
-                    _currentChapterTitle ?? '',
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: style,
-                  ),
-                ),
-              ),
+              end ? Flexible(child: chapter) : Expanded(child: chapter),
               Text(
                 percent,
                 style: style,
@@ -8972,7 +8985,10 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
 
   /// Playback controls for immersion reading (listen while you read). Drives the
   /// shared player; only shown while a book is loaded.
-  Widget _buildMediaBar(Color fg, Color accent) {
+  ///
+  /// With [beside], everything is on one line and that takes the room between
+  /// the playback buttons and More.
+  Widget _buildMediaBar(Color fg, Color accent, {Widget? beside}) {
     final player = AudioPlayerService();
     return ListenableBuilder(
       listenable: Listenable.merge([player, expressiveNotifier]),
@@ -8980,7 +8996,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
         // This book is the live session?
         final isActive = player.hasBook && player.currentItemId == widget.itemId;
         // Show whenever this book has audio, or it's already the active session.
-        if (!isActive && !_hasAudio) return const SizedBox.shrink();
+        if (!isActive && !_hasAudio) return beside ?? const SizedBox.shrink();
         final fwdIcon = _forwardSkip == 5
             ? Icons.forward_5_rounded
             : _forwardSkip == 10 ? Icons.forward_10_rounded : Icons.forward_30_rounded;
@@ -9001,19 +9017,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                 child: Center(child: button),
               )
             : button;
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 64,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: _barShortcut(fg, dim),
-                ),
-              ),
-              Expanded(
-                child: FittedBox(
+        final playback = FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -9064,21 +9068,32 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                       onPressed: isActive ? () => player.skipForward(_forwardSkip) : null,
                     )),
                   ],
-                )),
-              ),
+                ));
+        final more = IconButton(
+          icon: Icon(
+              AppPlatform.isTv ? Icons.keyboard_arrow_up_rounded : Icons.more_horiz_rounded,
+              color: fg),
+          tooltip: AppLocalizations.of(context)!.readerMoreControls,
+          onPressed: _showReaderControls,
+        );
+        if (beside != null) {
+          return Row(children: [
+            SizedBox(width: _lineShortcut, child: Center(child: _barShortcut(fg, dim))),
+            playback,
+            Expanded(child: beside),
+            SizedBox(width: _lineMore, child: more),
+          ]);
+        }
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(
+            children: [
               SizedBox(
                 width: 64,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: IconButton(
-                    icon: Icon(
-                        AppPlatform.isTv ? Icons.keyboard_arrow_up_rounded : Icons.more_horiz_rounded,
-                        color: fg),
-                    tooltip: AppLocalizations.of(context)!.readerMoreControls,
-                    onPressed: _showReaderControls,
-                  ),
-                ),
+                child: Align(alignment: Alignment.centerLeft, child: _barShortcut(fg, dim)),
               ),
+              Expanded(child: playback),
+              SizedBox(width: 64, child: Align(alignment: Alignment.centerRight, child: more)),
             ],
           ),
         );
@@ -9091,7 +9106,11 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   bool get _awayFromNarration =>
       _readAlongBrowsing && (_sentenceMode || !(_narrationReadAlong && _narrationOnScreen));
 
+  static const _lineShortcut = 56.0;
+  static const _lineMore = 48.0;
+
   Widget _buildDock(Color bg, Color fg, Color accent) {
+    final sideways = PhoneSideways.of(context);
     final full = _dockMode == ReaderDockMode.full;
     final eink = PlayerSettings.einkMode;
     return Stack(
@@ -9116,7 +9135,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
           ),
         ),
         Padding(
-          padding: EdgeInsets.only(top: full ? 20 : 0),
+          padding: EdgeInsets.only(top: full ? (sideways ? 12 : 20) : 0),
           child: SafeArea(
             top: false,
             child: Padding(
@@ -9137,7 +9156,8 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                   bg: bg,
                   fg: fg,
                 ),
-                full: (_) => _dockControls(fg, accent),
+                fullWidth: sideways ? _sidewaysPanel : 520,
+                full: (_) => sideways ? _dockLine(fg, accent) : _dockControls(fg, accent),
                 onWaveTap: _toggleThisBook,
                 onResize: _resizeDock,
                 onSkip: _skipFromPill,
@@ -9283,6 +9303,68 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     );
   }
 
+  static const _sidewaysPanel = 860.0;
+
+  /// Every control on one line: turned sideways a phone has width to spare
+  /// and no height.
+  Widget _dockLine(Color fg, Color accent) {
+    final still = PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context);
+    final tools = [
+      for (final id in const ['readalong', 'chapters', 'notes', 'autoscroll', 'settings'])
+        if (_barButtonShown(id)) id,
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: LayoutBuilder(builder: (context, box) {
+        const playback = 168.0, timing = 144.0;
+        final room = box.maxWidth - _lineShortcut - _lineMore - playback;
+        // A short phone keeps the timing and gives up the names.
+        final named = room - timing >= tools.length * 60;
+        final middle = room - tools.length * (named ? 60 : 44);
+        final away = _awayFromNarration;
+        final extra = !_readAlongOn || _readAlongPrep != null
+            ? null
+            : !away
+                ? _readAlongSyncPill(fg)
+                : middle >= 180
+                    ? _backToNarrationButton(accent)
+                    : IconButton.filledTonal(
+                        tooltip: AppLocalizations.of(context)!.readAlongBackToNarration,
+                        onPressed: _backToNarration,
+                        icon: const Icon(Icons.my_location_rounded, size: 20),
+                        style: IconButton.styleFrom(
+                            backgroundColor: accent.withValues(alpha: 0.18), foregroundColor: accent),
+                      );
+        return _buildMediaBar(
+          fg,
+          accent,
+          beside: Row(children: [
+            AnimatedSwitcher(
+              duration: still ? Duration.zero : const Duration(milliseconds: 320),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (w, animation) => FadeTransition(
+                opacity: animation,
+                child: SizeTransition(axis: Axis.horizontal, sizeFactor: animation, child: w),
+              ),
+              child: extra == null
+                  ? const SizedBox.shrink()
+                  : ConstrainedBox(
+                      key: ValueKey(away),
+                      constraints: BoxConstraints(maxWidth: max(0, middle)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: FittedBox(fit: BoxFit.scaleDown, child: extra),
+                      ),
+                    ),
+            ),
+            for (final id in tools) Expanded(child: _dockTool(id, fg, accent, named: named)),
+          ]),
+        );
+      }),
+    );
+  }
+
   Widget _dockControls(Color fg, Color accent) {
     final away = _awayFromNarration;
     final still = PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context);
@@ -9317,7 +9399,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     );
   }
 
-  Widget _dockTool(String id, Color fg, Color accent) {
+  Widget _dockTool(String id, Color fg, Color accent, {bool named = true}) {
     final l = AppLocalizations.of(context)!;
     final on = _barButtonLit(id);
     final label = switch (id) {
@@ -9338,16 +9420,16 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
           padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
-              width: 52,
-              height: 32,
+              width: named ? 52 : 42,
+              height: named ? 32 : 40,
               decoration: BoxDecoration(
                 color: on ? accent.withValues(alpha: Tints.strong) : null,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(_barButtonIcon(id), size: 22, color: on ? accent : fg),
             ),
-            const SizedBox(height: 3),
-            Text(label,
+            if (named) const SizedBox(height: 3),
+            if (named) Text(label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
@@ -9681,7 +9763,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                                 child: Center(
                                   heightFactor: 1,
                                   child: ConstrainedBox(
-                                    constraints: const BoxConstraints(maxWidth: 720),
+                                    constraints: BoxConstraints(maxWidth: PhoneSideways.of(context) ? _sidewaysPanel : 720),
                                     child: ReaderPanel(
                                         bg: bg,
                                         fg: fg,
