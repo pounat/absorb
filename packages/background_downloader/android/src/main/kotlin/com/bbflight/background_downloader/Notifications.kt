@@ -143,6 +143,13 @@ class GroupNotification(
      * Must be synchronized to avoid concurrent modification
      */
     fun update(task: Task, notificationType: NotificationType): Boolean {
+        if (notificationType != NotificationType.running) {
+            // Absorb: a task that stopped no longer adds to the group's speed
+            taskSpeed.remove(task.taskId)
+            if (notificationType == NotificationType.complete) {
+                taskBytes[task.taskId]?.let { taskBytes[task.taskId] = Pair(1.0, it.second) }
+            }
+        }
         if (notifications[task] == notificationType) {
             return false
         }
@@ -150,6 +157,71 @@ class GroupNotification(
         notifications[task] = notificationType
         return priorState != groupState
     }
+
+    // Absorb: byte progress, speed and time left over all tasks of the group,
+    // so a multi-file download's notification can show them like a single
+    // file's does. Fed from each task's progress updates.
+
+    /** Per taskId: progress (0..1) and expected size in bytes */
+    private val taskBytes = ConcurrentHashMap<String, Pair<Double, Double>>()
+
+    /** Per running taskId: network speed in MB/s */
+    private val taskSpeed = ConcurrentHashMap<String, Double>()
+
+    /** Last time a progress-driven update of this group was posted */
+    var lastProgressPost = 0L
+
+    /** Record a progress update of [task]; [timeRemaining] in ms as the task computed it */
+    fun updateProgress(task: Task, progress: Double, networkSpeed: Double, timeRemaining: Long) {
+        if (progress !in 0.0..1.0) return
+        if (networkSpeed > 0) taskSpeed[task.taskId] = networkSpeed
+        if (networkSpeed > 0 && timeRemaining >= 0 && progress < 1.0) {
+            // TaskRunner computes timeRemaining = remainingBytes / networkSpeed / 1000
+            val remainingBytes = timeRemaining.toDouble() * networkSpeed * 1000.0
+            taskBytes[task.taskId] = Pair(progress, remainingBytes / (1.0 - progress))
+        } else {
+            val known = taskBytes[task.taskId]
+            taskBytes[task.taskId] = Pair(progress, known?.second ?: -1.0)
+        }
+    }
+
+    /** Speed of all running tasks in MB/s, or -1 when none is known */
+    val networkSpeed: Double
+        get() {
+            val speeds = taskSpeed.values
+            return if (speeds.isEmpty()) -1.0 else speeds.sum()
+        }
+
+    /** Sizes of the group's tasks; unknown ones get the average of the known */
+    private fun sizes(): List<Pair<Double, Double>> {
+        val tasks = notifications.keys.map { it.taskId }
+        val known = taskBytes.values.map { it.second }.filter { it > 0 }
+        val average = if (known.isEmpty()) -1.0 else known.average()
+        return tasks.map { id ->
+            val (p, size) = taskBytes[id] ?: Pair(0.0, -1.0)
+            val done = if (notifications.entries.any { it.key.taskId == id && it.value == NotificationType.complete }) 1.0 else p
+            Pair(done, if (size > 0) size else average)
+        }
+    }
+
+    /** Progress by bytes, or by finished tasks while no size is known */
+    val byteProgress: Double
+        get() {
+            val s = sizes()
+            val total = s.sumOf { if (it.second > 0) it.second else 0.0 }
+            if (total <= 0) return progress
+            return (s.sumOf { if (it.second > 0) it.first * it.second else 0.0 } / total).coerceIn(0.0, 1.0)
+        }
+
+    /** Time until the group is done in ms, or -1000 when not known */
+    val timeRemaining: Long
+        get() {
+            val speed = networkSpeed
+            val s = sizes()
+            if (speed <= 0 || s.any { it.second <= 0 }) return -1000
+            val remainingBytes = s.sumOf { (1.0 - it.first) * it.second }
+            return (remainingBytes / speed / 1000.0).toLong()
+        }
 }
 
 @Suppress("EnumEntryName")
@@ -496,8 +568,10 @@ object NotificationService {
         val groupNotificationId = taskWorker.notificationConfig?.groupNotificationId
         if (groupNotificationId?.isNotEmpty() == true) {
             if (progress == 2.0 && timeRemaining == -1000L) {
-                // filter out progress updates, as they are irrelevant for group notifications
                 updateGroupNotification(taskWorker, groupNotificationId, notificationType)
+            } else {
+                // Absorb: progress updates feed the group's bar, speed and time left
+                updateGroupProgress(taskWorker, groupNotificationId, progress, timeRemaining)
             }
             return
         }
@@ -618,6 +692,40 @@ object NotificationService {
             groupNotifications[groupNotificationId] = groupNotification
         }
         if (stateChange || taskWorker.runInForeground) {
+            postGroupNotification(taskWorker, groupNotificationId, groupNotification, notificationType)
+        }
+    }
+
+    /**
+     * Absorb: record a progress update of a task in group [groupNotificationId],
+     * and re-post the group's running notification at most once a second so its
+     * bar, speed and time left follow along.
+     */
+    private suspend fun updateGroupProgress(
+        taskWorker: TaskJobContext, groupNotificationId: String, progress: Double, timeRemaining: Long
+    ) {
+        val groupNotification: GroupNotification
+        val post: Boolean
+        mutex.withLock {
+            groupNotification = groupNotifications[groupNotificationId] ?: return
+            groupNotification.updateProgress(taskWorker.task, progress, taskWorker.networkSpeed, timeRemaining)
+            val now = System.currentTimeMillis()
+            post = !groupNotification.isFinished && now - groupNotification.lastProgressPost >= 1000
+            if (post) groupNotification.lastProgressPost = now
+        }
+        if (post) {
+            postGroupNotification(taskWorker, groupNotificationId, groupNotification, NotificationType.running)
+        }
+    }
+
+    /** Build and post the notification for [groupNotification] in its current state */
+    private suspend fun postGroupNotification(
+        taskWorker: TaskJobContext,
+        groupNotificationId: String,
+        groupNotification: GroupNotification,
+        notificationType: NotificationType
+    ) {
+        run {
             // need to update the group notification
             taskWorker.notificationId = groupNotification.notificationId
             val hasError = groupNotification.hasError
@@ -642,11 +750,16 @@ object NotificationService {
                 ).setPriority(NotificationCompat.PRIORITY_LOW).setSmallIcon(iconDrawable)
                     .setShowWhen(isFinished)
                 // title and body interpolation of tokens
-                val progress = groupNotification.progress
+                // Absorb: by bytes, with the whole group's speed and time left
+                val progress = groupNotification.byteProgress
+                val groupSpeed = groupNotification.networkSpeed
+                val groupTimeRemaining = groupNotification.timeRemaining
                 val title = replaceTokens(
                     notification.title,
                     taskWorker.task,
                     progress,
+                    groupSpeed,
+                    groupTimeRemaining,
                     groupNotification = groupNotification
                 )
                 if (title.isNotEmpty()) {
@@ -656,6 +769,8 @@ object NotificationService {
                     notification.body,
                     taskWorker.task,
                     progress,
+                    groupSpeed,
+                    groupTimeRemaining,
                     groupNotification = groupNotification
                 )
                 if (body.isNotEmpty()) {

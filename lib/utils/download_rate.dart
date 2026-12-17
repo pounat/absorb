@@ -118,13 +118,3 @@ String formatDownloadEta(Duration d) {
   if (h > 0) return '$h:${m.toString().padLeft(2, '0')}:$ss';
   return '$m:$ss';
 }
-
-/// The speed and, when known, the time left of [rate], ready to join into a
-/// line such as "3.4 MB/s · 4:05". Empty while the speed isn't known.
-List<String> bookRateParts(DownloadRate? rate, [String? locale]) {
-  if (rate == null) return const [];
-  return [
-    formatDownloadSpeed(rate.bytesPerSecond, locale),
-    if (rate.remaining != null) formatDownloadEta(rate.remaining!),
-  ];
-}
