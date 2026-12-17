@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import '../providers/library_provider.dart';
 import '../utils/desktop_workspace.dart';
 import '../utils/local_path.dart';
+import '../utils/phone_sideways.dart';
 import 'absorbing_shared.dart' show CoverPlaceholder, OutsideShadowDecoration;
 import 'adaptive_modal.dart';
 import 'books_sheet_shared.dart';
@@ -45,6 +46,7 @@ abstract final class PlayerCardSlot {
     // The Absorbing page hasn't been opened yet: where its card will be,
     // going by its header, page dots and the tab bar.
     final p = MediaQuery.viewPaddingOf(context);
+    if (PhoneSideways.of(context)) return PhoneSideways.card(screen, SidewaysScope.maybeOf(context)?.padding ?? p);
     final landscape = screen.width > screen.height;
     final top = p.top + (landscape ? 44 : 40 + MediaQuery.textScalerOf(context).scale(36));
     final bottom = screen.height - p.bottom - 86;
@@ -507,10 +509,11 @@ class CardContentFade extends StatelessWidget {
 /// Something that reached an open card late: it grows into its place and
 /// fades up there, rather than being there all at once.
 class LateArrival extends StatefulWidget {
-  const LateArrival({super.key, required this.late, required this.child});
+  const LateArrival({super.key, required this.late, this.alignment = Alignment.topCenter, required this.child});
 
   /// Read once, when it is first put in.
   final bool late;
+  final Alignment alignment;
   final Widget child;
 
   @override
@@ -587,7 +590,7 @@ class _LateArrivalState extends State<LateArrival> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) => SizeTransition(
         sizeFactor: _room,
-        alignment: Alignment.topCenter,
+        alignment: widget.alignment,
         child: FadeTransition(opacity: _look, child: widget.child),
       );
 }
@@ -882,8 +885,8 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
     }
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(
-        padding: EdgeInsets.only(bottom: inset.bottom),
-        viewPadding: EdgeInsets.only(bottom: inset.bottom),
+        padding: EdgeInsets.only(left: inset.left, right: inset.right, bottom: inset.bottom),
+        viewPadding: EdgeInsets.only(left: inset.left, right: inset.right, bottom: inset.bottom),
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -895,7 +898,7 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
             if (showClose)
               Positioned(
                 top: 8 + inset.top,
-                right: 8,
+                right: 8 + inset.right,
                 child: Material(
                   color: cs.surfaceContainerHighest.withValues(alpha: 0.85),
                   shape: const CircleBorder(),
@@ -929,9 +932,20 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
     final route = _route;
     final front = route.front;
     final fills = front?.faceFillsScreen ?? false;
-    final inset = fills ? MediaQuery.paddingOf(context) : EdgeInsets.zero;
+    final sideways = !route.workspace && PhoneSideways.of(context);
     // Turning into a card that is growing, it stays laid out as it was.
     final slotSize = _size = route._turnsTo != null && _size != null ? _size! : route._place(context).size;
+    final EdgeInsets inset;
+    if (sideways) {
+      // The card runs on under the camera, with what is on it kept clear.
+      final all = PhoneSideways.covered(MediaQuery.paddingOf(context));
+      final reaches = fills
+          ? all
+          : PhoneSideways.into(all, PhoneSideways.card(screen, MediaQuery.paddingOf(context)), screen);
+      inset = fills ? reaches : EdgeInsets.only(left: reaches.left, right: reaches.right);
+    } else {
+      inset = fills ? MediaQuery.paddingOf(context) : EdgeInsets.zero;
+    }
     final radius = route.workspace ? 20.0 : (front?.faceRadius ?? (softCardCorners ? 34.0 : 24.0));
     final content = RepaintBoundary(key: route._bodyKey, child: _content(context, slotSize, inset));
 

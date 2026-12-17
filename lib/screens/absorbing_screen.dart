@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import '../widgets/expressive.dart';
 import '../widgets/glass_look.dart';
 import 'package:flutter/foundation.dart' show listEquals;
@@ -31,6 +32,7 @@ import '../l10n/app_localizations.dart';
 import '../services/wording.dart';
 import '../utils/absorbing_list.dart';
 import '../utils/desktop_workspace.dart';
+import '../utils/phone_sideways.dart';
 import '../widgets/cover_glow.dart';
 import '../widgets/adaptive_modal.dart';
 
@@ -113,6 +115,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     final box = _cardAreaKey.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
     final area = box.localToGlobal(Offset.zero) & box.size;
+    if (PhoneSideways.of(context)) return area;
     final edgeToEdge = _pageController.viewportFraction > 0.92;
     final width = _cardCount == 1 ? area.width : area.width * _pageController.viewportFraction;
     final vPad = edgeToEdge ? 0.0 : (area.height * 0.01).clamp(2.0, 16.0);
@@ -122,7 +125,10 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
       height: area.height - vPad * 2,
     );
   }
-  Orientation? _lastOrientation;
+
+  Rect _sidewaysCard(BuildContext context) =>
+      PhoneSideways.card(MediaQuery.sizeOf(context), SidewaysScope.paddingOf(context));
+
   final _cardKeys = <String, GlobalKey<AbsorbingCardState>>{};
 
   GlobalKey<AbsorbingCardState> _cardKey(String absorbingKey) {
@@ -453,7 +459,11 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     if (_movingKey == null || _moveFromPage <= 0 || !_pageController.hasClients) return;
     final pos = _pageController.position;
     if (!pos.haveDimensions) return;
-    pos.jumpTo(_moveFromPage * (1 - _frontMoveT) * pos.viewportDimension * _pageController.viewportFraction);
+    // Cards set wider apart than the screen start with the first one's margin
+    // already scrolled away.
+    final fraction = _pageController.viewportFraction;
+    final start = math.max(0.0, pos.viewportDimension * (fraction - 1) / 2);
+    pos.jumpTo(start + _moveFromPage * (1 - _frontMoveT) * pos.viewportDimension * fraction);
   }
 
   void _finishFrontMove({bool holdOrder = false}) {
@@ -476,7 +486,9 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
         final vPad = isPhoneLandscape
             ? 0.0
             : (viewport.maxHeight * 0.01).clamp(2.0, 16.0);
-        final hPad = isPhoneLandscape ? 0.0 : 4.0;
+        final hPad = PhoneSideways.of(context)
+            ? math.max(0.0, (cardWidth - viewport.maxWidth) / 2)
+            : (isPhoneLandscape ? 0.0 : 4.0);
         final motion = Listenable.merge([_pageController, _frontMove]);
         final movingIdx = _movingKey == null
             ? -1
@@ -866,7 +878,12 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
 
     // Swap the PageController when orientation changes so we can go nearly
     // edge-to-edge on phone landscape while keeping the side peek in portrait.
-    if (_lastOrientation != null && _lastOrientation != mq.orientation) {
+    final sideways = PhoneSideways.of(context);
+    final card = sideways ? _sidewaysCard(context) : Rect.zero;
+    // On its side the next card waits past the tabs, which stand beside the
+    // row with nothing between them and the page.
+    final fraction = sideways ? 1 + (mq.size.width - card.width + 8) / card.width : (isPhoneLandscape ? 0.95 : 0.92);
+    if ((_pageController.viewportFraction - fraction).abs() > 0.001) {
       final currentPage = _pageController.hasClients
           ? (_pageController.page ?? _pageController.initialPage.toDouble())
                 .round()
@@ -874,13 +891,12 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
       final oldController = _pageController;
       _pageController = PageController(
         initialPage: currentPage,
-        viewportFraction: isPhoneLandscape ? 0.95 : 0.92,
+        viewportFraction: fraction,
       );
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => oldController.dispose(),
       );
     }
-    _lastOrientation = mq.orientation;
 
     // Reset carousel to first card when library changes
     if (lib.selectedLibraryId != _lastSeenLibraryId &&
@@ -934,6 +950,10 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
           if (!flatNotifier.value)
             const Positioned.fill(child: CoverGlow()),
           SafeArea(
+            left: !sideways,
+            right: !sideways,
+            top: !sideways,
+            bottom: !sideways,
             child: Builder(
               builder: (context) {
                 final desktopWorkspace = isDesktopWorkspace(context);
@@ -987,12 +1007,17 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                   color: muted,
                                 ),
                               const SizedBox(width: 4),
-                              Text(
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
                                 l.absorbingStop,
                                 style: TextStyle(
                                   color: muted,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,
+                                ),
+                              ),
                                 ),
                               ),
                             ],
@@ -1441,6 +1466,34 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                   );
                 }
 
+                if (sideways) {
+                  return _sidewaysPage(
+                    card: card,
+                    offlineIcon: offlineIcon,
+                    actions: headerActions,
+                    upNext: upNextLine,
+                    dots: showBlockingLoader ? null : pageDots,
+                    child: showBlockingLoader
+                        ? Center(
+                            child: AdaptiveSpinner(
+                              strokeWidth: 2,
+                              color: cs.onSurface.withValues(alpha: 0.24),
+                            ),
+                          )
+                        : books.isEmpty
+                        ? _emptyState(cs, tt, effectiveOffline, l)
+                        : books.length == 1
+                        ? RepaintBoundary(
+                            child: AbsorbingCard(
+                              key: _cardKey(_absorbingKey(books[0])),
+                              item: books[0],
+                              player: _player,
+                            ),
+                          )
+                        : _cardRow(books, isPhoneLandscape),
+                  );
+                }
+
                 return Column(
                   children: [
                     // ── Header ──
@@ -1499,6 +1552,62 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// The page on a phone turned on its side: the card has all of it, with
+  /// what is above the cards otherwise on its right half, over the controls.
+  Widget _sidewaysPage({
+    required Rect card,
+    required Widget offlineIcon,
+    required List<Widget> actions,
+    required Widget? upNext,
+    required Widget? dots,
+    required Widget child,
+  }) {
+    final screen = MediaQuery.sizeOf(context);
+    final inset = PhoneSideways.into(
+      PhoneSideways.covered(SidewaysScope.paddingOf(context)),
+      card,
+      screen,
+    );
+    final controls = Rect.fromLTRB(
+      (card.left + inset.left + card.right - inset.right) / 2,
+      card.top,
+      card.right - inset.right,
+      card.bottom,
+    );
+    return Stack(
+      children: [
+        Positioned.fromRect(
+          rect: card,
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              padding: inset.copyWith(bottom: 0),
+              viewPadding: inset.copyWith(bottom: 0),
+            ),
+            child: KeyedSubtree(key: _cardAreaKey, child: child),
+          ),
+        ),
+        Positioned(
+          left: controls.left + 20,
+          width: controls.width - 40,
+          top: controls.top + 8,
+          height: 32,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            spacing: 12,
+            children: [if (upNext != null) Flexible(child: upNext), offlineIcon, ...actions],
+          ),
+        ),
+        if (dots != null)
+          Positioned(
+            left: controls.left + 20,
+            width: controls.width - 40,
+            bottom: screen.height - controls.bottom,
+            child: Center(child: dots),
+          ),
+      ],
     );
   }
 

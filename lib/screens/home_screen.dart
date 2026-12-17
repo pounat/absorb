@@ -45,6 +45,7 @@ import '../widgets/section_labels.dart';
 import 'app_shell.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/desktop_workspace.dart';
+import '../utils/phone_sideways.dart';
 import '../utils/duration_format.dart';
 import '../services/native_tab_bar.dart';
 import '../utils/app_platform.dart';
@@ -373,6 +374,12 @@ class HomeScreenState extends State<HomeScreen>
 
   /// A heading that opens the whole shelf, over a row of big cover cards.
   /// Reading cards open the reader instead of playing.
+  /// On a phone on its side the rows run on under the camera and the tabs,
+  /// and start and end clear of them.
+  EdgeInsets _clear(BuildContext context) => PhoneSideways.of(context)
+      ? MediaQuery.paddingOf(context).copyWith(top: 0, bottom: 0)
+      : EdgeInsets.zero;
+
   List<Widget> _heroShelf({
     required LibraryProvider lib,
     required String title,
@@ -386,6 +393,7 @@ class HomeScreenState extends State<HomeScreen>
     final tt = Theme.of(context).textTheme;
     final desktop = isDesktopWorkspace(context);
     final desktopCardWidth = 290 * (_bookshelfCoverSize / 120);
+    final clear = _clear(context);
     Widget card(Map<String, dynamic> item) => RepaintBoundary(
       child: _ContinueListeningCard(
         item: item,
@@ -419,7 +427,7 @@ class HomeScreenState extends State<HomeScreen>
                 ),
           behavior: HitTestBehavior.opaque,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+            padding: EdgeInsets.fromLTRB(20 + clear.left, 24, 20 + clear.right, 0),
             child: Row(
               children: [
                 Icon(icon, size: 16, color: cs.onSurfaceVariant),
@@ -451,10 +459,13 @@ class HomeScreenState extends State<HomeScreen>
         ),
       ),
       if (!reading && !_cardsOpenDetails && !desktop && !AppPlatform.lacksPhonePlugins)
-        const SliverToBoxAdapter(
-          child: FeatureHint(
-            prefKey: 'hint_continue_listening_gestures',
-            message: 'Tap a card to resume. Press and hold to see details.',
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: clear,
+            child: const FeatureHint(
+              prefKey: 'hint_continue_listening_gestures',
+              message: 'Tap a card to resume. Press and hold to see details.',
+            ),
           ),
         ),
       SliverToBoxAdapter(
@@ -476,7 +487,7 @@ class HomeScreenState extends State<HomeScreen>
                   )
                 : ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: EdgeInsets.only(left: 20 + clear.left, right: 20 + clear.right),
                     physics: const BouncingScrollPhysics(),
                     itemCount: items.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 10),
@@ -574,6 +585,8 @@ class HomeScreenState extends State<HomeScreen>
               ),
             ),
           SafeArea(
+          left: !PhoneSideways.of(context),
+          right: !PhoneSideways.of(context),
           // Under the glass tab bar the shelves scroll beneath it.
           bottom: !glassNav,
           child: NotificationListener<ScrollNotification>(
@@ -591,6 +604,7 @@ class HomeScreenState extends State<HomeScreen>
                   SliverToBoxAdapter(
                     child: AbsorbPageHeader(
                       title: l.homeTitle,
+                      padding: EdgeInsets.fromLTRB(20 + _clear(context).left, 12, 20 + _clear(context).right, 0),
                       trailing: OfflineStatusIcon(
                         onTapWhenOnline: () {
                           lib.setManualOffline(true);
@@ -746,12 +760,17 @@ class HomeScreenState extends State<HomeScreen>
 
                   // ── Loading shimmer ──
                   if (lib.isLoading) ...[
-                    const SliverToBoxAdapter(child: SizedBox(height: 16)),
-                    const SliverToBoxAdapter(child: ShimmerHeroCard()),
-                    const SliverToBoxAdapter(child: SizedBox(height: 20)),
-                    const SliverToBoxAdapter(child: ShimmerBookRow()),
-                    const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                    const SliverToBoxAdapter(child: ShimmerBookRow()),
+                    SliverPadding(
+                      padding: _clear(context),
+                      sliver: SliverList.list(children: const [
+                        SizedBox(height: 16),
+                        ShimmerHeroCard(),
+                        SizedBox(height: 20),
+                        ShimmerBookRow(),
+                        SizedBox(height: 8),
+                        ShimmerBookRow(),
+                      ]),
+                    ),
                   ],
 
                   // ── Error ──

@@ -70,11 +70,15 @@ class ExpressiveNavHighlight extends StatefulWidget {
   /// it 28 down, with or without labels.
   final double centerY;
 
+  /// The Material 3 nav bar's own measurements, unless given others.
+  final Size pillSize;
+
   const ExpressiveNavHighlight({
     super.key,
     required this.selectedIndex,
     required this.count,
     this.centerY = 28,
+    this.pillSize = const Size(64, 32),
     required this.background,
     required this.pillColor,
     required this.shapeColor,
@@ -141,6 +145,7 @@ class _ExpressiveNavHighlightState extends State<ExpressiveNavHighlight>
                 count: widget.count,
                 shape: _shape,
                 centerY: widget.centerY,
+                pillSize: widget.pillSize,
                 pillColor: widget.pillColor,
                 shapeColor: widget.shapeColor,
                 rtl: Directionality.of(context) == TextDirection.rtl,
@@ -161,12 +166,14 @@ class _NavHighlightPainter extends CustomPainter {
   final int count;
   final WavyShape shape;
   final double centerY;
+  final Size pillSize;
   final Color pillColor;
   final Color shapeColor;
   final bool rtl;
 
   _NavHighlightPainter({
     required this.centerY,
+    required this.pillSize,
     required this.progress,
     required this.from,
     required this.to,
@@ -177,9 +184,7 @@ class _NavHighlightPainter extends CustomPainter {
     required this.rtl,
   }) : super(repaint: progress);
 
-  // The Material 3 nav bar's own measurements: a 64 by 32 pill.
-  static const _pillWidth = 64.0;
-  static const _pillHeight = 32.0;
+  Size get _dot => Size.square(pillSize.shortestSide);
   static const _shapeSize = 38.0;
   static const _travel = Cubic(0.45, 0, 0.25, 1);
 
@@ -197,7 +202,7 @@ class _NavHighlightPainter extends CustomPainter {
     final x2 = _centerX(to, size.width);
 
     if (t >= 1 || from == to) {
-      _paintPill(canvas, x2, _pillWidth, 1);
+      _paintPill(canvas, x2, pillSize, 1);
       return;
     }
 
@@ -208,7 +213,7 @@ class _NavHighlightPainter extends CustomPainter {
       _paintPill(
         canvas,
         x1,
-        _lerp(_pillWidth, _pillHeight, shrink),
+        Size.lerp(pillSize, _dot, shrink)!,
         1 - _span(t, 0.16, 0.22),
       );
     } else if (t > 0.8) {
@@ -216,7 +221,7 @@ class _NavHighlightPainter extends CustomPainter {
       _paintPill(
         canvas,
         x2,
-        _lerp(_pillHeight, _pillWidth, grow),
+        Size.lerp(_dot, pillSize, grow)!,
         _span(t, 0.8, 0.86),
       );
     }
@@ -261,15 +266,15 @@ class _NavHighlightPainter extends CustomPainter {
     canvas.restore();
   }
 
-  void _paintPill(Canvas canvas, double centerX, double width, double opacity) {
+  void _paintPill(Canvas canvas, double centerX, Size size, double opacity) {
     if (opacity <= 0) return;
     final rect = Rect.fromCenter(
       center: Offset(centerX, centerY),
-      width: width,
-      height: _pillHeight,
+      width: size.width,
+      height: size.height,
     );
     canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(_pillHeight / 2)),
+      RRect.fromRectAndRadius(rect, Radius.circular(size.shortestSide / 2)),
       Paint()..color = pillColor.withValues(alpha: pillColor.a * opacity),
     );
   }
@@ -281,6 +286,7 @@ class _NavHighlightPainter extends CustomPainter {
       old.count != count ||
       old.shape != shape ||
       old.centerY != centerY ||
+      old.pillSize != pillSize ||
       old.pillColor != pillColor ||
       old.shapeColor != shapeColor ||
       old.rtl != rtl;

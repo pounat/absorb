@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:io' show ProcessInfo;
 import 'dart:math';
@@ -72,6 +73,9 @@ int responsiveGridCount(BuildContext context) => coverGridCount(context);
 double libraryGridBottomPadding(BuildContext context) =>
     isDesktopWorkspace(context)
         ? 80
+        // Nothing sits at the bottom of a phone on its side.
+        : NativeTabBar.sideways
+        ? 40
         // The glass tab bar and pill row never scroll away, so the last row
         // needs extra room to clear them.
         : (NativeTabBar.overPage ? 230 : 180);
@@ -707,7 +711,7 @@ class LibraryScreenState extends State<LibraryScreen>
   }
 
   /// True when the native pill row replaces the Flutter one.
-  bool get _glassPillInUse => NativeTabBar.active.value && !_glassPillFailed;
+  bool get _glassPillInUse => NativeTabBar.active.value && !NativeTabBar.sideways && !_glassPillFailed;
 
   void _onGlassPillTapped(int index, bool reselect) {
     if (!mounted) return;
@@ -2992,7 +2996,13 @@ class LibraryScreenState extends State<LibraryScreen>
     final glassPill = _glassPillInUse;
     if (glassPill) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _syncGlassPill());
+    } else if (_glassPillSignature != null && NativeTabBar.sideways) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_glassPillInUse) _dropGlassPill();
+      });
     }
+    // The pill goes up beside the search box there, as in the workspace.
+    final sideways = !desktopWorkspace && NativeTabBar.sideways;
     // The bars the reveal driver hides are the phone's; the desktop
     // workspace pins its header and has no floating pill.
     _revealDriver.setEnabled(!desktopWorkspace);
@@ -3194,7 +3204,7 @@ class LibraryScreenState extends State<LibraryScreen>
                     },
                   ),
                 ),
-                if (hasTabs && !_isInSearchMode && !desktopWorkspace && !glassPill)
+                if (hasTabs && !_isInSearchMode && !desktopWorkspace && !glassPill && !sideways)
                   Positioned(
                     left: 0,
                     right: 0,
@@ -3230,7 +3240,7 @@ class LibraryScreenState extends State<LibraryScreen>
                       child: RepaintBoundary(child: _buildFloatingTabBar(cs)),
                     ),
                   ),
-                if (!hasTabs && !_isInSearchMode && !desktopWorkspace)
+                if (!hasTabs && !_isInSearchMode && !desktopWorkspace && !sideways)
                   Positioned(
                     left: 0,
                     right: 0,
@@ -3343,6 +3353,102 @@ class LibraryScreenState extends State<LibraryScreen>
             ),
           );
     final desktop = isDesktopWorkspace(context);
+    final sideways = !desktop && NativeTabBar.sideways;
+    final statusIcon = OfflineStatusIcon(
+      onTapWhenOnline: () {
+        lib.setManualOffline(true);
+        final dl = DownloadService();
+        final player = AudioPlayerService();
+        final itemId = player.currentItemId;
+        final epId = player.currentEpisodeId;
+        final dlKey = epId != null && itemId != null ? '$itemId-$epId' : itemId;
+        if (dlKey == null || !dl.isDownloaded(dlKey)) player.stop();
+      },
+    );
+    final actions = <Widget>[
+      if (hasMultipleLibraries)
+        GestureDetector(
+          onTap: () => showLibraryPickerSheet(context, lib),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 5,
+            ),
+            decoration: BoxDecoration(
+              color: cs.onSurface.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: cs.onSurface.withValues(alpha: 0.08),
+              ),
+            ),
+            child: SizedBox(
+              height: 20,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    lib.isPodcastLibrary
+                        ? Icons.podcasts_rounded
+                        : Icons.auto_stories_rounded,
+                    size: 18,
+                    color: cs.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: !sideways
+                        ? 140
+                        : MediaQuery.sizeOf(context).width < 740
+                        ? 0
+                        : 90,
+                    ),
+                    child: Text(
+                      libraryName,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurfaceVariant,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.unfold_more_rounded,
+                    size: 18,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      // Holds the row at the select button's height on
+      // tabs without it, so the search bar doesn't jump.
+      if (!canSelectItems)
+        SizedBox(
+          height: 48 + Theme.of(context).visualDensity.baseSizeAdjustment.dy,
+        ),
+      if (canSelectItems)
+        Tooltip(
+          message: _selectionMode
+              ? l.downloadsCancelSelection
+              : l.downloadsSelect,
+          child: IconButton(
+            onPressed: _batchActionBusy
+                ? null
+                : _selectionMode
+                ? _clearSelection
+                : () => setState(() => _selectionMode = true),
+            icon: Icon(
+              _selectionMode
+                  ? Icons.close_rounded
+                  : Icons.library_add_check_rounded,
+            ),
+          ),
+        ),
+    ];
     return SliverAppBar(
       floating: !desktop,
       snap: !desktop,
@@ -3352,7 +3458,13 @@ class LibraryScreenState extends State<LibraryScreen>
       // (we already wrap the whole NestedScrollView in
       // SafeArea above).
       primary: false,
-      toolbarHeight: _isInSearchMode
+      toolbarHeight: sideways
+          ? (_isInSearchMode
+                ? 72
+                : (_filter != LibraryFilter.none || _seriesFilter != SeriesFilter.none)
+                ? 112
+                : 100)
+          : _isInSearchMode
           ? 112
           : desktop
           ? 176
@@ -3375,104 +3487,8 @@ class LibraryScreenState extends State<LibraryScreen>
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AbsorbPageHeader(
-                  title: l.libraryTitle,
-                  trailing: OfflineStatusIcon(
-                    onTapWhenOnline: () {
-                      lib.setManualOffline(true);
-                      final dl = DownloadService();
-                      final player = AudioPlayerService();
-                      final itemId = player.currentItemId;
-                      final epId = player.currentEpisodeId;
-                      final dlKey = epId != null && itemId != null
-                          ? '$itemId-$epId'
-                          : itemId;
-                      if (dlKey == null || !dl.isDownloaded(dlKey)) {
-                        player.stop();
-                      }
-                    },
-                  ),
-                  actions: [
-                        if (hasMultipleLibraries)
-                          GestureDetector(
-                            onTap: () => showLibraryPickerSheet(context, lib),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: cs.onSurface.withValues(alpha: 0.06),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: cs.onSurface.withValues(alpha: 0.08),
-                                ),
-                              ),
-                              child: SizedBox(
-                                height: 20,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      lib.isPodcastLibrary
-                                          ? Icons.podcasts_rounded
-                                          : Icons.auto_stories_rounded,
-                                      size: 18,
-                                      color: cs.onSurfaceVariant,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 140,
-                                      ),
-                                      child: Text(
-                                        libraryName,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          color: cs.onSurfaceVariant,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                        maxLines: 1,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Icon(
-                                      Icons.unfold_more_rounded,
-                                      size: 18,
-                                      color: cs.onSurfaceVariant,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        // Holds the row at the select button's height on
-                        // tabs without it, so the search bar doesn't jump.
-                        if (!canSelectItems)
-                          SizedBox(
-                            height: 48 + Theme.of(context).visualDensity.baseSizeAdjustment.dy,
-                          ),
-                        if (canSelectItems)
-                          Tooltip(
-                            message: _selectionMode
-                                ? l.downloadsCancelSelection
-                                : l.downloadsSelect,
-                            child: IconButton(
-                              onPressed: _batchActionBusy
-                                  ? null
-                                  : _selectionMode
-                                  ? _clearSelection
-                                  : () => setState(() => _selectionMode = true),
-                              icon: Icon(
-                                _selectionMode
-                                    ? Icons.close_rounded
-                                    : Icons.library_add_check_rounded,
-                              ),
-                            ),
-                          ),
-                      ],
-                ),
+                if (!sideways)
+                  AbsorbPageHeader(title: l.libraryTitle, trailing: statusIcon, actions: actions),
                 Builder(
                   builder: (context) {
                     final searchBar = SearchBar(
@@ -3516,6 +3532,39 @@ class LibraryScreenState extends State<LibraryScreen>
                         BorderSide(color: cs.onSurface.withValues(alpha: 0.08)),
                       ),
                     );
+                    if (sideways) {
+                      // One line for all of it, with so little height.
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: SizedBox(
+                          height: 56,
+                          child: CustomMultiChildLayout(
+                            delegate: _HeaderLine(),
+                            children: [
+                              LayoutId(id: _HeaderLine.search, child: Center(child: searchBar)),
+                              if (_tabController != null && !_isInSearchMode)
+                                LayoutId(id: _HeaderLine.pill, child: _buildFloatingTabBar(cs, floating: false))
+                              else if (lib.isPodcastLibrary && !_isInSearchMode)
+                                LayoutId(
+                                  id: _HeaderLine.pill,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    spacing: 8,
+                                    children: [
+                                      Flexible(child: _buildPodcastViewPill(cs, floating: false)),
+                                      if (context.read<AuthProvider>().isAdmin) _buildFloatingManageButton(cs),
+                                    ],
+                                  ),
+                                ),
+                              LayoutId(
+                                id: _HeaderLine.actions,
+                                child: Row(mainAxisSize: MainAxisSize.min, children: [statusIcon, ...actions]),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
                     if (!desktop) {
                       return Padding(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -5009,4 +5058,33 @@ class LibraryScreenState extends State<LibraryScreen>
       ],
     );
   }
+}
+
+/// The Library header on a phone on its side: the search box, the tab pill
+/// and the buttons on one line. The box gives way first, then the pill.
+class _HeaderLine extends MultiChildLayoutDelegate {
+  static const search = 0, pill = 1, actions = 2;
+  static const _gap = 8.0;
+
+  @override
+  void performLayout(Size size) {
+    final actionsSize = layoutChild(actions, BoxConstraints.loose(size));
+    final least = size.width < 600 ? 96.0 : 130.0;
+    var left = size.width - actionsSize.width - _gap;
+    positionChild(actions, Offset(size.width - actionsSize.width, (size.height - actionsSize.height) / 2));
+    if (hasChild(pill)) {
+      final pillSize = layoutChild(
+        pill,
+        BoxConstraints(maxWidth: math.max(0, left - least - _gap), maxHeight: size.height),
+      );
+      left -= pillSize.width;
+      positionChild(pill, Offset(left, (size.height - pillSize.height) / 2));
+      left -= _gap;
+    }
+    layoutChild(search, BoxConstraints.tight(Size(math.max(0, left), size.height)));
+    positionChild(search, Offset.zero);
+  }
+
+  @override
+  bool shouldRelayout(_HeaderLine old) => false;
 }

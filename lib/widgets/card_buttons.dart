@@ -1702,7 +1702,7 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
               Stack(
                 alignment: Alignment.center,
                 children: [
-                  Container(width: 40, height: 4, decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))),
+                  SheetHandle(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)))),
                   Align(
                     alignment: Alignment.centerRight,
                     child: RemoteTap(

@@ -35,6 +35,7 @@ import 'tonal_book_theme.dart';
 import '../services/upcoming_releases_service.dart';
 import 'audible_series_sheet.dart';
 import 'action_pill.dart';
+import '../utils/phone_sideways.dart';
 import 'adaptive_modal.dart';
 import 'books_sheet_shared.dart';
 import '../services/api_service.dart';
@@ -1035,7 +1036,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
   /// front.
   int _fanned = 0;
 
-  Widget _coverStrip(LibraryProvider lib, Color accent, List<String> ids, String? nextId) {
+  Widget _coverStrip(LibraryProvider lib, Color accent, List<String> ids, String? nextId, {double? room}) {
     // Five covers around the book to carry on with, so book 7 of 12 shows
     // its neighbours rather than the first five every time.
     final n = ids.length;
@@ -1043,9 +1044,16 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     final nextAt = nextId == null ? 0 : ids.indexOf(nextId);
     final start = (nextAt - 2).clamp(0, n - count);
     final covers = ids.sublist(start, start + count);
-    // Portrait tiles when the library shows rectangle covers.
-    final w = _rectCovers ? 58.0 : 76.0;
-    final h = _rectCovers ? 86.0 : 76.0;
+    // Portrait tiles when the library shows rectangle covers, and bigger ones
+    // on the workspace's wide card.
+    final big = ModalSurface.isDesktopOf(context)
+        ? 1.5
+        : PhoneSideways.of(context)
+            ? 1.25
+            : 1.0;
+    final wanted = (_rectCovers ? 58.0 : 76.0) * big;
+    final w = room == null ? wanted : math.min(wanted, room / (1 + 0.68 * (count - 1)));
+    final h = w * (_rectCovers ? 86 / 58 : 1);
     final step = w * 0.68;
     final width = w + step * (covers.length - 1);
     // Paint order is list order. The covers fan out from the next book:
@@ -1509,36 +1517,11 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     Widget fill(Widget child) =>
         SliverFillRemaining(hasScrollBody: false, child: Center(child: child));
 
-    // The sheet paints its own handle so the tint reaches the very top;
-    // the whole header scrolls away with the list.
-    final header = Container(
-      key: _headerKey,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [tint, Colors.transparent],
-        ),
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-      child: Column(children: [
-        const SizedBox(height: 12),
-        // A desktop dialog has nothing to drag.
-        if (!ModalSurface.isDesktopOf(context)) ...[
-          Center(
-            child: Container(
-              width: 32,
-              height: 4,
-              decoration: BoxDecoration(
-                color: cs.onSurfaceVariant.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
-        if (stripIds.isNotEmpty) _coverStrip(lib, accent, stripIds, stripNext),
-        const SizedBox(height: 10),
+    final clear = MediaQuery.paddingOf(context).copyWith(top: 0, bottom: 0);
+    // On its side the covers stand beside the rest, so the books below are in
+    // view too.
+    final sideways = PhoneSideways.of(context) && BookDetailsCardScope.maybeOf(context) != null;
+    final about = <Widget>[
         Text(widget.seriesName,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -1568,6 +1551,51 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
           const SizedBox(height: 10),
           _pillRow(cs, accent),
         ])),
+      ];
+
+    // The sheet paints its own handle so the tint reaches the very top;
+    // the whole header scrolls away with the list.
+    final header = Container(
+      key: _headerKey,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [tint, Colors.transparent],
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(16 + clear.left, 0, 16 + clear.right, 6),
+      child: Column(children: [
+        SizedBox(height: ModalSurface.isDesktopOf(context) ? 24 : 12),
+        // A desktop dialog has nothing to drag.
+        if (!ModalSurface.isDesktopOf(context)) ...[
+          Center(
+            child: Container(
+              width: 32,
+              height: 4,
+              decoration: BoxDecoration(
+                color: cs.onSurfaceVariant.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (sideways && stripIds.isNotEmpty)
+          Row(children: [
+            Expanded(
+              flex: 9,
+              child: _coverStrip(lib, accent, stripIds, stripNext,
+                  room: (BookDetailsCardScope.maybeOf(context)!.width - clear.horizontal - 48) * 9 / 20),
+            ),
+            const SizedBox(width: 16),
+            Expanded(flex: 11, child: Column(children: about)),
+          ])
+        else ...[
+          if (stripIds.isNotEmpty) _coverStrip(lib, accent, stripIds, stripNext),
+          const SizedBox(height: 10),
+          ...about,
+        ],
       ]),
     );
 
@@ -1585,6 +1613,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
           controller: widget.scrollController,
           slivers: [
             SliverToBoxAdapter(child: header),
+            for (final part in <Widget>[
             if (_books.isNotEmpty)
               SliverToBoxAdapter(
                 child: KeyedSubtree(
@@ -1663,6 +1692,8 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
                   itemBuilder: (context, index) => _buildBookCard(cs, tt, lib, _books[index]),
                 ),
               )),
+            ])
+              SliverPadding(key: part.key, padding: clear, sliver: part),
           ],
         ),
       ),

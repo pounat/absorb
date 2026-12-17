@@ -27,6 +27,7 @@ import 'html_description.dart';
 import 'stackable_sheet.dart';
 import 'episode_row.dart';
 import 'action_pill.dart';
+import '../utils/phone_sideways.dart';
 import 'adaptive_modal.dart';
 import 'tints.dart';
 export 'episode_detail_sheet.dart';
@@ -827,6 +828,9 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
     final l = AppLocalizations.of(context)!;
     final lib = context.watch<LibraryProvider>();
     final coverUrl = _coverUrl;
+    // On its side there is no height to put one above the other.
+    final sideways = BookDetailsCardScope.maybeOf(context) != null && PhoneSideways.of(context);
+    final clear = MediaQuery.paddingOf(context);
 
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -864,11 +868,16 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
           SheetHandle(child: Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(top: 8, bottom: 4),
             decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))),
 
+          Expanded(child: Flex(
+            direction: sideways ? Axis.horizontal : Axis.vertical,
+            crossAxisAlignment: sideways ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+            children: [
           // ── Header (shrinks when sheet is small) ──
           Flexible(
-            flex: 0,
+            flex: sideways ? 9 : 0,
+            fit: sideways ? FlexFit.tight : FlexFit.loose,
             child: Padding(
-            padding: EdgeInsets.fromLTRB(20, ModalSurface.isDesktopOf(context) ? 4 : 8, 20, 0),
+            padding: EdgeInsets.fromLTRB(20 + clear.left, ModalSurface.isDesktopOf(context) ? 4 : 8, 20, 0),
             child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
               // Show title with 3-dot menu pinned right
               SheetHeader(above: 4, centered: true, child: Row(
@@ -1013,6 +1022,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
 
           // ── Scrollable episode list ──
           Expanded(
+            flex: sideways ? 11 : 1,
             child: _isLoading
                 ? Center(child: AdaptiveSpinner(strokeWidth: 2, color: cs.onSurface.withValues(alpha: 0.24)))
                 : _episodes.isEmpty
@@ -1035,7 +1045,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
                             : _episodes;
                         return ListView.builder(
                           controller: widget.scrollController,
-                          padding: EdgeInsets.only(bottom: (_selectMode && _selectedEpisodeIds.isNotEmpty ? 64.0 : 32.0) + MediaQuery.of(context).viewPadding.bottom),
+                          padding: EdgeInsets.only(right: clear.right, bottom: (_selectMode && _selectedEpisodeIds.isNotEmpty ? 64.0 : 32.0) + MediaQuery.of(context).viewPadding.bottom),
                           itemCount: visibleEpisodes.length,
                           itemBuilder: (context, index) {
                             final ep = visibleEpisodes[index] as Map<String, dynamic>;
@@ -1108,6 +1118,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
                         );
                       }),
           ),
+          ])),
 
           // ── Batch action bar ──
           if (_selectMode && _selectedEpisodeIds.isNotEmpty)

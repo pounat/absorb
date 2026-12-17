@@ -66,6 +66,7 @@ import '../widgets/adaptive_modal.dart' show DesktopPointer, showAppSheet;
 import '../widgets/book_detail_sheet.dart' show showBookDetailSheet;
 import '../widgets/ebook_router.dart';
 import '../widgets/nav_hold_options.dart';
+import '../widgets/side_tabs.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../l10n/app_localizations.dart';
 import '../services/find_in_ebook.dart';
@@ -102,6 +103,7 @@ import '../utils/app_platform.dart';
 import '../utils/desktop_right_click.dart';
 import '../utils/desktop_workspace.dart';
 import '../utils/local_path.dart';
+import '../utils/phone_sideways.dart';
 
 class AppShell extends StatefulWidget {
   final bool startOnAbsorbing;
@@ -121,7 +123,10 @@ class AppShell extends StatefulWidget {
 
   /// Track when expanded card is opened/closed externally (e.g. chevron tap).
   static void setExpandedOpen(bool open) {
-    _AppShellState._instance?._expandedIsOpen = open;
+    final shell = _AppShellState._instance;
+    if (shell == null) return;
+    shell._expandedIsOpen = open;
+    shell._playerOpen.value = open;
   }
 
   /// Whether starting something on the Absorbing tab also opens the full
@@ -245,6 +250,7 @@ class _AppShellState extends State<AppShell>
   bool _lifecycleBackgrounded = false;
   String? _lastItemId;
   bool _expandedIsOpen = false;
+  final ValueNotifier<bool> _playerOpen = ValueNotifier(false);
   bool _wasCasting = false;
   DateTime? _lastBackPress;
   // Tracks which item's cover we derived the scheme from.
@@ -742,6 +748,8 @@ class _AppShellState extends State<AppShell>
     // A bar left behind by a hot restart would otherwise sit over the app.
     unawaited(NativeTabBar.remove());
     expressiveNotifier.addListener(_onExpressiveChanged);
+    PhoneSideways.chargerOnLeft.addListener(_onExpressiveChanged);
+    PhoneSideways.listen();
     NativeTabBar.onSelect = _onGlassTabSelected;
     NativeTabBar.onHold = _onGlassTabHeld;
     _loadPodcastTabPrefs();
@@ -858,8 +866,9 @@ class _AppShellState extends State<AppShell>
   void _syncGlassNav(
     LibraryProvider lib,
     bool podcastsShown,
-    List<NavigationDestination> destinations,
-  ) {
+    List<NavigationDestination> destinations, {
+    Rect? side,
+  }) {
     final ids = _destTabs(podcastsShown);
     final isPodcast = !podcastsShown && lib.isPodcastLibrary;
     final tabs = [
@@ -880,6 +889,8 @@ class _AppShellState extends State<AppShell>
       selected,
       tint,
       dark,
+      side,
+      PhoneSideways.chargerOnLeft.value,
     ].join(';');
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted || !_glassNav) return;
@@ -892,6 +903,8 @@ class _AppShellState extends State<AppShell>
         selected: selected,
         tintArgb: tint,
         dark: dark,
+        side: side,
+        reversed: !PhoneSideways.chargerOnLeft.value,
       );
       if (!mounted || !_glassNav) return;
       if (height == null) {
@@ -1023,6 +1036,8 @@ class _AppShellState extends State<AppShell>
     _fadeController.dispose();
     _detachNavBarListener();
     _navBarAnimController.dispose();
+    _playerOpen.dispose();
+    PhoneSideways.chargerOnLeft.removeListener(_onExpressiveChanged);
     _player.removeListener(_onPlayerChanged);
     _cast.removeListener(_onCastChanged);
     _serverTaskRefreshTimer?.cancel();
@@ -1409,6 +1424,8 @@ class _AppShellState extends State<AppShell>
                   context,
                   allowPinnedSidebar: desktopRequested,
                 )
+              : PhoneSideways.of(context)
+              ? _buildSideways(context)
               : Scaffold(
                   extendBody: _glassNav || _floatingNav,
                   body: _floatingNav
@@ -1613,8 +1630,13 @@ class _AppShellState extends State<AppShell>
     _switchToAbsorbing();
   }
 
+  // Turning the phone moves the pages to another place in the tree, and they
+  // keep what they were showing.
+  final GlobalKey _pageStackKey = GlobalKey();
+
   Widget _buildPageStack(BuildContext context) {
     return FadeTransition(
+      key: _pageStackKey,
       opacity: _fadeController,
       child: IndexedStack(
         index: _currentIndex,
@@ -2189,11 +2211,65 @@ class _AppShellState extends State<AppShell>
     return false;
   }
 
+  /// On its side a phone keeps its tabs at the charger end, and the page has
+  /// the rest of the screen.
+  Widget _buildSideways(BuildContext context) {
+    NativeTabBar.floatingPill = false;
+    NativeTabBar.sideways = true;
+    final mq = MediaQuery.of(context);
+    final lib = context.watch<LibraryProvider>();
+    final podcastsShown = _podcastsShown(lib);
+    final destinations = _buildDestinations(context, podcastsShown);
+    final bar = PhoneSideways.tabBar(mq.size, mq.padding);
+    if (_glassNav) _syncGlassNav(lib, podcastsShown, destinations, side: bar);
+    final still = einkModeNotifier.value || MediaQuery.disableAnimationsOf(context);
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          MediaQuery(
+            data: mq.copyWith(
+              padding: PhoneSideways.pagePadding(mq.padding),
+              viewPadding: PhoneSideways.pagePadding(mq.viewPadding),
+            ),
+            child: SidewaysScope(padding: mq.padding, child: _buildPageStack(context)),
+          ),
+          if (!_glassNav)
+            Positioned.fromRect(
+              rect: bar,
+              // Out of the way of the card growing over the whole screen.
+              child: ValueListenableBuilder<bool>(
+                valueListenable: _playerOpen,
+                builder: (context, open, child) => AnimatedSlide(
+                  offset: Offset(open ? (PhoneSideways.chargerOnLeft.value ? -2 : 2) : 0, 0),
+                  duration: still ? Duration.zero : const Duration(milliseconds: 320),
+                  curve: open ? Curves.easeInCubic : Curves.easeOutCubic,
+                  child: child,
+                ),
+                child: SideTabs(
+                  height: bar.height,
+                  selectedIndex: _selectedDest(lib, podcastsShown),
+                  destinations: destinations,
+                  onSelected: (dest) => _selectDestination(dest, podcastsShown),
+                  onLongPress: (slot) {
+                    HapticFeedback.mediumImpact();
+                    unawaited(_runNavHold(_tabForSlot(slot, destinations.length)));
+                  },
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   /// Material 3 Expressive floats the tabs over the page as a pill.
   bool get _floatingNav => expressiveNotifier.value && !einkModeNotifier.value && !_glassNav;
 
   Widget _buildBottomNav(BuildContext context) {
     NativeTabBar.floatingPill = _floatingNav;
+    NativeTabBar.sideways = false;
     // Determine the *correct* notifier for the active tab so we can detect
     // both "no listener" and "listener attached to the wrong tab" — the
     // second happens when LibraryProvider.notify() rebuilds AppShell mid-fade

@@ -71,6 +71,7 @@ import 'playlist_picker_sheet.dart';
 import 'collection_picker_sheet.dart';
 import 'delete_confirm_dialog.dart';
 import 'absorb_wave_icon.dart';
+import '../utils/phone_sideways.dart';
 import 'adaptive_modal.dart';
 import 'book_details_card.dart';
 import 'book_dock_join_sheet.dart';
@@ -961,17 +962,23 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     // The workspace layout has the room to put the book's cover and facts
     // beside its words and buttons. Anything narrower reads top to bottom.
     final inCard = BookDetailsCardScope.maybeOf(context);
-    final twoColumns = ModalSurface.isDesktopOf(context) &&
-        (inCard?.width ?? MediaQuery.sizeOf(context).width) >= (inCard == null ? 860 : 780);
+    // So does a phone on its side, with a smaller cover.
+    final sideways = inCard != null && PhoneSideways.of(context);
+    final twoColumns = sideways ||
+        ModalSurface.isDesktopOf(context) &&
+            (inCard?.width ?? MediaQuery.sizeOf(context).width) >= (inCard == null ? 860 : 780);
+    final sideWidth = sideways ? 204.0 : 264.0;
+    final beside = MediaQuery.paddingOf(context);
     // What the server adds a moment after the card opens makes room for
     // itself instead of jumping in.
+    final settling = Duration(
+        milliseconds: PlayerSettings.einkMode ||
+                MediaQuery.disableAnimationsOf(context) ||
+                (inCard?.route.unseen ?? false)
+            ? 1
+            : 220);
     Widget settle(List<Widget> children, {CrossAxisAlignment across = CrossAxisAlignment.stretch}) => AnimatedSize(
-          duration: Duration(
-              milliseconds: PlayerSettings.einkMode ||
-                      MediaQuery.disableAnimationsOf(context) ||
-                      (inCard?.route.unseen ?? false)
-                  ? 1
-                  : 220),
+          duration: settling,
           curve: Curves.easeOutCubic,
           alignment: Alignment.topCenter,
           child: SizedBox(width: double.infinity, child: Column(crossAxisAlignment: across, children: children)),
@@ -982,6 +989,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       return LateArrival(
         key: ValueKey('arrive-$what'),
         late: first && route != null && !route.still && !route.unseen,
+        alignment: twoColumns ? Alignment.topLeft : Alignment.topCenter,
         child: child,
       );
     }
@@ -1006,8 +1014,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
               ? null
               : () => _showFullCover(context, _fullResCoverUrl ?? _coverUrl!, lib.mediaHeaders, title),
           child: Container(
-            width: twoColumns ? _sideWidth : 240 * backCover.aspect,
-            height: twoColumns ? _sideWidth / backCover.aspect : 240,
+            width: twoColumns ? sideWidth : 240 * backCover.aspect,
+            height: twoColumns ? sideWidth / backCover.aspect : 240,
             decoration: OutsideShadowDecoration(
               borderRadius: BorderRadius.circular(12),
               shadow: BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 4)),
@@ -1025,8 +1033,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                 ? null
                 : () => _showFullCover(context, _fullResCoverUrl ?? _coverUrl!, lib.mediaHeaders, title),
             child: Container(
-              width: twoColumns ? _sideWidth : 240 * origin.aspect,
-              height: twoColumns ? _sideWidth / origin.aspect : 240,
+              width: twoColumns ? sideWidth : 240 * origin.aspect,
+              height: twoColumns ? sideWidth / origin.aspect : 240,
               decoration: OutsideShadowDecoration(
                 borderRadius: BorderRadius.circular(12),
                 shadow: BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 4)),
@@ -1047,8 +1055,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         Center(child: GestureDetector(
           onTap: () => _showFullCover(context, _fullResCoverUrl ?? _coverUrl!, lib.mediaHeaders, title),
           child: Container(
-            height: twoColumns ? (_squareCovers ? _sideWidth : null) : 240,
-            width: twoColumns ? _sideWidth : (_squareCovers ? 240 : null),
+            height: twoColumns ? (_squareCovers ? sideWidth : null) : 240,
+            width: twoColumns ? sideWidth : (_squareCovers ? 240 : null),
             decoration: OutsideShadowDecoration(
               borderRadius: BorderRadius.circular(12),
               shadow: BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 4)),
@@ -1837,9 +1845,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           primary: false,
           // Room on the right for the cover's shadow, which the scroll view
           // would cut off.
-          padding: const EdgeInsets.fromLTRB(28, 28, 20, 28),
+          padding: EdgeInsets.fromLTRB((sideways ? 22 : 28) + beside.left, sideways ? 22 : 28, 20, 28),
           child: SizedBox(
-            width: _sideWidth,
+            width: sideWidth,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               ...cover,
               for (final fact in facts.followedBy(dates))
@@ -1854,7 +1862,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         Expanded(
           child: ListView(
             controller: widget.scrollController,
-            padding: const EdgeInsets.fromLTRB(12, 24, 28, 28),
+            padding: EdgeInsets.fromLTRB(12, sideways ? 18 : 24, (sideways ? 20 : 28) + beside.right, 28),
             children: [
               // Clear of the dialog's close button.
               Padding(
@@ -1863,23 +1871,47 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                     ? settle(heading, across: CrossAxisAlignment.start)
                     : Column(crossAxisAlignment: CrossAxisAlignment.start, children: heading),
               ),
-              Row(children: [
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: play)),
-                if (read.isNotEmpty) ...[
-                  const SizedBox(width: 10),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: read)),
-                ],
-              ]),
+              // Read can come in late too, and pushes Absorb aside as it does.
+              LayoutBuilder(
+                builder: (context, box) => TweenAnimationBuilder<double>(
+                  tween: Tween(end: read.isEmpty ? 0 : 1),
+                  duration: settling,
+                  curve: Curves.easeInOutCubic,
+                  builder: (context, v, _) => Row(children: [
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: play)),
+                    if (read.isNotEmpty)
+                      ClipRect(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: v,
+                          child: Container(
+                            width: (box.maxWidth - 10) / 2 + 10,
+                            padding: const EdgeInsets.only(left: 10),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: read),
+                          ),
+                        ),
+                      ),
+                  ]),
+                ),
+              ),
               ...syncNote,
               ...syncButton,
               const SizedBox(height: 10),
-              Row(children: [
-                ...buttons,
-                for (final button in preview.followedBy(more)) ...[
-                  const SizedBox(width: 8),
-                  Expanded(child: button),
-                ],
-              ]),
+              // Two rows of two where four don't fit in one.
+              if (sideways && inCard.width - sideWidth - beside.horizontal < 440) ...[
+                Row(children: buttons),
+                const SizedBox(height: 8),
+                Row(spacing: 8, children: [
+                  for (final button in preview.followedBy(more)) Expanded(child: button),
+                ]),
+              ] else
+                Row(children: [
+                  ...buttons,
+                  for (final button in preview.followedBy(more)) ...[
+                    const SizedBox(width: 8),
+                    Expanded(child: button),
+                  ],
+                ]),
               if (topics.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 Wrap(spacing: 8, runSpacing: 8, children: topics),
@@ -1920,8 +1952,6 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       const SizedBox(height: 20),
     ]);
   }
-
-  static const double _sideWidth = 264;
 
   /// A chip's fact as a plain line, for the narrow column under the cover.
   Widget _factRow(ColorScheme cs, TextTheme tt, BookDetailInfoChip fact, {String? label}) => InkWell(
@@ -3473,7 +3503,11 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     if (authors.isEmpty) {
       final name = metadata['authorName'] as String? ?? '';
       if (name.isEmpty) return const SizedBox.shrink();
-      return Text(name, textAlign: TextAlign.center, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant));
+      // Padded like the link it turns into, so nothing moves when it does.
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+        child: Text(name, textAlign: TextAlign.center, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+      );
     }
 
     const int collapsedCount = 3;
@@ -4100,7 +4134,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     final isCurrent = pos >= start && pos < end;
     final done = pos >= end;
     final pct = duration > 0 ? (end / duration * 100).round() : 0;
-    return ListTile(
+    final row = ListTile(
       dense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -4129,6 +4163,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       ]),
       onTap: () => _jumpToChapter(context, auth, chTitle, start, isActive, title, author, duration, chapters),
     );
+    // Its own Material, or the color stays behind when the rows above make room.
+    return isCurrent ? Material(type: MaterialType.transparency, child: row) : row;
   }
 
   /// Confirm, then seek the live session or start the book at [start].

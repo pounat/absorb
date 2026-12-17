@@ -53,6 +53,7 @@ import '../services/metadata_override_service.dart';
 import '../services/whole_books.dart';
 import 'provider_logo.dart';
 import '../utils/local_path.dart';
+import '../utils/phone_sideways.dart';
 
 /// [fullScreen] is a card shown as the full player on its own, for a book
 /// with no card on the Absorbing page to grow out of.
@@ -1140,6 +1141,14 @@ class AbsorbingCardState extends State<AbsorbingCard>
 
   final FoldedHeight _foldedButtons = FoldedHeight();
 
+  /// Wider than tall, the controls have a side of their own that the words
+  /// take nothing from, so the buttons stay where they are.
+  bool _sideBySide = false;
+
+  Animation<double> get _buttonsFold => _sideBySide ? kAlwaysDismissedAnimation : _words;
+
+  bool _buttonShown(String id) => _buttonOrder.take(_visibleButtonCount).contains(id);
+
   bool get _wantsWords =>
       widget.presentation != AbsorbingCardPresentation.desktop &&
       LyricsService.instance.coversArtFor(_lyricsKey) &&
@@ -1175,8 +1184,11 @@ class AbsorbingCardState extends State<AbsorbingCard>
     return ebookFile == null ? null : BookWords.of(api, id, ebookFile, title);
   }
 
-  /// The cover, or the words where it was. One leaves before the other comes.
-  Widget _coverOrWords(Widget cover, ColorScheme cs, {double? grownBy}) => AnimatedBuilder(
+  /// The cover, or the words where it was. One leaves before the other comes:
+  /// up and down on a tall card, and [across] one that is wider than tall.
+  /// [coverShift] is how far the cover may lean out under the camera.
+  Widget _coverOrWords(Widget cover, ColorScheme cs, {double? grownBy, bool across = false, double coverShift = 0}) =>
+      AnimatedBuilder(
         animation: _words,
         child: cover,
         builder: (context, child) {
@@ -1192,7 +1204,10 @@ class AbsorbingCardState extends State<AbsorbingCard>
                   offstage: art == 0,
                   child: Opacity(
                     opacity: art,
-                    child: Transform.scale(scale: 0.72 + 0.28 * art, child: child),
+                    child: Transform.translate(
+                      offset: Offset(-coverShift - (across ? 90 * (1 - art) : 0), 0),
+                      child: Transform.scale(scale: across ? 0.9 + 0.1 * art : 0.72 + 0.28 * art, child: child),
+                    ),
                   ),
                 ),
               ),
@@ -1200,7 +1215,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                 Opacity(
                   opacity: words,
                   child: Transform.translate(
-                    offset: Offset(0, 28 * (1 - words)),
+                    offset: across ? Offset(48 * (1 - words), 0) : Offset(0, 28 * (1 - words)),
                     child: CardWords(
                       forKey: _lyricsKey,
                       ink: cs.onSurface,
@@ -1238,8 +1253,11 @@ class AbsorbingCardState extends State<AbsorbingCard>
   }
 
   /// The row left under the controls: More, with the way back to the cover
-  /// and into the book on either side of it while the words are up.
+  /// and into the book on either side of it while the words are up and the
+  /// buttons for those are folded away.
   Widget _moreRow(BuildContext context, Color accent, TextTheme tt, ColorScheme cs, AppLocalizations l) {
+    // Pressing its own button again does this too, where that is in view.
+    final coverPill = !_sideBySide || !_buttonShown('lyrics');
     Widget beside(Widget pill, {required bool left}) => FoldAway(
           folded: _words,
           reverse: true,
@@ -1251,25 +1269,27 @@ class AbsorbingCardState extends State<AbsorbingCard>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          beside(_smallPill(Icons.image_rounded, l.cardShowCover, cs, LyricsService.instance.disable), left: true),
+          if (coverPill)
+            beside(_smallPill(Icons.image_rounded, l.cardShowCover, cs, LyricsService.instance.disable), left: true),
           ListenableBuilder(
             listenable: ChromecastService(),
             builder: (context, _) {
               final casting = ChromecastService().isCasting &&
-                  (_wordsUp || !_buttonOrder.take(_visibleButtonCount).contains('cast'));
+                  (_wordsUp && !_sideBySide || !_buttonShown('cast'));
               return casting
                   ? _smallPill(Icons.cast_connected_rounded, l.casting, cs, () => _showMoreMenu(context, accent, tt),
                       accent: accent)
                   : _smallPill(Icons.more_horiz_rounded, l.more, cs, () => _showMoreMenu(context, accent, tt));
             },
           ),
-          if (_ebookExt == 'epub' && _episodeId == null)
+          if (!_sideBySide && _ebookExt == 'epub' && _episodeId == null)
             beside(_smallPill(Icons.menu_book_rounded, l.readEbook, cs, _openReadAlong), left: false),
         ],
       ),
     );
     final padded = Padding(padding: const EdgeInsets.only(top: 6), child: Center(heightFactor: 1, child: row));
     // With More among the buttons this row is only there for the words.
+    if (_moreInline && !coverPill) return const SizedBox.shrink();
     return _moreInline ? FoldAway(folded: _words, reverse: true, child: padded) : padded;
   }
 
@@ -1524,10 +1544,11 @@ class AbsorbingCardState extends State<AbsorbingCard>
           final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.5);
           // Lifted, it keeps the card's spacing all the way up: switching
           // partway would be a step in the middle of the grow.
-          final compact = _liftCompact ?? cardConstraints.maxHeight < 600 * textScale;
+          final compact = (_turnedSinceLift ? null : _liftCompact) ?? cardConstraints.maxHeight < 600 * textScale;
           // In landscape the card is wider than tall — switch to a two-pane
           // layout with the cover on the left and everything else on the right.
           final wide = cardConstraints.maxWidth > cardConstraints.maxHeight;
+          _sideBySide = wide;
           // The times and the chapter bar sit out at the cover's edges, on the
           // card the same as in the full player.
           final alignG = (wide || desktopPresentation || _rectangleCovers) ? 0.0 : g;
@@ -1540,7 +1561,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
           // the cover would have to shrink to pay for anything more.
           final growG = (wide || desktopPresentation) ? 0.0 : g * (_growCap - 1) / 0.25;
           final gridScale = 1 + 0.25 * growG;
-          final grownBy = !_lifted ? null : wide ? 0.0 : g * (MediaQuery.sizeOf(context).width - _slotRect().width);
+          final grownBy = !_lifted ? null : wide ? 0.0 : g * (MediaQuery.sizeOf(context).width - _slotWidth);
 
           final statsRow = ValueListenableBuilder<bool>(
                 valueListenable: _edgeBarExpanded,
@@ -1647,7 +1668,8 @@ class AbsorbingCardState extends State<AbsorbingCard>
                       final maxW = constraints.maxWidth *
                           (desktopPresentation ? 0.95 : (wide ? 0.85 + 0.1 * g : 0.95));
                       final rawH = constraints.maxHeight.isFinite ? constraints.maxHeight : maxW;
-                      final maxH = (rawH - 24 - titleBlock).clamp(0.0, double.infinity).toDouble();
+                      final statusLine = math.max(24.0, MediaQuery.textScalerOf(context).scale(14) + 8);
+                      final maxH = (rawH - statusLine - titleBlock).clamp(0.0, double.infinity).toDouble();
                       double coverW, coverH;
                       if (_rectangleCovers) {
                         coverW = maxW;
@@ -1892,7 +1914,8 @@ class AbsorbingCardState extends State<AbsorbingCard>
             builder: (context, room) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: desktopPresentation ? coverArea : _coverOrWords(coverArea, cs, grownBy: grownBy)),
+                Expanded(child: desktopPresentation ? coverArea : _coverOrWords(coverArea, cs,
+                    grownBy: grownBy, across: wide, coverShift: wide ? _cameraRoom(context, g).left / 2 * g : 0)),
                 if (room.maxHeight >= 160)
                   JumpUndoSlot(
                     itemId: _itemId,
@@ -1968,7 +1991,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                             ..._buildButtonGrid(accent, tt)
                           else ...[
                             FoldAway(
-                              folded: _words,
+                              folded: _buttonsFold,
                               held: _foldedButtons,
                               child: Column(mainAxisSize: MainAxisSize.min, children: _buildButtonGrid(accent, tt)),
                             ),
@@ -2195,16 +2218,25 @@ class AbsorbingCardState extends State<AbsorbingCard>
               : null;
 
           if (wide) {
+            final camera = _cameraRoom(context, g);
+            // The page puts its own buttons over this half of the card and
+            // its dots under it, until the card grows over the whole screen.
+            final pageRoom = PhoneSideways.of(context) && !_fullScreen && !widget.preview ? 1 - g : 0.0;
             return Stack(
               fit: StackFit.expand,
               children: [
-                Row(
+                Padding(padding: camera, child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(child: coverPane),
-                    Expanded(child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Expanded(flex: 11, child: coverPane),
+                    // More buttons or bigger text than there is height for
+                    // makes all of it a little smaller.
+                    Expanded(flex: 9, child: LayoutBuilder(builder: (_, half) => FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(width: half.maxWidth, child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
+                        SizedBox(height: 34 * pageRoom),
                         statsRow,
                         SizedBox(height: compact ? 6 : 10),
                         scrubberBar,
@@ -2212,10 +2244,11 @@ class AbsorbingCardState extends State<AbsorbingCard>
                         controlsRow,
                         SizedBox(height: compact ? 6 : 12),
                         buttonGrid,
+                        SizedBox(height: 14 * pageRoom),
                       ],
-                    )),
+                    ))))),
                   ],
-                ),
+                )),
                 if (edgeBar != null) Positioned(top: 0, left: 0, right: 0, child: edgeBar),
               ],
             );
@@ -2506,13 +2539,46 @@ class AbsorbingCardState extends State<AbsorbingCard>
 
   EdgeInsets _liftInsets(BuildContext context, double g) {
     if (g <= 0) return EdgeInsets.zero;
-    final p = MediaQuery.paddingOf(context);
-    return EdgeInsets.fromLTRB(0, p.top * g, 0, p.bottom * g);
+    final p = MediaQuery.paddingOf(context) * g;
+    return PhoneSideways.of(context) ? EdgeInsets.only(top: p.top, bottom: p.bottom) : p;
+  }
+
+  /// On a phone on its side, how far in from the card's edges the camera
+  /// reaches. The card's background runs on under it.
+  EdgeInsets _cameraRoom(BuildContext context, double g) {
+    if (!PhoneSideways.of(context)) return EdgeInsets.zero;
+    final EdgeInsets room;
+    if (_fullScreen) {
+      room = PhoneSideways.covered(MediaQuery.paddingOf(context));
+    } else if (_lifted) {
+      final screen = MediaQuery.sizeOf(context);
+      final at = Rect.lerp(_slotRect(), Offset.zero & screen, g)!;
+      room = PhoneSideways.into(PhoneSideways.covered(MediaQuery.paddingOf(context)), at, screen);
+    } else {
+      room = MediaQuery.paddingOf(context);
+    }
+    return EdgeInsets.only(left: room.left, right: room.right);
   }
 
   /// Where the card's slot is, which the lifted card grows out of and
   /// shrinks back into.
   Rect _slotRect() => _visibleRect(onTop: false) ?? _liftFrom ?? Rect.zero;
+
+  /// The page under the full player isn't laid out while it is covered, so
+  /// its slot is still the one from before the phone was turned.
+  bool get _turnedSinceLift {
+    final from = _liftFrom;
+    if (!_lifted || from == null) return false;
+    final screen = MediaQuery.sizeOf(context);
+    return (from.width > from.height) != (screen.width > screen.height);
+  }
+
+  double get _slotWidth {
+    final slot = _slotRect(), screen = MediaQuery.sizeOf(context);
+    // About what the card is upright, until the page is back to say.
+    if (slot.width > slot.height != screen.width > screen.height) return screen.width * 0.92 - 8;
+    return slot.width;
+  }
 
   Widget _liftedBody() => ValueListenableBuilder<int>(
         valueListenable: _liftTick,
@@ -2801,7 +2867,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
     onFindInEbookTap: _findInEbook,
     onReadAlongTap: _openReadAlong,
     bookWords: _bookWords,
-    allInMore: _wordsUp,
+    allInMore: _wordsUp && !_sideBySide,
   );
 
   int get _visibleButtonCount => _buttonVisibleCount;

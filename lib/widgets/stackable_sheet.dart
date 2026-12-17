@@ -120,7 +120,12 @@ Future<T?> showDetailsCard<T>(
       final inner = Builder(builder: (ctx) => builder(ctx, sc));
       return CardContentFade(
         route: BookDetailsCardScope.maybeOf(ctx)!.route,
-        child: handle ? Column(children: [const _CardHandle(), Expanded(child: inner)]) : inner,
+        child: handle
+            ? Padding(
+                padding: MediaQuery.paddingOf(ctx).copyWith(top: 0, bottom: 0),
+                child: Column(children: [const _CardHandle(), Expanded(child: inner)]),
+              )
+            : inner,
       );
     }),
   );

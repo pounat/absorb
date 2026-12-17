@@ -56,7 +56,11 @@ class NativeTabBar {
 
   /// Whether a page's lists run on underneath the tabs: under the glass bar,
   /// or under the floating pill.
-  static bool get overPage => active.value || floatingPill;
+  static bool get overPage => active.value || floatingPill || sideways;
+
+  /// The tabs are standing at the side, as on a phone turned on its side.
+  /// Set by the app shell.
+  static bool sideways = false;
 
   /// The tab page whose native chrome is on screen right now, or null while
   /// the bar is off, covered by another page, or scrolled away.
@@ -111,13 +115,16 @@ class NativeTabBar {
     });
   }
 
-  /// Shows or updates the bar. Returns its height in logical pixels, or null
-  /// when the bar could not be shown.
+  /// Shows or updates the bar, or with [side] the tabs standing in that
+  /// place, from the bottom up when [reversed]. Returns the bar's height in
+  /// logical pixels (0 at the side), or null when it could not be shown.
   static Future<double?> show({
     required List<NativeTab> tabs,
     required String selected,
     required int tintArgb,
     required bool dark,
+    Rect? side,
+    bool reversed = false,
   }) async {
     try {
       return await _channel.invokeMethod<double>('show', {
@@ -125,6 +132,8 @@ class NativeTabBar {
         'selected': selected,
         'tint': tintArgb,
         'dark': dark,
+        if (side != null) 'side': [side.left, side.top, side.width, side.height],
+        'reversed': reversed,
       });
     } on MissingPluginException {
       debugPrint('[NativeTabs] not built into this app');

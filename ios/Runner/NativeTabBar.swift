@@ -21,6 +21,18 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
   // last real tap. The bar's own highlight can run ahead of it during a hold.
   private var shownItem: UITabBarItem?
 
+  // The tabs standing at the charger end of a phone on its side. A UITabBar
+  // can't stand up, so these are drawn here to match it.
+  private var rail: UIVisualEffectView?
+  private var railIndicator: UIView?
+  private var railButtons: [String: UIButton] = [:]
+  private var railFaces: [String: (icon: UIImageView, label: UILabel)] = [:]
+  private var railLayout = ""
+  private var railSelected = ""
+  private var railTint: UIColor = .systemBlue
+
+  private var turnChannel: FlutterMethodChannel?
+
   private var pill: UIVisualEffectView?
   private var pillStack: UIStackView?
   private var pillIndicator: UIView?
@@ -60,6 +72,7 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
         result(nil)
       case "remove":
         self.removePill()
+        self.removeRail()
         self.tabBar?.removeFromSuperview()
         self.tabBar = nil
         self.ids = []
@@ -84,6 +97,43 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
       }
     }
     self.channel = channel
+
+    let turns = FlutterMethodChannel(name: "com.barnabas.absorb/turn", binaryMessenger: messenger)
+    turns.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "chargerSide" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      result(self?.chargerSide())
+    }
+    if turnChannel == nil {
+      UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+      NotificationCenter.default.addObserver(
+        self, selector: #selector(phoneTurned),
+        name: UIDevice.orientationDidChangeNotification, object: nil)
+    }
+    turnChannel = turns
+  }
+
+  // MARK: Which way round the phone is
+
+  private func chargerSide() -> String? {
+    switch flutterView()?.window?.windowScene?.interfaceOrientation {
+    case .landscapeRight: return "right"
+    case .landscapeLeft: return "left"
+    default: return nil
+    }
+  }
+
+  // The phone says it turned before the screen has followed, and the screen
+  // may not follow at all with rotation locked, so ask once it has settled.
+  @objc private func phoneTurned() {
+    for delay in [0.05, 0.4] {
+      DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+        guard let self = self, let side = self.chargerSide() else { return }
+        self.turnChannel?.invokeMethod("turned", arguments: side)
+      }
+    }
   }
 
   // tabs: [{ id, title, icon }] where icon is an SF Symbol name.
@@ -94,6 +144,15 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
       return
     }
     let tabs = args["tabs"] as? [[String: Any]] ?? []
+    if #available(iOS 26.0, *), let side = args["side"] as? [NSNumber], side.count == 4 {
+      let frame = CGRect(x: side[0].doubleValue, y: side[1].doubleValue,
+                         width: side[2].doubleValue, height: side[3].doubleValue)
+      tabBar?.isHidden = true
+      showRail(tabs, frame: frame, args: args, in: host)
+      result(0.0)
+      return
+    }
+    removeRail()
     let bar = tabBar ?? makeBar(in: host)
     if bar.superview !== host {
       bar.removeFromSuperview()
@@ -137,6 +196,15 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
   // above everything Flutter draws.
   private func setHidden(_ hide: Bool) {
     hidden = hide
+    if let rail = rail {
+      if !hide { rail.isHidden = false }
+      UIView.animate(withDuration: 0.2, animations: {
+        rail.alpha = hide ? 0 : 1
+      }, completion: { _ in
+        rail.isHidden = self.hidden
+      })
+      return
+    }
     guard let bar = tabBar else { return }
     if !hide { bar.isHidden = false }
     UIView.animate(withDuration: 0.2, animations: {
@@ -276,6 +344,131 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
       }
     }
     return found
+  }
+
+  // MARK: Tabs at the side
+
+  @available(iOS 26.0, *)
+  private func showRail(_ tabs: [[String: Any]], frame: CGRect, args: [String: Any], in host: UIView) {
+    let tintValue = (args["tint"] as? NSNumber)?.uint32Value ?? 0xFF007AFF
+    let reversed = args["reversed"] as? Bool ?? false
+    let layout = tabs.map { "\($0["id"] ?? "")|\($0["title"] ?? "")|\($0["icon"] ?? "")" }
+      .joined(separator: ",") + "#\(tintValue)#\(reversed)#\(frame)"
+    let isNew = rail == nil || rail?.superview !== host || layout != railLayout
+    if isNew {
+      removeRail()
+      railLayout = layout
+      railTint = color(argb: tintValue)
+      let effect = UIGlassEffect(style: .regular)
+      effect.isInteractive = true
+      let view = UIVisualEffectView(effect: effect)
+      view.frame = frame
+      view.clipsToBounds = true
+      view.layer.cornerRadius = frame.width / 2
+      let indicator = UIView()
+      indicator.isUserInteractionEnabled = false
+      indicator.backgroundColor = railTint.withAlphaComponent(0.2)
+      indicator.isHidden = true
+      view.contentView.addSubview(indicator)
+      let slot = (frame.height - 8) / CGFloat(max(tabs.count, 1))
+      for (index, tab) in tabs.enumerated() {
+        guard let id = tab["id"] as? String else { continue }
+        let place = reversed ? tabs.count - 1 - index : index
+        let symbol = tab["icon"] as? String ?? "circle"
+        let button = UIButton(type: .custom)
+        button.frame = CGRect(x: 0, y: 4 + CGFloat(place) * slot, width: frame.width, height: slot)
+        let image = UIImageView(image: UIImage(systemName: symbol),
+                                highlightedImage: UIImage(systemName: symbol + ".fill") ?? UIImage(systemName: symbol))
+        image.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 18)
+        image.contentMode = .center
+        let label = UILabel()
+        label.text = tab["title"] as? String
+        label.font = .systemFont(ofSize: 10, weight: .medium)
+        label.textAlignment = .center
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.7
+        let face = UIStackView(arrangedSubviews: [image, label])
+        face.axis = .vertical
+        face.alignment = .center
+        face.spacing = 2
+        face.isUserInteractionEnabled = false
+        face.translatesAutoresizingMaskIntoConstraints = false
+        button.addSubview(face)
+        NSLayoutConstraint.activate([
+          face.centerXAnchor.constraint(equalTo: button.centerXAnchor),
+          face.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+          label.widthAnchor.constraint(lessThanOrEqualToConstant: frame.width - 10),
+        ])
+        railFaces[id] = (image, label)
+        button.accessibilityIdentifier = id
+        button.accessibilityLabel = tab["title"] as? String
+        button.addTarget(self, action: #selector(railTapped(_:)), for: .touchUpInside)
+        button.addGestureRecognizer(
+          UILongPressGestureRecognizer(target: self, action: #selector(railHeld(_:))))
+        view.contentView.addSubview(button)
+        railButtons[id] = button
+      }
+      host.addSubview(view)
+      rail = view
+      railIndicator = indicator
+    }
+    guard let view = rail else { return }
+    host.bringSubviewToFront(view)
+    if let dark = args["dark"] as? Bool {
+      view.overrideUserInterfaceStyle = dark ? .dark : .light
+    }
+    selectRail(args["selected"] as? String ?? "", animated: !isNew)
+    view.isHidden = hidden
+    view.alpha = hidden ? 0 : 1
+  }
+
+  private func selectRail(_ id: String, animated: Bool) {
+    guard id != railSelected, let indicator = railIndicator, let target = railButtons[id] else { return }
+    railSelected = id
+    for (key, face) in railFaces {
+      let color: UIColor = key == id ? railTint : .label
+      face.icon.isHighlighted = key == id
+      face.icon.tintColor = color
+      face.label.textColor = color
+      if key == id {
+        railButtons[key]?.accessibilityTraits.insert(.selected)
+      } else {
+        railButtons[key]?.accessibilityTraits.remove(.selected)
+      }
+    }
+    let height = min(target.bounds.height - 4, 54)
+    let place = CGRect(x: 4, y: target.frame.midY - height / 2, width: target.bounds.width - 8, height: height)
+    indicator.layer.cornerRadius = height / 2
+    let wasHidden = indicator.isHidden
+    indicator.isHidden = false
+    if animated && !wasHidden {
+      UIView.animate(
+        withDuration: 0.45, delay: 0, usingSpringWithDamping: 0.78, initialSpringVelocity: 0.3,
+        options: [.allowUserInteraction, .beginFromCurrentState],
+        animations: { indicator.frame = place })
+    } else {
+      indicator.frame = place
+    }
+  }
+
+  @objc private func railTapped(_ sender: UIButton) {
+    guard let id = sender.accessibilityIdentifier else { return }
+    channel?.invokeMethod("select", arguments: ["id": id])
+  }
+
+  @objc private func railHeld(_ gesture: UILongPressGestureRecognizer) {
+    guard gesture.state == .began, let id = gesture.view?.accessibilityIdentifier else { return }
+    channel?.invokeMethod("hold", arguments: ["id": id])
+  }
+
+  private func removeRail() {
+    rail?.removeFromSuperview()
+    rail = nil
+    railIndicator = nil
+    railButtons = [:]
+    railFaces = [:]
+    railLayout = ""
+    railSelected = ""
   }
 
   // MARK: Library pill row

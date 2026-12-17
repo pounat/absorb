@@ -19,6 +19,7 @@ import 'overlay_toast.dart';
 import 'absorb_placement.dart';
 import 'playlist_picker_sheet.dart';
 import 'action_pill.dart';
+import '../utils/phone_sideways.dart';
 import 'adaptive_modal.dart';
 import '../main.dart' show rootNavigatorKey;
 import 'stackable_sheet.dart';
@@ -422,20 +423,19 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
         _quickChildren(cs, tt, l, lib, dlKey, progress, isFinished));
     }
 
-    return _scaffold(context, coverUrl, lib, [
+    final sideways = inCard != null && PhoneSideways.of(context);
+    final cover = CardCover(height: 200, picture: ItemCover(itemId: _itemId, title: _showTitle));
+    return _scaffold(context, coverUrl, lib, beside: sideways ? cover : null, [
             if (inCard?.route.front != null)
               SizedBox(height: 12 + inCard!.topInset)
             else
               SheetHandle(child: Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))),
 
-            if (inCard != null) ...[
+            if (inCard != null && !sideways) ...[
               if (ModalSurface.isDesktopOf(context)) const SizedBox(height: 12),
               Center(
-                child: CardCover(
-                  height: 200,
-                  picture: ItemCover(itemId: _itemId, title: _showTitle),
-                ),
+                child: cover,
               ),
               const SizedBox(height: 16),
             ],
@@ -569,10 +569,18 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
   }
 
   // ─── Shared scaffold + extracted buttons (full + quick layouts) ─────
-  Widget _scaffold(BuildContext context, String? coverUrl, LibraryProvider lib, List<Widget> children) {
+  Widget _scaffold(BuildContext context, String? coverUrl, LibraryProvider lib, List<Widget> children,
+      {Widget? beside}) {
     // The workspace's card is wider than these read well.
     final width = BookDetailsCardScope.maybeOf(context)?.width ?? 0;
-    final side = width > 720 ? (width - 680) / 2 : 20.0;
+    final side = beside == null && width > 720 ? (width - 680) / 2 : 20.0;
+    final clear = MediaQuery.paddingOf(context);
+    final list = ListView(
+      controller: widget.scrollController,
+      padding: EdgeInsets.fromLTRB(side + (beside == null ? clear.left : 0), 8, side + clear.right,
+          32 + MediaQuery.of(context).viewPadding.bottom),
+      children: children,
+    );
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -581,11 +589,13 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
       ),
       child: Stack(children: [
         ..._bgLayers(context, coverUrl, lib),
-        ListView(
-          controller: widget.scrollController,
-          padding: EdgeInsets.fromLTRB(side, 8, side, 32 + MediaQuery.of(context).viewPadding.bottom),
-          children: children,
-        ),
+        if (beside == null)
+          list
+        else
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: EdgeInsets.fromLTRB(22 + clear.left, 22, 8, 0), child: beside),
+            Expanded(child: list),
+          ]),
       ]),
     );
   }

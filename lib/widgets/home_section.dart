@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'cover_badges.dart';
 import '../providers/library_provider.dart';
 import '../services/download_service.dart';
+import '../utils/phone_sideways.dart';
 import 'absorbing_shared.dart';
 import 'book_card.dart';
 import 'author_card.dart';
@@ -133,6 +134,9 @@ class HomeSection extends StatelessWidget {
       if (up != null) startIndex = up - 1;
     }
 
+    // What the page lets its rows run on under, on a phone on its side.
+    final clear = PhoneSideways.of(context) ? MediaQuery.paddingOf(context) : EdgeInsets.zero;
+
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: Column(
@@ -145,7 +149,7 @@ class HomeSection extends StatelessWidget {
                 ? HitTestBehavior.opaque
                 : HitTestBehavior.deferToChild,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: EdgeInsets.only(left: 20 + clear.left, right: 20 + clear.right),
               child: Row(
                 children: [
                   Icon(
@@ -497,7 +501,9 @@ class SnapScrollListState extends State<SnapScrollList> {
       child: ListView.separated(
         controller: _controller,
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: PhoneSideways.of(context)
+            ? MediaQuery.paddingOf(context).copyWith(top: 0, bottom: 0) + const EdgeInsets.symmetric(horizontal: 20)
+            : const EdgeInsets.symmetric(horizontal: 20),
         physics: widget.desktop
             ? const ClampingScrollPhysics()
             : const BouncingScrollPhysics(),
