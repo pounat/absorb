@@ -11280,6 +11280,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get syncSettingsExtras => 'Ebenfalls synchronisieren';
 
   @override
+  String get syncSettingsIncludeLook => 'Theme and look';
+
+  @override
+  String get syncSettingsIncludeLookSub =>
+      'Turn off to keep this device\'s own theme, colors and card background';
+
+  @override
   String get syncSettingsIncludeRmab => 'ReadMeABook Einstellungen';
 
   @override

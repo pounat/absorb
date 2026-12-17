@@ -277,12 +277,12 @@ class _EditAuthorContentState extends State<_EditAuthorContent>
     return Container(
       decoration: BoxDecoration(
         color: cs.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: sheetCorners(context),
       ),
       child: Column(children: [
-        Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(top: 12, bottom: 8),
-          decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)))),
-        Padding(
+        SheetHandle(child: Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(top: 12, bottom: 8),
+          decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))),
+        SheetHeader(child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(children: [
             Text(l.editAuthor, style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
@@ -290,7 +290,7 @@ class _EditAuthorContentState extends State<_EditAuthorContent>
             if (_saving || _matching)
               const SizedBox(width: 20, height: 20, child: AdaptiveSpinner(strokeWidth: 2)),
           ]),
-        ),
+        )),
         const SizedBox(height: 8),
         TabBar(
           controller: _tabCtrl,

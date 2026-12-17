@@ -270,8 +270,16 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
   String? _desktopShownKey;
   String? _desktopShownWhilePlaying;
 
+  // A paused book keeps its place in the list, so it is named here rather
+  // than counted on to be first.
   void _showPlayingOnDesktop() {
-    if (mounted && _desktopShownKey != null) setState(() => _desktopShownKey = null);
+    if (!mounted || !isDesktopWorkspace(context)) return;
+    final key = _player.hasBook ? _currentPlayerKey : null;
+    if (_desktopShownKey == key) return;
+    setState(() {
+      _desktopShownKey = key;
+      _desktopShownWhilePlaying = _currentPlayerKey;
+    });
   }
 
   void _showOnDesktop(String key) {

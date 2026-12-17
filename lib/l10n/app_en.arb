@@ -6108,6 +6108,8 @@
   "syncSettingsStatusProblem": "Could not reach your server",
   "syncSettings": "Sync settings between devices",
   "syncSettingsExtras": "Also sync",
+  "syncSettingsIncludeLook": "Theme and look",
+  "syncSettingsIncludeLookSub": "Turn off to keep this device's own theme, colors and card background",
   "syncSettingsIncludeRmab": "ReadMeABook settings",
   "syncSettingsIncludeRmabSub": "Puts your ReadMeABook API token in the synced file",
   "syncSettingsSubtitle": "Keep your settings in step through your own WebDAV server",

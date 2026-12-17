@@ -420,6 +420,7 @@ class _AudibleSeriesSheetState extends State<AudibleSeriesSheet> {
 
     return ClipRect(child: Column(
       children: [
+        if (ModalSurface.isDesktopOf(context)) const SizedBox(height: 16),
         // Header
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,

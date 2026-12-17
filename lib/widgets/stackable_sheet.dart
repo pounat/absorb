@@ -30,7 +30,6 @@ Future<T?> showStackableSheet<T>({
   bool useSafeArea = false,
   bool showHandle = false,
   double desktopWidth = 720,
-  bool desktopCloseOverContent = false,
   String? address,
 }) {
   FocusManager.instance.primaryFocus?.unfocus();
@@ -51,7 +50,6 @@ Future<T?> showStackableSheet<T>({
       context: context,
       builder: (ctx, sc) => CoverGridScope(child: builder(ctx, sc)),
       maxWidth: desktopWidth,
-      closeOverContent: desktopCloseOverContent,
       backgroundColor: backgroundColor,
       onRouteCaptured: (route) => _sheetOpened(route, address),
       onRouteDisposed: _sheetClosed,

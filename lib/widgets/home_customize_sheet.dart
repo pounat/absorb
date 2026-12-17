@@ -28,7 +28,7 @@ class HomeCustomizeSheet extends StatefulWidget {
             decoration: BoxDecoration(
               color: Theme.of(context).bottomSheetTheme.backgroundColor ??
                   Theme.of(context).colorScheme.surface,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              borderRadius: sheetCorners(context),
             ),
             child: HomeCustomizeSheet(scrollController: scrollController),
           ),
@@ -114,16 +114,17 @@ class _HomeCustomizeSheetState extends State<HomeCustomizeSheet> {
       maxChildSize: 0.85,
       expand: false,
       builder: (ctx, sc) => Column(children: [
-        const SizedBox(height: 8),
-        Center(child: Container(
-          width: 40, height: 4,
-          decoration: BoxDecoration(
-            color: cs.onSurface.withValues(alpha: 0.24),
-            borderRadius: BorderRadius.circular(2),
-          ),
+        SheetHandle(child: Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 16),
+          child: Center(child: Container(
+            width: 40, height: 4,
+            decoration: BoxDecoration(
+              color: cs.onSurface.withValues(alpha: 0.24),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          )),
         )),
-        const SizedBox(height: 16),
-        Text(l.homeCustomizeAddGenreTitle, style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+        SheetHeader(centered: true, child: Text(l.homeCustomizeAddGenreTitle, style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600))),
         const SizedBox(height: 4),
         Text(l.homeCustomizeAddGenreSubtitle,
           style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
@@ -201,17 +202,17 @@ class _HomeCustomizeSheetState extends State<HomeCustomizeSheet> {
     _initSections(lib);
 
     return Column(children: [
-      // Grab handle + header
-      const SizedBox(height: 8),
-      Center(child: Container(
-        width: 40, height: 4,
-        decoration: BoxDecoration(
-          color: cs.onSurface.withValues(alpha: 0.24),
-          borderRadius: BorderRadius.circular(2),
-        ),
+      SheetHandle(child: Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 16),
+        child: Center(child: Container(
+          width: 40, height: 4,
+          decoration: BoxDecoration(
+            color: cs.onSurface.withValues(alpha: 0.24),
+            borderRadius: BorderRadius.circular(2),
+          ),
+        )),
       )),
-      const SizedBox(height: 16),
-      Padding(
+      SheetHeader(child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(children: [
           GestureDetector(
@@ -243,7 +244,7 @@ class _HomeCustomizeSheetState extends State<HomeCustomizeSheet> {
             ),
           ),
         ]),
-      ),
+      )),
       const SizedBox(height: 4),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),

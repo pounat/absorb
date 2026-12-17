@@ -98,9 +98,6 @@ void showBookDetailSheet(
     useSafeArea: true,
     initialChildSize: 0.85,
     maxChildSize: 0.95,
-    // The book's color runs to the top of the pop-up, so the close button
-    // goes on it instead of in a plain strip above.
-    desktopCloseOverContent: true,
     address: WebLocation.bookPopup(itemId),
     builder: (ctx, sc) => TonalBookTheme(
       child: _BookDetailSheetContent(
@@ -1968,7 +1965,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         if (!ModalSurface.isDesktopOf(context)) Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
           decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)))),
         // Header: cover thumb + title/author
-        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        SheetHeader(above: 8, child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           _quickThumb(56, lib.mediaHeaders, cs),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -1980,7 +1977,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                 style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
             ],
           ])),
-        ]),
+        ])),
         const SizedBox(height: 18),
         // Primary actions: Absorb | Download side by side
         if (_lookingForNarration)

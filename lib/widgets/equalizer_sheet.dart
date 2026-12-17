@@ -319,21 +319,20 @@ class _EqualizerSheetContentState extends State<_EqualizerSheetContent> {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).bottomSheetTheme.backgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: sheetCorners(context),
         border: Border(top: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.2), width: 1)),
       ),
       child: Column(
         children: [
-          // Drag handle
-          Padding(
+          SheetHandle(child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Container(
               width: 40, height: 4,
               decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)),
             ),
-          ),
+          )),
           // Header with toggle
-          Padding(
+          SheetHeader(child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
@@ -352,7 +351,7 @@ class _EqualizerSheetContentState extends State<_EqualizerSheetContent> {
                 ),
               ],
             ),
-          ),
+          )),
           // Per-book EQ toggle - lives up top so users can tell at a glance
           // whether EQ is per-book or global, and flip it without scrolling.
           Padding(

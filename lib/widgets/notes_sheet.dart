@@ -191,22 +191,22 @@ class _NotesSheetState extends State<NotesSheet> {
     return Container(
       decoration: BoxDecoration(
         color: cs.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: sheetCorners(context),
       ),
       child: Column(
         children: [
-          // Handle
-          const SizedBox(height: 8),
-          Center(child: Container(
-            width: 32, height: 4,
-            decoration: BoxDecoration(
-              color: cs.onSurface.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(2),
-            ),
+          SheetHandle(child: Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 12),
+            child: Center(child: Container(
+              width: 32, height: 4,
+              decoration: BoxDecoration(
+                color: cs.onSurface.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            )),
           )),
-          // Header
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+          SheetHeader(child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
             child: Row(children: [
               Icon(Icons.note_rounded, color: cs.onSurfaceVariant, size: 22),
               const SizedBox(width: 10),
@@ -230,7 +230,8 @@ class _NotesSheetState extends State<NotesSheet> {
                 onPressed: _addNote,
               ),
             ]),
-          ),
+          )),
+          const SizedBox(height: 8),
           const Divider(height: 1),
           // Notes list
           Expanded(

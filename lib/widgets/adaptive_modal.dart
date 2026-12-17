@@ -244,18 +244,85 @@ abstract final class DesktopPointer {
 /// Marks which surface a modal's content is rendered in so shared content can
 /// adapt (hide drag handles, square off sheet corners) without new params.
 class ModalSurface extends InheritedWidget {
-  const ModalSurface({super.key, required this.desktop, required super.child});
+  const ModalSurface({
+    super.key,
+    required this.desktop,
+    this.closeButton = false,
+    required super.child,
+  });
 
   final bool desktop;
+
+  /// The dialog's close button sits on the content's top right corner, so a
+  /// header there leaves room for it. See [SheetHeader].
+  final bool closeButton;
 
   static bool isDesktopOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ModalSurface>()?.desktop ??
       false;
 
+  static bool hasCloseButton(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ModalSurface>()?.closeButton ??
+      false;
+
   @override
   bool updateShouldNotify(ModalSurface oldWidget) =>
-      oldWidget.desktop != desktop;
+      oldWidget.desktop != desktop || oldWidget.closeButton != closeButton;
 }
+
+/// A sheet's drag handle and the space around it. A desktop dialog has
+/// nothing to drag, so it is left out there.
+class SheetHandle extends StatelessWidget {
+  const SheetHandle({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      ModalSurface.isDesktopOf(context) ? const SizedBox.shrink() : child;
+}
+
+/// The top line of a sheet. On a desktop dialog it lines up with the close
+/// button and stops short of it; on a phone it is just [child].
+class SheetHeader extends StatelessWidget {
+  const SheetHeader({
+    super.key,
+    this.above = 0,
+    this.centered = false,
+    required this.child,
+  });
+
+  /// Space the sheet already leaves over this line.
+  final double above;
+
+  /// For a title in the middle: leaves the same room on both sides.
+  final bool centered;
+  final Widget child;
+
+  static const _room = 36.0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ModalSurface.hasCloseButton(context)) return child;
+    return Padding(
+      padding: EdgeInsets.only(left: centered ? _room : 0, right: _room),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: math.max(0, 56 - above * 2)),
+        child: Align(
+          alignment: centered ? Alignment.center : Alignment.centerLeft,
+          heightFactor: 1,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Corners for a sheet that draws its own surface: rounded at the top on a
+/// phone, square in a desktop dialog, which rounds itself.
+BorderRadius sheetCorners(BuildContext context) => ModalSurface.isDesktopOf(context)
+    ? BorderRadius.zero
+    : const BorderRadius.vertical(top: Radius.circular(24));
 
 /// Keeps sheet-style content draggable on mobile while giving it a finite,
 /// conventional dialog height on desktop. The same builder and scroll
@@ -421,7 +488,6 @@ Future<T?> showDesktopSheetDialog<T>({
   double maxWidth = 720,
   double maxHeightFraction = 0.85,
   bool closeButton = true,
-  bool closeOverContent = false,
   Color? backgroundColor,
   bool isDismissible = true,
   void Function(Route<dynamic>)? onRouteCaptured,
@@ -431,7 +497,6 @@ Future<T?> showDesktopSheetDialog<T>({
   maxWidth: maxWidth,
   maxHeightFraction: maxHeightFraction,
   closeButton: closeButton,
-  closeOverContent: closeOverContent,
   backgroundColor: backgroundColor,
   isDismissible: isDismissible,
   onRouteCaptured: onRouteCaptured,
@@ -449,7 +514,6 @@ Future<T?> showDesktopModalDialog<T>({
   double maxWidth = 720,
   double maxHeightFraction = 0.85,
   bool closeButton = true,
-  bool closeOverContent = false,
   Color? backgroundColor,
   bool isDismissible = true,
   Offset? anchor,
@@ -478,7 +542,6 @@ Future<T?> showDesktopModalDialog<T>({
           child: _DesktopDialogBody(
             builder: builder,
             closeButton: closeButton,
-            closeOverContent: closeOverContent,
             onRouteCaptured: onRouteCaptured,
             onRouteDisposed: onRouteDisposed,
           ),
@@ -608,17 +671,12 @@ class _DesktopDialogBody extends StatefulWidget {
   const _DesktopDialogBody({
     required this.builder,
     required this.closeButton,
-    this.closeOverContent = false,
     this.onRouteCaptured,
     this.onRouteDisposed,
   });
 
   final WidgetBuilder builder;
   final bool closeButton;
-
-  /// The close button sits on the content's own top corner instead of in a
-  /// strip above it, for content that colors itself to the very top.
-  final bool closeOverContent;
   final void Function(Route<dynamic>)? onRouteCaptured;
   final void Function(Route<dynamic>)? onRouteDisposed;
 
@@ -650,6 +708,7 @@ class _DesktopDialogBodyState extends State<_DesktopDialogBody> {
     final cs = Theme.of(context).colorScheme;
     final content = ModalSurface(
       desktop: true,
+      closeButton: widget.closeButton,
       child: Builder(builder: widget.builder),
     );
     if (!widget.closeButton) return content;
@@ -668,33 +727,12 @@ class _DesktopDialogBodyState extends State<_DesktopDialogBody> {
         onPressed: () => Navigator.of(context).pop(),
       ),
     );
-    if (widget.closeOverContent) {
-      return Stack(
-        children: [
-          content,
-          Positioned(top: 8, right: 8, child: close),
-        ],
-      );
-    }
-    return ModalSurface(
-      desktop: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            key: const ValueKey('desktop-dialog-chrome'),
-            height: 48,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: close,
-              ),
-            ),
-          ),
-          Flexible(child: Builder(builder: widget.builder)),
-        ],
-      ),
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        content,
+        Positioned(top: 8, right: 8, child: close),
+      ],
     );
   }
 }

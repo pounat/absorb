@@ -830,7 +830,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: sheetFill(context, Theme.of(context).scaffoldBackgroundColor),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: sheetCorners(context),
       ),
       child: Stack(children: [
         // Blurred cover background
@@ -859,31 +859,33 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
         )))),
         // Content
         Column(children: [
-          // Drag handle
-          Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(top: 8, bottom: 4),
-            decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)))),
+          SheetHandle(child: Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(top: 8, bottom: 4),
+            decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))),
 
           // ── Header (shrinks when sheet is small) ──
           Flexible(
             flex: 0,
             child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            padding: EdgeInsets.fromLTRB(20, ModalSurface.isDesktopOf(context) ? 4 : 8, 20, 0),
             child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
               // Show title with 3-dot menu pinned right
-              Row(
+              SheetHeader(above: 4, centered: true, child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(width: 48),
                   Expanded(
-                    child: Text(_title, textAlign: TextAlign.center,
-                      style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: cs.onSurface)),
+                    child: Padding(
+                      padding: EdgeInsets.only(top: ModalSurface.isDesktopOf(context) ? 8 : 0),
+                      child: Text(_title, textAlign: TextAlign.center,
+                        style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: cs.onSurface)),
+                    ),
                   ),
                   SizedBox(
                     width: 48,
                     child: _buildOverflowMenu(cs),
                   ),
                 ],
-              ),
+              )),
               if (_author.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(_author, textAlign: TextAlign.center,

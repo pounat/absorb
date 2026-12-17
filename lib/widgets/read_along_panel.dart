@@ -835,7 +835,7 @@ class _CreateReadAlongSheetState extends State<_CreateReadAlongSheet> {
           controller: widget.scroll,
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
           children: [
-            Center(
+            SheetHandle(child: Center(
               child: Container(
                 width: 40,
                 height: 4,
@@ -845,8 +845,8 @@ class _CreateReadAlongSheetState extends State<_CreateReadAlongSheet> {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-            ),
-            Text(l.readAlongSheetTitle, style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            )),
+            SheetHeader(above: 12, child: Text(l.readAlongSheetTitle, style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
             const SizedBox(height: 4),
             Text(l.readAlongSheetIntro, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
             const SizedBox(height: 20),

@@ -484,7 +484,7 @@ class _BookFilesBodyState extends State<_BookFilesBody> {
       controller: scroll,
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       children: [
-        Center(
+        SheetHandle(child: Center(
           child: Container(
             width: 40,
             height: 4,
@@ -494,8 +494,8 @@ class _BookFilesBodyState extends State<_BookFilesBody> {
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-        ),
-        Text(l.fileInfoTitle, style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+        )),
+        SheetHeader(above: 12, child: Text(l.fileInfoTitle, style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
         const SizedBox(height: 4),
         Text(
           [l.fileInfoFileCount(entries.length), if (totalSize > 0) formatFileSize(totalSize)].join(' · '),

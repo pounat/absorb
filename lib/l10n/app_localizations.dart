@@ -19151,6 +19151,18 @@ abstract class AppLocalizations {
   /// **'Also sync'**
   String get syncSettingsExtras;
 
+  /// No description provided for @syncSettingsIncludeLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme and look'**
+  String get syncSettingsIncludeLook;
+
+  /// No description provided for @syncSettingsIncludeLookSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off to keep this device\'s own theme, colors and card background'**
+  String get syncSettingsIncludeLookSub;
+
   /// No description provided for @syncSettingsIncludeRmab.
   ///
   /// In en, this message translates to:

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'adaptive_modal.dart';
 import 'expressive.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -312,7 +313,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
 
     return Column(children: [
       const SizedBox(height: 4),
-      Padding(
+      SheetHeader(above: 4, child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(children: [
           if (_editing) ...[
@@ -372,7 +373,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
                 tooltip: l.edit),
           ],
         ]),
-      ),
+      )),
       if (!_editing && description.isNotEmpty) ...[
         const SizedBox(height: 4),
         Padding(

@@ -1295,13 +1295,13 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).bottomSheetTheme.backgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: sheetCorners(context),
         border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.2), width: 1)),
       ),
       child: Column(children: [
-        Padding(padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Container(width: 40, height: 4, decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)))),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Row(children: [
+        SheetHandle(child: Padding(padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Container(width: 40, height: 4, decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))),
+        SheetHeader(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Row(children: [
           if (_onHighlights) const SizedBox(width: 36) else RemoteTap(
             onTap: () {
               final next = _sort == 'newest' ? 'position'
@@ -1341,7 +1341,7 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
             decoration: popupControl(context, fill: _accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
             child: Icon(Icons.add_rounded, color: _accent, size: 20),
           )),
-        ])),
+        ]))),
         const SizedBox(height: 8),
         Expanded(child: _onHighlights
             ? _highlightList(tt, cs, l)
@@ -3288,11 +3288,11 @@ class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).bottomSheetTheme.backgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: sheetCorners(context),
         border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.2), width: 1)),
       ),
       child: Column(children: [
-        Padding(
+        SheetHandle(child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Container(
             width: 40, height: 4,
@@ -3301,8 +3301,8 @@ class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-        ),
-        Padding(
+        )),
+        SheetHeader(child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(children: [
             const SizedBox(width: 48),
@@ -3334,7 +3334,7 @@ class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
                   : null,
             ),
           ]),
-        ),
+        )),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TabBar(

@@ -261,7 +261,7 @@ class _SendBodyState extends State<_SendBody> {
     final sentTo = _sentTo;
 
     final children = <Widget>[
-      Text(l.sendToEreader, style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+      SheetHeader(above: 20, child: Text(l.sendToEreader, style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
       const SizedBox(height: 2),
       Text(widget.title, maxLines: 2, overflow: TextOverflow.ellipsis,
           style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),

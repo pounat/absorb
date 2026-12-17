@@ -13,24 +13,24 @@ void showTipsSheet(BuildContext context) {
     context: context, useSafeArea: true,
     backgroundColor: Colors.transparent,
     expand: false, initialChildSize: 0.75, minChildSize: 0.05, maxChildSize: 0.95,
-    builder: (_, sc) => Container(
+    builder: (ctx, sc) => Container(
         decoration: BoxDecoration(
           color: cs.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: sheetCorners(ctx),
         ),
         child: ListView(
           controller: sc,
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            Center(child: Container(
+            SheetHandle(child: Center(child: Container(
               width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(color: cs.onSurfaceVariant.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)),
-            )),
-            Row(children: [
+            ))),
+            SheetHeader(above: 8, child: Row(children: [
               Icon(Icons.auto_awesome_rounded, color: cs.primary, size: 24),
               const SizedBox(width: 10),
               Text(l.tipsAndHiddenFeatures, style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-            ]),
+            ])),
             const SizedBox(height: 20),
             _tipCard(cs, tt,
               icon: Icons.record_voice_over_rounded,

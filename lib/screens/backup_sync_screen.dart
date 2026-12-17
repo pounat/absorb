@@ -34,6 +34,7 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
   bool _loading = true;
   bool _busy = false;
   bool _syncRmab = false;
+  bool _syncLook = true;
   DateTime? _lastSynced;
   String _connectionSummary = '';
 
@@ -52,11 +53,13 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
     final url = await _sync.getUrl();
     final user = await _sync.getUsername();
     final rmab = await _sync.getSyncRmab();
+    final look = await _sync.getSyncLook();
     final last = await _sync.getLastSyncTime();
     if (!mounted) return;
     setState(() {
       _enabled = enabled;
       _syncRmab = rmab;
+      _syncLook = look;
       _lastSynced = last;
       _connectionSummary = _summarise(url, user);
       _loading = false;
@@ -555,6 +558,21 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
                         await _load();
                       },
                     ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l.syncSettingsIncludeLook),
+                    subtitle: Text(
+                      l.syncSettingsIncludeLookSub,
+                      style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                    ),
+                    value: _syncLook,
+                    onChanged: _busy
+                        ? null
+                        : (v) async {
+                            setState(() => _syncLook = v);
+                            await _sync.setSyncLook(v);
+                          },
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,

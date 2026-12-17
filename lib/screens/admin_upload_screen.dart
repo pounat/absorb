@@ -9,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import '../services/api_service.dart';
 import '../services/book_search_index.dart';
 import '../widgets/absorb_page_header.dart';
+import '../widgets/adaptive_modal.dart';
 import '../widgets/overlay_toast.dart';
 import '../widgets/stackable_sheet.dart';
 
@@ -1379,8 +1380,8 @@ class _ExistingBookPickerState extends State<_ExistingBookPicker> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l.adminUploadAddToBook,
-                  style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              SheetHeader(above: 4, child: Text(l.adminUploadAddToBook,
+                  style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
               const SizedBox(height: 10),
               TextField(
                 controller: _controller,

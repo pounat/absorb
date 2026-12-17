@@ -10763,6 +10763,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSettingsExtras => '同时同步';
 
   @override
+  String get syncSettingsIncludeLook => 'Theme and look';
+
+  @override
+  String get syncSettingsIncludeLookSub =>
+      'Turn off to keep this device\'s own theme, colors and card background';
+
+  @override
   String get syncSettingsIncludeRmab => 'ReadMeABook 设置';
 
   @override

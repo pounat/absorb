@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'adaptive_modal.dart';
 import 'expressive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -199,7 +200,7 @@ class _AddBooksSearchSheetState extends State<AddBooksSearchSheet> {
     final l = AppLocalizations.of(context)!;
 
     return Column(children: [
-      Padding(
+      SheetHeader(child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
         child: Row(children: [
           Expanded(
@@ -214,7 +215,7 @@ class _AddBooksSearchSheetState extends State<AddBooksSearchSheet> {
                 style: tt.labelMedium
                     ?.copyWith(color: cs.primary, fontWeight: FontWeight.w600)),
         ]),
-      ),
+      )),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: TextField(

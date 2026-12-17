@@ -372,13 +372,12 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
     }
 
     return _scaffold(context, coverUrl, lib, [
-            // Drag handle
-            Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
-              decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)))),
+            SheetHandle(child: Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))),
 
             // Episode title (centered)
-            Text(_episodeTitle, textAlign: TextAlign.center,
-              style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: cs.onSurface)),
+            SheetHeader(above: 8, centered: true, child: Text(_episodeTitle, textAlign: TextAlign.center,
+              style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: cs.onSurface))),
             const SizedBox(height: 4),
 
             // Show title
@@ -505,7 +504,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: sheetFill(context, Theme.of(context).scaffoldBackgroundColor),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: sheetCorners(context),
       ),
       child: Stack(children: [
         ..._bgLayers(context, coverUrl, lib),
@@ -662,10 +661,10 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
   List<Widget> _quickChildren(ColorScheme cs, TextTheme tt, AppLocalizations l,
       LibraryProvider lib, String dlKey, double progress, bool isFinished) {
     return [
-      Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
-        decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)))),
-      Text(_episodeTitle, textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis,
-        style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: cs.onSurface)),
+      SheetHandle(child: Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
+        decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))),
+      SheetHeader(above: 8, centered: true, child: Text(_episodeTitle, textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis,
+        style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: cs.onSurface))),
       if (_showTitle.isNotEmpty) ...[
         const SizedBox(height: 4),
         Text(_showTitle, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis,
