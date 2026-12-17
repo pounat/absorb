@@ -6,3 +6,10 @@ bool finishedSinceDownload(Map<String, dynamic>? progress, int? downloadedAt) {
   final finishedAt = (progress['finishedAt'] as num?)?.toInt();
   return finishedAt != null && finishedAt > downloadedAt;
 }
+
+/// Whether the item was played on this device after it was finished, which
+/// makes it a re-listen. [playedAt] is when its place was last saved here.
+bool playedAgainSince(Map<String, dynamic>? progress, int playedAt) {
+  final finishedAt = (progress?['finishedAt'] as num?)?.toInt() ?? 0;
+  return finishedAt > 0 && playedAt > finishedAt;
+}

@@ -6146,7 +6146,9 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     return _sessions[sessionId] = _BoListenSession(m.group(1)!, _uuid(), started);
   }
 
-  Future<void> _checkpoint(_BoListenSession s, {DateTime? endedAt}) async {
+  /// With [mustLand] a server that can't be reached throws, for a session
+  /// that is dropped from this phone once it has been sent.
+  Future<void> _checkpoint(_BoListenSession s, {DateTime? endedAt, bool mustLand = false}) async {
     final seconds = s.listenedSeconds.round();
     if (seconds < 10) return;
     var fileId = s.fileId;
@@ -6184,6 +6186,9 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       }
     } catch (e) {
       debugPrint('[BookOrbit] Listening session checkpoint failed: $e');
+      final refused = e is _BoHttpError &&
+          e.status >= 400 && e.status < 500 && e.status != 401 && e.status != 408 && e.status != 429;
+      if (mustLand && !refused) rethrow;
     }
   }
 
@@ -6301,7 +6306,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       final startTime = (session['startTime'] as num?)?.toDouble();
       if (total > 0 && currentTime != null) s.lastPercent = (currentTime / total * 100).clamp(0.0, 100.0);
       if (total > 0 && startTime != null) s.startPercent = (startTime / total * 100).clamp(0.0, 100.0);
-      await _checkpoint(s, endedAt: when);
+      await _checkpoint(s, endedAt: when, mustLand: true);
     }
     return {'id': session['id']};
   }

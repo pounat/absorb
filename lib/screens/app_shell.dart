@@ -438,6 +438,7 @@ class _AppShellState extends State<AppShell>
   }
 
   void _navigateToPrepared(int index) {
+    if (index == 2) AbsorbingScreen.showPlaying();
     if (index == _currentIndex) {
       // Already on this tab — handle re-tap actions
       if (index == 2) {

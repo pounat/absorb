@@ -2053,16 +2053,12 @@ class CardActionDelegate {
   final bool iconsOnly;
   final bool moreInline;
   final List<String> buttonOrder;
+  /// Off on the desktop player, which has the chapters in its side panel.
   final bool showChaptersAction;
   /// The desktop player, which always carries More among its buttons.
   final bool desktopRow;
   /// Round buttons with their names under them in place of the pill grid.
   final bool roundButtons;
-  /// What the chapters button does in place of opening the chapters sheet.
-  final void Function(Color accent, TextTheme tt)? onChaptersTap;
-  /// A tap on the chapters button counts as inside this group, so what it
-  /// opens can close on a tap anywhere else without the button reopening it.
-  final Object? chaptersTapGroup;
   final VoidCallback removeFromAbsorbing;
   final VoidCallback? onRemoveExtra;
   final void Function(List<String>, int) onReorder;
@@ -2101,8 +2097,6 @@ class CardActionDelegate {
     this.showChaptersAction = true,
     this.desktopRow = false,
     this.roundButtons = false,
-    this.onChaptersTap,
-    this.chaptersTapGroup,
     required this.removeFromAbsorbing,
     this.onRemoveExtra,
     required this.onReorder,
@@ -2133,6 +2127,7 @@ class CardActionDelegate {
   List<String> get _shownOrder {
     final narrated = _narratedEbook;
     return buttonOrder.where((id) {
+      if (!showChaptersAction && id == 'chapters') return false;
       if (narrated && id == 'findinebook') return false;
       // A TV can't make a transcript, so read along shows only for a book
       // whose EPUB carries its own narration timings.
@@ -2261,7 +2256,6 @@ class CardActionDelegate {
         .take(showAll ? order.length : count)
         .where((id) => !showAll || id != '_more')
         .where((id) => !showAll || buttonDefById(id) != null)
-        .where((id) => showChaptersAction || id != 'chapters')
         .toList();
     if (!showAll && roundButtons) return [buildRoundActions(accent, tt)];
     if (desktopRow && !showAll && !ids.contains('_more')) ids.add('_more');
@@ -2354,7 +2348,7 @@ class CardActionDelegate {
     final cs = Theme.of(context).colorScheme;
     final ids = _shownOrder
         .take(visibleButtonCount)
-        .where((id) => id == '_more' || ((showChaptersAction || id != 'chapters') && buttonDefById(id) != null))
+        .where((id) => id == '_more' || buttonDefById(id) != null)
         .toList();
     if (desktopRow && !ids.contains('_more')) ids.add('_more');
     if (ids.isEmpty) return const SizedBox.shrink();
@@ -2479,7 +2473,7 @@ class CardActionDelegate {
       // doesn't, so More came out with every corner rounded.
       builder: (slotContext, __) {
         final castActive = ChromecastService().isCasting &&
-            !buttonOrder.take(visibleCount).contains('cast');
+            !_shownOrder.take(visibleCount).contains('cast');
         final iconColor = castActive ? accent : cs.onSurfaceVariant;
         final moreIcon = castActive ? Icons.cast_connected_rounded : Icons.more_horiz_rounded;
         return Pressable(
@@ -2528,17 +2522,13 @@ class CardActionDelegate {
     final l = AppLocalizations.of(context)!;
     switch (id) {
       case 'chapters':
-        final openChapters = onChaptersTap;
-        final button = CardWideButton(
+        return CardWideButton(
           icon: Icons.list_rounded, label: l.chapters,
           accent: accent, isActive: true, alwaysEnabled: true, large: large, compact: compact, iconsOnly: iconsOnly,
           onTap: chapters.isEmpty
               ? _showNoChapters
-              : openChapters != null
-                  ? () => openChapters(accent, tt)
-                  : () => showChapters(context, accent, tt),
+              : () => showChapters(context, accent, tt),
         );
-        return chaptersTapGroup == null ? button : TapRegion(groupId: chaptersTapGroup, child: button);
       case 'speed':
         return CardWideButton(
           icon: Icons.speed_rounded, label: l.speed,
@@ -2716,8 +2706,6 @@ class CardActionDelegate {
           onTap: () {
             Navigator.pop(ctx);
             if (chapters.isEmpty) { _showNoChapters(); return; }
-            final openChapters = onChaptersTap;
-            if (openChapters != null) { openChapters(accent, tt); return; }
             showChapters(context, accent, tt);
           },
         );
@@ -2922,11 +2910,19 @@ class CardActionDelegate {
     }
   }
 
+  /// Phones share this saved order, so a chapters button left out of the
+  /// edit list here goes back to the place it had.
+  List<String> _withHiddenChapters(List<String> edited) {
+    final at = buttonOrder.indexOf('chapters');
+    if (showChaptersAction || at < 0 || edited.contains('chapters')) return edited;
+    return [...edited]..insert(at.clamp(0, edited.length), 'chapters');
+  }
+
   void showMoreMenu(Color accent, TextTheme tt) {
     final count = visibleButtonCount;
     final overflowIds = _shownOrder
         .skip(count)
-        .where((id) => id != '_more' && (showChaptersAction || id != 'chapters'))
+        .where((id) => id != '_more')
         .toList();
     showAdaptiveActionMenu(
       context: context,
@@ -2936,11 +2932,11 @@ class CardActionDelegate {
       isScrollControlled: true,
       builder: (ctx) => MoreMenuSheet(
         overflowIds: overflowIds,
-        allIds: buttonOrder,
+        allIds: showChaptersAction ? buttonOrder : buttonOrder.where((id) => id != 'chapters').toList(),
         visibleCount: count,
         accent: accent,
         buildItem: (id) => buildMoreMenuItem(id, popupAccent(ctx, accent), tt, ctx),
-        onReorder: (order, newCount) => onReorder(order, newCount),
+        onReorder: (order, newCount) => onReorder(_withHiddenChapters(order), newCount),
         readAlongLabel: _readAlongInstead,
         desktopRow: desktopRow,
       ),

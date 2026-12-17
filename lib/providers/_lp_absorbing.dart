@@ -90,6 +90,8 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
   /// after it was downloaded goes, wherever the finish happened. A book that
   /// was finished before being downloaded again is a re-listen and stays, and
   /// so does one finished on this device (that download was kept on purpose).
+  /// Downloads are shared between accounts, and this account's progress says
+  /// nothing about a book another one downloaded, so those stay too.
   Future<void> _deleteDownloadsFinishedElsewhere() async {
     if (!await PlayerSettings.getRollingDownloadDeleteFinished() ||
         !await PlayerSettings.getDeleteFinishedElsewhere()) {
@@ -107,7 +109,11 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
     for (final d in downloads) {
       final key = d.itemId;
       if (key == loaded || here.contains(key)) continue;
-      if (!finishedSinceDownload(_progressMap[key], seen[key])) continue;
+      if (!DownloadService().isOwnDownload(key)) continue;
+      final progress = _progressMap[key];
+      if (!finishedSinceDownload(progress, seen[key])) continue;
+      final playedAt = await ProgressSyncService().getSavedTimestamp(key);
+      if (playedAgainSince(progress, playedAt)) continue;
       debugPrint('[Download] Deleting $key, finished elsewhere after it was downloaded');
       await DownloadService().deleteDownload(key, skipStopCheck: true);
       deleted++;

@@ -397,6 +397,15 @@ class DownloadService extends ChangeNotifier {
     return from == null || _serverOf(from) != _serverOf(me);
   }
 
+  /// Whether the account signed in now made this download. One with no record
+  /// of who made it only counts while there is a single account.
+  bool isOwnDownload(String itemId) {
+    final accounts = UserAccountService();
+    final origin = _origins[itemId];
+    if (origin == null) return accounts.accounts.length <= 1 && !isFromOtherAccount(itemId);
+    return origin == accounts.activeScopeKey;
+  }
+
   static String _serverOf(SavedAccount a) =>
       a.scopeKey.substring(0, a.scopeKey.length - a.username.length - 1);
 

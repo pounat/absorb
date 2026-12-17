@@ -17,6 +17,7 @@ import 'offline_source.dart';
 import 'playback_history_service.dart' hide PlaybackEvent;
 import 'progress_sync_service.dart';
 import 'local_session_service.dart';
+import 'missed_listening.dart';
 import 'sync_logic.dart';
 import 'transcription_service.dart';
 import 'sleep_timer_service.dart';
@@ -35,6 +36,7 @@ import 'session_cache.dart';
 import 'home_widget_service.dart';
 import 'bookmark_service.dart';
 import 'review_service.dart';
+import 'user_account_service.dart';
 import 'dart:io' show ProcessInfo;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../utils/app_platform.dart';
@@ -2404,6 +2406,10 @@ class AudioPlayerService extends ChangeNotifier {
     _preloadedNextBook = null;
     _nextBookPreloading = false;
 
+    final wasLocal = _localSessionMode;
+    _localSessionMode = (next['localPaths'] as List<dynamic>?)?.isNotEmpty ?? false;
+    unawaited(_moveListeningLogToNext(wasLocal: wasLocal, startTime: startS));
+
     // Push new media item to update Now Playing / lock screen
     final initChapter = _initChapterInfo(startS);
     _pushMediaItem(
@@ -2442,6 +2448,42 @@ class AudioPlayerService extends ChangeNotifier {
 
     notifyListeners();
     _autoQueueAdvancing = false;
+  }
+
+  /// The queue moved on without a new start, so the session that logs a
+  /// download's listening still belongs to the item that just ended. Closes
+  /// it and opens one for the next item. A streamed one gets its session from
+  /// the sync tick.
+  Future<void> _moveListeningLogToNext({required bool wasLocal, required double startTime}) async {
+    final sessions = LocalSessionService();
+    final itemId = _currentItemId!;
+    final episodeId = _currentEpisodeId;
+    final duration = _totalDuration;
+    final title = _currentTitle;
+    final author = _currentAuthor;
+    final isLocal = _localSessionMode;
+    final api = _api;
+    try {
+      if (wasLocal) await sessions.finalizeActive();
+      if (isLocal) {
+        await sessions.beginSession(
+          progressKey: playbackDownloadKey(itemId, episodeId),
+          libraryItemId: itemId,
+          episodeId: episodeId,
+          mediaType: episodeId != null ? 'podcast' : 'book',
+          duration: duration,
+          startTime: startTime,
+          displayTitle: title,
+          displayAuthor: author,
+        );
+      }
+      final manualOffline = _prefs?.getBool('manual_offline_mode') ?? false;
+      if (wasLocal && api != null && !manualOffline && !_isOfflineMode) {
+        await sessions.flushPending(api: api);
+      }
+    } catch (e) {
+      debugPrint('[PreBuffer] Listening log handover failed: $e');
+    }
   }
 
   /// ExoPlayer walks into the pre-buffered book at position 0 with the
@@ -3092,6 +3134,10 @@ class AudioPlayerService extends ChangeNotifier {
   static const _seekCap = Duration(seconds: 6);
   void _seekTimedOut() => debugPrint('[Player] Seek got no answer in ${_seekCap.inSeconds}s - carrying on');
 
+  // When a seek to the very start was last asked for, to tell it from the
+  // player falling back to 0 on its own at the end.
+  DateTime? _askedForStartAt;
+
   Future<void> _seekAbsolute(double absoluteSeconds) async {
     if (_player == null) return;
     final swap = _pauseSwap;
@@ -3104,6 +3150,7 @@ class AudioPlayerService extends ChangeNotifier {
     }
     _lastSeekTargetSec = absoluteSeconds;
     _lastSeekAt = DateTime.now();
+    _askedForStartAt = absoluteSeconds < 2.0 ? _lastSeekAt : null;
 
     // A seek already interrupts audio, so if a fresh session is waiting this
     // is the free moment to swap the source onto its tokenless URLs - the
@@ -4642,12 +4689,22 @@ class AudioPlayerService extends ChangeNotifier {
       final pendingBefore = await _progressSync.getStreamingPendingTime(
         progressKey,
       );
-      final synced = await api.syncPlaybackSession(
+      final missed = await _missedListening.take(
+        _missedKey(progressKey),
+        streamingSessionId,
+        () => api.openSessionListening(streamingSessionId),
+      );
+      final sending = streamingSeconds + missed.send;
+      final status = await api.syncPlaybackSessionStatus(
         streamingSessionId,
         currentTime: currentTime,
         duration: _totalDuration,
-        timeListened: streamingSeconds,
+        timeListened: sending,
       );
+      final synced = status == 200;
+      if (!synced && (!api.isBookOrbit || status == 404)) {
+        _noteMissedSync(progressKey, streamingSessionId, status, sending);
+      }
       if (synced) {
         if (streamingSeconds > 0) {
           unawaited(
@@ -7130,7 +7187,13 @@ class AudioPlayerService extends ChangeNotifier {
         if (_lastKnownPositionSec > 0 && _totalDuration > 0) {
           final wasNearEnd = _lastKnownPositionSec >= _totalDuration - 5.0;
           final nowNearStart = posSec < 2.0;
-          if (wasNearEnd && nowNearStart) {
+          final askedAt = _askedForStartAt;
+          if (wasNearEnd &&
+              nowNearStart &&
+              askedAt != null &&
+              DateTime.now().difference(askedAt) < const Duration(seconds: 10)) {
+            _lastKnownPositionSec = posSec;
+          } else if (wasNearEnd && nowNearStart) {
             if (_preloadedNextBook != null) {
               debugPrint(
                 '[PreBuffer] Position jump near-end → 0 with pre-buffer loaded — firing auto-queue advance',
@@ -7423,6 +7486,15 @@ class AudioPlayerService extends ChangeNotifier {
               if (_positionSyncFailures >= 3 &&
                   _noSessionSyncRetryAt != null &&
                   DateTime.now().isBefore(_noSessionSyncRetryAt!)) {
+                if (!_localSessionMode &&
+                    !manualOffline &&
+                    !_isOfflineMode &&
+                    _playbackSessionId != null) {
+                  _missedListening.notSent(
+                    _missedKey(playbackDownloadKey(_currentItemId!, _currentEpisodeId)),
+                    secs,
+                  );
+                }
                 _lastServerSync = DateTime.now();
               } else if (manualOffline) {
                 // Manual offline - local save only, no server sync
@@ -7959,10 +8031,28 @@ class AudioPlayerService extends ChangeNotifier {
     }
   }
 
+  /// Goes along with the next sync. The streaming buffer on disk holds the
+  /// same seconds in case the app is closed first.
+  final _missedListening = MissedListening();
+
+  String _missedKey(String progressKey) =>
+      '${UserAccountService().activeScopeKey}|$progressKey';
+
+  void _noteMissedSync(String? progressKey, String? sessionId, int? status, int seconds) {
+    if (progressKey == null) return;
+    final key = _missedKey(progressKey);
+    if (status == null || status == 404 || sessionId == null) {
+      _missedListening.notSent(key, seconds);
+    } else {
+      _missedListening.noAnswer(key, sessionId, seconds);
+    }
+  }
+
   Future<void> _syncToServer(Duration pos, {int? timeListenedOverride}) async {
     if (_api == null || _playbackSessionId == null) return;
     if (_isCachedStartReconcilePending) return;
     final ct = pos.inMilliseconds / 1000.0;
+    final totalDuration = _totalDuration;
     // Incomplete download: stuck at the truncated file's end. Don't push that
     // clamped position to the server (it would move real progress backward) or
     // report the stuck time as listened. GH #278.
@@ -7977,14 +8067,24 @@ class AudioPlayerService extends ChangeNotifier {
     // The streaming safety buffer mirrors this same span; read it before the
     // POST so we only clear what the server is about to confirm. A real
     // timeListened (not an override) is what the buffer is shadowing.
-    final streamKey = (timeListenedOverride == null && _currentItemId != null)
-        ? (_currentEpisodeId != null
-              ? '$_currentItemId-$_currentEpisodeId'
-              : _currentItemId!)
+    final streamKey = _currentItemId != null
+        ? playbackDownloadKey(_currentItemId!, _currentEpisodeId)
         : null;
-    final pendingBefore = streamKey != null
-        ? await _progressSync.getStreamingPendingTime(streamKey)
-        : 0;
+    final api = _api!;
+    final sessionId = _playbackSessionId!;
+    final missed = streamKey == null
+        ? (send: 0, held: 0)
+        : await _missedListening.take(
+            _missedKey(streamKey),
+            sessionId,
+            () => api.openSessionListening(sessionId),
+          );
+    final sending = elapsed + missed.send;
+    final pendingBefore = streamKey == null
+        ? 0
+        : timeListenedOverride != null
+        ? missed.send
+        : await _progressSync.getStreamingPendingTime(streamKey) - missed.held;
     if (elapsed > 0) {
       unawaited(
         _progressSync.addTimeSaved(elapsed.toInt(), _player?.speed ?? 1.0),
@@ -7995,15 +8095,19 @@ class AudioPlayerService extends ChangeNotifier {
     final vol = _player?.volume;
     final eqSid = _player?.androidAudioSessionId;
     debugPrint(
-      '[Player] Sync session ${_playbackSessionId!.substring(0, 8)}... | currentTime=${ct.toStringAsFixed(1)}s, timeListened=${elapsed}s, volume=$vol, eqSession=$eqSid',
+      '[Player] Sync session ${sessionId.substring(0, 8)}... | currentTime=${ct.toStringAsFixed(1)}s, timeListened=${sending}s, volume=$vol, eqSession=$eqSid',
     );
-    final status = await _api!.syncPlaybackSessionStatus(
-      _playbackSessionId!,
+    final status = await api.syncPlaybackSessionStatus(
+      sessionId,
       currentTime: ct,
-      duration: _totalDuration,
-      timeListened: elapsed,
+      duration: totalDuration,
+      timeListened: sending,
     );
     final ok = status == 200;
+    if (ok) _missedListening.delivered(sessionId, sending);
+    // BookOrbit's session adds the time up on this phone before sending it, so
+    // it only goes missing when that session is gone.
+    final lost = !ok && (!api.isBookOrbit || status == 404);
     if (ok && elapsed > 0) {
       // Tick the StatsWidget forward locally so "today" stays fresh between
       // 15-min authoritative refreshes (which Android Doze throttles).
@@ -8029,13 +8133,19 @@ class AudioPlayerService extends ChangeNotifier {
         debugPrint(
           '[Player] Session sync failed (status=$status) - keeping the session the stream runs on, syncing progress directly',
         );
+        if (lost) _noteMissedSync(streamKey, sessionId, status, sending);
         await _syncProgressWithoutSession(pos);
         return;
       }
       debugPrint('[Player] Session sync failed - attempting recovery');
       _syncRecoveryInProgress = true;
       try {
-        await _recoverSession(ct, elapsed);
+        final recovered = await _recoverSession(ct, lost ? sending : 0);
+        if (lost && recovered != 200) {
+          _noteMissedSync(streamKey, _playbackSessionId, recovered, sending);
+        } else if (lost && streamKey != null) {
+          await _progressSync.reduceStreamingPendingTime(streamKey, pendingBefore);
+        }
         // A gone session was the one the stream ran on: the source is dead
         // already, and moving it now costs a short gap instead of the five
         // seconds of silence when the cache runs out and the retry kicks in.
@@ -8048,12 +8158,15 @@ class AudioPlayerService extends ChangeNotifier {
       } finally {
         _syncRecoveryInProgress = false;
       }
+    } else if (lost) {
+      _noteMissedSync(streamKey, sessionId, status, sending);
     }
   }
 
   /// Try to start a new server session when the current one becomes invalid.
-  Future<void> _recoverSession(double currentTime, int lostTimeListened) async {
-    if (_api == null || _currentItemId == null) return;
+  /// The status [lostTimeListened] got there, or null when it never went out.
+  Future<int?> _recoverSession(double currentTime, int lostTimeListened) async {
+    if (_api == null || _currentItemId == null) return null;
     try {
       final sessionData = _currentEpisodeId != null
           ? await _api!.startEpisodePlaybackSession(
@@ -8067,13 +8180,16 @@ class AudioPlayerService extends ChangeNotifier {
         _logEvent(PlaybackEventType.sessionStart, detail: 'recovery');
         _stashSessionUpgrade(sessionData);
         // Re-sync the lost time to the new session
-        if (_playbackSessionId != null && lostTimeListened > 0) {
-          await _api!.syncPlaybackSession(
-            _playbackSessionId!,
+        final sessionId = _playbackSessionId;
+        if (sessionId != null && lostTimeListened > 0) {
+          final status = await _api!.syncPlaybackSessionStatus(
+            sessionId,
             currentTime: currentTime,
             duration: _totalDuration,
             timeListened: lostTimeListened,
           );
+          if (status == 200) _missedListening.delivered(sessionId, lostTimeListened);
+          return status;
         }
       } else {
         debugPrint('[Player] Session recovery failed - no session returned');
@@ -8082,6 +8198,7 @@ class AudioPlayerService extends ChangeNotifier {
     } catch (e) {
       debugPrint('[Player] Session recovery error: $e');
     }
+    return null;
   }
 
   DateTime? _lastPauseTime;
@@ -8259,7 +8376,7 @@ class AudioPlayerService extends ChangeNotifier {
     _prefs ??= prefs;
     final decision = ColdStartPlayPolicy.decide(
       currentItemId: _currentItemId,
-      lastPlayedItemId: prefs.getString('widget_item_id'),
+      lastPlayedItemId: HomeWidgetService.lastPlayedMarker(prefs)?.itemId,
     );
     if (decision == ColdStartPlayDecision.restoreLastPlayed) {
       debugPrint(

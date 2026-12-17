@@ -252,6 +252,32 @@ class HomeWidgetService {
       ? stashedPosition
       : null;
 
+  static const _markerScopeKey = 'widget_item_scope';
+
+  /// The book or episode played last, or null when there is none or another
+  /// account played it. The record is kept for the whole phone, and on a
+  /// different BookOrbit server the same number is a different book.
+  static ({String itemId, String? episodeId})? lastPlayedMarker(SharedPreferences prefs) {
+    final itemId = prefs.getString('widget_item_id');
+    if (itemId == null || itemId.isEmpty) return null;
+    final accounts = UserAccountService();
+    final playedOn = prefs.getString(_markerScopeKey) ?? '';
+    final current = accounts.activeScopeKey;
+    if (current.isNotEmpty && playedOn != current) {
+      final bookOrbitId = int.tryParse(itemId) != null;
+      if (bookOrbitId != ServerBackend.active.isBookOrbit) return null;
+      if (playedOn.isNotEmpty) {
+        final me = accounts.accounts.where((a) => a.scopeKey == current).firstOrNull;
+        final samePerson = me != null && playedOn.endsWith('_${me.username}');
+        // One Audiobookshelf server is often saved under two addresses. An
+        // address no account has any more was this one's before it changed.
+        final moved = !accounts.accounts.any((a) => a.scopeKey == playedOn);
+        if (!samePerson || (bookOrbitId && !moved)) return null;
+      }
+    }
+    return (itemId: itemId, episodeId: prefs.getString('widget_episode_id'));
+  }
+
   /// Whether the local progress record for the last-played item says it is
   /// done: flagged finished, or saved within a second of the end, which is
   /// the same cut-off the play path uses to start a book over.
@@ -631,10 +657,10 @@ class HomeWidgetService {
   /// to resume or it can't be reached. [offline] looks at downloads only.
   Future<LastPlayed?> findLastPlayed({bool offline = false}) async {
     final prefs = await SharedPreferences.getInstance();
-    final itemId = prefs.getString('widget_item_id');
-    debugPrint('[HomeWidget] play_pause: cold resume, itemId=$itemId');
-    if (itemId == null) return null;
-    final episodeId = prefs.getString('widget_episode_id');
+    final marker = lastPlayedMarker(prefs);
+    debugPrint('[HomeWidget] play_pause: cold resume, itemId=${marker?.itemId}');
+    if (marker == null) return null;
+    final (:itemId, :episodeId) = marker;
 
     // The last-played marker still names an item after it finishes with
     // nothing queued behind it. A headset or car play press then restarted
@@ -936,6 +962,7 @@ class HomeWidgetService {
       // Persist item/episode ID so the widget can resume after app kill
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('widget_item_id', player.currentItemId!);
+      await prefs.setString(_markerScopeKey, UserAccountService().activeScopeKey);
       if (player.currentEpisodeId != null) {
         await prefs.setString('widget_episode_id', player.currentEpisodeId!);
       } else {

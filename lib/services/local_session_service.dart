@@ -90,6 +90,17 @@ class LocalSessionService {
     await ScopedPrefs.setStringList(_kPending, pending);
   }
 
+  /// Takes [sent] off the queue. Anything that joined it while those were on
+  /// their way stays for the next replay.
+  Future<void> _dequeue(List<String> sent, {List<Map<String, dynamic>> keep = const []}) async {
+    if (sent.isEmpty) return;
+    final queue = await ScopedPrefs.getStringList(_kPending);
+    for (final raw in sent) {
+      queue.remove(raw);
+    }
+    await ScopedPrefs.setStringList(_kPending, [for (final s in keep) jsonEncode(s), ...queue]);
+  }
+
   static int _seconds(Map<String, dynamic> s, String field) =>
       (s[field] as num?)?.toInt() ?? 0;
 
@@ -350,6 +361,7 @@ class LocalSessionService {
     try {
       await _loadActive();
       final pendingRaw = await ScopedPrefs.getStringList(_kPending);
+      final live = _active;
       final sessions = <Map<String, dynamic>>[];
       for (final raw in pendingRaw) {
         try {
@@ -358,21 +370,18 @@ class LocalSessionService {
       }
       // Include the active session so its accrued time isn't stranded until the
       // next finalize (e.g. reconnect while paused).
-      final combined = [...sessions, if (_active != null) _active!]
+      final combined = [...sessions, if (live != null) live]
           .where((s) =>
               _seconds(s, 'legacySeconds') == 0 ||
               _seconds(s, 'timeListening') > _seconds(s, 'legacySeconds'))
           .toList();
       if (combined.isEmpty) {
-        if (pendingRaw.isNotEmpty) await ScopedPrefs.setStringList(_kPending, []);
+        await _dequeue(pendingRaw);
         return;
       }
 
       if (_localUnsupported) {
-        for (final s in combined) {
-          await _legacyFlush(api, s);
-        }
-        await ScopedPrefs.setStringList(_kPending, []);
+        await _legacyFlushAll(api, combined, pendingRaw, live);
         return;
       }
 
@@ -386,20 +395,29 @@ class LocalSessionService {
           combined[i]['localSeconds'] = payloads[i]['timeListening'];
         }
         // Keep the active session live; only clear the finalized queue.
-        await ScopedPrefs.setStringList(_kPending, []);
+        await _dequeue(pendingRaw);
         debugPrint('[LocalSession] Flushed ${combined.length} local session(s)');
       } else if (result.serverTooOld) {
         debugPrint('[LocalSession] Server lacks /api/session/local-all — falling back to /play');
         _localUnsupported = true;
-        for (final s in combined) {
-          await _legacyFlush(api, s);
-        }
-        await ScopedPrefs.setStringList(_kPending, []);
+        await _legacyFlushAll(api, combined, pendingRaw, live);
       }
       // Network failure: leave the queue intact for the next trigger.
     } finally {
       _flushing = false;
     }
+  }
+
+  /// [live] was the active session when the flush began. It looks after
+  /// itself: should it end meanwhile, it joins the queue on its own.
+  Future<void> _legacyFlushAll(ApiService api, List<Map<String, dynamic>> sessions,
+      List<String> queued, Map<String, dynamic>? live) async {
+    final unsent = <Map<String, dynamic>>[];
+    for (final s in sessions) {
+      final sent = await _legacyFlush(api, s);
+      if (!sent && !identical(s, live)) unsent.add(s);
+    }
+    await _dequeue(queued, keep: unsent);
   }
 
   /// Fallback for servers without /api/session/local: record the listening time
@@ -409,10 +427,10 @@ class LocalSessionService {
   /// Every call opens a new server session, so only the seconds no earlier
   /// push delivered go out. Sending the running total each time added up to
   /// over 100 hours in a day (GH #552).
-  Future<void> _legacyFlush(ApiService api, Map<String, dynamic> s) async {
+  Future<bool> _legacyFlush(ApiService api, Map<String, dynamic> s) async {
     final before = _seconds(s, 'legacySeconds');
     final secs = _seconds(s, 'timeListening') - _seconds(s, 'localSeconds') - before;
-    if (secs <= 0) return;
+    if (secs <= 0) return true;
     // Claimed before the request so a pause landing mid-push can't resend it.
     s['legacySeconds'] = before + secs;
     var sent = false;
@@ -435,5 +453,6 @@ class LocalSessionService {
     }
     if (!sent) s['legacySeconds'] = _seconds(s, 'legacySeconds') - secs;
     if (identical(s, _active)) await _persistActive();
+    return sent;
   }
 }

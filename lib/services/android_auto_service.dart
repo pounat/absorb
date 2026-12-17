@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api_service.dart';
+import 'home_widget_service.dart';
 import 'server_backend.dart';
 import 'audio_player_service.dart';
 import 'book_search_index.dart';
@@ -2150,9 +2151,9 @@ class AndroidAutoService {
   Future<List<MediaItem>> _recentChildren() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final itemId = prefs.getString('widget_item_id');
-      if (itemId == null || itemId.isEmpty) return const [];
-      final episodeId = prefs.getString('widget_episode_id');
+      final marker = HomeWidgetService.lastPlayedMarker(prefs);
+      if (marker == null) return const [];
+      final (:itemId, :episodeId) = marker;
       final key = episodeId != null ? '$itemId-$episodeId' : itemId;
 
       var title = '';

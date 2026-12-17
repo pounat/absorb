@@ -737,11 +737,13 @@ class ProgressSyncService {
           await ScopedPrefs.getStringList('pending_offline_listening'));
       if (pending.isEmpty) return;
       final flushed = <String>{};
+      var refused = false;
 
       debugPrint('[Sync] Flushing offline listening time for ${pending.length} item(s)');
 
       for (final itemId in pending) {
         final key = 'offline_listening_$itemId';
+        final idKey = 'offline_session_id_$itemId';
         final seconds = await ScopedPrefs.getInt(key) ?? 0;
         if (seconds <= 0) {
           await ScopedPrefs.remove(key);
@@ -791,7 +793,7 @@ class ProgressSyncService {
           // new one starts, so opening one here cut off the stream the player
           // had just started (GH #488). A phone-made session leaves it alone.
           var sent = false;
-          if (!api.isBookOrbit && !_localSessionsUnsupported) {
+          if (api.isBookOrbit || !_localSessionsUnsupported) {
             final session = _listeningSession(
               itemId: apiItemId,
               episodeId: episodeId,
@@ -800,8 +802,15 @@ class ProgressSyncService {
               seconds: reported,
               now: DateTime.now(),
             );
-            await _addTitles(api, session);
-            final result = await api.syncLocalSession(session);
+            // The same id until it lands: one that got there but went
+            // unanswered is then updated by the next try, not doubled.
+            session['id'] = await ScopedPrefs.getString(idKey) ?? session['id'];
+            await ScopedPrefs.setString(idKey, session['id'] as String);
+            if (!api.isBookOrbit) await _addTitles(api, session);
+            // The batch route also lets go of a book BookOrbit no longer has.
+            final result = api.isBookOrbit
+                ? await api.syncLocalSessionsAll([session])
+                : await api.syncLocalSession(session);
             if (result.serverTooOld) {
               _localSessionsUnsupported = true;
             } else {
@@ -819,19 +828,22 @@ class ProgressSyncService {
                 : await api.startPlaybackSession(apiItemId);
             final sid = sessionData?['id'] as String?;
             if (sid != null) {
-              await api.syncPlaybackSession(
+              sent = await api.syncPlaybackSession(
                 sid,
                 currentTime: currentTime,
                 duration: duration,
                 timeListened: reported,
               );
               await api.closePlaybackSession(sid);
-              sent = true;
             }
           }
-          if (sent) {
-            debugPrint('[Sync] Flushed ${reported}s offline listening for $itemId');
+          if (!sent) {
+            debugPrint('[Sync] Server did not take the offline listening for $itemId - keeping it');
+            refused = true;
+            continue;
           }
+          debugPrint('[Sync] Flushed ${reported}s offline listening for $itemId');
+          await ScopedPrefs.remove(idKey);
           // Subtract only what we actually synced. Any ticks added to the
           // key during the flush (e.g. a +60s tick that fired while the
           // server session was in flight) are preserved for the next run
@@ -857,6 +869,8 @@ class ProgressSyncService {
           }
         }
       }
+
+      if (refused) _consecutiveFailures++;
 
       // Only remove successfully flushed items from pending list
       if (flushed.isNotEmpty) {

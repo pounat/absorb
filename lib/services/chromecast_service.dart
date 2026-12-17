@@ -1022,7 +1022,7 @@ class ChromecastService extends ChangeNotifier {
     _playbackState = CastPlaybackState.loading;
     notifyListeners();
 
-    final localPos = await _progressSync.getSavedPosition(itemId);
+    final localPos = await _progressSync.getSavedPosition(_castProgressKey);
     debugPrint('[Cast] Local saved position: $localPos');
     if (localPos > 0 && startTime == 0) startTime = localPos;
 
@@ -1080,7 +1080,7 @@ class ChromecastService extends ChangeNotifier {
       final serverPos = (sessionData['currentTime'] as num?)?.toDouble() ?? 0;
       debugPrint('[Cast] Server position: $serverPos');
       if (serverPos > 0) {
-        final localData = await _progressSync.getLocal(itemId);
+        final localData = await _progressSync.getLocal(_castProgressKey);
         final lt = (localData?['timestamp'] as num?)?.toInt() ?? 0;
         final st = (sessionData['updatedAt'] as num?)?.toInt() ?? 0;
         if (st > lt && (serverPos - startTime).abs() > 1.0) startTime = serverPos;
@@ -1688,7 +1688,7 @@ class ChromecastService extends ChangeNotifier {
     if (_castingItemId == null) return;
     final ct = _castPosition.inMilliseconds / 1000.0;
     if (ct <= 0) return;
-    await _progressSync.saveLocal(itemId: _castingItemId!, currentTime: ct, duration: _castingDuration, speed: 1.0);
+    await _progressSync.saveLocal(itemId: _castProgressKey, currentTime: ct, duration: _castingDuration, speed: 1.0);
   }
 
   Future<void> _syncProgressToServer() async {

@@ -85,12 +85,6 @@ class AbsorbingCard extends StatefulWidget {
   /// panel of its own. Called again whenever they change.
   final ValueChanged<AbsorbingChapterData>? onChapterDataChanged;
 
-  /// What the chapters button does when the page has its own chapter list.
-  /// [chaptersTapGroup] keeps a click on the button from counting as a click
-  /// outside that list.
-  final VoidCallback? onChaptersTap;
-  final Object? chaptersTapGroup;
-
   const AbsorbingCard({
     super.key,
     required this.item,
@@ -98,8 +92,6 @@ class AbsorbingCard extends StatefulWidget {
     this.presentation = AbsorbingCardPresentation.card,
     this.preview = false,
     this.onChapterDataChanged,
-    this.onChaptersTap,
-    this.chaptersTapGroup,
   });
 
   @override
@@ -2478,11 +2470,9 @@ class AbsorbingCardState extends State<AbsorbingCard>
     iconsOnly: _iconsOnly,
     moreInline: _moreInline,
     buttonOrder: _buttonOrder,
+    showChaptersAction: widget.presentation != AbsorbingCardPresentation.desktop,
     desktopRow: widget.presentation == AbsorbingCardPresentation.desktop,
     roundButtons: _roundButtons,
-    // On the desktop player the chapters button opens the page's own list.
-    onChaptersTap: widget.onChaptersTap == null ? null : (_, __) => widget.onChaptersTap!(),
-    chaptersTapGroup: widget.chaptersTapGroup,
     removeFromAbsorbing: _removeFromAbsorbing,
     onReorder: (newOrder, newCount) {
       setState(() { _buttonOrder = newOrder; _buttonVisibleCount = newCount; });

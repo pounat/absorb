@@ -120,9 +120,9 @@ class SiriService {
       };
     }
     final prefs = await SharedPreferences.getInstance();
-    final itemId = prefs.getString('widget_item_id');
-    if (itemId == null) return {'status': 'none', 'items': const []};
-    final episodeId = prefs.getString('widget_episode_id');
+    final marker = HomeWidgetService.lastPlayedMarker(prefs);
+    if (marker == null) return {'status': 'none', 'items': const []};
+    final (:itemId, :episodeId) = marker;
     final key = episodeId != null ? '$itemId-$episodeId' : itemId;
     if (HomeWidgetService.lastPlayedIsFinished(await ProgressSyncService().getLocal(key))) {
       return {'status': 'none', 'items': const []};

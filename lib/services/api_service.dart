@@ -2457,8 +2457,24 @@ class ApiService {
       ) ==
       200;
 
-  /// The sync's status code, or null when the request itself failed. A 404
-  /// means the server no longer has the session; anything else is transient.
+  /// How many seconds of listening an open session has counted, or null when
+  /// the server can't say.
+  Future<int?> openSessionListening(String sessionId) async {
+    try {
+      final response = await _authGet(
+        Uri.parse('$_cleanBaseUrl/api/session/$sessionId'),
+        timeout: const Duration(seconds: 5));
+      if (response.statusCode != 200) return null;
+      final session = jsonDecode(response.body) as Map<String, dynamic>;
+      return (session['timeListening'] as num?)?.round();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The sync's status code, null when the server couldn't be reached, or 0
+  /// when it may have been but gave no answer in time. A 404 means the server
+  /// no longer has the session; anything else is transient.
   Future<int?> syncPlaybackSessionStatus(
     String sessionId, {
     required double currentTime,
@@ -2478,6 +2494,8 @@ class ApiService {
         }),
         timeout: const Duration(seconds: 10));
       return response.statusCode;
+    } on TimeoutException {
+      return 0;
     } catch (_) {
       return null;
     }

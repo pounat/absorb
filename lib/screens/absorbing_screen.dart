@@ -44,7 +44,7 @@ double absorbingQueuePaneWidth(double paneWidth) =>
 /// than this left over the panel floats over the player instead.
 const double kAbsorbingDesktopPlayerMinWidth = 420;
 
-enum DesktopAbsorbingPanelTab { chapters, queue }
+enum DesktopAbsorbingPanelTab { absorbing, chapters, queue }
 
 class AbsorbingScreen extends StatefulWidget {
   const AbsorbingScreen({super.key});
@@ -79,6 +79,10 @@ class AbsorbingScreen extends StatefulWidget {
       );
     }
   }
+
+  /// Put what is playing back in the desktop player, in place of an item
+  /// picked from the Absorbing list to look at.
+  static void showPlaying() => globalKey.currentState?._showPlayingOnDesktop();
 
   @override
   State<AbsorbingScreen> createState() => _AbsorbingScreenState();
@@ -243,6 +247,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     _frontMove.dispose();
     _pageController.dispose();
     _desktopQueueScrollController.dispose();
+    _desktopAbsorbingScrollController.dispose();
     _desktopChapterScroll?.dispose();
     super.dispose();
   }
@@ -251,6 +256,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
   static const _desktopPanelOpenKey = 'desktop_absorbing_panel_open';
 
   final _desktopQueueScrollController = ScrollController();
+  final _desktopAbsorbingScrollController = ScrollController();
   bool _desktopPanelOpen = false;
   // Pinned, the panel sits beside the player and stays until it is closed.
   // Otherwise it floats over the player and a click outside closes it.
@@ -258,6 +264,23 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
   DesktopAbsorbingPanelTab _desktopPanelTab = DesktopAbsorbingPanelTab.queue;
   AbsorbingChapterData? _desktopChapterData;
   String? _desktopVisibleItemKey;
+
+  // The item picked from the Absorbing list, shown in the player without
+  // starting it. Let go of once something else starts playing.
+  String? _desktopShownKey;
+  String? _desktopShownWhilePlaying;
+
+  void _showPlayingOnDesktop() {
+    if (mounted && _desktopShownKey != null) setState(() => _desktopShownKey = null);
+  }
+
+  void _showOnDesktop(String key) {
+    setState(() {
+      _desktopShownKey = key;
+      _desktopShownWhilePlaying = _currentPlayerKey;
+    });
+  }
+
   ScrollController? _desktopChapterScroll;
   int _desktopChapterListShown = 0;
   final _desktopPanelGroup = Object();
@@ -313,14 +336,6 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
       _desktopPanelOpen = open;
     });
     unawaited(_saveDesktopPanel());
-  }
-
-  /// The chapters button on the player: opens the panel on its chapter list,
-  /// or closes it when that is what it is already showing.
-  void _toggleDesktopChapters() {
-    final showing = _desktopPanelOpen &&
-        _desktopPanelTab == DesktopAbsorbingPanelTab.chapters;
-    _setDesktopPanelOpen(!showing, tab: DesktopAbsorbingPanelTab.chapters);
   }
 
   int _desktopCurrentChapter(AbsorbingChapterData data) {
@@ -1161,7 +1176,20 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                     );
                                   }
 
-                                  final currentKey = _absorbingKey(books[0]);
+                                  if (_desktopShownKey != null &&
+                                      (_desktopShownWhilePlaying !=
+                                              _currentPlayerKey ||
+                                          !books.any((b) =>
+                                              _absorbingKey(b) ==
+                                              _desktopShownKey))) {
+                                    _desktopShownKey = null;
+                                  }
+                                  final shown = _desktopShownKey == null
+                                      ? books[0]
+                                      : books.firstWhere((b) =>
+                                          _absorbingKey(b) ==
+                                          _desktopShownKey);
+                                  final currentKey = _absorbingKey(shown);
                                   _desktopVisibleItemKey = currentKey;
                                   final panelOpen = _desktopPanelOpen;
                                   final panelWidth = absorbingQueuePaneWidth(
@@ -1191,14 +1219,12 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                       ),
                                       child: AbsorbingCard(
                                         key: _cardKey(currentKey),
-                                        item: books[0],
+                                        item: shown,
                                         player: _player,
                                         presentation:
                                             AbsorbingCardPresentation.desktop,
                                         onChapterDataChanged:
                                             _handleDesktopChapterData,
-                                        onChaptersTap: _toggleDesktopChapters,
-                                        chaptersTapGroup: _desktopPanelGroup,
                                       ),
                                     ),
                                   );
@@ -1330,6 +1356,25 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                       context,
                                       docked: docked,
                                       chapterData: chapterData,
+                                      absorbingPanel: _AbsorbingQueuePanel(
+                                        embedded: true,
+                                        showHeader: false,
+                                        listOnly: true,
+                                        shownKey: currentKey,
+                                        onShow: _showOnDesktop,
+                                        keys: books.map(_absorbingKey).toList(),
+                                        books: books,
+                                        lib: lib,
+                                        scrollController:
+                                            _desktopAbsorbingScrollController,
+                                        absorbingKeyFn: _absorbingKey,
+                                        queueMode: _queueMode,
+                                        isMerged: _mergeLibraries,
+                                        isPodcast: lib.isPodcastLibrary,
+                                        currentItemId: _currentPlayerKey,
+                                        onQueueModeChanged: (mode) =>
+                                            _handleQueueModeChanged(lib, mode),
+                                      ),
                                       queuePanel: _AbsorbingQueuePanel(
                                         embedded: true,
                                         showHeader: false,
@@ -1514,6 +1559,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     BuildContext context, {
     required bool docked,
     required AbsorbingChapterData? chapterData,
+    required Widget absorbingPanel,
     required Widget queuePanel,
   }) {
     final cs = Theme.of(context).colorScheme;
@@ -1607,6 +1653,17 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                   key: const ValueKey('desktop-absorbing-panel-tabs'),
                   segments: [
                     ButtonSegment(
+                      value: DesktopAbsorbingPanelTab.absorbing,
+                      icon: const Icon(Icons.view_list_rounded, size: 16),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          Wording.of(context).absorbingTitle,
+                          maxLines: 1,
+                        ),
+                      ),
+                    ),
+                    ButtonSegment(
                       value: DesktopAbsorbingPanelTab.chapters,
                       icon: const Icon(
                         Icons.format_list_numbered_rounded,
@@ -1649,6 +1706,10 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
               child: IndexedStack(
                 index: _desktopPanelTab.index,
                 children: [
+                  KeyedSubtree(
+                    key: const ValueKey('desktop-absorbing-list-panel'),
+                    child: absorbingPanel,
+                  ),
                   KeyedSubtree(
                     key: const ValueKey('desktop-absorbing-chapters-panel'),
                     child: chaptersPanel,
@@ -1802,6 +1863,13 @@ class _AbsorbingQueuePanel extends StatefulWidget {
   /// Off where the panel around it already says what this is.
   final bool showHeader;
 
+  /// Just the Absorbing items in their order, without the queue's settings.
+  final bool listOnly;
+
+  /// The item the player is showing, and what a click on a row does.
+  final String? shownKey;
+  final ValueChanged<String>? onShow;
+
   const _AbsorbingQueuePanel({
     required this.keys,
     required this.books,
@@ -1815,6 +1883,9 @@ class _AbsorbingQueuePanel extends StatefulWidget {
     required this.currentItemId,
     this.embedded = false,
     this.showHeader = true,
+    this.listOnly = false,
+    this.shownKey,
+    this.onShow,
   });
 
   @override
@@ -1865,6 +1936,7 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
     _currentItemId = widget.currentItemId;
     _downloads = DownloadService()..addListener(_onDownloadsChanged);
     _player = AudioPlayerService()..addListener(_onPlayerChanged);
+    if (widget.listOnly) return;
     PlayerSettings.settingsChanged.addListener(_refreshMode);
     PlayerSettings.getShowUpNextLabel().then((v) {
       if (mounted) setState(() => _showUpNext = v);
@@ -1922,6 +1994,7 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
       _showItem = null;
       _showName = null;
     });
+    if (widget.listOnly) return;
     final showId = _currentPodcastShowId;
     if (showId != null) {
       PlayerSettings.getPodcastAdvanceDir(showId).then((value) {
@@ -2267,6 +2340,13 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
     final bottomInset = MediaQuery.of(context).viewPadding.bottom;
+
+    if (widget.listOnly) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: _buildManualList(cs, tt, l, bottomInset),
+      );
+    }
 
     return Container(
       decoration: widget.embedded
@@ -3138,103 +3218,109 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: isFinished
-                    ? cs.onSurface.withValues(alpha: 0.03)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  // Queue position number
-                  SizedBox(
-                    width: 24,
-                    child: Text(
-                      '${i + 1}',
-                      style: tt.labelMedium?.copyWith(
-                        color: isFinished
-                            ? cs.onSurface.withValues(alpha: 0.3)
-                            : cs.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  // Progress indicator
-                  if (isFinished)
-                    Icon(
-                      Icons.check_circle_rounded,
-                      size: 16,
-                      color: Colors.green.withValues(alpha: 0.5),
-                    )
-                  else ...[
-                    () {
-                      final progress = widget.lib.getProgress(key);
-                      return progress > 0
-                          ? SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                value: progress,
-                                strokeWidth: 2.5,
-                                backgroundColor: cs.surfaceContainerHighest,
-                                color: cs.primary,
-                              ),
-                            )
-                          : Icon(
-                              Icons.circle_outlined,
-                              size: 16,
-                              color: cs.onSurface.withValues(alpha: 0.2),
-                            );
-                    }(),
-                  ],
-                  const SizedBox(width: 8),
-                  // Title + subtitle
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          epTitle ?? title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: tt.bodyMedium?.copyWith(
+            child: Material(
+              color: key == widget.shownKey && widget.onShow != null
+                  ? cs.primary.withValues(alpha: 0.12)
+                  : isFinished
+                      ? cs.onSurface.withValues(alpha: 0.03)
+                      : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: widget.onShow == null ? null : () => widget.onShow!(key),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  child: Row(
+                    children: [
+                      // Queue position number
+                      SizedBox(
+                        width: 24,
+                        child: Text(
+                          '${i + 1}',
+                          style: tt.labelMedium?.copyWith(
                             color: isFinished
-                                ? cs.onSurface.withValues(alpha: 0.4)
-                                : null,
+                                ? cs.onSurface.withValues(alpha: 0.3)
+                                : cs.primary,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                        if (epTitle != null)
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: tt.bodySmall?.copyWith(
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                        if (author.isNotEmpty && epTitle == null)
-                          Text(
-                            author,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: tt.bodySmall?.copyWith(
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
+                      ),
+                      // Progress indicator
+                      if (isFinished)
+                        Icon(
+                          Icons.check_circle_rounded,
+                          size: 16,
+                          color: Colors.green.withValues(alpha: 0.5),
+                        )
+                      else ...[
+                        () {
+                          final progress = widget.lib.getProgress(key);
+                          return progress > 0
+                              ? SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    value: progress,
+                                    strokeWidth: 2.5,
+                                    backgroundColor: cs.surfaceContainerHighest,
+                                    color: cs.primary,
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.circle_outlined,
+                                  size: 16,
+                                  color: cs.onSurface.withValues(alpha: 0.2),
+                                );
+                        }(),
                       ],
-                    ),
+                      const SizedBox(width: 8),
+                      // Title + subtitle
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              epTitle ?? title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: tt.bodyMedium?.copyWith(
+                                color: isFinished
+                                    ? cs.onSurface.withValues(alpha: 0.4)
+                                    : null,
+                              ),
+                            ),
+                            if (epTitle != null)
+                              Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: tt.bodySmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                            if (author.isNotEmpty && epTitle == null)
+                              Text(
+                                author,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: tt.bodySmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      _downloadStatus(key, cs),
+                      // Drag handle (long-press to avoid conflict with system home gesture)
+                      _DragHandle(
+                        index: i,
+                        color: cs.onSurface,
+                        immediate: widget.embedded,
+                      ),
+                    ],
                   ),
-                  _downloadStatus(key, cs),
-                  // Drag handle (long-press to avoid conflict with system home gesture)
-                  _DragHandle(
-                    index: i,
-                    color: cs.onSurface,
-                    immediate: widget.embedded,
-                  ),
-                ],
+                ),
               ),
             ),
           ),
