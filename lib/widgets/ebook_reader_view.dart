@@ -62,6 +62,7 @@ import 'adaptive_modal.dart';
 import 'overlay_toast.dart';
 import 'page_curl.dart';
 import 'reader_dock.dart';
+import 'reader_frame.dart';
 import 'reader_tap_zones.dart';
 import 'remote_tap.dart';
 import 'transcription_download_prompt.dart';
@@ -99,6 +100,20 @@ class _ReaderPalette {
   Color get fgColor => Color(int.parse('FF${fg.substring(1)}', radix: 16));
 }
 
+_ReaderPalette _paletteFor(BuildContext context, String themeId) {
+  for (final p in _kReaderPalettes) {
+    if (p.id == themeId) return p;
+  }
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return dark ? _kReaderPalettes[3] : _kReaderPalettes[0];
+}
+
+/// The page and text colors the reader will open in.
+({Color bg, Color fg}) readerPaper(BuildContext context, String themeId) {
+  final p = _paletteFor(context, themeId);
+  return (bg: p.bgColor, fg: p.fgColor);
+}
+
 const _kReaderPalettes = [
   _ReaderPalette('light', 'Light', '#ffffff', '#121212'),
   _ReaderPalette('sepia', 'Sepia', '#f4ecd8', '#5b4636'),
@@ -134,6 +149,11 @@ class EbookReaderView extends StatefulWidget {
   /// Play from here on a highlight outside the reader.
   final bool playFromOpenCfi;
 
+  static const themeKey = 'ereader_theme';
+
+  /// The page color picked, when it is already known.
+  final String themeId;
+
   const EbookReaderView({
     super.key,
     required this.itemId,
@@ -146,6 +166,7 @@ class EbookReaderView extends StatefulWidget {
     this.openAtAudioSeconds,
     this.startReadAlong = false,
     this.playFromOpenCfi = false,
+    this.themeId = '',
   });
 
   @override
@@ -497,7 +518,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   bool _screenWakeHeldOff = false;
   static const _spreadModes = [EpubSpread.auto, EpubSpread.none, EpubSpread.always];
   // E-reader background theme (empty = follow the app's light/dark) and font.
-  String _themeId = '';
+  late String _themeId = widget.themeId;
   String _fontId = 'original';
 
   static const _kFontSize = 'ereader_fontSize';
@@ -507,7 +528,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   static const _kMarginH = 'ereader_margin_h';
   static const _kMarginV = 'ereader_margin_v';
   static const _kSpread = 'ereader_spread';
-  static const _kTheme = 'ereader_theme';
+  static const _kTheme = EbookReaderView.themeKey;
   static const _kFont = 'ereader_font';
   static const _kPinTop = 'ereader_pin_top';
   static const _kTopBarProgress = 'ereader_top_bar_progress';
@@ -571,10 +592,6 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _loadSettings()
         .catchError((e) => debugPrint('[EbookReader] settings load failed: $e'))
         .whenComplete(_downloadAndOpen);
-    // Fullscreen is toggled once the open transition completes (see _onRouteAnim
-    // / didChangeDependencies), not here: hiding the system bars mid-transition
-    // forces a full relayout while the busy home screen is still compositing
-    // behind the sliding-in reader, which makes opening from a home card janky.
     PlayerSettings.settingsChanged.addListener(_loadSkipSettings);
     SleepTimerService.pausedForSleep.addListener(_onPausedForSleep);
     _loadSkipSettings();
@@ -1199,7 +1216,6 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _routeAnim = ModalRoute.of(context)?.animation;
     if (_routeAnim == null || _routeAnim!.isCompleted) {
       _entered = true;
-      _setFullscreen(true); // no transition to wait for
     } else {
       _routeAnim!.addStatusListener(_onRouteAnim);
     }
@@ -1208,9 +1224,6 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   void _onRouteAnim(AnimationStatus status) {
     if (status == AnimationStatus.completed && mounted) {
       _routeAnim?.removeStatusListener(_onRouteAnim);
-      // Defer the immersive relayout until the reader fully covers the screen, so
-      // it doesn't jank the open animation over the busy home screen.
-      _setFullscreen(true);
       setState(() => _entered = true);
     }
   }
@@ -1267,13 +1280,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   }
 
   // Resolve the active palette; empty selection follows the app's brightness.
-  _ReaderPalette _resolvePalette(BuildContext context) {
-    for (final p in _kReaderPalettes) {
-      if (p.id == _themeId) return p;
-    }
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return dark ? _kReaderPalettes[3] : _kReaderPalettes[0];
-  }
+  _ReaderPalette _resolvePalette(BuildContext context) => _paletteFor(context, _themeId);
 
   ReaderFont get _font => readerFontById(_fontId) ?? kBuiltinReaderFonts.first;
 
@@ -1726,22 +1733,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _sizeTimer?.cancel();
     _curlShotTimer?.cancel();
     _controlsHideTimer?.cancel();
-    // Restore system UI when leaving
-    _setFullscreen(false);
     super.dispose();
-  }
-
-  void _setFullscreen(bool fullscreen) {
-    if (fullscreen) {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    } else {
-      // Explicitly show top + bottom bars. edgeToEdge alone doesn't reliably
-      // undo immersiveSticky on every Android version.
-      SystemChrome.setEnabledSystemUIMode(
-        SystemUiMode.manual,
-        overlays: SystemUiOverlay.values,
-      );
-    }
   }
 
   /// How much of the bottom of the page the read along player stands in.
@@ -2696,6 +2688,10 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
           _cachedFile = file;
           _cachedLocations = locations;
           _loading = false;
+        });
+        // A page that never says it is there still gets shown.
+        Future.delayed(const Duration(seconds: 12), () {
+          if (mounted) ReaderFrame.ready(context);
         });
       }
     } catch (e) {
@@ -9394,17 +9390,13 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     // Hold the heavy WebView until the open animation finishes — mounting it
     // mid-transition (e.g. for an already-cached book) stutters the slide-in.
     if (_loading || !_entered) {
-      return _wrap(
-        const Center(child: AdaptiveSpinner(strokeWidth: 2)),
-        bg,
-        appBar: AppBar(
-          title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          backgroundColor: Colors.transparent,
-        ),
-      );
+      return _wrap(const SizedBox.expand(), bg);
     }
 
     if (_error != null || _cachedFile == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ReaderFrame.ready(context);
+      });
       return _wrap(
         Center(
           child: Padding(
@@ -9522,6 +9514,10 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                         source: 'try{rendition.display();}catch(e){}');
                   }
                   debugPrint('[EbookReader] onEpubLoaded item=${widget.itemId} rescue=$rescue');
+                  // Faded in once it has been put in its place.
+                  Future.delayed(const Duration(milliseconds: 220), () {
+                    if (mounted) ReaderFrame.ready(context);
+                  });
                 }
                 if (!_didInitViewer) {
                   _didInitViewer = true;

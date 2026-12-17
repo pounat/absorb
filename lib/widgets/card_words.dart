@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -18,7 +19,19 @@ class CardWords extends StatefulWidget {
   final Color surface;
   final VoidCallback? onTap;
 
-  const CardWords({super.key, required this.forKey, required this.ink, required this.surface, this.onTap});
+  /// How much wider this is than in the card's own place, while the card is
+  /// grown out of it. The words get bigger by that much instead of breaking
+  /// into different lines.
+  final double? grownBy;
+
+  const CardWords({
+    super.key,
+    required this.forKey,
+    required this.ink,
+    required this.surface,
+    this.onTap,
+    this.grownBy,
+  });
 
   @override
   State<CardWords> createState() => _CardWordsState();
@@ -38,6 +51,10 @@ class _Run {
 
 class _CardWordsState extends State<CardWords> with SingleTickerProviderStateMixin {
   static const _gap = 14.0;
+  static const _side = 22.0;
+
+  /// Kept above the line being read, for the ones before it.
+  static const _above = 240.0;
 
   late final AnimationController _glide =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 620));
@@ -53,13 +70,46 @@ class _CardWordsState extends State<CardWords> with SingleTickerProviderStateMix
   final Map<String, double> _heights = {};
   TextStyle? _measuredStyle;
   TextScaler _scaler = TextScaler.noScaling;
-  double _width = 0, _height = 0;
+  // As wide as the card's own place, and as tall as there is room for at that
+  // width.
+  double _full = 0, _height = 0;
+  double get _width => _full - _side * 2;
+
+  // The page as last laid out. It stays the same one while the card moves,
+  // which only moves and scales it, and it is drawn as a picture until then.
+  Widget? _page;
+  Object? _pageLook;
+  final SnapshotController _picture = SnapshotController();
 
   bool _nudging = false;
   Timer? _nudgeTimer;
 
   @override
+  void initState() {
+    super.initState();
+    LyricsService.instance.addListener(_changed);
+    LyricsService.instance.cardMoving.addListener(_onMoving);
+    _picture.allowSnapshotting = LyricsService.instance.cardMoving.value;
+  }
+
+  void _changed() => setState(() => _page = null);
+
+  void _onMoving() {
+    final moving = LyricsService.instance.cardMoving.value;
+    _picture.allowSnapshotting = moving;
+    if (moving) {
+      _glide.stop();
+      return;
+    }
+    if (!_run.held && _glide.value > 0 && _glide.value < 1) _glide.forward();
+    _changed();
+  }
+
+  @override
   void dispose() {
+    LyricsService.instance.removeListener(_changed);
+    LyricsService.instance.cardMoving.removeListener(_onMoving);
+    _picture.dispose();
     _nudgeTimer?.cancel();
     _glide.dispose();
     super.dispose();
@@ -99,20 +149,26 @@ class _CardWordsState extends State<CardWords> with SingleTickerProviderStateMix
         return h;
       });
 
+  double _fullFor(double width) {
+    final grown = widget.grownBy;
+    if (grown == null) return (width - _full).abs() > 0.5 ? width : _full;
+    final fits = _full > 0 && width / _full > 0.8 && width / _full < 1.25;
+    return fits ? _full : math.max(1, width - grown);
+  }
+
+  double get _lead => _height * 0.24;
+
   /// Places the lines and works out where the page should be scrolled to.
-  void _place(Size size, TextStyle style, TextScaler scaler, bool still) {
+  void _place(double full, double height, TextStyle style, TextScaler scaler, bool still) {
+    _height = height;
     final now = _current;
     if (now == null) return;
     var snap = still;
-    if (size.width != _width || style != _measuredStyle || scaler != _scaler) {
+    if (full != _full || style != _measuredStyle || scaler != _scaler) {
       _heights.clear();
-      _width = size.width;
+      _full = full;
       _measuredStyle = style;
       _scaler = scaler;
-      snap = true;
-    }
-    if (size.height != _height) {
-      _height = size.height;
       snap = true;
     }
     if (_heights.length > 400) _heights.clear();
@@ -139,20 +195,19 @@ class _CardWordsState extends State<CardWords> with SingleTickerProviderStateMix
     _run.tops = tops;
 
     final top = tops[now.start]!;
-    final height = _tall(now.text.trim(), style);
-    final lead = _height * 0.24;
-    final room = _height * 0.82 - lead;
+    final tall = _tall(now.text.trim(), style);
+    final room = _height * 0.82 - _lead;
     final double to;
-    if (height > room) {
+    if (tall > room) {
       // Too long to show whole: it moves up as it is read.
-      to = top - lead + (height - room) * LyricsService.instance.currentFraction;
+      to = top + (tall - room) * LyricsService.instance.currentFraction;
     } else if (still) {
       // With no motion the page stays until the line runs off it.
-      final shown = _run.to;
-      final onPage = top >= shown + 4 && top + height <= shown + _height * 0.82;
-      to = onPage ? shown : top - _height * 0.07;
+      final shown = _run.to - _lead;
+      final onPage = top >= shown + 4 && top + tall <= shown + _height * 0.82;
+      to = onPage ? _run.to : top - _height * 0.07 + _lead;
     } else {
-      to = top - lead;
+      to = top;
     }
     if (snap) {
       _run
@@ -170,20 +225,21 @@ class _CardWordsState extends State<CardWords> with SingleTickerProviderStateMix
       ..held = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !run.held || run != _run) return;
+      // Set off once the card is still.
+      if (LyricsService.instance.cardMoving.value) return;
       run.held = false;
       _glide.forward(from: 0);
     });
   }
 
-  Widget _page(TextStyle style, bool still) {
+  Widget _lay(TextStyle style, bool still) {
     final run = _run;
     final now = _current;
     final svc = LyricsService.instance;
     final accent = readableOn(Color(svc.readAlongColor), widget.surface);
     return AnimatedBuilder(
-      key: ValueKey(run.id),
       animation: _glide,
-      builder: (context, lines) => Transform.translate(offset: Offset(0, -run.at(_glide.value)), child: lines),
+      builder: (context, lines) => Transform.translate(offset: Offset(0, _above - run.at(_glide.value)), child: lines),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -214,93 +270,115 @@ class _CardWordsState extends State<CardWords> with SingleTickerProviderStateMix
     );
   }
 
+  /// The page set into [box], scaled to it from the width it is laid out at.
+  Widget _words(Size box, TextStyle style, TextScaler scaler, double tallest, bool still) {
+    final full = _fullFor(box.width);
+    final scale = box.width / full;
+    final look = (full, style, scaler, tallest, still, widget.ink, widget.surface);
+    if (_page == null || look != _pageLook) {
+      _place(full, box.height / scale, style, scaler, still);
+      _pageLook = look;
+      _page = SnapshotWidget(
+        controller: _picture,
+        mode: SnapshotMode.permissive,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _side),
+          child: _lay(style, still),
+        ),
+      );
+    }
+    return Stack(
+      key: ValueKey(_run.id),
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 0,
+          top: box.height * 0.24 - _above * scale,
+          width: full,
+          height: _above + tallest,
+          child: Transform.scale(scale: scale, alignment: Alignment.topLeft, child: _page),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final still = PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context);
-    return ListenableBuilder(
-      listenable: LyricsService.instance,
-      builder: (context, _) {
-        _read();
-        final svc = LyricsService.instance;
-        final halo = widget.ink.computeLuminance() > 0.5 ? Colors.black : Colors.white;
-        final style = DefaultTextStyle.of(context).style.merge(TextStyle(
-              fontSize: svc.fontSize * 1.4,
-              height: 1.32,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.1,
-              shadows: [Shadow(blurRadius: 6, color: halo.withValues(alpha: 0.35))],
-            ));
-        final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5);
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          onLongPress: _showNudge,
-          child: Stack(children: [
-            Positioned.fill(
-              child: ClipRect(
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (rect) => const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, Colors.white, Colors.white, Colors.transparent],
-                    stops: [0, 0.07, 0.8, 1],
-                  ).createShader(rect),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 22),
-                    child: LayoutBuilder(builder: (context, box) {
-                      if (!_waiting) _place(box.biggest, style, scaler, still);
-                      return AnimatedSwitcher(
-                        duration: Duration(milliseconds: still ? 0 : 420),
-                        // One goes before the other comes, so they never lie
-                        // on top of each other.
-                        switchInCurve: const Interval(0.5, 1, curve: Curves.easeOut),
-                        switchOutCurve: const Interval(0.5, 1, curve: Curves.easeIn),
-                        layoutBuilder: (now, before) =>
-                            Stack(fit: StackFit.expand, children: [...before, if (now != null) now]),
-                        child: _waiting || _current == null
-                            ? Center(
-                                key: const ValueKey('waiting'),
-                                // A book that opens right away never says it
-                                // is opening.
-                                child: TweenAnimationBuilder<double>(
-                                  tween: Tween(begin: 0, end: 1),
-                                  duration: Duration(milliseconds: still ? 0 : 1100),
-                                  curve: const Interval(0.7, 1),
-                                  builder: (_, v, child) => Opacity(opacity: v, child: child),
-                                  child: TranscriptWaiting(ink: widget.ink),
-                                ),
-                              )
-                            : _page(style, still),
-                      );
-                    }),
-                  ),
+    final tallest = math.min(MediaQuery.sizeOf(context).height, 1200.0);
+    _read();
+    final svc = LyricsService.instance;
+    final style = DefaultTextStyle.of(context).style.merge(TextStyle(
+          fontSize: svc.fontSize * 1.4,
+          height: 1.32,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.1,
+        ));
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onTap,
+      onLongPress: _showNudge,
+      child: Stack(children: [
+        Positioned.fill(
+          child: ClipRect(
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Colors.white, Colors.white, Colors.transparent],
+                stops: [0, 0.07, 0.8, 1],
+              ).createShader(rect),
+              child: LayoutBuilder(
+                builder: (context, box) => AnimatedSwitcher(
+                  duration: Duration(milliseconds: still ? 0 : 420),
+                  // One goes before the other comes, so they never lie
+                  // on top of each other.
+                  switchInCurve: const Interval(0.5, 1, curve: Curves.easeOut),
+                  switchOutCurve: const Interval(0.5, 1, curve: Curves.easeIn),
+                  layoutBuilder: (now, before) =>
+                      Stack(fit: StackFit.expand, children: [...before, if (now != null) now]),
+                  child: _waiting || _current == null
+                      ? Center(
+                          key: const ValueKey('waiting'),
+                          // A book that opens right away never says it
+                          // is opening.
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: 1),
+                            duration: Duration(milliseconds: still ? 0 : 1700),
+                            curve: const Interval(0.7, 1),
+                            builder: (_, v, child) => Opacity(opacity: v, child: child),
+                            child: TranscriptWaiting(ink: widget.ink),
+                          ),
+                        )
+                      : _words(box.biggest, style, scaler, tallest, still),
                 ),
               ),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 6,
-              child: Center(
-                child: IgnorePointer(
-                  ignoring: !_nudging,
-                  child: AnimatedScale(
-                    scale: _nudging ? 1 : 0.8,
-                    duration: Duration(milliseconds: still ? 0 : 220),
-                    curve: Curves.easeOutCubic,
-                    child: AnimatedOpacity(
-                      opacity: _nudging ? 1 : 0,
-                      duration: Duration(milliseconds: still ? 0 : 220),
-                      child: _nudge(svc),
-                    ),
-                  ),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 6,
+          child: Center(
+            child: IgnorePointer(
+              ignoring: !_nudging,
+              child: AnimatedScale(
+                scale: _nudging ? 1 : 0.8,
+                duration: Duration(milliseconds: still ? 0 : 220),
+                curve: Curves.easeOutCubic,
+                child: AnimatedOpacity(
+                  opacity: _nudging ? 1 : 0,
+                  duration: Duration(milliseconds: still ? 0 : 220),
+                  child: _nudge(svc),
                 ),
               ),
             ),
-          ]),
-        );
-      },
+          ),
+        ),
+      ]),
     );
   }
 

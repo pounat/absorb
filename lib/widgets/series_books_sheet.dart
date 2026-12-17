@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
@@ -10,6 +11,8 @@ import 'package:cached_network_image_platform_interface/cached_network_image_pla
 import '../utils/cover_accent.dart';
 import 'overlay_toast.dart';
 import 'absorb_placement.dart';
+import 'absorbing_shared.dart' show AbsorbingWave;
+import 'flip_to_player.dart';
 import 'swipe_action.dart';
 import 'card_buttons.dart' show showErrorToast;
 import '../main.dart' show rootNavigatorKey;
@@ -1058,23 +1061,29 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
       order.add(covers[nextIdx]);
     }
     // The ring is the tile's own background showing around the clipped
-    // cover, so it stays clean at the corners.
-    Widget cover(String id) => Container(
-          width: w,
-          height: h,
-          padding: EdgeInsets.all(id == nextId ? 2 : 1),
-          decoration: BoxDecoration(
-            color: id == nextId ? accent : Colors.black.withValues(alpha: 0.25),
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 3))],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(id == nextId ? 8 : 9),
-            child: _coverImage(lib, id),
-          ),
-        );
+    // cover, so it stays clean at the corners. Covers in the pile on the
+    // library's tile have none, so it comes and goes on the way.
     final route = BookDetailsCardScope.maybeOf(context)?.route;
     final flyIn = (route?.origin?.widget.pile ?? 0) > 0;
+    Widget cover(String id) => AnimatedBuilder(
+          animation: flyIn ? route!.animation! : kAlwaysCompleteAnimation,
+          child: _coverImage(lib, id),
+          builder: (context, image) {
+            final out = flyIn ? (route!.shown * 4).clamp(0.0, 1.0) : 1.0;
+            final ring = (id == nextId ? 2 : 1) * out;
+            return Container(
+              width: w,
+              height: h,
+              padding: EdgeInsets.all(ring),
+              decoration: BoxDecoration(
+                color: id == nextId ? accent : Colors.black.withValues(alpha: 0.25),
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.35 * out), blurRadius: 8, offset: const Offset(0, 3))],
+              ),
+              child: ClipRRect(borderRadius: BorderRadius.circular(10 - ring), child: image),
+            );
+          },
+        );
     // More covers than a moment ago fan out from behind the one there was.
     if (_fanned == 0) _fanned = count;
     final fanFrom = _fanned == count || route == null || route.still ? 1.0 : 0.0;
@@ -1141,7 +1150,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => _playBook(book),
+          onTap: _starting ? null : () => _playBook(book),
           child: Stack(children: [
             if (progress > 0)
               Positioned.fill(
@@ -1155,7 +1164,13 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
               child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                Icon(Icons.play_arrow_rounded, size: 22, color: onAccent),
+                SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: _starting
+                      ? AbsorbingWave(color: onAccent)
+                      : Icon(Icons.play_arrow_rounded, size: 22, color: onAccent),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -1180,8 +1195,10 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
   }
 
   /// Starts [book] straight from the sheet, the way the book sheet's Absorb
-  /// button does: the sheet closes, the Absorbing tab comes up, and the
-  /// full item is fetched for its chapters before playback starts.
+  /// button does: the Absorbing tab comes up behind it, the full item is
+  /// fetched for its chapters, and the sheet turns over into the book's card.
+  bool _starting = false;
+
   Future<void> _playBook(Map<String, dynamic> book) async {
     final id = book['id'] as String? ?? '';
     if (id.isEmpty) return;
@@ -1191,9 +1208,19 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     final lib = context.read<LibraryProvider>();
     final player = AudioPlayerService();
     final rootNav = Navigator.of(context, rootNavigator: true);
-    rootNav.popUntil((route) => route.isFirst);
+    final flip = FlipToPlayer.begin(context, id, starting: player.currentItemId != id || !player.isPlaying);
+    if (flip == null) {
+      rootNav.popUntil((route) => route.isFirst);
+    } else {
+      setState(() => _starting = true);
+      unawaited(FlipToPlayer.finished.then((_) {
+        if (mounted) setState(() => _starting = false);
+      }));
+    }
     if (player.currentItemId == id) {
+      if (flip != null) AppShell.goToAbsorbingGlobal();
       if (!player.isPlaying) await player.play(fromUi: true);
+      if (flip != null) return;
       Future.delayed(const Duration(milliseconds: 100), AppShell.goToAbsorbingGlobal);
       return;
     }
@@ -1215,8 +1242,11 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
       fromUi: true,
     );
     if (error != null) {
+      flip?.giveUp();
       final ctx = rootNavigatorKey.currentContext;
       if (ctx != null) showErrorToast(ctx, error);
+    } else {
+      unawaited(lib.rememberStartedInAbsorbing(id, full));
     }
     lib.refreshLocalProgress();
   }

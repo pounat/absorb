@@ -29,6 +29,7 @@ import '../services/transcript_line_store.dart';
 import 'lyrics_overlay.dart';
 import 'card_words.dart';
 import 'fold_away.dart';
+import 'reader_frame.dart';
 import 'card_edge_progress_bar.dart';
 import 'cover_pattern.dart';
 import 'card_progress_bar.dart';
@@ -480,6 +481,9 @@ class AbsorbingCardState extends State<AbsorbingCard>
       _wordsUp = true;
       _wordsTurn.value = 1;
     }
+    _wordsTurn.addStatusListener((s) => _moving(_wordsTurn, s.isAnimating));
+    _grow.addStatusListener((s) => _moving(_grow, s.isAnimating));
+    turning.addListener(_onTurning);
     _colorSettings.addListener(_onColorSettings);
     _reloadButtonOrder();
     if (AppPlatform.isTv && _fullScreen) {
@@ -830,6 +834,13 @@ class AbsorbingCardState extends State<AbsorbingCard>
     _tvPlayFocus.dispose();
     _grow.dispose();
     LyricsService.instance.removeListener(_onWords);
+    _turn?.removeStatusListener(_onTurnStatus);
+    final movers = [_wordsTurn, _grow, turning, _bodyKey];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final m in movers) {
+        LyricsService.instance.setCardMoving(m, false);
+      }
+    });
     _words.dispose();
     _wordsTurn.dispose();
     _liftTick.dispose();
@@ -1113,6 +1124,19 @@ class AbsorbingCardState extends State<AbsorbingCard>
     curve: Curves.easeInOutCubic,
   );
   bool _wordsUp = false;
+
+  /// Has the words keep still while [what] is moving this card.
+  void _moving(Object what, bool on) => LyricsService.instance.setCardMoving(what, on);
+
+  Animation<double>? _turn;
+  void _onTurning() {
+    _turn?.removeStatusListener(_onTurnStatus);
+    _turn = turning.value?.animation?..addStatusListener(_onTurnStatus);
+    _moving(turning, _turn?.status.isAnimating ?? false);
+  }
+
+  void _onTurnStatus(AnimationStatus s) => _moving(turning, s.isAnimating);
+
   final FoldedHeight _foldedButtons = FoldedHeight();
 
   bool get _wantsWords =>
@@ -1126,9 +1150,16 @@ class AbsorbingCardState extends State<AbsorbingCard>
     if (PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context)) {
       _wordsTurn.value = _wordsUp ? 1 : 0;
     } else if (_wordsUp) {
-      _wordsTurn.forward();
+      // The words are put together first, so nothing is left to do for them
+      // once things start to move.
+      _moving(_wordsTurn, true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _wordsUp) _wordsTurn.forward();
+      });
     } else {
       _wordsTurn.reverse();
+      // Turned off again before anything had moved.
+      _moving(_wordsTurn, _wordsTurn.isAnimating);
     }
   }
 
@@ -1143,7 +1174,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
   }
 
   /// The cover, or the words where it was. One leaves before the other comes.
-  Widget _coverOrWords(Widget cover, ColorScheme cs) => AnimatedBuilder(
+  Widget _coverOrWords(Widget cover, ColorScheme cs, {double? grownBy}) => AnimatedBuilder(
         animation: _words,
         child: cover,
         builder: (context, child) {
@@ -1163,7 +1194,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                   ),
                 ),
               ),
-              if (v > 0)
+              if (v > 0 || _wordsUp)
                 Opacity(
                   opacity: words,
                   child: Transform.translate(
@@ -1172,6 +1203,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                       forKey: _lyricsKey,
                       ink: cs.onSurface,
                       surface: cs.surface,
+                      grownBy: grownBy,
                       onTap: _coverPlayButton
                           ? () => _isActive ? widget.player.togglePlayPause(fromUi: true) : _startPlayback()
                           : null,
@@ -1506,6 +1538,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
           // the cover would have to shrink to pay for anything more.
           final growG = (wide || desktopPresentation) ? 0.0 : g * (_growCap - 1) / 0.25;
           final gridScale = 1 + 0.25 * growG;
+          final grownBy = !_lifted ? null : wide ? 0.0 : g * (MediaQuery.sizeOf(context).width - _slotRect().width);
 
           final statsRow = ValueListenableBuilder<bool>(
                 valueListenable: _edgeBarExpanded,
@@ -1857,7 +1890,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
             builder: (context, room) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: desktopPresentation ? coverArea : _coverOrWords(coverArea, cs)),
+                Expanded(child: desktopPresentation ? coverArea : _coverOrWords(coverArea, cs, grownBy: grownBy)),
                 if (room.maxHeight >= 160)
                   JumpUndoSlot(
                     itemId: _itemId,
@@ -2378,7 +2411,10 @@ class AbsorbingCardState extends State<AbsorbingCard>
   }
 
   @override
-  double get faceRadius => faceFillsScreen ? 0 : (softCardCorners ? 34 : 24);
+  double get faceRadius {
+    final grown = _fullScreen ? 1.0 : (_lifted ? _route?.grown ?? 1.0 : 0.0);
+    return (softCardCorners ? 34 : 24) * (1 - grown);
+  }
 
   @override
   Rect? get faceRect {
@@ -2481,9 +2517,9 @@ class AbsorbingCardState extends State<AbsorbingCard>
         builder: (_, __, ___) => KeyedSubtree(key: _bodyKey, child: _CardBody(this)),
       );
 
-  bool _beginLift() {
+  bool _beginLift({bool onTop = true}) {
     if (_lifted) return true;
-    final from = _visibleRect();
+    final from = _visibleRect(onTop: onTop);
     if (from == null) return false;
     _liftFrom = from;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.5);
@@ -2533,6 +2569,16 @@ class AbsorbingCardState extends State<AbsorbingCard>
   _CardLiftRoute? _openLiftRoute({bool openedByDrag = false}) {
     if (!_beginLift()) return null;
     return _route = _CardLiftRoute(card: this, openedByDrag: openedByDrag);
+  }
+
+  /// Opens into the full player while the details are still turning over into
+  /// this card.
+  void growAsItTurns() {
+    // The details have only just been told to go, so this card doesn't read
+    // as the one on top yet.
+    if (faceIsBare || _fullScreen || _route != null || !_beginLift(onTop: false)) return;
+    final route = _route = _CardLiftRoute(card: this, openedByDrag: false, turning: true);
+    Navigator.of(context, rootNavigator: true).push(route);
   }
 
   void expandCard(BuildContext context) {
@@ -2963,7 +3009,12 @@ class _CardLiftRoute extends PageRoute<void> {
   /// Already fully grown when pushed, by a drag in the overlay.
   final bool openedByDrag;
 
-  _CardLiftRoute({required this.card, required this.openedByDrag});
+  /// Opening while the card turns over, in step with it.
+  final bool turning;
+
+  _CardLiftRoute({required this.card, required this.openedByDrag, this.turning = false});
+
+  double get grown => _shownAt((animation?.value ?? 1).clamp(0.0, 1.0));
 
   bool _dragging = false;
   // Follows the finger one to one while it drags and through the settle that
@@ -2977,7 +3028,8 @@ class _CardLiftRoute extends PageRoute<void> {
   @override bool get opaque => true;
 
   @override
-  Duration get transitionDuration => openedByDrag ? Duration.zero : const Duration(milliseconds: 420);
+  Duration get transitionDuration =>
+      openedByDrag ? Duration.zero : Duration(milliseconds: turning ? 600 : 420);
   @override
   Duration get reverseTransitionDuration => const Duration(milliseconds: 300);
 
@@ -2990,6 +3042,7 @@ class _CardLiftRoute extends PageRoute<void> {
     // Back in its slot the moment the shrink ends, in the same frame the
     // route goes, so it is never nowhere.
     animation!.addStatusListener((status) {
+      card._moving(card._bodyKey, status.isAnimating);
       if (status == AnimationStatus.dismissed) _close();
     });
   }
@@ -3046,16 +3099,18 @@ class _CardLiftRoute extends PageRoute<void> {
     // it reaches the slot, so it sits down in place.
     return animation?.status == AnimationStatus.reverse
         ? Curves.easeInCubic.transform(v)
-        : Curves.easeInOutCubicEmphasized.transform(v);
+        : (turning ? Curves.easeInOutCubic : Curves.easeInOutCubicEmphasized).transform(v);
   }
 
   @override
   Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) =>
-      _CardLiftHost(
-        progress: animation,
-        shownAt: _shownAt,
-        from: card._slotRect,
-        child: card._liftedBody(),
+      KeepInsets(
+        child: _CardLiftHost(
+          progress: animation,
+          shownAt: _shownAt,
+          from: card._slotRect,
+          child: card._liftedBody(),
+        ),
       );
 
   @override

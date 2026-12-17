@@ -6503,6 +6503,7 @@
   "lyricsMode": "Live transcript",
   "lyricsListeningAhead": "Listening ahead...",
   "lyricsFindingWords": "Opening the book...",
+  "lyricsAudioUnreadable": "Live transcript stopped. Couldn't load this book's audio.",
   "lyricsNoWords": "Couldn't load the words for this book",
   "cardShowCover": "Cover",
   "lyricsDisplaySection": "Live transcript",

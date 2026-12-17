@@ -20531,6 +20531,12 @@ abstract class AppLocalizations {
   /// **'Opening the book...'**
   String get lyricsFindingWords;
 
+  /// No description provided for @lyricsAudioUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Live transcript stopped. Couldn\'t load this book\'s audio.'**
+  String get lyricsAudioUnreadable;
+
   /// No description provided for @lyricsNoWords.
   ///
   /// In en, this message translates to:

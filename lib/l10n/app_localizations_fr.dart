@@ -12152,6 +12152,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get lyricsFindingWords => 'Opening the book...';
 
   @override
+  String get lyricsAudioUnreadable =>
+      'Live transcript stopped. Couldn\'t load this book\'s audio.';
+
+  @override
   String get lyricsNoWords => 'Couldn\'t load the words for this book';
 
   @override

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../screens/absorbing_screen.dart';
+import '../screens/app_shell.dart';
+import '../services/audio_player_service.dart';
 import 'absorbing_card.dart';
 import 'book_details_card.dart';
 import 'stackable_sheet.dart';
@@ -21,17 +23,23 @@ class FlipToPlayer {
   Rect? _lastSeen;
   bool _called = false;
 
+  // The card opens into the full player as it turns, when starting something
+  // is set to do that.
+  bool _grows = false;
+
   static FlipToPlayer? _running;
 
   /// When no card is turning into the player any more.
   static Future<void> get finished => _running?._done.future ?? Future.value();
 
   /// Null when [context] isn't on a card that can do it, for the caller to
-  /// close what is open itself.
-  static FlipToPlayer? begin(BuildContext context, String itemId, {String? episodeId}) {
+  /// close what is open itself. [starting] when it is about to play, and not
+  /// playing already.
+  static FlipToPlayer? begin(BuildContext context, String itemId, {String? episodeId, bool starting = false}) {
     final route = context.getInheritedWidgetOfExactType<BookDetailsCardScope>()?.route;
     if (route == null || route.still || route.face != null || !route.isCurrent) return null;
     final flip = _running = FlipToPlayer._(route.navigator!, route, itemId, episodeId);
+    if (starting) unawaited(AppShell.startingOpensPlayer().then((grows) => flip._grows = grows));
     flip._watch();
     return flip;
   }
@@ -58,8 +66,11 @@ class FlipToPlayer {
           (card.faceIsBare || slot == null || (rect.center.dx - slot.center.dx).abs() < 3);
       _lastSeen = rect;
       if (!inPlace) return _watch();
+      final playing = AudioPlayerService().currentItemId == _itemId;
+      if (_grows && !playing && _since.elapsed < const Duration(milliseconds: 1500)) return _watch();
       dropSheetsUnder(_route);
       _route.turnInto(card);
+      if (_grows && playing) card.growAsItTurns();
       _route.completed.whenComplete(_finish);
       // Never left waiting on, whatever becomes of the card.
       Timer(const Duration(milliseconds: 900), _finish);

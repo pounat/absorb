@@ -47,6 +47,8 @@ import 'services/narrated_books.dart';
 import 'services/read_along_files.dart';
 import 'services/read_listen_sync.dart';
 import 'services/window_backdrop.dart';
+import 'widgets/edge_swipe_guard.dart';
+import 'widgets/reader_frame.dart';
 import 'widgets/tap_spot.dart';
 import 'widgets/mini_player_view.dart';
 import 'widgets/click_cursor_host.dart';
@@ -640,7 +642,9 @@ class AbsorbApp extends StatelessWidget {
                           )
                       : AppPlatform.isWeb
                           ? (context, child) => WebMiniHost(child: ClickCursorHost(child: child!))
-                          : null,
+                          : AppPlatform.isAndroid
+                              ? (context, child) => EdgeSwipeGuard(child: child!)
+                              : null,
               locale: overrideLocale,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
@@ -815,7 +819,7 @@ class AbsorbApp extends StatelessWidget {
                 ),
                 pageTransitionsTheme: pageTransition,
               ),
-              home: AuthGate(setupLinkStream: setupLinkStream),
+              home: KeepInsets(child: AuthGate(setupLinkStream: setupLinkStream)),
             );
       },
     );

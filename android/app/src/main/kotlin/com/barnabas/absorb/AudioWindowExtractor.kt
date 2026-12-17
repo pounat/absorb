@@ -33,6 +33,7 @@ object AudioWindowExtractor {
         operator fun get(i: Int) = data[i]
     }
 
+    /** Null once the WAV is written, otherwise what went wrong. */
     fun extractWav(
         context: Context,
         sourcePath: String,
@@ -40,7 +41,7 @@ object AudioWindowExtractor {
         durationSeconds: Double,
         outPath: String,
         headers: Map<String, String> = emptyMap(),
-    ): Boolean {
+    ): String? {
         // An MP3 can't be seeked accurately (see [Mp3Slicer]), so cut the window
         // out by frame count first and decode that instead. Anything else - an
         // M4B book, a streamed URL - goes straight through untouched.
@@ -66,9 +67,10 @@ object AudioWindowExtractor {
         durationSeconds: Double,
         outPath: String,
         headers: Map<String, String>,
-    ): Boolean {
+    ): String? {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
+        var step = "open"
         try {
             // Books in a custom (SAF) download folder are content:// URIs,
             // which only the context overload can open - same as AudioClipExporter.
@@ -83,11 +85,11 @@ object AudioWindowExtractor {
             val trackIndex = selectAudioTrack(extractor)
             if (trackIndex < 0) {
                 Log.e(TAG, "No audio track in $sourcePath")
-                return false
+                return "no audio track"
             }
             extractor.selectTrack(trackIndex)
             val inputFormat = extractor.getTrackFormat(trackIndex)
-            val mime = inputFormat.getString(MediaFormat.KEY_MIME) ?: return false
+            val mime = inputFormat.getString(MediaFormat.KEY_MIME) ?: return "no audio type"
             val srcRate = inputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             val srcChannels = if (inputFormat.containsKey(MediaFormat.KEY_CHANNEL_COUNT))
                 inputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else 1
@@ -100,6 +102,7 @@ object AudioWindowExtractor {
             // still mean the audio is somewhere else entirely.
             Log.d(TAG, "seek want=${startUs / 1000}ms landed=${landedUs / 1000}ms mime=$mime")
 
+            step = "decode $mime"
             codec = MediaCodec.createDecoderByType(mime)
             codec.configure(inputFormat, null, null, 0)
             codec.start()
@@ -159,15 +162,15 @@ object AudioWindowExtractor {
 
             if (mono.size == 0) {
                 Log.e(TAG, "No PCM decoded from $sourcePath")
-                return false
+                return "nothing decoded from $mime"
             }
             val resampled = resampleTo16k(mono, outRate)
             writeWav(outPath, resampled)
             Log.d(TAG, "extractWav ok: ${resampled.size} samples @16k -> $outPath")
-            return true
+            return null
         } catch (e: Exception) {
             Log.e(TAG, "extractWav failed: ${e.message}", e)
-            return false
+            return "$step: ${e.javaClass.simpleName} ${e.message?.replace(Regex("https?://\\S+"), "[stream]")}"
         } finally {
             try { codec?.stop() } catch (_: Exception) {}
             try { codec?.release() } catch (_: Exception) {}

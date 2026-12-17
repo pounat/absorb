@@ -163,15 +163,7 @@ Future<void> launchFindInEbook(
       if (f.existsSync()) await f.delete();
     } catch (_) {}
   } on TranscriptionException catch (e) {
-    error = switch (e.kind) {
-      TranscriptionError.disabled => l.transcriptionDisabledHint,
-      TranscriptionError.modelMissing => l.transcriptionNoModelDownloaded,
-      TranscriptionError.notDownloaded => l.transcriptionNotDownloadedBook,
-      TranscriptionError.noMetadata => l.transcriptionNoMetadataMsg,
-      TranscriptionError.busy => l.transcriptionBusyMsg,
-      TranscriptionError.empty => l.transcriptionEmptyMsg,
-      _ => l.transcriptionFailedMsg,
-    };
+    error = transcriptionProblem(l, e.kind);
   } catch (_) {
     error = l.transcriptionFailedMsg;
   }
@@ -196,3 +188,14 @@ Future<void> launchFindInEbook(
     findPositionSeconds: position,
   );
 }
+
+/// Why a transcription didn't work, in words to show.
+String transcriptionProblem(AppLocalizations l, TranscriptionError kind) => switch (kind) {
+      TranscriptionError.disabled => l.transcriptionDisabledHint,
+      TranscriptionError.modelMissing => l.transcriptionNoModelDownloaded,
+      TranscriptionError.notDownloaded => l.transcriptionNotDownloadedBook,
+      TranscriptionError.noMetadata => l.transcriptionNoMetadataMsg,
+      TranscriptionError.busy => l.transcriptionBusyMsg,
+      TranscriptionError.empty => l.transcriptionEmptyMsg,
+      _ => l.transcriptionFailedMsg,
+    };

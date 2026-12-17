@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -36,29 +37,47 @@ class AudioSlice {
 class RemoteAudioSlicer {
   static const int _headBytes = 64 * 1024;
   static const int _mp3MarginBytes = 96 * 1024;
+  /// An index is a few megabytes, so only the last couple are kept.
+  static const int _keptIndexes = 2;
   static final Map<String, Mp4Index> _indexCache = {};
+
+  /// Kept open between fetches, so each one doesn't have to connect again.
+  static final http.Client _client = http.Client();
+
+  /// The most to take from a server that answers with the whole file.
+  static const int _wholeFileCap = 32 * 1024 * 1024;
 
   static Future<AudioSlice> fetch(
     RemoteTrack track,
     double startSeconds,
     double durationSeconds, {
     required String tmpDir,
+    bool mp4Only = false,
   }) async {
+    final known = _indexCache[track.url];
+    if (known != null) {
+      return _sliceMp4(track, known, startSeconds, durationSeconds, _mp4Path(tmpDir));
+    }
     final head = await _range(track, 0, _headBytes - 1);
     final kind = _sniff(head.bytes, track.mimeType, track.url);
-    final stamp = DateTime.now().microsecondsSinceEpoch;
     if (kind == _Kind.mp4) {
-      final index = _indexCache[track.url] ??=
-          await _loadIndex(track, head.bytes, head.totalSize);
-      final path = '$tmpDir${AppPlatform.pathSeparator}absorb_slice_$stamp.aac';
-      return _sliceMp4(track, index, startSeconds, durationSeconds, path);
+      final index = await _loadIndex(track, head.bytes, head.totalSize);
+      while (_indexCache.length >= _keptIndexes) {
+        _indexCache.remove(_indexCache.keys.first);
+      }
+      _indexCache[track.url] = index;
+      return _sliceMp4(track, index, startSeconds, durationSeconds, _mp4Path(tmpDir));
     }
-    if (kind == _Kind.mp3) {
+    if (kind == _Kind.mp3 && !mp4Only) {
+      final stamp = DateTime.now().microsecondsSinceEpoch;
       final path = '$tmpDir${AppPlatform.pathSeparator}absorb_slice_$stamp.mp3';
       return _sliceMp3(track, head.bytes, head.totalSize, startSeconds, durationSeconds, path);
     }
-    throw StateError('unsupported track format ${track.mimeType ?? ''}');
+    throw UnsupportedError('track format ${track.mimeType ?? ''}');
   }
+
+  static String _mp4Path(String tmpDir) =>
+      '$tmpDir${AppPlatform.pathSeparator}absorb_slice_${DateTime.now().microsecondsSinceEpoch}.aac';
 
   static void forget(String url) => _indexCache.remove(url);
 
@@ -96,7 +115,7 @@ class RemoteAudioSlicer {
           moov = (await _range(track, offset, end)).bytes;
         }
         debugPrint('[Slice] moov ${moov.length} bytes at $offset of $total');
-        return Mp4Index.parse(moov);
+        return compute(Mp4Index.parse, moov);
       }
       if (size < headerLen) break;
       offset += size.toInt();
@@ -165,10 +184,14 @@ class RemoteAudioSlicer {
   // HTTP
 
   static Future<({Uint8List bytes, int totalSize})> _range(RemoteTrack track, int from, int to) async {
-    final resp = await http.get(
-      Uri.parse(track.url),
-      headers: {...track.headers, 'Range': 'bytes=$from-$to'},
-    ).timeout(const Duration(seconds: 60));
+    final request = http.Request('GET', Uri.parse(track.url))
+      ..headers.addAll({...track.headers, 'Range': 'bytes=$from-$to'});
+    final streamed = await _client.send(request).timeout(const Duration(seconds: 30));
+    if (streamed.statusCode != 206 && (streamed.contentLength ?? 0) > _wholeFileCap) {
+      unawaited(streamed.stream.listen((_) {}).cancel());
+      throw HttpException('range fetch got the whole file: ${streamed.statusCode}');
+    }
+    final resp = await http.Response.fromStream(streamed).timeout(const Duration(seconds: 60));
     if (resp.statusCode == 206) {
       final cr = resp.headers['content-range'] ?? '';
       final total = int.tryParse(cr.split('/').last) ?? (to + 1);
@@ -223,7 +246,7 @@ class Adts {
     final len = payload + 7;
     // HE-AAC signals its object type past what ADTS can carry; LC in the
     // header with implicit SBR is how every decoder expects it.
-    final profile = (c.objectType.clamp(1, 4) - 1) & 0x3;
+    final profile = c.objectType > 4 ? 1 : c.objectType.clamp(1, 4) - 1;
     final h = Uint8List(7);
     h[0] = 0xFF;
     h[1] = 0xF1;
@@ -237,22 +260,56 @@ class Adts {
 }
 
 /// The audio track's sample tables out of an MP4 moov atom: enough to say
-/// which bytes hold any moment of the audio.
+/// which bytes hold any moment of the audio. A long book has millions of
+/// samples, so times and places are kept as the runs the file stores them in.
 class Mp4Index {
   final int timescale;
   final AacConfig config;
-  /// Decode time of each sample's start, in timescale units, plus one
-  /// trailing entry for the end.
-  final Int64List sampleStarts;
   final Uint32List sampleSizes;
-  final Int64List sampleOffsets;
 
-  Mp4Index._(this.timescale, this.config, this.sampleStarts, this.sampleSizes, this.sampleOffsets);
+  /// Stretches of samples of the same length: the first one, when it starts
+  /// in timescale units, and how long each lasts.
+  final Int64List _runFirst;
+  final Int64List _runStart;
+  final Int64List _runDelta;
+
+  /// The first sample of each chunk and where the chunk is in the file.
+  final Int64List _chunkFirst;
+  final Int64List _chunkOffset;
+
+  Mp4Index._(this.timescale, this.config, this.sampleSizes, this._runFirst, this._runStart, this._runDelta,
+      this._chunkFirst, this._chunkOffset);
 
   int get sampleCount => sampleSizes.length;
-  double sampleTime(int i) => sampleStarts[i] / timescale;
+  double sampleTime(int i) => _start(i) / timescale;
   int sampleSize(int i) => sampleSizes[i];
-  int sampleOffset(int i) => sampleOffsets[i];
+  int sampleOffset(int i) {
+    final chunk = _lastAtOrBefore(_chunkFirst, i);
+    var off = _chunkOffset[chunk];
+    for (var s = _chunkFirst[chunk]; s < i; s++) {
+      off += sampleSizes[s];
+    }
+    return off;
+  }
+
+  /// When sample [i] starts. One past the last is the end.
+  int _start(int i) {
+    final run = _lastAtOrBefore(_runFirst, i);
+    return _runStart[run] + (i - _runFirst[run]) * _runDelta[run];
+  }
+
+  static int _lastAtOrBefore(Int64List list, int value) {
+    var lo = 0, hi = list.length - 1;
+    while (lo < hi) {
+      final mid = (lo + hi + 1) >> 1;
+      if (list[mid] <= value) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return lo;
+  }
 
   /// Sample indexes whose audio falls in [from]..[to] seconds.
   List<int> samplesBetween(double from, double to) {
@@ -261,14 +318,14 @@ class Mp4Index {
     var lo = 0, hi = sampleCount;
     while (lo < hi) {
       final mid = (lo + hi) >> 1;
-      if (sampleStarts[mid + 1] <= fromT) {
+      if (_start(mid + 1) <= fromT) {
         lo = mid + 1;
       } else {
         hi = mid;
       }
     }
     final out = <int>[];
-    for (var i = lo; i < sampleCount && sampleStarts[i] < toT; i++) {
+    for (var i = lo; i < sampleCount && _start(i) < toT; i++) {
       out.add(i);
     }
     return out;
@@ -295,38 +352,37 @@ class Mp4Index {
       final chunkOffsets = _stco(moov, stbl.child('stco') ?? stbl.child('co64'));
       final stsc = _stsc(moov, stbl.child('stsc'));
       final n = sizes.length;
-      final starts = Int64List(n + 1);
+      if (n == 0 || stts.isEmpty || chunkOffsets.isEmpty || stsc.isEmpty) {
+        throw StateError('the audio track has no samples');
+      }
+      final runFirst = Int64List(stts.length);
+      final runStart = Int64List(stts.length);
+      final runDelta = Int64List(stts.length);
       var t = 0;
       var si = 0;
-      for (final e in stts) {
-        for (var k = 0; k < e.count && si < n; k++) {
-          starts[si++] = t;
-          t += e.delta;
-        }
+      for (final (r, e) in stts.indexed) {
+        runFirst[r] = si;
+        runStart[r] = t;
+        runDelta[r] = e.delta;
+        si += e.count;
+        t += e.count * e.delta;
       }
-      starts[n] = t;
-      final offsets = Int64List(n);
+      final chunkFirst = <int>[];
+      final chunkAt = <int>[];
       var sample = 0;
+      var entry = 0;
       for (var ci = 0; ci < chunkOffsets.length && sample < n; ci++) {
-        final perChunk = _samplesInChunk(stsc, ci + 1);
-        var off = chunkOffsets[ci];
-        for (var k = 0; k < perChunk && sample < n; k++) {
-          offsets[sample] = off;
-          off += sizes[sample];
-          sample++;
+        while (entry + 1 < stsc.length && stsc[entry + 1].firstChunk <= ci + 1) {
+          entry++;
         }
+        chunkFirst.add(sample);
+        chunkAt.add(chunkOffsets[ci]);
+        sample += stsc[entry].samples;
       }
-      return Mp4Index._(timescale, config, starts, sizes, offsets);
+      return Mp4Index._(timescale, config, sizes, runFirst, runStart, runDelta,
+          Int64List.fromList(chunkFirst), Int64List.fromList(chunkAt));
     }
     throw StateError('no audio track');
-  }
-
-  static int _samplesInChunk(List<({int firstChunk, int samples})> stsc, int chunk) {
-    var result = stsc.isNotEmpty ? stsc.first.samples : 0;
-    for (final e in stsc) {
-      if (e.firstChunk <= chunk) result = e.samples;
-    }
-    return result;
   }
 
   static List<({int count, int delta})> _stts(Uint8List b, _Atom? a) {
@@ -416,6 +472,8 @@ class Mp4Index {
     if (dsiLen < 2) return null;
     final asc = (b[p] << 8) | b[p + 1];
     final objectType = asc >> 11;
+    // LC and the two HE-AAC kinds. Anything newer can't be said in ADTS.
+    if (objectType > 4 && objectType != 5 && objectType != 29) return null;
     final rateIndex = (asc >> 7) & 0xF;
     final chanConfig = (asc >> 3) & 0xF;
     return AacConfig(objectType, rateIndex, chanConfig != 0 ? chanConfig : channels);

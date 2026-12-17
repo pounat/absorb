@@ -223,7 +223,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
       return;
     }
     debugPrint('[PodcastPlay] Popping stacked sheets before playItem (item=$_itemId episode=$_episodeId)');
-    final flip = mounted ? FlipToPlayer.begin(context, _itemId, episodeId: _episodeId) : null;
+    final flip = mounted ? FlipToPlayer.begin(context, _itemId, episodeId: _episodeId, starting: true) : null;
     if (flip == null) {
       rootNav.popUntil((route) => route.isFirst);
     } else {

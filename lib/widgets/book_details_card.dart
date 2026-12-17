@@ -19,6 +19,7 @@ import 'desktop_wheel_scroll_region.dart';
 import 'glass_look.dart';
 import 'grow_from_origin.dart';
 import 'tap_spot.dart';
+import 'reader_frame.dart';
 
 /// Where the player cards sit on screen, so a book's details opened anywhere
 /// can take the same size and place.
@@ -781,7 +782,7 @@ class BookDetailsCardRoute<T> extends PopupRoute<T> {
 
   @override
   Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) =>
-      _BookDetailsCard(route: this);
+      KeepInsets(child: _BookDetailsCard(route: this));
 
   @override
   Widget buildTransitions(
@@ -798,6 +799,7 @@ class _BookDetailsCard extends StatefulWidget {
 }
 
 class _BookDetailsCardState extends State<_BookDetailsCard> {
+  Size? _size;
   final ScrollController _scroll = ScrollController();
   BookDetailsCardRoute<dynamic> get _route => widget.route;
 
@@ -900,7 +902,8 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
     final front = route.front;
     final fills = front?.faceFillsScreen ?? false;
     final inset = fills ? MediaQuery.paddingOf(context) : EdgeInsets.zero;
-    final slotSize = route._place(context).size;
+    // Turning into a card that is growing, it stays laid out as it was.
+    final slotSize = _size = route._turnsTo != null && _size != null ? _size! : route._place(context).size;
     final radius = route.workspace ? 20.0 : (front?.faceRadius ?? (softCardCorners ? 34.0 : 24.0));
     final content = RepaintBoundary(key: route._bodyKey, child: _content(context, slotSize, inset));
 
@@ -925,11 +928,14 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
       child: content,
       builder: (context, child) {
         final t = route.shown;
-        final slot = route._place(context).topLeft & slotSize;
+        final place = route._place(context);
+        final grown = route._turnsTo != null && !route.workspace ? place.width / slotSize.width : 1.0;
+        final slot = grown == 1 ? place.topLeft & slotSize : place;
         final List<Widget> layers;
         final front = route.face;
         if (front != null) {
           final angle = (t - 1) * math.pi;
+          final corner = grown == 1 ? radius : front.faceRadius;
           layers = [
             Positioned.fromRect(
               rect: slot,
@@ -938,13 +944,27 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
                 child: CustomPaint(
                   painter: t < 0.5 || t == 1
                       ? null
-                      : _CardBodyPainter(angle: angle, color: front.edgeColor, radius: radius),
+                      : _CardBodyPainter(angle: angle, color: front.edgeColor, radius: corner),
                   child: Transform(
                     alignment: Alignment.center,
                     transform: t == 1
                         ? Matrix4.identity()
                         : cardTurnMatrix(angle, slot.width, z: -cardThickness(angle, slot.width) / 2),
-                    child: Opacity(opacity: t < 0.5 ? 0 : 1, child: card(child!, radius, edge: !fills)),
+                    child: Opacity(
+                      opacity: t < 0.5 ? 0 : 1,
+                      child: card(
+                        OverflowBox(
+                          minWidth: slotSize.width,
+                          maxWidth: slotSize.width,
+                          minHeight: slotSize.height,
+                          maxHeight: slotSize.height,
+                          alignment: Alignment.topCenter,
+                          child: Transform.scale(scale: grown, alignment: Alignment.topCenter, child: child),
+                        ),
+                        corner,
+                        edge: !fills,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1021,7 +1041,12 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
     ];
   }
 
-  List<Widget> _fanOut(CoverOriginState origin, Rect from, Rect slot, Rect shape, double t) {
+  List<Widget> _fanOut(CoverOriginState origin, Rect from, Rect slot, Rect shape, double grown) {
+    // The covers are back in their pile a moment before the card is all the
+    // way down. Only then does the tile itself show, right over them, so no
+    // cover is ever seen in two places.
+    const home = 0.02;
+    final t = ((grown - home) / (1 - home)).clamp(0.0, 1.0);
     final content = _route._contentKey.currentContext?.findRenderObject();
     final places = _route._fan.keys.toList()..sort();
     final pieces = <Widget>[];
@@ -1047,7 +1072,7 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
         ),
       ));
     }
-    final tile = (1 - t * 7).clamp(0.0, 1.0);
+    final tile = (1 - grown / home).clamp(0.0, 1.0);
     return [
       for (final piece in pieces) piece,
       if (tile > 0)

@@ -209,6 +209,12 @@ class TranscriptionService {
   /// Which model the last run actually used, after [_modelFor] had its say.
   TranscriptionModelSize? lastModelUsed;
 
+  /// How long the last window took to fetch and decode, before Whisper.
+  double lastAudioSeconds = 0;
+
+  /// Streams that can't be fetched a stretch at a time.
+  final Set<String> _wholeOnly = {};
+
   // Detected language per book. 'auto' makes whisper run the encoder twice
   // (once to detect, once to transcribe), so pay that only on a book's first
   // window and pass the answer explicitly from then on.
@@ -456,13 +462,27 @@ class TranscriptionService {
   }
 
   /// Decode [window] seconds at [at] to a 16kHz WAV. Android's decoder opens
-  /// a stream URL itself; Apple's only reads files, so on iOS the window's
-  /// bytes are pulled down and rewrapped first.
+  /// a stream URL itself, but looks through the whole file's index again for
+  /// every window, so there the window's bytes are pulled down first too when
+  /// the file allows it. Apple's only reads files, so on iOS it is the only way.
   Future<String?> _decodeWindow(
     ({String source, double localOffset, double trackDuration, RemoteTrack? stream}) at,
     double window,
   ) async {
     final remote = at.stream;
+    if (remote != null && AppPlatform.isAndroid && !_wholeOnly.contains(remote.url)) {
+      try {
+        final wav = await _decodeSlice(remote, at.localOffset, window, mp4Only: true);
+        if (wav != null) return wav;
+      } catch (e) {
+        RemoteAudioSlicer.forget(remote.url);
+        // Not a file that can be cut up, rather than a fetch that failed.
+        if (e is UnsupportedError || e is StateError || e is TranscriptionException) {
+          _wholeOnly.add(remote.url);
+        }
+        debugPrint('[Transcribe] could not fetch just this stretch (${_withoutUrl(e)}) - opening the stream');
+      }
+    }
     if (remote == null || !AppPlatform.isIOS) {
       return _extractWav(
         sourcePath: at.source,
@@ -471,18 +491,29 @@ class TranscriptionService {
         headers: remote?.headers ?? const {},
       );
     }
-    AudioSlice? slice;
     try {
-      slice = await RemoteAudioSlicer.fetch(
-        remote,
-        at.localOffset,
-        window,
-        tmpDir: (await getTemporaryDirectory()).path,
-      );
+      return await _decodeSlice(remote, at.localOffset, window);
+    } on TranscriptionException {
+      rethrow;
     } catch (e) {
-      debugPrint('[Transcribe] slice failed: $e');
-      throw TranscriptionException(TranscriptionError.extractFailed, e);
+      debugPrint('[Transcribe] slice failed: ${_withoutUrl(e)}');
+      throw TranscriptionException(TranscriptionError.extractFailed, _withoutUrl(e));
     }
+  }
+
+  /// An error in words that can go in a log, without the address it was for.
+  static String _withoutUrl(Object e) => '$e'
+      .replaceAll(RegExp(r'https?://\S+'), '[stream]')
+      .replaceAll(RegExp(r'uri=\S+'), 'uri=[stream]');
+
+  Future<String?> _decodeSlice(RemoteTrack remote, double start, double window, {bool mp4Only = false}) async {
+    final slice = await RemoteAudioSlicer.fetch(
+      remote,
+      start,
+      window,
+      tmpDir: (await getTemporaryDirectory()).path,
+      mp4Only: mp4Only,
+    );
     try {
       return await _extractWav(
         sourcePath: slice.path,
@@ -576,10 +607,11 @@ class TranscriptionService {
     String? wavPath;
     final watch = Stopwatch()..start();
     try {
-      _markStep('decoding ${sourcePath.split('.').last} audio '
+      _markStep('decoding ${at.stream != null ? 'streamed' : sourcePath.split('.').last} audio '
           '(${localOffset.toStringAsFixed(0)}s +${window.toStringAsFixed(0)}s)');
       wavPath = await _decodeWindow(at, window);
       final extractMs = watch.elapsedMilliseconds;
+      lastAudioSeconds = extractMs / 1000.0;
       if (wavPath == null || !File(wavPath).existsSync()) {
         throw TranscriptionException(TranscriptionError.extractFailed);
       }
@@ -672,10 +704,11 @@ class TranscriptionService {
     String? wavPath;
     final watch = Stopwatch()..start();
     try {
-      _markStep('decoding ${sourcePath.split('.').last} audio '
+      _markStep('decoding ${at.stream != null ? 'streamed' : sourcePath.split('.').last} audio '
           '(${localOffset.toStringAsFixed(0)}s +${window.toStringAsFixed(0)}s)');
       wavPath = await _decodeWindow(at, window);
       final extractMs = watch.elapsedMilliseconds;
+      lastAudioSeconds = extractMs / 1000.0;
       if (wavPath == null || !File(wavPath).existsSync()) {
         throw TranscriptionException(TranscriptionError.extractFailed);
       }

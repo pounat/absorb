@@ -141,6 +141,13 @@ class LyricsService extends ChangeNotifier {
   bool _routeLoaded = false;
   int _routeTick = 0;
   int _slowChunks = 0;
+
+  /// Windows in a row that failed, and when to try again.
+  int _failed = 0;
+  DateTime? _tryAgainAt;
+
+  /// Told why the transcript had to stop by itself.
+  void Function(TranscriptionError why)? onGaveUp;
   bool _forceFastModel = false;
   bool _reachedEnd = false;
 
@@ -233,6 +240,7 @@ class LyricsService extends ChangeNotifier {
     } catch (e) {
       debugPrint('[Lyrics] finding the words for $key failed: $e');
     }
+    await _cardStill();
     // Turned off, or on for something else, while they were coming.
     if (session != _session) return true;
     if (lines == null || lines.isEmpty) {
@@ -247,6 +255,40 @@ class LyricsService extends ChangeNotifier {
   }
 
   int _session = 0;
+
+  /// True while a card showing the words is growing, turning over or making
+  /// room for them. The words keep still for it and catch up after.
+  final ValueNotifier<bool> cardMoving = ValueNotifier(false);
+  final Set<Object> _movers = {};
+  Timer? _moveLimit;
+
+  void setCardMoving(Object who, bool moving) {
+    if (moving ? !_movers.add(who) : !_movers.remove(who)) return;
+    _moveLimit?.cancel();
+    if (_movers.isEmpty) return _cardStopped();
+    // A finger can hold the card halfway for as long as it likes.
+    _moveLimit = Timer(const Duration(seconds: 2), _cardStopped);
+    cardMoving.value = true;
+  }
+
+  void _cardStopped() {
+    if (!cardMoving.value) return;
+    cardMoving.value = false;
+    if (_tick != null) _onTick();
+  }
+
+  Future<void> _cardStill() {
+    if (!cardMoving.value) return Future.value();
+    final done = Completer<void>();
+    void check() {
+      if (cardMoving.value) return;
+      cardMoving.removeListener(check);
+      done.complete();
+    }
+
+    cardMoving.addListener(check);
+    return done.future;
+  }
 
   @visibleForTesting
   static double? debugPlayhead;
@@ -321,7 +363,7 @@ class LyricsService extends ChangeNotifier {
   Future<void> enableForCurrent() async {
     final key = playerKey();
     if (key == null) return;
-    _session++;
+    final session = ++_session;
     _book = null;
     _findingWords = false;
     _key = key;
@@ -331,6 +373,8 @@ class LyricsService extends ChangeNotifier {
     _on = true;
     _rate = null;
     _slowChunks = 0;
+    _failed = 0;
+    _tryAgainAt = null;
     _forceFastModel = false;
     _gatePassed = false;
     _gateProgress = 0;
@@ -340,7 +384,10 @@ class LyricsService extends ChangeNotifier {
     _watch();
     await refreshRoute();
     await reloadDisplayPrefs();
+    await _cardStill();
+    if (session != _session) return;
     await TranscriptLineStore.instance.hydrate(key);
+    if (session != _session) return;
     _tick?.cancel();
     _tick = Timer.periodic(const Duration(milliseconds: 200), (_) => _onTick());
     notifyListeners();
@@ -432,7 +479,7 @@ class LyricsService extends ChangeNotifier {
   }
 
   void _onTick() {
-    if (!_on) return;
+    if (!_on || cardMoving.value) return;
     final key = _key;
     if (key == null) return;
     // The player moved to a different book/episode: follow it.
@@ -578,7 +625,7 @@ class LyricsService extends ChangeNotifier {
   /// How fast this device transcribes, in book-seconds per wall-second,
   /// smoothed over recent chunks. Below the playback speed the transcript can
   /// never catch the narration.
-  void _noteRate(double span, double wall, double speed) {
+  void _noteRate(double span, double wall, double audio, double speed) {
     if (wall < 0.5 || span < 1) return;
     final rate = span / wall;
     _rate = _rate == null ? rate : _rate! * 0.6 + rate * 0.4;
@@ -587,6 +634,14 @@ class LyricsService extends ChangeNotifier {
         '${wall.toStringAsFixed(1)}s = ${rate.toStringAsFixed(2)}x '
         '(need ${need.toStringAsFixed(2)}x at ${speed}x playback)');
     if (_rate! >= need) {
+      _slowChunks = 0;
+      return;
+    }
+    final transcribing = wall - audio;
+    if (transcribing > 0 && span / transcribing >= need) {
+      // It was the audio that took its time to arrive. A quicker model
+      // would only make the words worse.
+      debugPrint('[Lyrics] waited ${audio.toStringAsFixed(1)}s for the audio - keeping the model');
       _slowChunks = 0;
       return;
     }
@@ -638,6 +693,8 @@ class LyricsService extends ChangeNotifier {
 
   Future<void> _ensureAhead(String key, double pos, double covered) async {
     if (_working) return;
+    final wait = _tryAgainAt;
+    if (wait != null && DateTime.now().isBefore(wait)) return;
     final speed = AudioPlayerService().speed;
     // The end of the item is inside coverage: the runway is as deep as it
     // will ever need to be.
@@ -706,7 +763,8 @@ class LyricsService extends ChangeNotifier {
       // timing must not steer this session's rate (a slow model's wall time
       // would skip the sprint and mis-aim the catch-up).
       if (!_on || key != _key) return;
-      _noteRate(out.span, out.wall, speed);
+      _failed = 0;
+      _noteRate(out.span, out.wall, out.audio, speed);
       if (out.lines > 0) {
         debugPrint('[Lyrics] chunk at ${start.toStringAsFixed(1)}s: '
             '${out.lines} lines, exact=${out.exact}');
@@ -726,8 +784,17 @@ class LyricsService extends ChangeNotifier {
         debugPrint('[Lyrics] the last window ran past the end of $key');
       } else {
         debugPrint('[Lyrics] chunk failed: $e');
-        // Setup problems (model gone, download removed) end the session.
-        if (e.kind != TranscriptionError.busy) disable();
+        if (e.kind == TranscriptionError.busy) return;
+        // Audio that couldn't be read may well be a server that was slow to
+        // answer. Setup problems (model gone, download removed) are not.
+        final passing = e.kind == TranscriptionError.extractFailed ||
+            e.kind == TranscriptionError.transcribeFailed;
+        if (passing && ++_failed < 3) {
+          _tryAgainAt = DateTime.now().add(Duration(seconds: _failed * 2));
+          return;
+        }
+        disable();
+        onGaveUp?.call(e.kind);
       }
     } catch (e) {
       debugPrint('[Lyrics] chunk failed: $e');

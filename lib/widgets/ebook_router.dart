@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'expressive.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +9,7 @@ import '../services/ebook_cache.dart';
 import '../services/image_epub.dart';
 import '../services/narration_service.dart';
 import '../services/read_along_files.dart';
+import '../services/scoped_prefs.dart';
 import '../services/server_backend.dart';
 import '../services/web_address.dart';
 import 'comic_reader_view.dart';
@@ -17,6 +17,7 @@ import 'ebook_reader_view.dart';
 import 'pdf_reader_view.dart';
 import 'foliate_reader_view.dart';
 import 'overlay_toast.dart';
+import 'reader_frame.dart';
 
 /// Lower-cased ebook format (no dot) for an ABS ebookFile. Shares the cache's
 /// format-first derivation so the router, cache and readers can never disagree
@@ -108,7 +109,11 @@ Future<void> openEbookReader(
 }) async {
   final ext = ebookExt(ebookFile);
   final Widget viewer;
+  ({Color bg, Color fg})? paper;
   if (ext == 'epub') {
+    final themeId = await ScopedPrefs.getString(EbookReaderView.themeKey) ?? '';
+    if (!context.mounted) return;
+    paper = readerPaper(context, themeId);
     viewer = _EpubGate(
       itemId: itemId,
       title: title,
@@ -117,7 +122,7 @@ Future<void> openEbookReader(
           itemId: itemId, title: title, ebookFile: file, openAtCfi: openAtCfi,
           findText: findText, findChapterHint: findChapterHint,
           findPositionSeconds: findPositionSeconds, openAtAudioSeconds: openAtAudioSeconds,
-          startReadAlong: startReadAlong, playFromOpenCfi: playFromOpenCfi),
+          startReadAlong: startReadAlong, playFromOpenCfi: playFromOpenCfi, themeId: themeId),
     );
   } else if (comicEbookFormats.contains(ext)) {
     viewer = ComicReaderView(itemId: itemId, title: title, ebookFile: ebookFile);
@@ -130,11 +135,14 @@ Future<void> openEbookReader(
         icon: Icons.menu_book_outlined);
     return;
   }
-  final route = MaterialPageRoute<void>(builder: (_) => viewer);
+  final route = MaterialPageRoute<void>(builder: (_) => ReaderFrame(title: title, paper: paper, child: viewer));
   WebAddress.instance.opened(route, WebLocation.readerPopup(itemId));
   try {
-    await Navigator.of(context, rootNavigator: true).push(route);
+    final closed = Navigator.of(context, rootNavigator: true).push(route);
+    ReaderBars.instance.opened(route);
+    await closed;
   } finally {
+    ReaderBars.instance.closed(route);
     WebAddress.instance.closed(route);
   }
 }
@@ -217,17 +225,14 @@ class _EpubGateState extends State<_EpubGate> {
     } catch (e) {
       debugPrint('[EbookRouter] image check skipped for ${widget.itemId}: $e');
     }
-    if (mounted) setState(() { _imageEpub = imageEpub; _decided = true; });
+    if (!mounted) return;
+    setState(() { _imageEpub = imageEpub; _decided = true; });
+    if (imageEpub != null) ReaderFrame.ready(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_decided) {
-      return Scaffold(
-        appBar: AppBar(title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
-        body: const Center(child: AdaptiveSpinner(strokeWidth: 2)),
-      );
-    }
+    if (!_decided) return const SizedBox.expand();
     final imageEpub = _imageEpub;
     if (imageEpub != null) {
       return ComicReaderView(

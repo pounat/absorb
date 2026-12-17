@@ -302,13 +302,15 @@ class MainActivity : AudioServiceActivity() {
                             result.error("ARGS", "sourcePath and outPath are required", null)
                         } else {
                             Thread {
-                                val ok = try {
+                                val problem = try {
                                     AudioWindowExtractor.extractWav(applicationContext, sourcePath, startSeconds, durationSeconds, outPath, headers)
                                 } catch (e: Exception) {
                                     Log.e(TAG, "extractWav crashed: ${e.message}")
-                                    false
+                                    e.javaClass.simpleName
                                 }
-                                Handler(Looper.getMainLooper()).post { result.success(ok) }
+                                Handler(Looper.getMainLooper()).post {
+                                    if (problem == null) result.success(true) else result.error("EXTRACT", problem, null)
+                                }
                             }.start()
                         }
                     }

@@ -3014,7 +3014,8 @@ class AudioPlayerService extends ChangeNotifier {
       final form = u.path.contains('/public/session/')
           ? 'public session'
           : (u.queryParameters.containsKey('token') ? 'tokened' : 'other');
-      debugPrint('[Player] Stream URL form: $form (${u.path})');
+      final api = u.path.indexOf('/api/');
+      debugPrint('[Player] Stream URL form: $form (${api > 0 ? u.path.substring(api) : u.path})');
     }
     _activeStreamUrls = urls;
     _activeStreamHeaders = Map<String, String>.from(api.playbackSessionHeaders);

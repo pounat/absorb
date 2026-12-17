@@ -4051,9 +4051,10 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       if (startTime != null) {
         await player.seekTo(Duration(milliseconds: (startTime * 1000).round()));
       }
-      if (!player.isPlaying) await player.play(fromUi: true);
+      final starting = !player.isPlaying;
+      if (starting) await player.play(fromUi: true);
       unawaited(lib.syncQueueAutoDownloads());
-      if (context.mounted && FlipToPlayer.begin(context, widget.itemId) != null) {
+      if (context.mounted && FlipToPlayer.begin(context, widget.itemId, starting: starting) != null) {
         AppShell.goToAbsorbingGlobal();
         return;
       }
@@ -4071,7 +4072,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     // Pop sheets and switch tab BEFORE starting playback. Otherwise the
     // auto-expand triggered by playItem pushes the expanded player on top
     // of the sheet, and the popUntil below kills the expanded player too.
-    final flip = context.mounted ? FlipToPlayer.begin(context, widget.itemId) : null;
+    final flip = context.mounted ? FlipToPlayer.begin(context, widget.itemId, starting: true) : null;
     if (flip == null) rootNav.popUntil((route) => route.isFirst);
     AppShell.goToAbsorbingGlobal();
 

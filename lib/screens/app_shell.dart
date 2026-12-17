@@ -68,6 +68,9 @@ import '../widgets/ebook_router.dart';
 import '../widgets/nav_hold_options.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../l10n/app_localizations.dart';
+import '../services/find_in_ebook.dart';
+import '../services/lyrics_service.dart';
+import '../services/transcription_service.dart';
 import '../services/wording.dart';
 import '../services/android_auto_service.dart';
 import '../services/carplay_service.dart';
@@ -120,6 +123,11 @@ class AppShell extends StatefulWidget {
   static void setExpandedOpen(bool open) {
     _AppShellState._instance?._expandedIsOpen = open;
   }
+
+  /// Whether starting something on the Absorbing tab also opens the full
+  /// player.
+  static Future<bool> startingOpensPlayer() async =>
+      !AppPlatform.lacksPhonePlugins && (await _AppShellState._instance?._startingOpensPlayer() ?? false);
 
   static ServerTaskTracker? serverTaskTrackerOf(BuildContext context) =>
       context.findAncestorStateOfType<_AppShellState>()?._serverTaskTracker;
@@ -683,6 +691,7 @@ class _AppShellState extends State<AppShell>
     _incomingNotifications =
         BookOrbitNotificationSocket.instance.incoming.listen(showIncomingNotificationToast);
     EreaderVolumeNav.ensureHandler();
+    LyricsService.instance.onGaveUp = _onTranscriptGaveUp;
     if (AppPlatform.lacksPhonePlugins) {
       _serverTaskTracker = ServerTaskTracker();
       _serverUpdateController.addListener(_onServerUpdateChanged);
@@ -991,6 +1000,16 @@ class _AppShellState extends State<AppShell>
 
   StreamSubscription<ServerNotification>? _incomingNotifications;
 
+  void _onTranscriptGaveUp(TranscriptionError why) {
+    if (!mounted) return;
+    final l = AppLocalizations.of(context)!;
+    showNavigatorOverlayToast(
+      Navigator.of(context, rootNavigator: true),
+      why == TranscriptionError.extractFailed ? l.lyricsAudioUnreadable : transcriptionProblem(l, why),
+      icon: Icons.error_outline_rounded,
+    );
+  }
+
   @override
   void dispose() {
     WindowBackdrop.style.removeListener(_onWindowBackdropChanged);
@@ -1126,17 +1145,20 @@ class _AppShellState extends State<AppShell>
     // playback from elsewhere (another tab, the nav long-press) shouldn't
     // yank the user into the player.
     if (_currentIndex != 2) return;
-    // The ebook reader is a route above this shell, so the tab check can't
-    // see it: audio started from the reader (Find in audiobook with "Keep
-    // reading", volume-key play) must not pop the full player underneath it.
-    if (context.read<LibraryProvider>().readerQuiet) return;
-    // Car mode is a route above this shell too, and is its own player.
-    if (CarModeScreen.open > 0) return;
-    final enabled = await PlayerSettings.getFullScreenPlayer();
-    if (!enabled || CarModeScreen.open > 0) return;
+    if (!await _startingOpensPlayer()) return;
     // The details are turning over into the card this grows out of.
     await FlipToPlayer.finished;
     await _openExpandedPlayer();
+  }
+
+  Future<bool> _startingOpensPlayer() async {
+    // The ebook reader is a route above this shell, so the tab check can't
+    // see it: audio started from the reader (Find in audiobook with "Keep
+    // reading", volume-key play) must not pop the full player underneath it.
+    if (context.read<LibraryProvider>().readerQuiet) return false;
+    // Car mode is a route above this shell too, and is its own player.
+    if (CarModeScreen.open > 0) return false;
+    return await PlayerSettings.getFullScreenPlayer() && CarModeScreen.open == 0;
   }
 
   Future<void> _openExpandedPlayer() async {
