@@ -450,6 +450,7 @@ Future<T?> showAdaptiveActionMenu<T>({
   bool isDismissible = true,
   bool showDragHandle = false,
   BoxConstraints? constraints,
+  Color? barrierColor,
 }) {
   if (isDesktopWorkspace(context)) {
     final anchor = DesktopPointer.recentPress;
@@ -476,6 +477,7 @@ Future<T?> showAdaptiveActionMenu<T>({
     isDismissible: isDismissible,
     showDragHandle: showDragHandle,
     constraints: constraints,
+    barrierColor: barrierColor,
     builder: (ctx) => ModalSurface(desktop: false, child: Builder(builder: builder)),
   );
 }

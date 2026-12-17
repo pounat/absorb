@@ -265,8 +265,25 @@ function loadBook(data, cfi, initialXPath, manager, flow, spread, snap, allowScr
   // mode the page keys and space scroll as they would anywhere.
   var scrolledFlow = String(flow || '').indexOf('scrolled') === 0;
   window.__keyTurn = function (e) {
-    if (!e || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!e || e.defaultPrevented) return;
     var k = e.key;
+    // Absorb patch: ctrl with plus or minus is the text size, not page zoom.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === '+' || k === '=' || k === '-')) {
+      e.preventDefault();
+      window.flutter_inappwebview.callHandler('textSizeStep', k === '-' ? 'smaller' : 'bigger');
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // Absorb patch: shift and an arrow skip the audio, unless text is
+    // selected, where they stretch the selection.
+    if (e.shiftKey && (k === 'ArrowRight' || k === 'ArrowLeft')) {
+      var view = e.view || window;
+      var held = view.getSelection ? view.getSelection() : null;
+      if (held && !held.isCollapsed) return;
+      e.preventDefault();
+      window.flutter_inappwebview.callHandler('keySkip', k === 'ArrowRight' ? 'next' : 'prev');
+      return;
+    }
     var forward = k === 'ArrowRight' || (!scrolledFlow && (k === 'PageDown' || k === ' ' || k === 'Spacebar'));
     var back = k === 'ArrowLeft' || (!scrolledFlow && k === 'PageUp');
     if (!forward && !back) return;
@@ -274,8 +291,29 @@ function loadBook(data, cfi, initialXPath, manager, flow, spread, snap, allowScr
     window.flutter_inappwebview.callHandler('keyTurn', forward ? 'next' : 'prev');
   };
   rendition.on('keydown', function (e) { window.__keyTurn(e); });
+  // Absorb patch: ctrl with the wheel, which is also how a laptop's touchpad
+  // pinch arrives, changes the text size.
+  // Windows hands the wheel over without saying ctrl is down, so the key is
+  // watched too.
+  var wheelRun = 0, ctrlDown = false;
+  rendition.on('keydown', function (e) { if (e.key === 'Control') ctrlDown = true; });
+  rendition.on('keyup', function (e) { if (e.key === 'Control') ctrlDown = false; });
+  window.__textSizeWheel = function (e) {
+    if (e.ctrlKey || e.metaKey) ctrlDown = false;
+    else if (!ctrlDown) return;
+    e.preventDefault();
+    wheelRun += e.deltaY;
+    if (Math.abs(wheelRun) < 40) return;
+    window.flutter_inappwebview.callHandler('textSizeStep', wheelRun < 0 ? 'bigger' : 'smaller');
+    wheelRun = 0;
+  };
+  rendition.hooks.content.register(function (contents) {
+    contents.window.addEventListener('blur', function () { ctrlDown = false; });
+    contents.document.addEventListener('wheel', function (e) { window.__textSizeWheel(e); }, { passive: false });
+  });
   if (!window.__keyTurnBound) {
     window.__keyTurnBound = true;
+    window.addEventListener('wheel', function (e) { window.__textSizeWheel(e); }, { passive: false });
     window.addEventListener('keydown', function (e) { window.__keyTurn(e); });
   }
 
@@ -5019,6 +5057,19 @@ window.absorbSentences = async function (spineIndex, atCfi) {
         }
         return null;
       }
+      // Every id on or around the words from s to e. Narration can be timed to
+      // a piece that starts partway into a sentence.
+      function idsIn(run, s, e) {
+        var ids = [];
+        run.nodes.forEach(function (nd) {
+          if (nd.end <= s || nd.start >= e) return;
+          for (var el = nd.node.parentNode; el; el = el.parentNode) {
+            if (el.id && ids.indexOf(el.id) < 0) ids.push(el.id);
+            if (el === run.block) break;
+          }
+        });
+        return ids;
+      }
       // A picture takes its place among the sentences: an <img>, or an
       // <image> inside an <svg> the way cover pages are often done. Ones
       // sized down to an ornament or a spacer are left out.
@@ -5132,7 +5183,7 @@ window.absorbSentences = async function (spineIndex, atCfi) {
             r.setEnd(z.node, z.offset);
             cfi = item.cfiFromRange(r);
           } catch (err) {}
-          if (cfi) out.push({ cfi: cfi, text: t, id: idOf(a.node, run.block) });
+          if (cfi) out.push({ cfi: cfi, text: t, id: idOf(a.node, run.block), ids: idsIn(run, s, e) });
         });
       }
     }

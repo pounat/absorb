@@ -553,6 +553,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get filter => 'Фильтр';
 
   @override
+  String get libraryViewGrid => 'Grid';
+
+  @override
+  String get libraryViewList => 'List';
+
+  @override
   String get filterActive => 'Фильтр ●';
 
   @override
@@ -817,6 +823,18 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get downloadsFreeUpSpace => 'Free up space';
+
+  @override
+  String get downloadsPickFinished => 'Finished';
+
+  @override
+  String get downloadsPickUnopened => 'Not opened in a month';
+
+  @override
+  String get downloadsPickLarge => 'Over 500 MB';
+
+  @override
   String get downloadsDeleteContent => 'Загруженные файлы будут удалены.';
 
   @override
@@ -873,6 +891,60 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get highlightOpenInBook => 'Открыть в книге';
+
+  @override
+  String get bookmarksTabWords => 'Words';
+
+  @override
+  String get wordsEmpty => 'Words you look up while reading are kept here.';
+
+  @override
+  String wordsReviewDue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Review $count words',
+      one: 'Review 1 word',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get wordsReviewTitle => 'Review words';
+
+  @override
+  String wordsReviewLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count words left',
+      one: '1 word left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get wordsReviewDone => 'All caught up';
+
+  @override
+  String get wordsShowMeaning => 'Show meaning';
+
+  @override
+  String get wordsForgot => 'Forgot';
+
+  @override
+  String get wordsGotIt => 'Got it';
+
+  @override
+  String get wordsSave => 'Save word';
+
+  @override
+  String get wordsRemoveFromSaved => 'Remove from saved words';
+
+  @override
+  String wordsRemoved(String word) {
+    return 'Removed \"$word\"';
+  }
 
   @override
   String get highlightDeleteAction => 'Удалить выделение';
@@ -4947,6 +5019,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String jumpedToPosition(String position) {
     return 'Переход к $position';
   }
+
+  @override
+  String get jumpUndoMessage => 'Moved your spot';
+
+  @override
+  String get jumpUndoAction => 'Undo';
 
   @override
   String booksInSeriesCount(int count) {
@@ -11006,6 +11084,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get readerMoreControls => 'Другие элементы управления';
 
   @override
+  String get readerTuckPlayer => 'Tuck the player away';
+
+  @override
+  String get readerShowPlayer => 'Show the player';
+
+  @override
+  String get readerSwipeToSkip =>
+      'Swipe the player right or left to skip. Swipe up for the rest of the controls.';
+
+  @override
   String get readerAutoScrollSleep => 'Таймер сна автопрокрутки';
 
   @override
@@ -11156,6 +11244,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get readerNoHighlights => 'Выделений пока нет';
 
   @override
+  String readerWords(int count) {
+    return 'Words ($count)';
+  }
+
+  @override
   String get readerHistory => 'История';
 
   @override
@@ -11236,6 +11329,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get syncSettingsExtras => 'Также синхронизировать';
+
+  @override
+  String get syncSettingsIncludeLook => 'Theme and look';
+
+  @override
+  String get syncSettingsIncludeLookSub =>
+      'Turn off to keep this device\'s own theme, colors and card background';
 
   @override
   String get syncSettingsIncludeRmab => 'Настройки ReadMeABook';
@@ -12164,6 +12264,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get readAlongStyleInk => 'Исчезающие чернила';
+
+  @override
+  String get readAlongAsReading => 'Count read along as reading time';
+
+  @override
+  String get readAlongAsReadingHint =>
+      'When this is off, it counts as listening time in your stats.';
 
   @override
   String get readAlongColor => 'Цвет чтения вместе с аудио';

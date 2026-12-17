@@ -1080,6 +1080,18 @@ abstract class AppLocalizations {
   /// **'Filter'**
   String get filter;
 
+  /// No description provided for @libraryViewGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid'**
+  String get libraryViewGrid;
+
+  /// No description provided for @libraryViewList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get libraryViewList;
+
   /// No description provided for @filterActive.
   ///
   /// In en, this message translates to:
@@ -1596,6 +1608,30 @@ abstract class AppLocalizations {
   /// **'Delete {count} download(s)?'**
   String downloadsDeleteCount(int count);
 
+  /// No description provided for @downloadsFreeUpSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Free up space'**
+  String get downloadsFreeUpSpace;
+
+  /// No description provided for @downloadsPickFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get downloadsPickFinished;
+
+  /// No description provided for @downloadsPickUnopened.
+  ///
+  /// In en, this message translates to:
+  /// **'Not opened in a month'**
+  String get downloadsPickUnopened;
+
+  /// No description provided for @downloadsPickLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Over 500 MB'**
+  String get downloadsPickLarge;
+
   /// No description provided for @downloadsDeleteContent.
   ///
   /// In en, this message translates to:
@@ -1679,6 +1715,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open in book'**
   String get highlightOpenInBook;
+
+  /// No description provided for @bookmarksTabWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get bookmarksTabWords;
+
+  /// No description provided for @wordsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Words you look up while reading are kept here.'**
+  String get wordsEmpty;
+
+  /// No description provided for @wordsReviewDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Review 1 word} other{Review {count} words}}'**
+  String wordsReviewDue(int count);
+
+  /// No description provided for @wordsReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review words'**
+  String get wordsReviewTitle;
+
+  /// No description provided for @wordsReviewLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 word left} other{{count} words left}}'**
+  String wordsReviewLeft(int count);
+
+  /// No description provided for @wordsReviewDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up'**
+  String get wordsReviewDone;
+
+  /// No description provided for @wordsShowMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Show meaning'**
+  String get wordsShowMeaning;
+
+  /// No description provided for @wordsForgot.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot'**
+  String get wordsForgot;
+
+  /// No description provided for @wordsGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get wordsGotIt;
+
+  /// No description provided for @wordsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save word'**
+  String get wordsSave;
+
+  /// No description provided for @wordsRemoveFromSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from saved words'**
+  String get wordsRemoveFromSaved;
+
+  /// No description provided for @wordsRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed \"{word}\"'**
+  String wordsRemoved(String word);
 
   /// No description provided for @highlightDeleteAction.
   ///
@@ -8597,6 +8705,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Jumped to {position}'**
   String jumpedToPosition(String position);
+
+  /// No description provided for @jumpUndoMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved your spot'**
+  String get jumpUndoMessage;
+
+  /// No description provided for @jumpUndoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get jumpUndoAction;
 
   /// No description provided for @booksInSeriesCount.
   ///
@@ -18671,6 +18791,24 @@ abstract class AppLocalizations {
   /// **'More controls'**
   String get readerMoreControls;
 
+  /// No description provided for @readerTuckPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Tuck the player away'**
+  String get readerTuckPlayer;
+
+  /// No description provided for @readerShowPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the player'**
+  String get readerShowPlayer;
+
+  /// No description provided for @readerSwipeToSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe the player right or left to skip. Swipe up for the rest of the controls.'**
+  String get readerSwipeToSkip;
+
   /// No description provided for @readerAutoScrollSleep.
   ///
   /// In en, this message translates to:
@@ -18887,6 +19025,12 @@ abstract class AppLocalizations {
   /// **'No highlights yet'**
   String get readerNoHighlights;
 
+  /// No description provided for @readerWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words ({count})'**
+  String readerWords(int count);
+
   /// No description provided for @readerHistory.
   ///
   /// In en, this message translates to:
@@ -19036,6 +19180,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Also sync'**
   String get syncSettingsExtras;
+
+  /// No description provided for @syncSettingsIncludeLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme and look'**
+  String get syncSettingsIncludeLook;
+
+  /// No description provided for @syncSettingsIncludeLookSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off to keep this device\'s own theme, colors and card background'**
+  String get syncSettingsIncludeLookSub;
 
   /// No description provided for @syncSettingsIncludeRmab.
   ///
@@ -20566,6 +20722,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Disappearing Ink'**
   String get readAlongStyleInk;
+
+  /// No description provided for @readAlongAsReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Count read along as reading time'**
+  String get readAlongAsReading;
+
+  /// No description provided for @readAlongAsReadingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When this is off, it counts as listening time in your stats.'**
+  String get readAlongAsReadingHint;
 
   /// No description provided for @readAlongColor.
   ///

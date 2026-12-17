@@ -391,7 +391,9 @@ class _CustomPlatformViewState extends State<CustomPlatformView> {
                       }
                     },
                     onPointerSignal: (signal) {
-                      if (signal is PointerScrollEvent) {
+                      // Absorb patch: ctrl with the wheel is the app's own.
+                      if (signal is PointerScrollEvent &&
+                          !HardwareKeyboard.instance.isControlPressed) {
                         _controller._setScrollDelta(
                             -signal.scrollDelta.dx, -signal.scrollDelta.dy);
                       }

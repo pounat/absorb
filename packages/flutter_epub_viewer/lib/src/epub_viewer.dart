@@ -40,6 +40,8 @@ class EpubViewer extends StatefulWidget {
     this.onEpubLoaded,
     this.onLocationLoaded,
     this.onKeyTurn,
+    this.onKeySkip,
+    this.onTextSizeStep,
     this.onRelocated,
     this.onTextSelected,
     this.displaySettings,
@@ -84,6 +86,13 @@ class EpubViewer extends StatefulWidget {
   /// A page turn asked for with the keyboard inside the viewer: arrow and
   /// page keys, true for forward.
   final void Function(bool forward)? onKeyTurn;
+
+  /// Shift and an arrow key inside the viewer, true for right.
+  final void Function(bool forward)? onKeySkip;
+
+  /// Ctrl with the wheel, plus or minus inside the viewer: 1 for bigger text,
+  /// -1 for smaller.
+  final void Function(int by)? onTextSizeStep;
 
   /// Location index saved from an earlier open of this same file (epub.js
   /// JSON); handed to the page so it can skip generating it.
@@ -476,6 +485,20 @@ class _EpubViewerState extends State<EpubViewer> {
       handlerName: 'keyTurn',
       callback: (arguments) {
         widget.onKeyTurn?.call(arguments.isNotEmpty && arguments.first == 'next');
+      },
+    );
+
+    webViewController?.addJavaScriptHandler(
+      handlerName: 'keySkip',
+      callback: (arguments) {
+        widget.onKeySkip?.call(arguments.isNotEmpty && arguments.first == 'next');
+      },
+    );
+
+    webViewController?.addJavaScriptHandler(
+      handlerName: 'textSizeStep',
+      callback: (arguments) {
+        widget.onTextSizeStep?.call(arguments.isNotEmpty && arguments.first == 'bigger' ? 1 : -1);
       },
     );
 

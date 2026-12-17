@@ -1846,6 +1846,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       case 'fr': return 'Français';
       case 'ja': return '日本語';
       case 'pl': return 'Polski';
+      case 'ru': return 'Русский';
       case 'zh': return '中文';
       default: return l.languageSystemDefault;
     }
@@ -1855,7 +1856,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
-    const codes = ['', 'en', 'de', 'fr', 'ja', 'pl', 'zh'];
+    const codes = ['', 'en', 'de', 'fr', 'ja', 'pl', 'ru', 'zh'];
 
     final picked = await showAppSheet<String>(
       context: context,
