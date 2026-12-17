@@ -3752,33 +3752,33 @@ class AppLocalizationsDe extends AppLocalizations {
       'Aus - alle Bibliothekselemente werden angezeigt';
 
   @override
-  String get libraryRowsSetting => 'Listenansicht';
+  String get libraryRowsSetting => 'Bücher als Liste';
 
   @override
   String get libraryRowsSettingOnSubtitle =>
-      'Bücher als Liste mit Titel, Autor, Sprecher und Länge';
+      'Der Bibliothek-Tab zeigt jedes Buch als Zeile mit Cover, Titel, Autor, Sprecher und Länge';
 
   @override
   String get libraryRowsSettingOffSubtitle =>
-      'Aus - Bücher als Raster aus Covern';
+      'Aus - Bücher erscheinen als Raster aus Covern';
 
   @override
-  String get libraryShelfRowsSetting => 'Serien und Listen als Reihen';
+  String get libraryShelfRowsSetting => 'Serien und Sammlungen als Reihen';
 
   @override
   String get libraryShelfRowsSettingOnSubtitle =>
-      'Jede Serie, Sammlung und Playlist ist eine Reihe mit ihren Covern nebeneinander';
+      'Jede Serie, Sammlung und Playlist erscheint als Reihe mit ihren Covern nebeneinander';
 
   @override
   String get libraryShelfRowsSettingOffSubtitle =>
-      'Aus - gestapelte Cover im Raster';
+      'Aus - Serien und Sammlungen erscheinen als gestapelte Cover im Raster';
 
   @override
   String get libraryAlphabetBarSetting => 'A–Z-Leiste';
 
   @override
   String get libraryAlphabetBarSettingOnSubtitle =>
-      'Eine Buchstabenleiste am Rand springt durch die Listenansicht und die Serien- und Listenreihen, solange sie nach Namen sortiert sind';
+      'Eine Buchstabenleiste rechts in jedem Bibliothek-Tab springt zu einem Buchstaben, solange nach Namen sortiert ist';
 
   @override
   String get libraryAlphabetBarSettingOffSubtitle =>

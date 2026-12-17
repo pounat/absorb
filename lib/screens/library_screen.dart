@@ -4707,6 +4707,8 @@ class LibraryScreenState extends State<LibraryScreen>
   Widget _buildAuthorsGrid(Widget headerSliver) {
     return LibraryAuthorsTab(
       listView: _showsRows,
+      alphabetBar: _alphabetBar && _authorSort == LibrarySort.alphabetical,
+      alphabetDescending: !_authorSortAsc,
       desktopMaxCrossAxisExtent: _desktopTileMaxExtent,
       authors: _authors,
       isLoadingAuthors: _isLoadingAuthors,
@@ -4738,6 +4740,8 @@ class LibraryScreenState extends State<LibraryScreen>
 
   Widget _buildNarratorsGrid(Widget headerSliver) {
     return LibraryNarratorsTab(
+      alphabetBar: _alphabetBar && _narratorSort == LibrarySort.alphabetical,
+      alphabetDescending: !_narratorSortAsc,
       narrators: _narrators,
       narratorCounts: _narratorCounts,
       isLoading: _isLoadingNarrators,

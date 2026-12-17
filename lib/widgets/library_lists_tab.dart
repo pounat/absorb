@@ -34,7 +34,7 @@ class LibraryListsTab extends StatefulWidget {
   /// ([listView]) wins over it.
   final bool shelfRows;
 
-  /// The A to Z strip, beside the shelf rows while sorted by name.
+  /// The A to Z strip down the edge, while sorted by name.
   final bool alphabetBar;
   final bool alphabetDescending;
 
@@ -107,7 +107,7 @@ class _LibraryListsTabState extends State<LibraryListsTab> {
       :headerSliver, :scrollController, :listView,
     ) = widget;
     final shelves = widget.shelfRows && !listView;
-    final alphabet = shelves && widget.alphabetBar && entries.isNotEmpty;
+    final alphabet = widget.alphabetBar && entries.isNotEmpty;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
@@ -267,8 +267,6 @@ class _LibraryListsTabState extends State<LibraryListsTab> {
           enabled: true,
           controller: scrollController,
           sliverKey: _listKey,
-          leadingPadding: 8,
-          itemExtent: libraryShelfRowHeight(context),
           letters: [for (final e in entries) alphabetLetterOf(e['name'] as String?)],
           descending: widget.alphabetDescending,
           top: libraryAlphabetBarTop(context),

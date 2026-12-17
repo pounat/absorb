@@ -30,7 +30,7 @@ class LibrarySeriesTab extends StatefulWidget {
   /// view ([listView]) wins over it.
   final bool shelfRows;
 
-  /// The A to Z strip, beside the shelf rows while sorted by name.
+  /// The A to Z strip down the edge, while sorted by name.
   final bool alphabetBar;
   final bool alphabetDescending;
 
@@ -196,7 +196,7 @@ class _LibrarySeriesTabState extends State<LibrarySeriesTab> {
               }
 
       final tileCount = seriesItems.length + (hasMoreSeries ? 1 : 0);
-      final alphabet = shelves && widget.alphabetBar;
+      final alphabet = widget.alphabetBar;
       body = CustomScrollView(
         controller: scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
@@ -241,8 +241,6 @@ class _LibrarySeriesTabState extends State<LibrarySeriesTab> {
           enabled: true,
           controller: scrollController,
           sliverKey: _listKey,
-          leadingPadding: 8,
-          itemExtent: libraryShelfRowHeight(context),
           letters: [
             for (final s in seriesItems)
               alphabetLetterOf(s['nameIgnorePrefix'] as String? ?? s['name'] as String?),

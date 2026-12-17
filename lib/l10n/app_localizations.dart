@@ -6501,37 +6501,37 @@ abstract class AppLocalizations {
   /// No description provided for @libraryRowsSetting.
   ///
   /// In en, this message translates to:
-  /// **'List view'**
+  /// **'Books as a list'**
   String get libraryRowsSetting;
 
   /// No description provided for @libraryRowsSettingOnSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Books are a list with title, author, narrator and length'**
+  /// **'The Library tab shows each book as a row with cover, title, author, narrator and length'**
   String get libraryRowsSettingOnSubtitle;
 
   /// No description provided for @libraryRowsSettingOffSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Off - books are a grid of covers'**
+  /// **'Off - books show as a grid of covers'**
   String get libraryRowsSettingOffSubtitle;
 
   /// No description provided for @libraryShelfRowsSetting.
   ///
   /// In en, this message translates to:
-  /// **'Series and lists as rows'**
+  /// **'Series and collections as rows'**
   String get libraryShelfRowsSetting;
 
   /// No description provided for @libraryShelfRowsSettingOnSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Each series, collection and playlist is a row with its covers side by side'**
+  /// **'Each series, collection and playlist shows as a row with its covers side by side'**
   String get libraryShelfRowsSettingOnSubtitle;
 
   /// No description provided for @libraryShelfRowsSettingOffSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Off - stacked covers in a grid'**
+  /// **'Off - series and collections show as stacked covers in a grid'**
   String get libraryShelfRowsSettingOffSubtitle;
 
   /// No description provided for @libraryAlphabetBarSetting.
@@ -6543,13 +6543,13 @@ abstract class AppLocalizations {
   /// No description provided for @libraryAlphabetBarSettingOnSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'A letter strip on the edge jumps through the list view and the series and list rows while they are sorted by name'**
+  /// **'A letter bar on the right of every library tab jumps to a letter while sorted by name'**
   String get libraryAlphabetBarSettingOnSubtitle;
 
   /// No description provided for @libraryAlphabetBarSettingOffSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Off - no letter strip'**
+  /// **'Off - no letter bar'**
   String get libraryAlphabetBarSettingOffSubtitle;
 
   /// No description provided for @audibleRatings.

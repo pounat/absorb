@@ -56,7 +56,7 @@ class LibraryBooksTab extends StatefulWidget {
   final bool listView;
 
   /// The letter each item is filed under while the books are sorted by a
-  /// name. Non-null puts the A to Z strip beside the list.
+  /// name. Non-null puts the A to Z strip down the edge.
   final String Function(Map<String, dynamic> item)? alphabetKey;
   final bool alphabetDescending;
 
@@ -296,7 +296,7 @@ class _LibraryBooksTabState extends State<LibraryBooksTab> {
       final rowExtent = phoneRows
           ? libraryBookRowHeight(context)
           : libraryListRowExtent(context);
-      final alphabet = alphabetKey != null && listView;
+      final alphabet = alphabetKey != null;
       body = CustomScrollView(
         controller: scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
@@ -349,8 +349,6 @@ class _LibraryBooksTabState extends State<LibraryBooksTab> {
           enabled: true,
           controller: scrollController,
           sliverKey: _listKey,
-          leadingPadding: 8,
-          itemExtent: rowExtent,
           letters: [for (final item in items) alphabetLetterOf(alphabetKey(item))],
           descending: widget.alphabetDescending,
           hasMore: hasMore && !loadFailed,

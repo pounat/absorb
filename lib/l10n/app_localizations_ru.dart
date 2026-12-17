@@ -3766,36 +3766,36 @@ class AppLocalizationsRu extends AppLocalizations {
       'Выкл - все элементы библиотеки показаны';
 
   @override
-  String get libraryRowsSetting => 'List view';
+  String get libraryRowsSetting => 'Books as a list';
 
   @override
   String get libraryRowsSettingOnSubtitle =>
-      'Books are a list with title, author, narrator and length';
+      'The Library tab shows each book as a row with cover, title, author, narrator and length';
 
   @override
   String get libraryRowsSettingOffSubtitle =>
-      'Off - books are a grid of covers';
+      'Off - books show as a grid of covers';
 
   @override
-  String get libraryShelfRowsSetting => 'Series and lists as rows';
+  String get libraryShelfRowsSetting => 'Series and collections as rows';
 
   @override
   String get libraryShelfRowsSettingOnSubtitle =>
-      'Each series, collection and playlist is a row with its covers side by side';
+      'Each series, collection and playlist shows as a row with its covers side by side';
 
   @override
   String get libraryShelfRowsSettingOffSubtitle =>
-      'Off - stacked covers in a grid';
+      'Off - series and collections show as stacked covers in a grid';
 
   @override
   String get libraryAlphabetBarSetting => 'A–Z scrollbar';
 
   @override
   String get libraryAlphabetBarSettingOnSubtitle =>
-      'A letter strip on the edge jumps through the list view and the series and list rows while they are sorted by name';
+      'A letter bar on the right of every library tab jumps to a letter while sorted by name';
 
   @override
-  String get libraryAlphabetBarSettingOffSubtitle => 'Off - no letter strip';
+  String get libraryAlphabetBarSettingOffSubtitle => 'Off - no letter bar';
 
   @override
   String get audibleRatings => 'Рейтинги Audible';

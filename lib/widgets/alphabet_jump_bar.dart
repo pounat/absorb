@@ -53,7 +53,7 @@ int _rank(String letter) => letter == '#' ? 0 : letter.codeUnitAt(0) - 64;
 }
 
 /// Puts an A to Z strip down the right edge of [child], a scroll view whose
-/// items sit in one fixed-extent sliver. Tapping or dragging over a letter
+/// items sit in one fixed-extent list or grid inside a padding sliver. Tapping or dragging over a letter
 /// scrolls to the first item filed under it. While the loaded items stop
 /// short of the letter, it asks for more pages and goes on once they land.
 class AlphabetJumpBar extends StatefulWidget {
@@ -63,11 +63,8 @@ class AlphabetJumpBar extends StatefulWidget {
   final bool enabled;
   final ScrollController? controller;
 
-  /// On the sliver that holds the items, a padding sliver whose top is
-  /// [leadingPadding].
+  /// On the padding sliver around the list or grid that holds the items.
   final GlobalKey sliverKey;
-  final double leadingPadding;
-  final double itemExtent;
 
   /// One letter per loaded item, from [alphabetLetterOf].
   final List<String> letters;
@@ -86,9 +83,7 @@ class AlphabetJumpBar extends StatefulWidget {
     required this.enabled,
     required this.controller,
     required this.sliverKey,
-    required this.itemExtent,
     required this.letters,
-    this.leadingPadding = 0,
     this.descending = false,
     this.hasMore = false,
     this.onLoadMore,
@@ -142,15 +137,28 @@ class _AlphabetJumpBarState extends State<AlphabetJumpBar> {
   void _scrollToIndex(int index) {
     final controller = widget.controller;
     final sliver = widget.sliverKey.currentContext?.findRenderObject();
-    if (index < 0 || controller == null || !controller.hasClients || sliver is! RenderSliver) {
+    if (index < 0 || controller == null || !controller.hasClients || sliver is! RenderSliverPadding) {
       return;
     }
+    // Where the item sits within the list or grid.
+    double? within() {
+      final items = sliver.child;
+      if (items is RenderSliverFixedExtentList) return index * items.itemExtent;
+      if (items is RenderSliverGrid) {
+        return items.gridDelegate
+            .getLayout(items.constraints)
+            .getGeometryForChildIndex(index)
+            .scrollOffset;
+      }
+      return null;
+    }
+
+    final start = within();
+    if (start == null) return;
     double offsetFor(double overlap) {
       final pos = controller.position;
-      final at = sliver.constraints.precedingScrollExtent +
-          widget.leadingPadding +
-          index * widget.itemExtent -
-          overlap;
+      final padding = sliver.resolvedPadding?.top ?? 0;
+      final at = sliver.constraints.precedingScrollExtent + padding + start - overlap;
       return at.clamp(pos.minScrollExtent, pos.maxScrollExtent);
     }
 
