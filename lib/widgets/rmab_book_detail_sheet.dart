@@ -27,6 +27,7 @@ Future<void> showRmabBookDetailSheet(
       'isRequested=${book.isRequested} status=${book.requestStatus ?? '-'})');
   return showStackableSheet<void>(
     context: context,
+    card: true,
     initialChildSize: 0.85,
     maxChildSize: 0.95,
     showHandle: true,

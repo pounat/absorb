@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 import 'expressive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,6 +27,7 @@ import 'book_detail_sheet.dart';
 import 'library_grid_tiles.dart';
 import 'episode_list_sheet.dart';
 import 'stackable_sheet.dart';
+import 'book_details_card.dart';
 import 'tonal_book_theme.dart';
 import '../services/upcoming_releases_service.dart';
 import 'audible_series_sheet.dart';
@@ -44,6 +47,7 @@ void showSeriesBooksSheet(BuildContext context, {
   String? seriesId,
   List<dynamic> books = const [],
   List<String> itemIds = const [],
+  List<String>? coverIds,
   String? serverUrl,
   String? token,
   String? libraryId,
@@ -51,6 +55,7 @@ void showSeriesBooksSheet(BuildContext context, {
 }) {
   showStackableSheet(
     context: context,
+    card: true,
     // The sheet draws its own handle inside the cover-tinted header.
     showHandle: false,
     builder: (ctx, scrollController) => TonalBookTheme(
@@ -59,6 +64,7 @@ void showSeriesBooksSheet(BuildContext context, {
         seriesId: seriesId,
         books: books,
         itemIds: itemIds,
+        coverIds: coverIds ?? itemIds,
         serverUrl: serverUrl,
         token: token,
         libraryId: libraryId,
@@ -78,6 +84,9 @@ class SeriesBooksSheet extends StatefulWidget {
   /// instead of the filtered items query.
   final List<String> itemIds;
   final List<dynamic> books;
+
+  /// The books whose covers can be shown before the books have loaded.
+  final List<String> coverIds;
   final String? serverUrl;
   final String? token;
   final String? libraryId;
@@ -90,6 +99,7 @@ class SeriesBooksSheet extends StatefulWidget {
     this.seriesId,
     required this.books,
     this.itemIds = const [],
+    this.coverIds = const [],
     required this.serverUrl,
     required this.token,
     this.libraryId,
@@ -157,6 +167,27 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
   final Set<String> _expandedSubSeries = {};
 
   bool _didAutoScroll = false;
+  bool? _statsLate;
+  bool _fetched = false;
+
+  /// All there is so far is the one book this was opened from, which is no
+  /// count and no list of the series yet.
+  bool get _onlyWhereFrom =>
+      !_fetched &&
+      _totalBooks == 0 &&
+      _books.length == 1 &&
+      (widget.seriesId ?? '').isNotEmpty &&
+      context.getInheritedWidgetOfExactType<BookDetailsCardScope>() != null;
+  late final bool _cameFromBook = _onlyWhereFrom;
+  bool get _countLate => _cameFromBook && !_onlyWhereFrom && cardOpened(context);
+
+  Future<void> _fetchFromApi() async {
+    try {
+      await _fetchBooks();
+    } finally {
+      if (mounted) setState(() => _fetched = true);
+    }
+  }
   LibraryProvider? _lib;
 
   int _totalBooks = 0;
@@ -214,6 +245,8 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
   void _scrollToUpNext() {
     if (_didAutoScroll || _books.isEmpty) return;
     _didAutoScroll = true;
+    // A card keeps its covers in view, with the next book on a button there.
+    if (context.getInheritedWidgetOfExactType<BookDetailsCardScope>() != null) return;
     final lib = context.read<LibraryProvider>();
     int firstUnfinished = -1;
     for (int i = 0; i < _books.length; i++) {
@@ -744,7 +777,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     );
   }
 
-  Future<void> _fetchFromApi() async {
+  Future<void> _fetchBooks() async {
     final seriesId = widget.seriesId;
     if (seriesId == null || seriesId.isEmpty) {
       if (mounted) setState(() => _isLoading = false);
@@ -765,6 +798,8 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     // a 244k-book server.
     if (_books.isEmpty && widget.itemIds.isNotEmpty) {
       final items = await api.getLibraryItemsBatch(widget.itemIds);
+      if (!mounted) return;
+      await cardSettled(context);
       if (!mounted) return;
       if (items.isNotEmpty) {
         final fetched = _unwrapBooks(items);
@@ -804,7 +839,9 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
 
     // Fetch fresh data (updates cache as pages arrive)
     final data = await api.getSeries(seriesId, libraryId: libraryId,
-      onPageLoaded: (books, total, {double? totalDuration}) {
+      onPageLoaded: (books, total, {double? totalDuration}) async {
+        if (!mounted) return;
+        await cardSettled(context);
         if (!mounted) return;
         final fetched = _unwrapBooks(books);
         setState(() {
@@ -827,6 +864,10 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
         _loadFailed = _books.isEmpty;
       });
     }
+    // The pages above may be waiting for the card to land.
+    if (mounted) await cardSettled(context);
+    await Future<void>.delayed(Duration.zero);
+    if (!mounted) return;
     // If collapse is enabled and we now have books, load sub-series data
     if (_collapseSeries && _books.isNotEmpty && !_subSeriesLoaded) {
       _loadSubSeriesData();
@@ -989,25 +1030,26 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
 
   /// The first few covers, overlapped, with the book to carry on with in
   /// front.
-  Widget _coverStrip(LibraryProvider lib, Color accent, Map<String, dynamic>? nextUp) {
+  int _fanned = 0;
+
+  Widget _coverStrip(LibraryProvider lib, Color accent, List<String> ids, String? nextId) {
     // Five covers around the book to carry on with, so book 7 of 12 shows
     // its neighbours rather than the first five every time.
-    final n = _books.length;
+    final n = ids.length;
     final count = n < 5 ? n : 5;
-    final nextAt = nextUp == null ? 0 : _books.indexOf(nextUp);
+    final nextAt = nextId == null ? 0 : ids.indexOf(nextId);
     final start = (nextAt - 2).clamp(0, n - count);
-    final covers = _books.sublist(start, start + count);
+    final covers = ids.sublist(start, start + count);
     // Portrait tiles when the library shows rectangle covers.
     final w = _rectCovers ? 58.0 : 76.0;
     final h = _rectCovers ? 86.0 : 76.0;
     final step = w * 0.68;
     final width = w + step * (covers.length - 1);
-    final nextId = nextUp?['id'] as String?;
     // Paint order is list order. The covers fan out from the next book:
     // the ones to its left stack towards it, the ones to its right stack
     // back towards it, and it goes last so it sits on top of both sides.
-    final nextIdx = covers.indexWhere((b) => b['id'] == nextId);
-    final order = <Map<String, dynamic>>[];
+    final nextIdx = nextId == null ? -1 : covers.indexOf(nextId);
+    final order = <String>[];
     if (nextIdx < 0) {
       order.addAll(covers);
     } else {
@@ -1015,34 +1057,46 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
       order.addAll(covers.sublist(nextIdx + 1).reversed);
       order.add(covers[nextIdx]);
     }
+    // The ring is the tile's own background showing around the clipped
+    // cover, so it stays clean at the corners.
+    Widget cover(String id) => Container(
+          width: w,
+          height: h,
+          padding: EdgeInsets.all(id == nextId ? 2 : 1),
+          decoration: BoxDecoration(
+            color: id == nextId ? accent : Colors.black.withValues(alpha: 0.25),
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 3))],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(id == nextId ? 8 : 9),
+            child: _coverImage(lib, id),
+          ),
+        );
+    final route = BookDetailsCardScope.maybeOf(context)?.route;
+    final flyIn = (route?.origin?.widget.pile ?? 0) > 0;
+    // More covers than a moment ago fan out from behind the one there was.
+    if (_fanned == 0) _fanned = count;
+    final fanFrom = _fanned == count || route == null || route.still ? 1.0 : 0.0;
     return SizedBox(
       height: h + 8,
       child: Center(
         child: SizedBox(
           width: width,
-          child: Stack(children: [
-            for (final book in order)
-              Positioned(
-                left: covers.indexOf(book) * step,
-                top: book['id'] == nextId ? 0 : 6,
-                // The ring is the tile's own background showing around the
-                // clipped cover, so it stays clean at the corners.
-                child: Container(
-                  width: w,
-                  height: h,
-                  padding: EdgeInsets.all(book['id'] == nextId ? 2 : 1),
-                  decoration: BoxDecoration(
-                    color: book['id'] == nextId ? accent : Colors.black.withValues(alpha: 0.25),
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 3))],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(book['id'] == nextId ? 8 : 9),
-                    child: _coverImage(lib, book['id'] as String? ?? ''),
-                  ),
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey(count),
+            tween: Tween(begin: fanFrom, end: 1),
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeInOutCubic,
+            builder: (context, out, _) => Stack(clipBehavior: Clip.none, children: [
+              for (final (place, id) in order.indexed)
+                Positioned(
+                  left: lerpDouble((width - w) / 2, covers.indexOf(id) * step, out),
+                  top: id == nextId ? 0 : 6,
+                  child: flyIn ? CoverLanding(route: route!, place: place, child: cover(id)) : cover(id),
                 ),
-              ),
-          ]),
+            ]),
+          ),
         ),
       ),
     );
@@ -1380,10 +1434,16 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
         nextUp ??= book;
       }
     }
+    // The covers are known before the books are, so they can be there first.
+    final stripIds = _books.isNotEmpty
+        ? [for (final b in _books) b['id'] as String? ?? '']
+        : widget.coverIds.where((id) => id.isNotEmpty).toList();
+    final stripNext = stripIds.cast<String?>().firstWhere(
+        (id) => lib.getProgressData(id!)?['isFinished'] != true && lib.getProgress(id) < 1.0,
+        orElse: () => null);
     _jumpTargetId = nextUp?['id'] as String?;
     _jumpTargetIndex = nextUp == null ? -1 : _books.indexOf(nextUp);
-    final schemeBook = nextUp ?? (_books.isNotEmpty ? _books.first : null);
-    if (schemeBook != null) _maybeDeriveScheme(lib.getCoverUrl(schemeBook['id'] as String? ?? '') ?? '');
+    if (stripIds.isNotEmpty) _maybeDeriveScheme(lib.getCoverUrl(stripNext ?? stripIds.first) ?? '');
     // Under the Tonal background the sheet's theme is already in the cover's
     // color, with an accent that reads on it.
     final coverScheme = tonalLook ? null : _coverScheme;
@@ -1426,7 +1486,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
           ),
           const SizedBox(height: 12),
         ],
-        if (_books.isNotEmpty) _coverStrip(lib, accent, nextUp),
+        if (stripIds.isNotEmpty) _coverStrip(lib, accent, stripIds, stripNext),
         const SizedBox(height: 10),
         Text(widget.seriesName,
             maxLines: 2,
@@ -1434,16 +1494,16 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
             textAlign: TextAlign.center,
             style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(height: 2),
-        Text(
-          () {
+        LateArrival(key: ValueKey(_onlyWhereFrom), late: _countLate, child: Text(
+          _onlyWhereFrom || (_isLoading && stripIds.isEmpty) ? ' ' : () {
             final displayDuration = _seriesDuration > totalDuration ? _seriesDuration : totalDuration;
-            final bookCount = _totalBooks > 0 ? _totalBooks : _books.length;
+            final bookCount = _totalBooks > 0 ? _totalBooks : math.max(_books.length, stripIds.length);
             final base = l.booksInSeriesCount(bookCount);
             return displayDuration > 0 ? '$base · ${formatHm(displayDuration)}' : base;
           }(),
           style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-        ),
-        if (_books.isNotEmpty) ...[
+        )),
+        if (_books.isNotEmpty && !_onlyWhereFrom) LateArrival(late: _statsLate ??= cardOpened(context), child: Column(children: [
           const SizedBox(height: 12),
           Row(children: [
             _stat(l.seriesFinishedOf(finishedCount, _totalBooks > 0 ? _totalBooks : _books.length), l.seriesStatsFinished, cs, tt),
@@ -1456,7 +1516,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
           ],
           const SizedBox(height: 10),
           _pillRow(cs, accent),
-        ],
+        ])),
       ]),
     );
 
@@ -1464,7 +1524,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: ModalSurface.isDesktopOf(context)
+        borderRadius: ModalSurface.isFramed(context)
             ? BorderRadius.zero
             : const BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -1502,7 +1562,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
                 ),
                 ),
               ),
-            if (_isLoading && _books.isEmpty)
+            if (_onlyWhereFrom || _isLoading && _books.isEmpty)
               fill(const AdaptiveSpinner())
             else if (_books.isEmpty && _loadFailed)
               fill(Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1529,11 +1589,11 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
                 Text(l.seriesBooksLoadingSubSeries, style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.4))),
               ]))
             else if (_collapseSeries && _gridView)
-              _buildGroupedGrid(cs, tt, lib)
+              SliverArrival(key: const ValueKey('grouped-grid'), sliver: _buildGroupedGrid(cs, tt, lib))
             else if (_collapseSeries)
-              _buildGroupedList(cs, tt, lib)
+              SliverArrival(key: const ValueKey('grouped-list'), sliver: _buildGroupedList(cs, tt, lib))
             else if (_gridView)
-              SliverPadding(
+              SliverArrival(key: const ValueKey('grid'), sliver: SliverPadding(
                 padding: listPad,
                 sliver: SliverGrid.builder(
                   gridDelegate: sheetBookGridDelegate(context, childAspectRatio: 0.65),
@@ -1543,15 +1603,15 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
                     GridBookTile(item: _books[index], sequenceBadge: _getSequenceString(_books[index])),
                   ),
                 ),
-              )
+              ))
             else
-              SliverPadding(
+              SliverArrival(key: const ValueKey('list'), sliver: SliverPadding(
                 padding: listPad,
                 sliver: SliverList.builder(
                   itemCount: _books.length,
                   itemBuilder: (context, index) => _buildBookCard(cs, tt, lib, _books[index]),
                 ),
-              ),
+              )),
           ],
         ),
       ),

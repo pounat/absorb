@@ -248,10 +248,14 @@ class ModalSurface extends InheritedWidget {
     super.key,
     required this.desktop,
     this.closeButton = false,
+    this.framed = false,
     required super.child,
   });
 
   final bool desktop;
+
+  /// What is around the content already rounds it, on a phone too.
+  final bool framed;
 
   /// The dialog's close button sits on the content's top right corner, so a
   /// header there leaves room for it. See [SheetHeader].
@@ -261,13 +265,18 @@ class ModalSurface extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<ModalSurface>()?.desktop ??
       false;
 
+  static bool isFramed(BuildContext context) {
+    final surface = context.dependOnInheritedWidgetOfExactType<ModalSurface>();
+    return surface != null && (surface.desktop || surface.framed);
+  }
+
   static bool hasCloseButton(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ModalSurface>()?.closeButton ??
       false;
 
   @override
   bool updateShouldNotify(ModalSurface oldWidget) =>
-      oldWidget.desktop != desktop || oldWidget.closeButton != closeButton;
+      oldWidget.desktop != desktop || oldWidget.closeButton != closeButton || oldWidget.framed != framed;
 }
 
 /// A sheet's drag handle and the space around it. A desktop dialog has
@@ -320,7 +329,7 @@ class SheetHeader extends StatelessWidget {
 
 /// Corners for a sheet that draws its own surface: rounded at the top on a
 /// phone, square in a desktop dialog, which rounds itself.
-BorderRadius sheetCorners(BuildContext context) => ModalSurface.isDesktopOf(context)
+BorderRadius sheetCorners(BuildContext context) => ModalSurface.isFramed(context)
     ? BorderRadius.zero
     : const BorderRadius.vertical(top: Radius.circular(24));
 

@@ -27,6 +27,7 @@ import '../widgets/absorb_page_header.dart';
 import '../widgets/library_picker_sheet.dart';
 import '../widgets/shimmer.dart';
 import '../widgets/book_detail_sheet.dart';
+import '../widgets/book_details_card.dart';
 import '../widgets/card_buttons.dart';
 import '../widgets/episode_list_sheet.dart';
 import '../main.dart' show flatNotifier;
@@ -1413,7 +1414,11 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
                         borderRadius: BorderRadius.circular(10),
                         child: AspectRatio(
                           aspectRatio: widget.rectangleCovers ? 2 / 3 : 1,
-                          child: Stack(
+                          child: CoverOrigin(
+                            item: item,
+                            radius: 10,
+                            cover: _buildCoverImage(coverUrl, cs, lib.mediaHeaders),
+                            child: Stack(
                             children: [
                               Positioned.fill(
                                 child: _buildCoverImage(
@@ -1470,6 +1475,7 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
                                   ),
                                 ),
                             ],
+                            ),
                           ),
                         ),
                       ),
@@ -1638,7 +1644,11 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
                         ],
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: Stack(
+                      child: CoverOrigin(
+                        item: widget.item,
+                        radius: 10,
+                        cover: cover,
+                        child: Stack(
                         fit: StackFit.expand,
                         children: [
                           cover,
@@ -1653,6 +1663,7 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
                               ),
                             ),
                         ],
+                        ),
                       ),
                     ),
                   ),

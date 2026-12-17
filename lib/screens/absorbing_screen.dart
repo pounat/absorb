@@ -18,6 +18,7 @@ import '../widgets/absorb_page_header.dart';
 import '../main.dart'
     show flatNotifier, rootNavigatorKey;
 import '../widgets/absorbing_card.dart';
+import '../widgets/book_details_card.dart';
 import '../widgets/card_chapters_sheet.dart';
 import '../services/mini_window.dart';
 import '../widgets/offline_status_icon.dart';
@@ -82,6 +83,15 @@ class AbsorbingScreen extends StatefulWidget {
 
   /// Put what is playing back in the desktop player, in place of an item
   /// picked from the Absorbing list to look at.
+  /// Puts a card still on its way to the front there at once, for when
+  /// something is covering the move.
+  static void landFront() {
+    final state = globalKey.currentState;
+    if (state == null || state._movingKey == null) return;
+    state._frontMove.stop();
+    state._finishFrontMove();
+  }
+
   static void showPlaying() => globalKey.currentState?._showPlayingOnDesktop();
 
   @override
@@ -93,6 +103,25 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
   // viewportFraction is fixed at construction time, so we swap controllers
   // when orientation changes (preserving the current page index).
   PageController _pageController = PageController(viewportFraction: 0.92);
+
+  final GlobalKey _cardAreaKey = GlobalKey();
+  int _cardCount = 0;
+
+  /// The middle card's place, for a book's details to open in.
+  Rect? _cardSlot() {
+    if (!mounted) return null;
+    final box = _cardAreaKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    final area = box.localToGlobal(Offset.zero) & box.size;
+    final edgeToEdge = _pageController.viewportFraction > 0.92;
+    final width = _cardCount == 1 ? area.width : area.width * _pageController.viewportFraction;
+    final vPad = edgeToEdge ? 0.0 : (area.height * 0.01).clamp(2.0, 16.0);
+    return Rect.fromCenter(
+      center: area.center,
+      width: width - (edgeToEdge ? 0 : 8),
+      height: area.height - vPad * 2,
+    );
+  }
   Orientation? _lastOrientation;
   final _cardKeys = <String, GlobalKey<AbsorbingCardState>>{};
 
@@ -117,6 +146,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
   @override
   void initState() {
     super.initState();
+    PlayerCardSlot.measure = _cardSlot;
     _lastSeenHasBook = _player.hasBook;
     _lastSeenIsPlaying = _player.isPlaying;
     _player.addListener(_rebuild);
@@ -241,6 +271,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
   @override
   void dispose() {
     _player.removeListener(_rebuild);
+    if (PlayerCardSlot.measure == _cardSlot) PlayerCardSlot.measure = null;
     _cast.removeListener(_rebuild);
     PlayerSettings.settingsChanged.removeListener(_loadQueueMode);
     PlayerSettings.settingsChanged.removeListener(_loadSwipeStyle);
@@ -883,6 +914,8 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
       }).toList();
     }
 
+    _cardCount = books.length;
+
     final showBlockingLoader =
         lib.isLoading &&
         books.isEmpty &&
@@ -1422,6 +1455,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                       ),
                     // ── Cards (refreshable) ──
                     Expanded(
+                      key: _cardAreaKey,
                       child: showBlockingLoader
                           ? Center(
                               child: AdaptiveSpinner(

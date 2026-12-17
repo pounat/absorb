@@ -43,6 +43,7 @@ class CollectionDetailSheet extends StatefulWidget {
     showStackableSheet(
       context: context,
       useSafeArea: true,
+      card: true,
       showHandle: true,
       maxChildSize: 0.95,
       builder: (context, scrollController) => CollectionDetailSheet(

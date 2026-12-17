@@ -3,6 +3,7 @@ import 'expressive.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'overlay_toast.dart';
+import 'book_details_card.dart';
 import 'absorb_placement.dart';
 import 'swipe_action.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -62,6 +63,7 @@ class EpisodeListSheet extends StatefulWidget {
   }) {
     showStackableSheet(
       context: context,
+      card: true,
       useSafeArea: true,
       initialChildSize: 0.85,
       maxChildSize: 0.95,
@@ -872,7 +874,17 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
               SheetHeader(above: 4, centered: true, child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(width: 48),
+                  if (BookDetailsCardScope.maybeOf(context) != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: CardCover(
+                        height: 64,
+                        radius: 10,
+                        picture: ItemCover(itemId: _itemId, title: _title),
+                      ),
+                    )
+                  else
+                    const SizedBox(width: 48),
                   Expanded(
                     child: Padding(
                       padding: EdgeInsets.only(top: ModalSurface.isDesktopOf(context) ? 8 : 0),

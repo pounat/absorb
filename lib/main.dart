@@ -47,6 +47,7 @@ import 'services/narrated_books.dart';
 import 'services/read_along_files.dart';
 import 'services/read_listen_sync.dart';
 import 'services/window_backdrop.dart';
+import 'widgets/tap_spot.dart';
 import 'widgets/mini_player_view.dart';
 import 'widgets/click_cursor_host.dart';
 import 'services/windows_media_controls.dart';
@@ -302,6 +303,7 @@ void main(List<String> args) async {
   if (runWebViewTitleBarWidget(args)) return;
   if (!AppPlatform.isWeb) HttpOverrides.global = _CertOverrides();
   final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+  TapSpot.listen();
   if (AppPlatform.isAndroid) widgetsBinding.addObserver(_WallpaperWatch());
   // A right click opens the app's own menus, as it does on Windows.
   if (AppPlatform.isWeb) unawaited(BrowserContextMenu.disableContextMenu());

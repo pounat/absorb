@@ -33,6 +33,7 @@ void showAudibleSeriesSheet(BuildContext context, {
 }) {
   showStackableSheet(
     context: context,
+    card: true,
     showHandle: true,
     builder: (ctx, scrollController) => AudibleSeriesSheet(
       seriesName: seriesName,

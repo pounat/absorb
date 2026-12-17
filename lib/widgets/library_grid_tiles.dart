@@ -16,6 +16,7 @@ import '../services/download_service.dart';
 import '../services/ebook_cache.dart';
 import 'absorbing_shared.dart';
 import 'book_detail_sheet.dart';
+import 'book_details_card.dart';
 import 'books_sheet_shared.dart' show coverGridTextScale, coverGridDecodeWidth;
 import 'episode_list_sheet.dart';
 import 'hover_cover_actions.dart';
@@ -117,6 +118,9 @@ class _GridBookTileState extends State<GridBookTile> {
         !lib.isOffline &&
         isDesktopWorkspace(context) &&
         (context.watch<AuthProvider?>()?.canUpdateMetadata ?? false);
+    Widget picture() => coverUrl != null
+        ? _blurCover(coverUrl, lib.mediaHeaders, cs, widget.coverAspectRatio, title, author)
+        : CoverPlaceholder(title: title, author: author);
     // Desktop hover actions. Once select mode is on the tile draws its own
     // check, so the hover circle is only the way in: clicking it starts
     // select mode with this book picked, like the home rows.
@@ -162,9 +166,7 @@ class _GridBookTileState extends State<GridBookTile> {
           aspectRatio: widget.coverAspectRatio,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: coverUrl != null
-                ? _blurCover(coverUrl, lib.mediaHeaders, cs, widget.coverAspectRatio, title, author)
-                : CoverPlaceholder(title: title, author: author),
+            child: CoverOrigin(item: widget.item, radius: 8, cover: picture(), child: picture()),
           ),
         ),
         title: title,
@@ -190,13 +192,14 @@ class _GridBookTileState extends State<GridBookTile> {
             aspectRatio: widget.coverAspectRatio,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Stack(
+              child: CoverOrigin(
+                item: widget.item,
+                radius: 10,
+                cover: picture(),
+                child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // Cover image
-                  coverUrl != null
-                      ? _blurCover(coverUrl, lib.mediaHeaders, cs, widget.coverAspectRatio, title, author)
-                      : CoverPlaceholder(title: title, author: author),
+                  picture(),
 
                   // Progress bar at bottom of cover
                   if (progress > 0 && !isFinished)
@@ -336,6 +339,7 @@ class _GridBookTileState extends State<GridBookTile> {
                     ),
                   ],
                 ],
+                ),
               ),
             ),
           ),
@@ -441,7 +445,7 @@ Widget _rowCover(BuildContext context, String? url, double aspectRatio, String t
   final placeholder = CoverPlaceholder(title: title);
   return AspectRatio(
     aspectRatio: aspectRatio,
-    child: ClipRRect(
+    child: CoverOrigin.pile(pile: 1, radius: 8, child: ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: url == null
           ? placeholder
@@ -457,7 +461,7 @@ Widget _rowCover(BuildContext context, String? url, double aspectRatio, String t
                   placeholder: (_, __) => placeholder,
                   errorWidget: (_, __, ___) => placeholder,
                 ),
-    ),
+    )),
   );
 }
 
@@ -496,7 +500,7 @@ class _StackedCovers extends StatelessWidget {
 
     return AspectRatio(
       aspectRatio: coverAspectRatio,
-      child: RepaintBoundary(
+      child: CoverOrigin.pile(pile: count, child: RepaintBoundary(
         child: Stack(
         children: [
           // Back covers (furthest back first so front paints on top). Drop
@@ -588,7 +592,7 @@ class _StackedCovers extends StatelessWidget {
           ),
         ],
       ),
-      ),
+      )),
     );
   }
 
@@ -1053,6 +1057,19 @@ class GridAuthorTile extends StatelessWidget {
     }
 
     final headers = lib.mediaHeaders;
+    Widget face() => ColoredBox(
+          color: cs.surfaceContainerHighest,
+          child: imageUrl == null
+              ? _placeholder(cs)
+              : CachedNetworkImage(
+                  imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
+                  imageUrl: imageUrl,
+                  fit: BoxFit.cover,
+                  httpHeaders: headers,
+                  placeholder: (_, __) => _placeholder(cs),
+                  errorWidget: (_, __, ___) => _placeholder(cs),
+                ),
+        );
 
     return Semantics(
       selected: selectionMode ? isSelected : null,
@@ -1069,7 +1086,7 @@ class GridAuthorTile extends StatelessWidget {
       },
       onLongPress: onSelectionToggle,
       child: row ? LibraryListRow(
-        cover: ClipOval(
+        cover: CoverOrigin(round: true, cover: face(), child: ClipOval(
           child: SizedBox.square(
             dimension: 48,
             child: ColoredBox(
@@ -1092,7 +1109,7 @@ class GridAuthorTile extends StatelessWidget {
                         ),
             ),
           ),
-        ),
+        )),
         title: name,
         trailing: numBooks > 0 ? l.seriesBooksBookCount(numBooks) : '',
         selectionMode: selectionMode,
@@ -1102,7 +1119,7 @@ class GridAuthorTile extends StatelessWidget {
           // Circular avatar
           AspectRatio(
             aspectRatio: 1,
-            child: Stack(
+            child: CoverOrigin(round: true, cover: face(), child: Stack(
               fit: StackFit.expand,
               clipBehavior: Clip.none,
               children: [
@@ -1194,7 +1211,7 @@ class GridAuthorTile extends StatelessWidget {
                     ),
                   ),
               ],
-            ),
+            )),
           ),
           const SizedBox(height: 5),
           Text(

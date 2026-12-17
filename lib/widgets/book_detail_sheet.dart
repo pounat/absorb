@@ -1,4 +1,3 @@
-import 'package:flutter_svg/flutter_svg.dart';
 import 'expressive.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -15,6 +14,8 @@ import '../services/media_overlay.dart';
 import '../services/narration_service.dart';
 import '../services/read_listen_sync.dart';
 import '../services/book_dock.dart';
+import '../services/whole_books.dart';
+import 'provider_logo.dart';
 import '../services/bookorbit_email.dart';
 import '../services/bookorbit_mapper.dart';
 import 'absorb_placement.dart';
@@ -71,7 +72,9 @@ import 'collection_picker_sheet.dart';
 import 'delete_confirm_dialog.dart';
 import 'absorb_wave_icon.dart';
 import 'adaptive_modal.dart';
+import 'book_details_card.dart';
 import 'book_dock_join_sheet.dart';
+import 'flip_to_player.dart';
 import 'stackable_sheet.dart';
 import 'tonal_book_theme.dart';
 import '../services/web_address.dart';
@@ -82,9 +85,14 @@ import '../utils/local_path.dart';
 
 // ─── BOOK DETAIL BOTTOM SHEET ───────────────────────────────
 
+/// A book's details, the size and place of a player card. Opened from a
+/// cover they grow out of it, and given a player card as [front] they are its
+/// back, which it turns over to.
 void showBookDetailSheet(
   BuildContext context,
   String itemId, {
+  TurnsOver? front,
+  Map<String, dynamic>? item,
   String? sourcePlaylistId,
   String? sourceCollectionId,
   String? sourceCollectionName,
@@ -93,22 +101,80 @@ void showBookDetailSheet(
     openTvBook(context, {'id': itemId});
     return;
   }
-  showStackableSheet(
-    context: context,
-    useSafeArea: true,
-    initialChildSize: 0.85,
-    maxChildSize: 0.95,
-    desktopWidth: 1040,
+  final origin = front == null ? CoverOrigin.within(context) : null;
+  final lib = context.read<LibraryProvider>();
+  showStackableCard(
+    context,
     address: WebLocation.bookPopup(itemId),
-    builder: (ctx, sc) => TonalBookTheme(
+    BookDetailsCardRoute(
+      workspace: isDesktopWorkspace(context),
+      still: PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context),
+      front: front,
+      origin: origin,
+      from: front == null ? cardSpot(context) : null,
+      cover: origin == null ? null : _bigCover(lib, itemId, square: origin.isSquare),
+      onClosed: stackableCardClosed,
+      builder: (ctx, sc) => TonalBookTheme(
       child: _BookDetailSheetContent(
         itemId: itemId,
         scrollController: sc,
+        initialItem: (lib.isOffline ? _keptItem(itemId) : null) ??
+            WholeBooks.of(context.read<AuthProvider>(), itemId) ??
+            item ??
+            origin?.widget.item,
+        coverShown: front?.backCover != null,
         sourcePlaylistId: sourcePlaylistId,
         sourceCollectionId: sourceCollectionId,
         sourceCollectionName: sourceCollectionName,
       ),
+      ),
     ),
+  );
+}
+
+/// The book as it was saved with its download or kept ebook.
+Map<String, dynamic>? _keptItem(String itemId) {
+  final sessionData =
+      DownloadService().getInfo(itemId).sessionData ?? DownloadService().keptEbook(itemId)?.sessionData;
+  if (sessionData == null) return null;
+  try {
+    final session = jsonDecode(sessionData) as Map<String, dynamic>;
+    // Prefer full libraryItem if it wasn't stripped
+    final whole = session['libraryItem'] as Map<String, dynamic>?;
+    if (whole != null) return whole;
+    // Build a synthetic item from session-level fields (mediaMetadata,
+    // chapters, duration) which survive the libraryItem strip.
+    final meta = session['mediaMetadata'] as Map<String, dynamic>?;
+    if (meta == null) return null;
+    return {
+      'id': itemId,
+      'media': {
+        'metadata': meta,
+        'duration': session['duration'],
+        'chapters': session['chapters'],
+      },
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+/// The full size cover, for over the tile's smaller one while it grows.
+Widget? _bigCover(LibraryProvider lib, String itemId, {required bool square}) {
+  final url = lib.getCoverUrl(itemId, width: 800);
+  if (url == null) return null;
+  final fit = square ? BoxFit.contain : BoxFit.cover;
+  if (isLocalFilePath(url)) {
+    return Image.file(File(url), fit: fit, errorBuilder: (_, __, ___) => const SizedBox.shrink());
+  }
+  return CachedNetworkImage(
+    imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
+    imageUrl: url,
+    fit: fit,
+    httpHeaders: lib.mediaHeaders,
+    fadeInDuration: const Duration(milliseconds: 150),
+    placeholder: (_, __) => const SizedBox.shrink(),
+    errorWidget: (_, __, ___) => const SizedBox.shrink(),
   );
 }
 
@@ -210,6 +276,10 @@ class _BookDetailSheetContent extends StatefulWidget {
   final String? sourcePlaylistId;
   final String? sourceCollectionId;
   final String? sourceCollectionName;
+
+  /// The player card has a cover for the book, whatever the copy it was
+  /// opened with says.
+  final bool coverShown;
   const _BookDetailSheetContent({
     required this.itemId,
     required this.scrollController,
@@ -218,6 +288,7 @@ class _BookDetailSheetContent extends StatefulWidget {
     this.sourcePlaylistId,
     this.sourceCollectionId,
     this.sourceCollectionName,
+    this.coverShown = false,
   });
   @override State<_BookDetailSheetContent> createState() => _BookDetailSheetContentState();
 }
@@ -236,6 +307,10 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
   // up; BookOrbit tells its web page over a socket Absorb doesn't keep.
   Timer? _dockPoll;
   bool _isLoading = true;
+  // Opened on a list's short copy, and the server hasn't sent the rest.
+  bool _shortCopy = false;
+  // What the top of the card has shown, so only a first time is animated.
+  final _arrived = <String>{};
   bool _bookmarksExpanded = false;
   BookmarkPreviewPlayer? _preview;
   bool? _loggedPreviewVisible;
@@ -412,9 +487,13 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     if (widget.initialItem != null) {
       _item = widget.initialItem;
       _isLoading = false;
+      _shortCopy = !widget.quick &&
+          !context.read<LibraryProvider>().isOffline &&
+          WholeBooks.of(context.read<AuthProvider>(), widget.itemId) == null;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _deriveCoverScheme();
       });
+      if (!widget.quick) unawaited(_showSavedRating());
     }
     _loadItem();
     _loadBookmarks();
@@ -532,6 +611,17 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     if (mounted) _loadItem();
   }
 
+  /// The stars from last time, in place before the card has opened.
+  Future<void> _showSavedRating() async {
+    if (!context.read<AuthProvider>().isBookOrbit && !await PlayerSettings.getShowAudibleRating()) return;
+    final saved = await ApiService.getCachedAudibleRating(widget.itemId);
+    if (saved == null || !mounted || _rating != null) return;
+    setState(() {
+      _rating = saved;
+      _asin = saved['asin'] as String?;
+    });
+  }
+
   Future<void> _loadItem() async {
     debugPrint('[BookDetail] _loadItem start item=${widget.itemId}');
     final loadStart = DateTime.now();
@@ -546,6 +636,11 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       try {
         final item = await api.getLibraryItem(widget.itemId);
         debugPrint('[BookDetail] server fetch done in ${DateTime.now().difference(loadStart).inMilliseconds}ms (item=${item != null ? "ok" : "null"})');
+        if (item != null && mounted && _item != null) {
+          // A card already showing its words lands before they change.
+          final route = context.getInheritedWidgetOfExactType<BookDetailsCardScope>()?.route;
+          if (route != null && !route.unseen) await route.settled;
+        }
         if (item != null && mounted) {
           // Apply local metadata overrides
           final overrideService = MetadataOverrideService();
@@ -556,7 +651,10 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             _hasLocalOverride = true;
           }
 
-          setState(() { _item = finalItem; _isLoading = false; });
+          WholeBooks.keep(auth, widget.itemId, finalItem);
+          ProviderLogo.warm(api.baseUrl, lib.mediaHeaders, finalItem);
+          if (!mounted) return;
+          setState(() { _item = finalItem; _isLoading = false; _shortCopy = false; });
           unawaited(_probeNarration());
           _loadCoverShape();
           if (BookDockInfo.of(finalItem)?.isWorking ?? false) {
@@ -623,38 +721,12 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
 
     // Offline fallback: build item from local download data
     final dl = DownloadService().getInfo(widget.itemId);
-    final sessionData =
-        dl.sessionData ?? DownloadService().keptEbook(widget.itemId)?.sessionData;
-    if (sessionData != null) {
-      try {
-        final session = jsonDecode(sessionData) as Map<String, dynamic>;
-        // Prefer full libraryItem if it wasn't stripped
-        final localItem = session['libraryItem'] as Map<String, dynamic>?;
-        if (localItem != null && mounted) {
-          setState(() { _item = localItem; _isLoading = false; });
-          _loadCoverShape();
-          _deriveCoverScheme();
-          return;
-        }
-        // Build a synthetic item from session-level fields (mediaMetadata,
-        // chapters, duration) which survive the libraryItem strip.
-        final meta = session['mediaMetadata'] as Map<String, dynamic>?;
-        if (meta != null && mounted) {
-          setState(() {
-            _item = {
-              'id': widget.itemId,
-              'media': {
-                'metadata': meta,
-                'duration': session['duration'],
-                'chapters': session['chapters'],
-              },
-            };
-            _isLoading = false;
-          });
-          _deriveCoverScheme();
-          return;
-        }
-      } catch (_) {}
+    final kept = _keptItem(widget.itemId);
+    if (kept != null && mounted) {
+      setState(() { _item = kept; _isLoading = false; _shortCopy = false; });
+      _loadCoverShape();
+      _deriveCoverScheme();
+      return;
     }
     // Minimal fallback from DownloadInfo metadata
     if (dl.title != null && mounted) {
@@ -731,6 +803,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
   }
 
   bool get _hasCover {
+    if (widget.coverShown) return true;
     if (MetadataOverrideService().coverUrlFor(widget.itemId) != null) return true;
     final media = _item?['media'] as Map<String, dynamic>?;
     final coverPath = media?['coverPath'] as String?;
@@ -755,7 +828,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     final l = AppLocalizations.of(context)!;
     // In a desktop dialog the dialog already rounds and frames it; a sheet's
     // rounded top inside that read as a phone sheet stuck in a box.
-    final inDialog = ModalSurface.isDesktopOf(context);
+    final inCard = BookDetailsCardScope.maybeOf(context);
+    final inDialog = inCard != null || ModalSurface.isDesktopOf(context);
+    Widget fadeIn(Widget child) => inCard == null ? child : CardContentFade(route: inCard.route, child: child);
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -785,7 +860,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         // spinner. Accent colors fall back to the default scheme until the
         // palette resolves. Loading/failed states are wrapped in a scrollable
         // so drag-to-dismiss works even before content arrives.
-        _isLoading
+        fadeIn(_isLoading
             ? SingleChildScrollView(
                 controller: widget.scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -809,7 +884,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                         ? _buildDockContent(context, cs, tt, l, BookDockInfo.of(_item)!)
                         : widget.quick
                             ? _buildQuickContent(context, cs, tt, l)
-                            : _buildContent(context, cs, tt, l)),
+                            : _buildContent(context, cs, tt, l))),
       ]),
     );
   }
@@ -829,7 +904,20 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     final authorName = metadata['authorName'] as String? ?? '';
     final descRaw = metadata['description'] as String? ?? '';
     final duration = (media['duration'] as num?)?.toDouble() ?? 0;
-    final seriesEntries = metadata['series'] as List<dynamic>? ?? [];
+    // A tile's copy of the book carries one series on its own, not a list.
+    final rawSeries = metadata['series'];
+    var seriesEntries = rawSeries is List ? rawSeries : [if (rawSeries is Map) rawSeries];
+    // Or only its name, which holds the place until the full book is here.
+    final seriesName = metadata['seriesName'];
+    if (rawSeries == null && seriesName is String && seriesName.isNotEmpty && !seriesName.contains(', ')) {
+      final at = seriesName.lastIndexOf(' #');
+      seriesEntries = [
+        {
+          'name': at > 0 ? seriesName.substring(0, at) : seriesName,
+          if (at > 0) 'sequence': seriesName.substring(at + 2),
+        },
+      ];
+    }
     final genres = (metadata['genres'] as List<dynamic>?)?.cast<String>() ?? [];
     // ABS puts tags on the media object (LibraryItem.media.tags), not in
     // metadata. Some endpoints may stash them in metadata too — fall back to
@@ -872,19 +960,90 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
 
     // The workspace layout has the room to put the book's cover and facts
     // beside its words and buttons. Anything narrower reads top to bottom.
-    final twoColumns = ModalSurface.isDesktopOf(context) && MediaQuery.sizeOf(context).width >= 860;
+    final inCard = BookDetailsCardScope.maybeOf(context);
+    final twoColumns = ModalSurface.isDesktopOf(context) &&
+        (inCard?.width ?? MediaQuery.sizeOf(context).width) >= (inCard == null ? 860 : 780);
+    // What the server adds a moment after the card opens makes room for
+    // itself instead of jumping in.
+    Widget settle(List<Widget> children, {CrossAxisAlignment across = CrossAxisAlignment.stretch}) => AnimatedSize(
+          duration: Duration(
+              milliseconds: PlayerSettings.einkMode ||
+                      MediaQuery.disableAnimationsOf(context) ||
+                      (inCard?.route.unseen ?? false)
+                  ? 1
+                  : 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: SizedBox(width: double.infinity, child: Column(crossAxisAlignment: across, children: children)),
+        );
+    Widget arrive(String what, Widget child) {
+      final first = _arrived.add(what);
+      final route = inCard?.route;
+      return LateArrival(
+        key: ValueKey('arrive-$what'),
+        late: first && route != null && !route.still && !route.unseen,
+        child: child,
+      );
+    }
+
     final textAlign = twoColumns ? TextAlign.start : TextAlign.center;
     final wrapAlign = twoColumns ? WrapAlignment.start : WrapAlignment.center;
 
     final handle = <Widget>[
-      if (!ModalSurface.isDesktopOf(context)) Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
+      if (inCard?.route.front != null) SizedBox(height: 20 + inCard!.topInset)
+      else if (!ModalSurface.isDesktopOf(context)) Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))
       // A desktop pop-up has no handle, so the cover gets the same room
       // above it as blank space.
       else const SizedBox(height: 20),
     ];
+    final origin = inCard?.route.origin;
+    final backCover = inCard?.route.front?.backCover;
     final cover = <Widget>[
-      if (_coverUrl != null) ...[
+      if (inCard != null && backCover != null) ...[
+        Center(child: GestureDetector(
+          onTap: _coverUrl == null
+              ? null
+              : () => _showFullCover(context, _fullResCoverUrl ?? _coverUrl!, lib.mediaHeaders, title),
+          child: Container(
+            width: twoColumns ? _sideWidth : 240 * backCover.aspect,
+            height: twoColumns ? _sideWidth / backCover.aspect : 240,
+            decoration: OutsideShadowDecoration(
+              borderRadius: BorderRadius.circular(12),
+              shadow: BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 4)),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: backCover.picture,
+          ),
+        )),
+        const SizedBox(height: 16),
+      ] else if (inCard != null && origin != null) ...[
+        Center(child: CoverLanding(
+          route: inCard.route,
+          child: GestureDetector(
+            onTap: _coverUrl == null
+                ? null
+                : () => _showFullCover(context, _fullResCoverUrl ?? _coverUrl!, lib.mediaHeaders, title),
+            child: Container(
+              width: twoColumns ? _sideWidth : 240 * origin.aspect,
+              height: twoColumns ? _sideWidth / origin.aspect : 240,
+              decoration: OutsideShadowDecoration(
+                borderRadius: BorderRadius.circular(12),
+                shadow: BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 4)),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(fit: StackFit.expand, children: [
+                FittedBox(
+                  fit: BoxFit.fill,
+                  child: SizedBox.fromSize(size: origin.size, child: origin.widget.cover),
+                ),
+                if (inCard.route.cover != null) inCard.route.cover!,
+              ]),
+            ),
+          ),
+        )),
+        const SizedBox(height: 16),
+      ] else if (_coverUrl != null) ...[
         Center(child: GestureDetector(
           onTap: () => _showFullCover(context, _fullResCoverUrl ?? _coverUrl!, lib.mediaHeaders, title),
           child: Container(
@@ -929,19 +1088,21 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     ];
     final heading = <Widget>[
       Text(title, textAlign: textAlign, style: (twoColumns ? tt.headlineMedium : tt.headlineSmall)?.copyWith(fontWeight: FontWeight.w700, color: cs.onSurface)),
-      if (subtitle.isNotEmpty) ...[
-        const SizedBox(height: 4),
-        Text(subtitle, textAlign: textAlign,
-          style: tt.titleSmall?.copyWith(color: cs.onSurfaceVariant)),
-      ],
+      if (subtitle.isNotEmpty)
+        arrive('subtitle', Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(subtitle, textAlign: textAlign,
+            style: tt.titleSmall?.copyWith(color: cs.onSurfaceVariant)),
+        )),
       const SizedBox(height: 4),
       _buildAuthorLinks(context, metadata, cs, tt, accent, align: wrapAlign),
-      _buildNarratorLinks(context, metadata, cs, tt, accent, align: wrapAlign),
+      if ((metadata['narrators'] as List?)?.isNotEmpty == true ||
+          (metadata['narratorName'] as String? ?? '').trim().isNotEmpty)
+        arrive('narrator', _buildNarratorLinks(context, metadata, cs, tt, accent, align: wrapAlign)),
       // Series as a pill in the rating's style: a bounded target with its
       // own edges, so it can't be mistaken for the narrator line above it.
-      if (seriesEntries.isNotEmpty) ...[
-        const SizedBox(height: 8),
-        Wrap(
+      if (seriesEntries.isNotEmpty)
+        arrive('series', Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(
           alignment: wrapAlign,
           spacing: 8,
           runSpacing: 6,
@@ -970,13 +1131,12 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                 ),
               ),
           ],
-        ),
-      ],
+        ))),
       // ─── AUDIBLE RATING (space always reserved) ─────────
       const SizedBox(height: 8),
       if (providerBadges.isNotEmpty)
-        _providerBadgeRow(cs, lib, providerBadges, left: twoColumns)
-      else if (_rating != null && (_rating!['rating'] as num).toDouble() > 0)
+        arrive('badges', _providerBadgeRow(cs, lib, providerBadges, left: twoColumns))
+      else if (!auth.isBookOrbit && _rating != null && (_rating!['rating'] as num).toDouble() > 0)
         Align(
           alignment: twoColumns ? Alignment.centerLeft : Alignment.center,
           child: GestureDetector(
@@ -1148,7 +1308,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                           unawaited(lib.syncQueueAutoDownloads());
                         }
                         if (!context.mounted) return;
-                        Navigator.of(context).popUntil((route) => route.isFirst);
+                        if (FlipToPlayer.begin(context, widget.itemId) == null) {
+                          Navigator.of(context).popUntil((route) => route.isFirst);
+                        }
                         AppShell.goToAbsorbingGlobal();
                       }
                     : () {
@@ -1335,6 +1497,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       // With the automatic sync off, an audiobook and its separate EPUB come
       // together by hand: whichever is behind moves up to the other.
       if (!_autoSync &&
+          !_shortCopy &&
           _transcriptionReady &&
           !isEbookOnly &&
           ebookFile != null &&
@@ -1398,13 +1561,15 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                 color: isFinished ? Colors.green : cs.onSurfaceVariant,
               ),
               const SizedBox(width: 6),
-              Text(
+              Flexible(child: Text(
                 isFinished ? Wording.of(context).fullyAbsorbed : Wording.of(context).fullyAbsorbAction,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: isFinished ? Colors.green : cs.onSurfaceVariant,
                   fontSize: 12, fontWeight: FontWeight.w500,
                 ),
-              ),
+              )),
             ]),
           ),
         )),
@@ -1694,7 +1859,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
               // Clear of the dialog's close button.
               Padding(
                 padding: const EdgeInsets.only(right: 36),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: heading),
+                child: inCard != null
+                    ? settle(heading, across: CrossAxisAlignment.start)
+                    : Column(crossAxisAlignment: CrossAxisAlignment.start, children: heading),
               ),
               Row(children: [
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: play)),
@@ -1728,7 +1895,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     return ListView(controller: widget.scrollController, padding: EdgeInsets.fromLTRB(20, 8, 20, 32 + MediaQuery.of(context).viewPadding.bottom), children: [
       ...handle,
       ...cover,
-      ...heading,
+      if (inCard != null) settle(heading, across: CrossAxisAlignment.center) else ...heading,
       ...play,
       ...syncNote,
       ...read,
@@ -1741,8 +1908,15 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       ...more,
       ...activity,
       const SizedBox(height: 16),
-      Wrap(spacing: 8, runSpacing: 8, children: [...facts, ...topics, ...dates]),
-      ...rest,
+      if (inCard != null)
+        settle([
+          Wrap(spacing: 8, runSpacing: 8, children: [...facts, ...topics, ...dates]),
+          ...rest,
+        ])
+      else ...[
+        Wrap(spacing: 8, runSpacing: 8, children: [...facts, ...topics, ...dates]),
+        ...rest,
+      ],
       const SizedBox(height: 20),
     ]);
   }
@@ -1999,14 +2173,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                 child: Center(
                   child: icon == null || base == null
                       ? mark
-                      : SvgPicture.network(
-                          '$base/assets/provider-icons/$icon',
-                          width: 14,
-                          height: 14,
-                          headers: lib.mediaHeaders,
-                          placeholderBuilder: (_) => mark,
-                          errorBuilder: (_, __, ___) => mark,
-                        ),
+                      : ProviderLogo(url: ProviderLogo.address(base, icon), headers: lib.mediaHeaders, mark: mark),
                 ),
               ),
               if (rating != null)
@@ -3886,6 +4053,10 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       }
       if (!player.isPlaying) await player.play(fromUi: true);
       unawaited(lib.syncQueueAutoDownloads());
+      if (context.mounted && FlipToPlayer.begin(context, widget.itemId) != null) {
+        AppShell.goToAbsorbingGlobal();
+        return;
+      }
       rootNav.popUntil((route) => route.isFirst);
       Future.delayed(const Duration(milliseconds: 100), () {
         AppShell.goToAbsorbingGlobal();
@@ -3900,11 +4071,13 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     // Pop sheets and switch tab BEFORE starting playback. Otherwise the
     // auto-expand triggered by playItem pushes the expanded player on top
     // of the sheet, and the popUntil below kills the expanded player too.
-    rootNav.popUntil((route) => route.isFirst);
+    final flip = context.mounted ? FlipToPlayer.begin(context, widget.itemId) : null;
+    if (flip == null) rootNav.popUntil((route) => route.isFirst);
     AppShell.goToAbsorbingGlobal();
 
     final error = await player.playItem(api: api, itemId: widget.itemId, title: title, author: author, coverUrl: coverUrl, totalDuration: duration, chapters: chapters, libraryId: _item?['libraryId'] as String?, fromUi: true, startTime: startTime ?? 0, forceStartTime: startTime != null);
     if (error != null) {
+      flip?.giveUp();
       unawaited(_restoreActivatedQueueSource(queueModeBackup));
       final ctx = rootNavigatorKey.currentContext;
       if (ctx != null) showErrorToast(ctx, error);

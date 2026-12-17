@@ -39,6 +39,12 @@ import '../main.dart' show colorSourceNotifier, useColorEverywhereNotifier, manu
 import '../utils/app_platform.dart';
 import '../utils/desktop_workspace.dart';
 import 'stable_cached_network_image.dart';
+import 'book_detail_sheet.dart';
+import 'book_details_card.dart';
+import 'episode_detail_sheet.dart';
+import '../services/metadata_override_service.dart';
+import '../services/whole_books.dart';
+import 'provider_logo.dart';
 import '../utils/local_path.dart';
 
 /// [fullScreen] is a card shown as the full player on its own, for a book
@@ -98,6 +104,17 @@ class AbsorbingCard extends StatefulWidget {
   State<AbsorbingCard> createState() => AbsorbingCardState();
 
   static final Map<String, AbsorbingCardState> _shown = {};
+  static final Set<AbsorbingCardState> _all = {};
+
+  /// The player card for this, if one can be seen.
+  static AbsorbingCardState? facing(String itemId, String? episodeId) {
+    for (final card in _all) {
+      if (card._itemId != itemId || card.widget.preview || card._fullScreen) continue;
+      if (episodeId != null && card._playsEpisode != episodeId) continue;
+      if (card.faceRect != null) return card;
+    }
+    return null;
+  }
 
   /// This book's card grown into the full player, when the card is on
   /// screen. Null otherwise; then [fullScreenRoute] slides it up instead.
@@ -134,7 +151,7 @@ class AbsorbingCard extends StatefulWidget {
 
 class AbsorbingCardState extends State<AbsorbingCard>
     with AutomaticKeepAliveClientMixin, SingleTickerProviderStateMixin
-    implements MiniStandby, PopupCoverSource {
+    implements MiniStandby, PopupCoverSource, TurnsOver {
   ColorScheme? _rawCoverScheme;
   Brightness? _coverBrightness; // brightness used to generate _coverScheme
   bool? _coverTrue; // the True cover colors setting it was made with
@@ -442,6 +459,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
   @override
   void initState() {
     super.initState();
+    AbsorbingCard._all.add(this);
     // Baseline the server-change tick so only a CHANGE after mount re-fetches
     // (the initial fill is handled by _fetchChaptersIfNeeded below).
     _lastSeenUpdatedAt = context.read<LibraryProvider>().itemUpdatedAt(_itemId);
@@ -571,7 +589,11 @@ class AbsorbingCardState extends State<AbsorbingCard>
   Future<void> _fetchChaptersIfNeeded() async {
     // Skip when the inline item already has both chapters and ebookFile
     final inlineEbook = _media['ebookFile'] as Map<String, dynamic>?;
-    if (_chapters.isNotEmpty && inlineEbook != null) return;
+    final complete = _chapters.isNotEmpty && inlineEbook != null;
+    // The back of the card wants the rest of the book too, or its details
+    // would change shape as they are turned to.
+    final wholeKey = _episodeId == null ? _itemId : '$_itemId-$_episodeId';
+    if (complete && WholeBooks.of(context.read<AuthProvider>(), wholeKey) != null) return;
     // Fetch full item to fill in whatever's missing
     final auth = context.read<AuthProvider>();
     final api = auth.apiService;
@@ -580,6 +602,27 @@ class AbsorbingCardState extends State<AbsorbingCard>
       final fullItem = await api.getLibraryItem(_itemId);
       if (fullItem != null && mounted) {
         final media = fullItem['media'] as Map<String, dynamic>? ?? {};
+        if (_episodeId == null) {
+          final id = _itemId;
+          final edits = MetadataOverrideService();
+          unawaited(edits.get(id).then((own) =>
+              WholeBooks.keep(auth, id, own == null ? fullItem : edits.applyOverrides(fullItem, own))));
+          ProviderLogo.warm(api.baseUrl, api.mediaHeaders, fullItem);
+        } else {
+          // A show can have thousands of episodes; only this one is kept.
+          final id = _episodeId;
+          WholeBooks.keep(auth, wholeKey, {
+            ...fullItem,
+            'media': {
+              ...media,
+              'episodes': [
+                for (final e in media['episodes'] as List<dynamic>? ?? const [])
+                  if (e is Map && e['id'] == id) e,
+              ],
+            },
+          });
+        }
+        if (complete) return;
         // Cache ebookFile if the inline item didn't have it. resolveEbookFile
         // also covers supplementary-only books (audiobooks-only libraries
         // never set media.ebookFile).
@@ -771,6 +814,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
   @override
   void dispose() {
     if (identical(MiniWindow.standby, this)) MiniWindow.standby = null;
+    AbsorbingCard._all.remove(this);
     _unregisterShown();
     _removeGrowEntry();
     _tvPlayFocus.dispose();
@@ -2156,6 +2200,98 @@ class AbsorbingCardState extends State<AbsorbingCard>
     _registeredKey = null;
   }
 
+  @override
+  final ValueNotifier<BookDetailsCardRoute<dynamic>?> turning = ValueNotifier(null);
+
+  @override
+  bool get faceFillsScreen => _fullScreen || _lifted;
+
+  @override
+  bool get faceIsBare => widget.presentation == AbsorbingCardPresentation.desktop;
+
+  @override
+  Color get edgeColor {
+    final theme = Theme.of(context);
+    final identity = _currentCoverIdentity();
+    final plain = PlayerSettings.einkMode || (colorSourceNotifier.value == 'manual' && useColorEverywhereNotifier.value);
+    final known = plain || identity == null ? null : CoverAccents.known(identity);
+    final color = _backgroundCoverColor ?? (known == null ? null : shownCoverColor(known)) ?? (_coverScheme ?? theme.colorScheme).primary;
+    final hsl = HSLColor.fromColor(color);
+    return hsl
+        .withSaturation(hsl.saturation.clamp(0.0, 0.5))
+        .withLightness(theme.brightness == Brightness.dark ? 0.42 : 0.6)
+        .toColor();
+  }
+
+  @override
+  ({Widget picture, double aspect})? get backCover {
+    final lib = context.read<LibraryProvider>();
+    final url = lib.getCoverUrl(_itemId, width: 1200);
+    if (url == null) return null;
+    Widget image(BoxFit fit) => isLocalFilePath(url)
+        ? Image.file(File(url), fit: fit, errorBuilder: (_, __, ___) => CoverPlaceholder(title: _title, author: _author))
+        : StableCachedNetworkImage(
+            imageUrl: url,
+            cacheKey: _coverIdentity(url, lib),
+            fit: fit,
+            httpHeaders: lib.mediaHeaders,
+            errorWidget: (_, __, ___) => CoverPlaceholder(title: _title, author: _author),
+          );
+    return (
+      picture: _rectangleCovers
+          ? image(BoxFit.cover)
+          : BlurPaddedCover(blurChild: image(BoxFit.cover), child: image(BoxFit.contain)),
+      aspect: _rectangleCovers ? 2 / 3 : 1.0,
+    );
+  }
+
+  @override
+  double get faceRadius => faceFillsScreen ? 0 : (softCardCorners ? 34 : 24);
+
+  @override
+  Rect? get faceRect {
+    if (!mounted) return null;
+    final box = _bodyKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    return Visibility.of(context) && (Offset.zero & MediaQuery.sizeOf(context)).overlaps(rect) ? rect : null;
+  }
+
+  String? get _playsEpisode => _episodeId ?? (_isPodcastEpisode ? widget.player.currentEpisodeId : null);
+
+  /// The episode as fully as it is known without asking the server.
+  (Map<String, dynamic>, Map<String, dynamic>) _knownEpisode(String episodeId) {
+    final whole = WholeBooks.of(context.read<AuthProvider>(), '$_itemId-$episodeId');
+    for (final show in [if (whole != null) whole, widget.item]) {
+      final episodes = (show['media'] as Map?)?['episodes'];
+      if (episodes is! List) continue;
+      for (final e in episodes) {
+        if (e is Map<String, dynamic> && e['id'] == episodeId) return (show, e);
+      }
+    }
+    final recent = _recentEpisode;
+    return (
+      widget.item,
+      recent != null && recent['id'] == episodeId
+          ? recent
+          : {'id': episodeId, 'title': _episodeName, 'duration': _duration, 'chapters': _chapters},
+    );
+  }
+
+  /// Turns the card over to its book's details. False when this card isn't
+  /// the one being looked at, for the details to open some other way.
+  bool turnToDetails() {
+    if (widget.preview || turning.value != null || faceRect == null) return false;
+    final episodeId = _playsEpisode;
+    if (episodeId != null) {
+      final (show, episode) = _knownEpisode(episodeId);
+      EpisodeDetailSheet.show(context, show, episode, front: this);
+      return true;
+    }
+    showBookDetailSheet(context, _itemId, front: this, item: widget.item);
+    return true;
+  }
+
   /// Where this card is on screen, or null when it can't be seen: on another
   /// tab, under a sheet, or swiped off to the side. On close the player is
   /// the route above this card, so [onTop] is only checked when opening.
@@ -2506,13 +2642,16 @@ class _CardBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      PopupCover(
-        cover: state.popupCover,
-        child: Theme(
-          data: state._cardTheme(Theme.of(context)),
-          child: Builder(
-            builder: (context) =>
-                CardTones(fill: state._buttonTone(context), child: state._buildBody(context)),
+      CardFace(
+        turning: state.turning,
+        child: PopupCover(
+          cover: state.popupCover,
+          child: Theme(
+            data: state._cardTheme(Theme.of(context)),
+            child: Builder(
+              builder: (context) =>
+                  CardTones(fill: state._buttonTone(context), child: state._buildBody(context)),
+            ),
           ),
         ),
       );

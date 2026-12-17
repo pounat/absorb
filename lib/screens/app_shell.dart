@@ -28,6 +28,7 @@ import '../main.dart'
     show snappyTransitionsNotifier, einkModeNotifier, coverSeedNotifier, rootNavigatorKey, applyOrientationLock, applyEinkModeTheme;
 import '../services/scoped_prefs.dart';
 import '../services/native_tab_bar.dart';
+import '../widgets/flip_to_player.dart';
 import '../widgets/expressive.dart';
 import '../widgets/expressive_floating_nav.dart';
 import 'dart:convert';
@@ -1133,6 +1134,8 @@ class _AppShellState extends State<AppShell>
     if (CarModeScreen.open > 0) return;
     final enabled = await PlayerSettings.getFullScreenPlayer();
     if (!enabled || CarModeScreen.open > 0) return;
+    // The details are turning over into the card this grows out of.
+    await FlipToPlayer.finished;
     await _openExpandedPlayer();
   }
 

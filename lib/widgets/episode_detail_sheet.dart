@@ -22,6 +22,9 @@ import 'action_pill.dart';
 import 'adaptive_modal.dart';
 import '../main.dart' show rootNavigatorKey;
 import 'stackable_sheet.dart';
+import 'book_details_card.dart';
+import 'flip_to_player.dart';
+import '../screens/app_shell.dart';
 import 'episode_list_sheet.dart';
 import '../utils/duration_format.dart';
 import '../utils/app_platform.dart';
@@ -58,6 +61,7 @@ class EpisodeDetailSheet extends StatefulWidget {
     Map<String, dynamic> podcastItem,
     Map<String, dynamic> episode, {
     String? sourcePlaylistId,
+    TurnsOver? front,
   }) {
     final itemKey = podcastItem['id'] ?? identityHashCode(podcastItem);
     final episodeKey = episode['id'] ?? identityHashCode(episode);
@@ -67,6 +71,8 @@ class EpisodeDetailSheet extends StatefulWidget {
     showStackableSheet<void>(
       context: context,
       useSafeArea: true,
+      card: true,
+      front: front,
       initialChildSize: 0.75,
       maxChildSize: 0.95,
       builder: (_, scrollController) => EpisodeDetailSheet._(
@@ -106,34 +112,72 @@ class EpisodeDetailSheet extends StatefulWidget {
 
 class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
   bool _chaptersExpanded = false;
+  late Map<String, dynamic> _show = widget.podcastItem;
+  late Map<String, dynamic> _episode = widget.episode;
+  final _arrived = <String>{};
 
-  String get _itemId => widget.podcastItem['id'] as String? ?? '';
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.quick && _rawDescription.trim().isEmpty) unawaited(_loadWhole());
+  }
+
+  /// Lists and downloads can carry little more than an episode's title.
+  Future<void> _loadWhole() async {
+    final api = context.read<AuthProvider>().apiService;
+    if (api == null || _itemId.isEmpty || context.read<LibraryProvider>().isOffline) return;
+    try {
+      final whole = await api.getLibraryItem(_itemId);
+      final episodes = (whole?['media'] as Map?)?['episodes'];
+      if (!mounted || whole == null || episodes is! List) return;
+      for (final e in episodes) {
+        if (e is! Map<String, dynamic> || e['id'] != _episodeId) continue;
+        await cardSettled(context);
+        if (!mounted) return;
+        setState(() {
+          _show = {..._show, ...whole};
+          _episode = {..._episode, ...e};
+        });
+        return;
+      }
+    } catch (e) {
+      debugPrint('[EpisodeDetail] loading the whole episode failed: $e');
+    }
+  }
+
+  Widget _arrive(String what, Widget child) => LateArrival(
+        key: ValueKey('arrive-$what'),
+        late: _arrived.add(what) && cardOpened(context),
+        child: child,
+      );
+
+  String get _itemId => _show['id'] as String? ?? '';
 
   String get _showTitle {
-    final media = widget.podcastItem['media'] as Map<String, dynamic>? ?? {};
+    final media = _show['media'] as Map<String, dynamic>? ?? {};
     final meta = media['metadata'] as Map<String, dynamic>? ?? {};
     return meta['title'] as String? ?? '';
   }
 
   String get _episodeTitle {
-    final t = widget.episode['title'] as String?;
+    final t = _episode['title'] as String?;
     if (t != null && t.isNotEmpty) return t;
     return mounted ? AppLocalizations.of(context)!.episodeDetailEpisodeFallback : 'Episode';
   }
-  String get _episodeId => widget.episode['id'] as String? ?? '';
+  String get _episodeId => _episode['id'] as String? ?? '';
   double get _duration {
-    final d = (widget.episode['duration'] as num?)?.toDouble() ?? 0;
+    final d = (_episode['duration'] as num?)?.toDouble() ?? 0;
     if (d > 0) return d;
     // recentEpisode from ABS personalized sections often omits top-level duration
-    final af = widget.episode['audioFile'] as Map<String, dynamic>?;
+    final af = _episode['audioFile'] as Map<String, dynamic>?;
     return (af?['duration'] as num?)?.toDouble() ?? 0;
   }
-  int get _publishedAt => (widget.episode['publishedAt'] as num?)?.toInt() ?? 0;
-  String? get _episodeNumber => widget.episode['episode'] as String?;
-  String? get _season => widget.episode['season'] as String?;
-  List<dynamic> get _chapters => widget.episode['chapters'] as List<dynamic>? ?? [];
+  int get _publishedAt => (_episode['publishedAt'] as num?)?.toInt() ?? 0;
+  String? get _episodeNumber => _episode['episode'] as String?;
+  String? get _season => _episode['season'] as String?;
+  List<dynamic> get _chapters => _episode['chapters'] as List<dynamic>? ?? [];
 
-  String get _rawDescription => widget.episode['description'] as String? ?? '';
+  String get _rawDescription => _episode['description'] as String? ?? '';
 
   Future<void> _activateQueueSource() async {
     final playlistId = widget.sourcePlaylistId;
@@ -160,7 +204,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
         api: api, itemId: _itemId, title: _episodeTitle, author: _showTitle,
         coverUrl: api.getCoverUrl(_itemId), totalDuration: _duration, chapters: _chapters,
         episodeId: _episodeId,
-        libraryId: widget.podcastItem['libraryId'] as String?,
+        libraryId: _show['libraryId'] as String?,
       );
       if (mounted) Navigator.of(context, rootNavigator: true).popUntil((route) => route.isFirst);
       return;
@@ -179,7 +223,12 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
       return;
     }
     debugPrint('[PodcastPlay] Popping stacked sheets before playItem (item=$_itemId episode=$_episodeId)');
-    rootNav.popUntil((route) => route.isFirst);
+    final flip = mounted ? FlipToPlayer.begin(context, _itemId, episodeId: _episodeId) : null;
+    if (flip == null) {
+      rootNav.popUntil((route) => route.isFirst);
+    } else {
+      AppShell.goToAbsorbingGlobal();
+    }
     debugPrint('[PodcastPlay] Sheets popped, calling playItem');
 
     final t0 = DateTime.now();
@@ -190,11 +239,12 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
       episodeTitle: _episodeTitle,
       // The show's own library, not the browsing library (wrong with unified
       // libraries on). Null lets the player resolve it from the session.
-      libraryId: widget.podcastItem['libraryId'] as String?,
+      libraryId: _show['libraryId'] as String?,
       fromUi: true,
     );
     debugPrint('[PodcastPlay] playItem returned in ${DateTime.now().difference(t0).inMilliseconds}ms (error=${error ?? 'none'})');
     if (error != null) {
+      flip?.giveUp();
       unawaited(_restoreActivatedQueueSource(queueModeBackup));
       if (rootContext.mounted) showErrorToast(rootContext, error);
     } else {
@@ -215,7 +265,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
       author: _showTitle,
       coverUrl: api.getCoverUrl(_itemId),
       episodeId: _episodeId,
-      libraryId: widget.podcastItem['libraryId'] as String? ??
+      libraryId: _show['libraryId'] as String? ??
           context.read<LibraryProvider>().selectedLibraryId,
     );
     if (error != null && mounted) {
@@ -340,6 +390,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
     final l = AppLocalizations.of(context)!;
     final lib = context.watch<LibraryProvider>();
     final coverUrl = _coverUrl;
+    final inCard = BookDetailsCardScope.maybeOf(context);
 
     final dlKey = '$_itemId-$_episodeId';
 
@@ -372,12 +423,30 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
     }
 
     return _scaffold(context, coverUrl, lib, [
-            SheetHandle(child: Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
-              decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))),
+            if (inCard?.route.front != null)
+              SizedBox(height: 12 + inCard!.topInset)
+            else
+              SheetHandle(child: Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))),
+
+            if (inCard != null) ...[
+              if (ModalSurface.isDesktopOf(context)) const SizedBox(height: 12),
+              Center(
+                child: CardCover(
+                  height: 200,
+                  picture: ItemCover(itemId: _itemId, title: _showTitle),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
 
             // Episode title (centered)
-            SheetHeader(above: 8, centered: true, child: Text(_episodeTitle, textAlign: TextAlign.center,
-              style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: cs.onSurface))),
+            if (inCard != null)
+              Text(_episodeTitle, textAlign: TextAlign.center,
+                style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: cs.onSurface))
+            else
+              SheetHeader(above: 8, centered: true, child: Text(_episodeTitle, textAlign: TextAlign.center,
+                style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: cs.onSurface))),
             const SizedBox(height: 4),
 
             // Show title
@@ -443,7 +512,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
               onTap: () {
                 EpisodeListSheet.show(
                   context,
-                  widget.podcastItem,
+                  _show,
                   sourcePlaylistId: widget.sourcePlaylistId,
                   sourcePlaylistEpisodeId: _episodeId,
                 );
@@ -483,23 +552,27 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
                 })]],
 
             // Description
-            if (_rawDescription.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Text(l.aboutThisEpisode, style: tt.titleSmall?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              HtmlDescription(
-                html: _rawDescription,
-                maxLines: 4,
-                style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.7), height: 1.5),
-                linkColor: cs.primary,
-              ),
-            ],
+            if (_rawDescription.isNotEmpty)
+              _arrive('about', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const SizedBox(height: 16),
+                Text(l.aboutThisEpisode, style: tt.titleSmall?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                HtmlDescription(
+                  html: _rawDescription,
+                  maxLines: 4,
+                  style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.7), height: 1.5),
+                  linkColor: cs.primary,
+                ),
+              ])),
           ],
         );
   }
 
   // ─── Shared scaffold + extracted buttons (full + quick layouts) ─────
   Widget _scaffold(BuildContext context, String? coverUrl, LibraryProvider lib, List<Widget> children) {
+    // The workspace's card is wider than these read well.
+    final width = BookDetailsCardScope.maybeOf(context)?.width ?? 0;
+    final side = width > 720 ? (width - 680) / 2 : 20.0;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -510,7 +583,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
         ..._bgLayers(context, coverUrl, lib),
         ListView(
           controller: widget.scrollController,
-          padding: EdgeInsets.fromLTRB(20, 8, 20, 32 + MediaQuery.of(context).viewPadding.bottom),
+          padding: EdgeInsets.fromLTRB(side, 8, side, 32 + MediaQuery.of(context).viewPadding.bottom),
           children: children,
         ),
       ]),
@@ -711,8 +784,8 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
           } else {
             await addToAbsorbingWithPicker(context, dlKey,
                 item: {
-                  ...widget.podcastItem,
-                  'recentEpisode': Map<String, dynamic>.from(widget.episode),
+                  ..._show,
+                  'recentEpisode': Map<String, dynamic>.from(_episode),
                 },
                 addedToast: Wording.of(context).addedToAbsorbing);
           }
@@ -723,8 +796,8 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
             dismiss();
             PlaylistPickerSheet.show(
               context,
-              widget.podcastItem['id'] as String,
-              episodeId: widget.episode['id'] as String?,
+              _show['id'] as String,
+              episodeId: _episode['id'] as String?,
             );
           }),
       if (!includeOpenDetails && !lib.isOffline)
@@ -752,8 +825,8 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
             if (rc != null) {
               EpisodeDetailSheet.show(
                 rc,
-                widget.podcastItem,
-                widget.episode,
+                _show,
+                _episode,
                 sourcePlaylistId: widget.sourcePlaylistId,
               );
             }
