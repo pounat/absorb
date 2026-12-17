@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../services/audio_player_service.dart';
 import '../services/chromecast_service.dart';
+import '../services/jump_undo.dart';
 import 'absorb_slider.dart';
 import 'expressive.dart';
 
@@ -217,10 +218,11 @@ class _CardEdgeProgressBarState extends State<CardEdgeProgressBar>
   }
 
   void _doSeek(int seekMs) {
+    final to = Duration(milliseconds: seekMs);
     if (_isCastMode) {
-      ChromecastService().seekTo(Duration(milliseconds: seekMs));
+      JumpUndo.around(() => ChromecastService().seekTo(to), casting: true);
     } else {
-      widget.player.seekTo(Duration(milliseconds: seekMs));
+      JumpUndo.around(() => widget.player.seekTo(to));
     }
   }
 

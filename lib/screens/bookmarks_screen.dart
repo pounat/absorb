@@ -21,12 +21,14 @@ import '../services/download_service.dart';
 import '../services/ebook_annotation_service.dart';
 import '../services/highlight_sync.dart';
 import '../services/narration_service.dart';
+import '../services/saved_words.dart';
 import '../utils/episode_key.dart';
 import '../widgets/absorb_page_header.dart';
 import '../widgets/adaptive_modal.dart';
 import '../widgets/desktop_page_body.dart';
 import '../widgets/ebook_router.dart';
 import '../widgets/quote_share_sheet.dart';
+import '../widgets/saved_words_tab.dart';
 import '../widgets/overlay_toast.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/local_path.dart';
@@ -42,6 +44,8 @@ class _BookmarksScreenState extends State<BookmarksScreen>
   bool _loading = true;
   Map<String, List<Bookmark>> _allBookmarks = {};
   Map<String, List<EbookAnnotation>> _highlights = {};
+  List<SavedWord> _words = [];
+  bool get _showTabs => _highlights.isNotEmpty || _words.isNotEmpty;
   late final TabController _tabs;
   int _tabIndex = 0;
   bool _selecting = false;
@@ -70,7 +74,7 @@ class _BookmarksScreenState extends State<BookmarksScreen>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 2, vsync: this);
+    _tabs = TabController(length: 3, vsync: this);
     _tabs.addListener(() {
       if (!mounted || _tabs.index == _tabIndex) return;
       setState(() => _tabIndex = _tabs.index);
@@ -79,6 +83,8 @@ class _BookmarksScreenState extends State<BookmarksScreen>
     });
     _loadSort();
     _loadHighlights();
+    _loadWords();
+    SavedWords.changes.addListener(_loadWords);
     PlayerSettings.getSpeedAdjustedTime().then((v) {
       if (mounted && v != _speedAdjustedTime) setState(() => _speedAdjustedTime = v);
     });
@@ -86,6 +92,7 @@ class _BookmarksScreenState extends State<BookmarksScreen>
 
   @override
   void dispose() {
+    SavedWords.changes.removeListener(_loadWords);
     _tabs.dispose();
     _searchCtl.dispose();
     super.dispose();
@@ -145,11 +152,22 @@ class _BookmarksScreenState extends State<BookmarksScreen>
   Future<void> _loadHighlights() async {
     final highlights = await EbookAnnotationService().getAllHighlights();
     if (!mounted) return;
-    // The tab bar disappears with the last highlight, so don't strand the view
-    // on a tab that no longer has a header.
-    if (highlights.isEmpty && _tabs.index != 0) _tabs.index = 0;
     setState(() => _highlights = highlights);
+    _leaveEmptyTabs();
     await _fetchMissingTitles(highlights.keys.toList());
+  }
+
+  Future<void> _loadWords() async {
+    final words = await SavedWords.all();
+    if (!mounted) return;
+    setState(() => _words = words);
+    _leaveEmptyTabs();
+  }
+
+  /// The tab bar disappears with the last highlight and word, so don't strand
+  /// the view on a tab that no longer has a header.
+  void _leaveEmptyTabs() {
+    if (!_showTabs && _tabs.index != 0) _tabs.index = 0;
   }
 
   /// Fills the title cache for books we only know by ID, so highlight cards
@@ -961,7 +979,7 @@ class _BookmarksScreenState extends State<BookmarksScreen>
                   ),
                   const SizedBox(height: 12),
 
-                  if (_allBookmarks.isNotEmpty || _highlights.isNotEmpty)
+                  if (_allBookmarks.isNotEmpty || _showTabs)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                       child: TextField(
@@ -992,30 +1010,32 @@ class _BookmarksScreenState extends State<BookmarksScreen>
                       ),
                     ),
 
-                  // Audiobook bookmarks and ebook highlights, tabbed only once
-                  // there's at least one highlight to show.
-                  if (_highlights.isNotEmpty)
+                  // Audiobook bookmarks, ebook highlights and saved words, tabbed
+                  // only once there's a highlight or a word to show.
+                  if (_showTabs)
                     TabBar(
                       controller: _tabs,
                       tabs: [
                         Tab(text: l.bookmarksTabBookmarks),
                         Tab(text: l.bookmarksTabHighlights),
+                        Tab(text: l.bookmarksTabWords),
                       ],
                       labelColor: cs.primary,
                       unselectedLabelColor: cs.onSurfaceVariant,
                       indicatorColor: cs.primary,
                       dividerColor: Colors.transparent,
                     ),
-                  if (_highlights.isNotEmpty) const SizedBox(height: 8),
+                  if (_showTabs) const SizedBox(height: 8),
 
                   Expanded(
-                    child: _highlights.isEmpty
+                    child: !_showTabs
                         ? _buildBookmarksTab(cs, tt, l)
                         : TabBarView(
                             controller: _tabs,
                             children: [
                               _buildBookmarksTab(cs, tt, l),
                               _buildHighlightsTab(cs, tt, l),
+                              SavedWordsTab(words: _words, query: _query),
                             ],
                           ),
                   ),

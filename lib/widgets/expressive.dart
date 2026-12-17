@@ -411,8 +411,43 @@ class CoverPlayButton extends StatelessWidget {
   }
 }
 
-/// The Expressive loading indicator: one filled shape that keeps turning
-/// while it morphs from one outline to the next.
+/// How the loader moves from one shape to the next: it drifts round slowly for
+/// the first half, then snaps over to the next shape like a spring, going a
+/// little past it and settling back.
+abstract final class LoaderMotion {
+  static const stepMs = 1100;
+
+  static const _snapFrom = 0.5;
+  static const _driftTurn = 34.0;
+  static const _snapTurn = 110.0;
+
+  /// Degrees turned per step. A whole run of shapes has to add up to full
+  /// turns, or the loader jumps each time it starts over.
+  static const stepTurn = _driftTurn + _snapTurn;
+
+  // Material's own loader spring: stiffness 200, damping ratio 0.6.
+  static const _damping = 0.6;
+  static final double _omega = math.sqrt(200);
+  static final double _rest = _spring(1);
+
+  static double _spring(double t) {
+    final seconds = t * (1 - _snapFrom) * stepMs / 1000;
+    final ring = _omega * math.sqrt(1 - _damping * _damping);
+    final decay = math.exp(-_damping * _omega * seconds);
+    return 1 - decay * (math.cos(ring * seconds) + _damping * _omega / ring * math.sin(ring * seconds));
+  }
+
+  /// How far into the next shape, [t] being how far through the step. Passes 1
+  /// for a moment on the way.
+  static double morph(double t) =>
+      t <= _snapFrom ? 0 : _spring(_span(t, _snapFrom, 1)) / _rest;
+
+  /// Radians turned since the step began.
+  static double turn(double t) => (_driftTurn * t + _snapTurn * morph(t)) * math.pi / 180;
+}
+
+/// The Expressive loading indicator: one filled shape that drifts round, then
+/// snaps into the next outline.
 class ExpressiveLoader extends StatefulWidget {
   final Color? color;
   const ExpressiveLoader({super.key, this.color});
@@ -425,7 +460,7 @@ class _ExpressiveLoaderState extends State<ExpressiveLoader>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 3200),
+    duration: Duration(milliseconds: LoaderMotion.stepMs * _LoaderPainter._shapes.length),
   )..repeat();
 
   @override
@@ -465,10 +500,11 @@ class _LoaderPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = progress.value * _shapes.length;
-    final index = t.floor() % _shapes.length;
-    // Hold each shape for a beat, then morph quickly into the next.
-    final morph = Curves.easeInOutCubic.transform(_span(t - t.floor(), 0.35, 1));
+    final at = progress.value * _shapes.length;
+    final step = at.floor();
+    final t = at - step;
+    final index = step % _shapes.length;
+    final morph = LoaderMotion.morph(t);
     final path = wavyPath(
       _shapes[index],
       _shapes[(index + 1) % _shapes.length],
@@ -476,7 +512,7 @@ class _LoaderPainter extends CustomPainter {
     );
     final radius = size.shortestSide / 2;
     canvas.translate(size.width / 2, size.height / 2);
-    canvas.rotate(progress.value * math.pi * 2);
+    canvas.rotate(step * LoaderMotion.stepTurn * math.pi / 180 + LoaderMotion.turn(t));
     canvas.scale(radius, radius);
     canvas.drawPath(path, Paint()..color = color);
   }

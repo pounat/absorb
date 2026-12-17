@@ -124,6 +124,7 @@ class SettingsSyncService {
     'metadataOverrides',
     'ebookAnnotations',
     'podcastBookmarks',
+    'savedWords',
     'absorbingOrder',
     'navHold',
     'podcastPrefs',

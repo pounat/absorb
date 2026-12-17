@@ -33,6 +33,8 @@ import 'card_buttons.dart';
 import 'expressive.dart';
 import 'tonal_book_theme.dart';
 import '../services/chromecast_service.dart';
+import '../services/jump_undo.dart';
+import 'jump_undo_slot.dart';
 import '../main.dart' show colorSourceNotifier, useColorEverywhereNotifier, manualSeedNotifier, manualColorScheme, trueCoverColorsNotifier;
 import '../utils/app_platform.dart';
 import '../utils/desktop_workspace.dart';
@@ -1662,6 +1664,24 @@ class AbsorbingCardState extends State<AbsorbingCard>
                   ),
               );
 
+          // The cover makes the room for it, so the buttons stay where they
+          // are while they are being tapped.
+          final coverPane = LayoutBuilder(
+            builder: (context, room) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: coverArea),
+                if (room.maxHeight >= 160)
+                  JumpUndoSlot(
+                    itemId: _itemId,
+                    episodeId: _episodeId,
+                    colors: cs,
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+                  ),
+              ],
+            ),
+          );
+
           // The desktop player only draws a chapter bar for a book that
           // lists its chapters.
           final chapterStepsOnBar = _chapterButtonsOnBar &&
@@ -1674,8 +1694,10 @@ class AbsorbingCardState extends State<AbsorbingCard>
                 onTap: !canStepChapter
                     ? null
                     : _isCastingThis
-                        ? (next ? cast.skipToNextChapter : cast.skipToPreviousChapter)
-                        : (next ? widget.player.skipToNextChapter : widget.player.skipToPreviousChapter),
+                        ? () => JumpUndo.around(next ? cast.skipToNextChapter : cast.skipToPreviousChapter,
+                            casting: true)
+                        : () => JumpUndo.around(
+                            next ? widget.player.skipToNextChapter : widget.player.skipToPreviousChapter),
               );
 
           final scrubberBar = Padding(
@@ -1903,7 +1925,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                       Flexible(
                         child: ConstrainedBox(
                           constraints: BoxConstraints(maxHeight: columnWidth),
-                          child: coverArea,
+                          child: coverPane,
                         ),
                       ),
                       ConstrainedBox(
@@ -1924,7 +1946,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(flex: 5, child: coverArea),
+                      Expanded(flex: 5, child: coverPane),
                       const SizedBox(width: 16),
                       Expanded(
                         flex: 6,
@@ -1945,7 +1967,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
             } else {
               layout = Column(
                 children: [
-                  Expanded(flex: 4, child: coverArea),
+                  Expanded(flex: 4, child: coverPane),
                   Expanded(
                     flex: 7,
                     child: Center(child: SingleChildScrollView(child: details)),
@@ -1978,7 +2000,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(child: coverArea),
+                    Expanded(child: coverPane),
                     Expanded(child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -2013,7 +2035,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
             ),
             children: [
               LayoutId(id: _CardSlot.stats, child: statsRow),
-              LayoutId(id: _CardSlot.cover, child: coverArea),
+              LayoutId(id: _CardSlot.cover, child: coverPane),
               LayoutId(id: _CardSlot.scrubber, child: scrubberBar),
               LayoutId(id: _CardSlot.controls, child: controlsRow),
               LayoutId(id: _CardSlot.buttons, child: buttonGrid),

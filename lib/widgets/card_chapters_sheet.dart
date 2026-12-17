@@ -6,6 +6,7 @@ import '../providers/library_provider.dart';
 import '../screens/app_shell.dart';
 import '../services/audio_player_service.dart';
 import '../services/chromecast_service.dart';
+import '../services/jump_undo.dart';
 import 'absorbing_shared.dart';
 import 'adaptive_modal.dart';
 import 'expressive.dart';
@@ -276,9 +277,9 @@ class CardChaptersList extends StatelessWidget {
     final seekPosition = Duration(seconds: start.round());
     if (isPlaybackActive) {
       if (isCastingThis) {
-        ChromecastService().seekTo(seekPosition);
+        JumpUndo.around(() => ChromecastService().seekTo(seekPosition), casting: true);
       } else {
-        player.seekTo(seekPosition);
+        JumpUndo.around(() => player.seekTo(seekPosition));
       }
       if (closeOnSelection && context.mounted) Navigator.pop(context);
       onSelected?.call();

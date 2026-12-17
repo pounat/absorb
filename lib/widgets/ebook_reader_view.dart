@@ -13,7 +13,8 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart'
     show CompressFormat, InAppWebViewController, ScreenshotConfiguration;
 import 'package:url_launcher/url_launcher.dart';
 import 'dictionary_sheet.dart';
-import '../services/dictionary_service.dart';
+import '../services/saved_words.dart';
+import 'saved_words_tab.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
@@ -2983,12 +2984,40 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
         .split(RegExp(r'\s+'))
         .first
         .replaceAll(RegExp(r'''^[^\w'-]+|[^\w'-]+$'''), '');
+    final cfi = _selectionCfi;
+    final sentence = word.isEmpty || cfi == null ? null : await _sentenceAt(cfi);
+    if (!mounted) return;
     _dismissSelection();
     if (word.isEmpty) return;
-    // The platform dictionary first (offline, any language); the in-app
-    // English lookup sheet only when the device has nothing to offer.
-    if (await NativeDictionary.define(word)) return;
-    if (mounted) showDictionarySheet(context, word);
+    await defineWord(context, word,
+        source: WordSource(sentence: sentence, itemId: widget.itemId, bookTitle: widget.title));
+  }
+
+  /// The sentence a selection sits in, or null when the page can't say.
+  Future<String?> _sentenceAt(String cfi) async {
+    try {
+      final raw = await _epubController?.webViewController?.evaluateJavascript(source: '''
+        (function(cfi){
+          try {
+            var r = rendition.getRange(cfi);
+            if (!r) return null;
+            var n = r.startContainer, el = n.nodeType === 1 ? n : n.parentElement;
+            var block = el.closest('p,li,blockquote,dd,dt,td,h1,h2,h3,h4,h5,h6,div') || el;
+            var before = r.cloneRange();
+            before.selectNodeContents(block);
+            before.setEnd(r.startContainer, r.startOffset);
+            var at = before.toString().length, from = Math.max(0, at - 800);
+            return JSON.stringify({text: block.textContent.slice(from, at + 800), at: at - from});
+          } catch (e) { return null; }
+        })(${jsonEncode(cfi)})
+      ''').timeout(const Duration(milliseconds: 600));
+      if (raw is! String) return null;
+      final found = jsonDecode(raw) as Map;
+      return SavedWords.sentenceAround(found['text'] as String, (found['at'] as num).toInt());
+    } catch (e) {
+      debugPrint('[Words] no sentence for the selection: $e');
+      return null;
+    }
   }
 
   void _translateSelection() {
@@ -7572,8 +7601,6 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   void _showAnnotationsSheet() {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final highlights = _annotations.where((a) => a.type == AnnotationType.highlight).toList();
-    final bookmarks = _annotations.where((a) => a.type == AnnotationType.bookmark).toList();
 
     showAdaptiveActionMenu(
       context: context,
@@ -7588,8 +7615,13 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
         initialChildSize: 0.6,
         maxChildSize: 0.9,
         minChildSize: 0.3,
-        builder: (ctx, scrollController) => DefaultTabController(
-          length: 3,
+        builder: (ctx, scrollController) => BookWordsBuilder(
+          itemId: widget.itemId,
+          builder: (ctx, words) {
+          final highlights = _annotations.where((a) => a.type == AnnotationType.highlight).toList();
+          final bookmarks = _annotations.where((a) => a.type == AnnotationType.bookmark).toList();
+          return DefaultTabController(
+          length: 4,
           child: Column(
             children: [
               Padding(
@@ -7619,8 +7651,12 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                 tabs: [
                   Tab(text: AppLocalizations.of(ctx)!.readerHighlights(highlights.length)),
                   Tab(text: AppLocalizations.of(ctx)!.readerBookmarks(bookmarks.length)),
+                  Tab(text: AppLocalizations.of(ctx)!.readerWords(words.length)),
                   Tab(text: AppLocalizations.of(ctx)!.readerHistory),
                 ],
+                isScrollable: true,
+                tabAlignment: TabAlignment.center,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 10),
                 labelColor: cs.primary,
                 unselectedLabelColor: cs.onSurfaceVariant,
                 indicatorColor: cs.primary,
@@ -7733,12 +7769,16 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                               );
                             },
                           ),
+                    SavedWordsTab(
+                        words: words, itemId: widget.itemId, scrollController: scrollController),
                     _historyTab(ctx, scrollController),
                   ],
                 ),
               ),
             ],
           ),
+        );
+          },
         ),
       ),
     );

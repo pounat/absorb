@@ -3,6 +3,9 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../services/native_tab_bar.dart';
+import '../services/player_settings.dart';
+import 'expressive.dart';
+import 'glass_look.dart';
 
 OverlayEntry? _currentToast;
 
@@ -104,6 +107,35 @@ void showNavigatorOverlayToast(
   VoidCallback? onTap,
 }) {
   _insertOverlayToast(navigator?.overlay, message, icon: icon, onTap: onTap);
+}
+
+/// A pop-up with [action] as a button next to [message], where the others
+/// show up.
+void showOffer(
+  NavigatorState? navigator,
+  String message, {
+  required String action,
+  required VoidCallback onTap,
+}) {
+  final overlay = navigator?.overlay;
+  final previous = _currentToast;
+  if (previous != null) _removeToast(previous);
+  _currentToast = null;
+  if (overlay == null) return;
+  late OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (_) => _Offer(
+      message: message,
+      action: action,
+      onTap: onTap,
+      onDone: () {
+        _removeToast(entry);
+        if (_currentToast == entry) _currentToast = null;
+      },
+    ),
+  );
+  _currentToast = entry;
+  overlay.insert(entry);
 }
 
 void _insertOverlayToast(
@@ -384,6 +416,219 @@ class _AnimatedToastState extends State<_AnimatedToast>
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The pop-up behind [showOffer]. Springs in for Expressive, just appears on
+/// e-ink, and slides up like the other pop-ups otherwise.
+class _Offer extends StatefulWidget {
+  final String message;
+  final String action;
+  final VoidCallback onTap;
+  final VoidCallback onDone;
+
+  const _Offer({
+    required this.message,
+    required this.action,
+    required this.onTap,
+    required this.onDone,
+  });
+
+  @override
+  State<_Offer> createState() => _OfferState();
+}
+
+class _OfferState extends State<_Offer> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: expressiveNotifier.value ? 420 : 250),
+    reverseDuration: const Duration(milliseconds: 200),
+  );
+  late final Animation<double> _fade =
+      CurvedAnimation(parent: _controller, curve: const Interval(0, 0.5), reverseCurve: Curves.linear);
+  late final Animation<double> _scale = Tween(begin: 0.7, end: 1.0).animate(CurvedAnimation(
+      parent: _controller, curve: Curves.easeOutBack, reverseCurve: Curves.easeIn));
+  late final Animation<Offset> _slide = Tween(begin: const Offset(0, 0.4), end: Offset.zero).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOut, reverseCurve: Curves.easeIn));
+  Timer? _timer;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final still = PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context);
+    if (still) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
+    _timer = Timer(const Duration(seconds: 6), () {
+      if (still) {
+        widget.onDone();
+      } else {
+        _controller.reverse().then((_) => widget.onDone());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      bottom: MediaQuery.viewInsetsOf(context).bottom + 100,
+      left: 24,
+      right: 24,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: FadeTransition(
+            opacity: _fade,
+            child: _motion(
+              expressiveNotifier.value,
+              OfferPill(
+                message: widget.message,
+                action: widget.action,
+                onTap: () {
+                  widget.onDone();
+                  widget.onTap();
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _motion(bool expressive, Widget child) => expressive
+      ? ScaleTransition(scale: _scale, child: child)
+      : SlideTransition(position: _slide, child: child);
+}
+
+/// [message] with [action] as a button, drawn to match the look the app is
+/// in: solid for Expressive, glass on iOS, outlined on e-ink, and blurred
+/// otherwise. [inline] is for one that sits in the page with nothing under it
+/// to blur.
+class OfferPill extends StatelessWidget {
+  final String message;
+  final String action;
+  final VoidCallback onTap;
+  final ColorScheme? colors;
+  final bool inline;
+
+  const OfferPill({
+    super.key,
+    required this.message,
+    required this.action,
+    required this.onTap,
+    this.colors,
+    this.inline = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = colors ?? Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final expressive = expressiveNotifier.value;
+    final eink = PlayerSettings.einkMode;
+    final blurred = !inline && !eink && (glassLook || !expressive);
+
+    final Decoration shell;
+    if (eink) {
+      shell = ShapeDecoration(
+        color: cs.surface,
+        shape: StadiumBorder(side: BorderSide(color: cs.onSurface, width: 1.5)),
+      );
+    } else if (glassLook) {
+      shell = glassDecoration(context);
+    } else if (inline) {
+      shell = ShapeDecoration(
+        color: cs.onSurface.withValues(alpha: expressive ? 0.12 : 0.08),
+        shape: const StadiumBorder(),
+      );
+    } else if (expressive) {
+      shell = ShapeDecoration(color: cs.surfaceContainerHighest, shape: const StadiumBorder());
+    } else {
+      shell = ShapeDecoration(
+        color: cs.surface.withValues(alpha: 0.7),
+        shape: StadiumBorder(side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.25))),
+      );
+    }
+
+    Widget pill = DecoratedBox(
+      decoration: shell,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 6, 6, 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                message,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: tt.bodyMedium?.copyWith(
+                  color: cs.onSurface,
+                  fontWeight: FontWeight.w500,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              constraints: const BoxConstraints(minHeight: 36),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: ShapeDecoration(
+                color: eink ? cs.onSurface : cs.onSurface.withValues(alpha: 0.1),
+                shape: const StadiumBorder(),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.undo_rounded, size: 18, color: eink ? cs.surface : cs.onSurface),
+                  const SizedBox(width: 6),
+                  Text(
+                    action,
+                    style: tt.labelLarge?.copyWith(
+                      color: eink ? cs.surface : cs.onSurface,
+                      fontWeight: FontWeight.w700,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (blurred) {
+      pill = ClipPath(
+        clipper: const ShapeBorderClipper(shape: StadiumBorder()),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: pill,
+        ),
+      );
+    }
+
+    return Semantics(
+      button: true,
+      liveRegion: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: pill,
       ),
     );
   }

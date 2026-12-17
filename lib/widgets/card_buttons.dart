@@ -19,6 +19,7 @@ import '../services/api_service.dart';
 import '../services/audio_player_service.dart';
 import '../services/bookmark_service.dart';
 import '../services/chromecast_service.dart';
+import '../services/jump_undo.dart';
 import '../services/download_service.dart';
 import '../services/ebook_annotation_service.dart';
 import '../services/lyrics_service.dart';
@@ -1394,9 +1395,9 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
                           if (isActive || _isCasting) {
                             final seekDur = Duration(seconds: position.round());
                             if (_isCasting) {
-                              ChromecastService().seekTo(seekDur);
+                              JumpUndo.around(() => ChromecastService().seekTo(seekDur), casting: true);
                             } else {
-                              await widget.player.seekTo(seekDur);
+                              await JumpUndo.around(() => widget.player.seekTo(seekDur));
                               if (!widget.player.isPlaying) widget.player.play();
                             }
                           } else {
@@ -3476,9 +3477,9 @@ class _PlaybackHistorySheetBodyState extends State<_PlaybackHistoryBody>
             below: link(older),
             onTap: widget.isActive
                 ? () {
-                    widget.player.seekTo(
-                      Duration(seconds: event.positionSeconds.round()),
-                    );
+                    JumpUndo.around(() => widget.player.seekTo(
+                          Duration(seconds: event.positionSeconds.round()),
+                        ));
                     Navigator.pop(futureContext);
                     showOverlayToast(
                       widget.parentCtx,

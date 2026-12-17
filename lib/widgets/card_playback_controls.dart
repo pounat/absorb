@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import 'glass_look.dart';
 import '../services/audio_player_service.dart';
 import '../services/chromecast_service.dart';
+import '../services/jump_undo.dart';
 import 'card_buttons.dart';
 import 'expressive.dart';
 
@@ -266,7 +267,7 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
       children: [
         if (widget.showChapterButtons)
         Flexible(child: Pressable(focusCircle: true, 
-          onTap: cast.skipToPreviousChapter,
+          onTap: () => JumpUndo.around(cast.skipToPreviousChapter, casting: true),
           child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
             child: Icon(Icons.skip_previous_rounded, size: chIcon, color: cs.onSurfaceVariant),
           )),
@@ -293,7 +294,7 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
           )),
         if (widget.showChapterButtons)
         Flexible(child: Pressable(focusCircle: true, 
-          onTap: cast.skipToNextChapter,
+          onTap: () => JumpUndo.around(cast.skipToNextChapter, casting: true),
           child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
             child: Icon(Icons.skip_next_rounded, size: chIcon, color: cs.onSurfaceVariant),
           )),
@@ -316,7 +317,7 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
       children: [
         if (widget.showChapterButtons)
         Flexible(child: Pressable(focusCircle: true, 
-          onTap: widget.isActive ? widget.player.skipToPreviousChapter : null,
+          onTap: widget.isActive ? () => JumpUndo.around(widget.player.skipToPreviousChapter) : null,
           child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
             child: Icon(Icons.skip_previous_rounded, size: chIcon, color: widget.isActive ? cs.onSurfaceVariant : cs.onSurface.withValues(alpha: 0.12)),
           )),
@@ -344,7 +345,7 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
           )),
         if (widget.showChapterButtons)
         Flexible(child: Pressable(focusCircle: true, 
-          onTap: widget.isActive ? widget.player.skipToNextChapter : null,
+          onTap: widget.isActive ? () => JumpUndo.around(widget.player.skipToNextChapter) : null,
           child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
             child: Icon(Icons.skip_next_rounded, size: chIcon, color: widget.isActive ? cs.onSurfaceVariant : cs.onSurface.withValues(alpha: 0.12)),
           )),

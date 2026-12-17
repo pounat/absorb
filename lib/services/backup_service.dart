@@ -6,6 +6,7 @@ import '../widgets/nav_hold_options.dart'
     show navHoldTabs, navHoldPrefKey, navHoldMenuPrefKey;
 import 'audio_player_service.dart';
 import 'reader_font_service.dart';
+import 'saved_words.dart';
 import 'scoped_prefs.dart';
 import 'sleep_timer_service.dart';
 import 'user_account_service.dart';
@@ -378,6 +379,7 @@ class BackupService {
     // Ebook annotations (scoped, keyed by itemId). Highlights, bookmarks and
     // their notes live only on-device (ABS has no ebook annotation API), so
     // the backup is their only way to survive a reinstall.
+    final savedWords = await ScopedPrefs.getString(SavedWords.prefsKey);
     final ebookAnnotations = <String, String>{};
     final annotPrefix = '${scopePrefix}ebook_annotations_';
     for (final key in prefs.getKeys()) {
@@ -511,6 +513,7 @@ class BackupService {
       'metadataOverrides': metadataOverrides,
       'ebookAnnotations': ebookAnnotations,
       'podcastBookmarks': podcastBookmarks,
+      if (savedWords != null) 'savedWords': savedWords,
       'ereader': ereader,
       if (navHold.isNotEmpty) 'navHold': navHold,
       'podcastPrefs': podcastPrefs,
@@ -1103,6 +1106,9 @@ class BackupService {
     // overwritten: this device's own episode bookmarks live nowhere else, so a
     // straight replace would throw away anything made since the file was
     // written. Same position (within a second) counts as the same bookmark.
+    final savedWords = data['savedWords'];
+    if (savedWords is String) await SavedWords.importMerged(savedWords);
+
     final podcastBookmarks = data['podcastBookmarks'] as Map<String, dynamic>?;
     if (podcastBookmarks != null) {
       for (final entry in podcastBookmarks.entries) {

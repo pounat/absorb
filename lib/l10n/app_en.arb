@@ -359,6 +359,10 @@
       }
     }
   },
+  "downloadsFreeUpSpace": "Free up space",
+  "downloadsPickFinished": "Finished",
+  "downloadsPickUnopened": "Not opened in a month",
+  "downloadsPickLarge": "Over 500 MB",
   "downloadsDeleteContent": "Downloaded files will be removed from this device.",
   "downloadsDeletedCount": "Deleted {count} download(s)",
   "@downloadsDeletedCount": {
@@ -429,6 +433,21 @@
   "bookmarksTabBookmarks": "Bookmarks",
   "bookmarksTabHighlights": "Highlights",
   "highlightOpenInBook": "Open in book",
+  "bookmarksTabWords": "Words",
+  "wordsEmpty": "Words you look up while reading are kept here.",
+  "wordsReviewDue": "{count, plural, =1{Review 1 word} other{Review {count} words}}",
+  "@wordsReviewDue": {"placeholders": {"count": {"type": "int"}}},
+  "wordsReviewTitle": "Review words",
+  "wordsReviewLeft": "{count, plural, =1{1 word left} other{{count} words left}}",
+  "@wordsReviewLeft": {"placeholders": {"count": {"type": "int"}}},
+  "wordsReviewDone": "All caught up",
+  "wordsShowMeaning": "Show meaning",
+  "wordsForgot": "Forgot",
+  "wordsGotIt": "Got it",
+  "wordsSave": "Save word",
+  "wordsRemoveFromSaved": "Remove from saved words",
+  "wordsRemoved": "Removed \"{word}\"",
+  "@wordsRemoved": {"placeholders": {"word": {"type": "String"}}},
   "highlightDeleteAction": "Delete highlight",
   "highlightDeleted": "Highlight deleted",
   "highlightsDeleteCount": "Delete {count} highlight(s)?",
@@ -2507,6 +2526,8 @@
       }
     }
   },
+  "jumpUndoMessage": "Moved your spot",
+  "jumpUndoAction": "Undo",
   "booksInSeriesCount": "{count} books in this series",
   "@booksInSeriesCount": {
     "placeholders": {
@@ -6054,6 +6075,14 @@
     }
   },
   "readerNoHighlights": "No highlights yet",
+  "readerWords": "Words ({count})",
+  "@readerWords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "readerHistory": "History",
   "sessionReading": "Reading",
   "readerHistoryEmpty": "Pages you leave are listed here, so you can always get back to them.",
