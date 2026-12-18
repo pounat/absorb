@@ -185,11 +185,24 @@ class GroupNotification(
         }
     }
 
-    /** Speed of all running tasks in MB/s, or -1 when none is known */
+    private var lastSpeed = -1.0
+    private var lastSpeedTime = 0L
+
+    /**
+     * Speed of all running tasks in MB/s, or -1 when none is known. Between
+     * one file finishing and the next one reporting, the last speed holds for
+     * a few seconds so speed and time left don't blink out.
+     */
     val networkSpeed: Double
         get() {
             val speeds = taskSpeed.values
-            return if (speeds.isEmpty()) -1.0 else speeds.sum()
+            val now = System.currentTimeMillis()
+            if (speeds.isNotEmpty()) {
+                lastSpeed = speeds.sum()
+                lastSpeedTime = now
+                return lastSpeed
+            }
+            return if (now - lastSpeedTime < 5000) lastSpeed else -1.0
         }
 
     /** Sizes of the group's tasks; unknown ones get the average of the known */
@@ -786,9 +799,11 @@ object NotificationService {
                         builder.setProgress(100, 0, true)
                     }
                 }
+                // Absorb: while the group still runs, a file that finished must not
+                // post the running notification without its Cancel button
                 addGroupNotificationActions(
                     taskWorker,
-                    notificationType,
+                    if (isFinished) notificationType else NotificationType.running,
                     groupNotification,
                     builder
                 )

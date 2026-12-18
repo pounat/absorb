@@ -478,6 +478,11 @@ class PlayerSettings {
   static Future<void> setEpisodeNotifIntervalMinutes(int value) =>
       _set('episodeNotifIntervalMinutes', value, notify: true);
 
+  /// Whether the running download notification shows speed and time left
+  /// next to the percentage (Android).
+  static Future<bool> getDownloadNotifSpeed() => _get('downloadNotifSpeed', true);
+  static Future<void> setDownloadNotifSpeed(bool value) => _set('downloadNotifSpeed', value);
+
   static Future<int> getMaxConcurrentDownloads() =>
       _get('maxConcurrentDownloads', 1);
   static Future<void> setMaxConcurrentDownloads(int value) =>

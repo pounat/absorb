@@ -1596,6 +1596,24 @@ abstract class AppLocalizations {
   /// **'{time} left'**
   String downloadsTimeLeft(String time);
 
+  /// No description provided for @downloadNotifSpeedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed in download notification'**
+  String get downloadNotifSpeedTitle;
+
+  /// No description provided for @downloadNotifSpeedOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows speed and time left next to the percentage'**
+  String get downloadNotifSpeedOnSubtitle;
+
+  /// No description provided for @downloadNotifSpeedOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows only the percentage'**
+  String get downloadNotifSpeedOffSubtitle;
+
   /// No description provided for @downloadsCancel.
   ///
   /// In en, this message translates to:

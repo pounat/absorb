@@ -1449,14 +1449,13 @@ class DownloadService extends ChangeNotifier {
     _downloaderConfigured = true;
   }
 
-  /// Running text of a single-file download's notification. The package
-  /// fills in the tokens itself, so speed and time left update with the bar.
-  static const _singleFileRunningBody = '{progress} · {networkSpeed} · {timeRemaining}';
-
-  /// Running text of a multi-file book's group notification. The vendored
-  /// background_downloader fills in the bar, speed and time left for the
-  /// whole book from the bytes of all its files (packages/background_downloader).
-  static const _multiFileRunningBody = '{numFinished} / {numTotal} · {networkSpeed} · {timeRemaining}';
+  /// Running text of a download's notification. The package fills in the
+  /// tokens itself, so they update with the bar. For a multi-file book the
+  /// vendored background_downloader works out percentage, speed and time left
+  /// from the bytes of all its files, so it reads like one download
+  /// (packages/background_downloader).
+  static Future<String> _runningBody() async =>
+      await PlayerSettings.getDownloadNotifSpeed() ? '{progress} · {networkSpeed} · {timeRemaining}' : '{progress}';
 
   AppLocalizations? _l() {
     final ctx = rootNavigatorKey.currentContext;
@@ -2456,7 +2455,7 @@ class DownloadService extends ChangeNotifier {
           // Static text on iOS: iOS can't update a notification in place, so
           // dynamic tokens would re-issue it on every change.
           ? TaskNotification(title, l?.downloadNotifDownloadingTitle ?? 'Downloading')
-          : TaskNotification(title, multiFile ? _multiFileRunningBody : _singleFileRunningBody);
+          : TaskNotification(title, await _runningBody());
       final completeNotif = TaskNotification(
         l?.downloadNotifCompleteTitle ?? 'Download Complete',
         l?.downloadNotifCompleteBody(title) ?? '$title is ready to listen offline',
@@ -2638,7 +2637,7 @@ class DownloadService extends ChangeNotifier {
       final l = _l();
       final runningNotif = AppPlatform.isIOS
           ? TaskNotification(title, l?.downloadNotifDownloadingTitle ?? 'Downloading')
-          : TaskNotification(title, _singleFileRunningBody);
+          : TaskNotification(title, await _runningBody());
       final completeNotif = TaskNotification(
         l?.downloadNotifCompleteTitle ?? 'Download Complete',
         l?.downloadNotifCompleteBody(title) ?? '$title is ready to listen offline',

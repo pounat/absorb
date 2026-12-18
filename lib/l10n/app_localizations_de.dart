@@ -822,6 +822,17 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get downloadNotifSpeedTitle =>
+      'Geschwindigkeit in der Download-Benachrichtigung';
+
+  @override
+  String get downloadNotifSpeedOnSubtitle =>
+      'Zeigt Geschwindigkeit und Restzeit neben dem Prozentwert';
+
+  @override
+  String get downloadNotifSpeedOffSubtitle => 'Zeigt nur den Prozentwert';
+
+  @override
   String get downloadsCancel => 'Abbrechen';
 
   @override

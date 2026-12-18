@@ -793,6 +793,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get downloadNotifSpeedTitle => 'Speed in download notification';
+
+  @override
+  String get downloadNotifSpeedOnSubtitle =>
+      'Shows speed and time left next to the percentage';
+
+  @override
+  String get downloadNotifSpeedOffSubtitle => 'Shows only the percentage';
+
+  @override
   String get downloadsCancel => '取消';
 
   @override
