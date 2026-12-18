@@ -2227,9 +2227,11 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
             limit: 10,
           ) ??
           [];
+      // Switching accounts can keep the same library ID. Discard the old
+      // response before it can also throttle the new account's refresh.
+      if (!identical(_api, api) || _selectedLibraryId != libraryId || isOffline) return;
       _lastProgressShelvesFetchAt = DateTime.now();
       _lastProgressShelvesLibraryId = libraryId;
-      if (_selectedLibraryId != libraryId || isOffline) return;
 
       _mergeProgressShelves(sections);
       await (this as _AbsorbingMixin)._updateAbsorbingCache();
