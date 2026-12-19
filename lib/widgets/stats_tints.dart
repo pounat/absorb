@@ -11,14 +11,19 @@ enum StatTint { listening, reading, streak, best, finished, year, days, pace, sa
 /// theme's three color families instead. On e-ink there are none.
 class StatsTints {
   final ColorScheme cs;
-  const StatsTints(this.cs);
 
-  bool get _none => PlayerSettings.einkMode;
+  /// For a picture to share, which keeps its colors whatever this screen can
+  /// show and whatever look the app has on.
+  final bool picture;
+  const StatsTints(this.cs, {this.picture = false});
+
+  bool get _none => !picture && PlayerSettings.einkMode;
+  bool get _tonal => !picture && tonalLook;
 
   Color? of(StatTint tint) {
     if (_none) return null;
     if (tint == StatTint.listening) return cs.primary;
-    if (tonalLook) {
+    if (_tonal) {
       return switch (tint) {
         StatTint.reading || StatTint.best || StatTint.year || StatTint.saved => cs.tertiary,
         StatTint.streak || StatTint.days || StatTint.episodes => cs.secondary,
@@ -56,7 +61,7 @@ class StatsTints {
     final color = tint == null ? null : of(tint);
     if (color == null) return gray;
     if (cs.brightness == Brightness.dark) {
-      return Color.alphaBlend(color.withValues(alpha: tonalLook ? 0.16 : 0.13), gray);
+      return Color.alphaBlend(color.withValues(alpha: _tonal ? 0.16 : 0.13), gray);
     }
     return _onLight(color, 0.18);
   }
@@ -109,13 +114,14 @@ class ListenReadDays extends StatelessWidget {
   final List<({double listening, double reading})> days;
   final double height;
   final double grow;
+  final StatsTints? tints;
 
-  const ListenReadDays({super.key, required this.days, required this.height, this.grow = 1});
+  const ListenReadDays({super.key, required this.days, required this.height, this.grow = 1, this.tints});
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final tints = StatsTints(cs);
+    final tints = this.tints ?? StatsTints(cs);
     final most = days.fold(0.0, (most, d) => d.listening + d.reading > most ? d.listening + d.reading : most);
     Widget part(double seconds, Color color) => Container(
           height: (seconds / most * (height - 2) * grow).clamp(3.0, height).toDouble(),
@@ -157,6 +163,7 @@ class ListenReadBar extends StatelessWidget {
   final double reading;
   final double height;
   final double grow;
+  final StatsTints? tints;
 
   const ListenReadBar({
     super.key,
@@ -164,12 +171,13 @@ class ListenReadBar extends StatelessWidget {
     required this.reading,
     this.height = 10,
     this.grow = 1,
+    this.tints,
   });
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final tints = StatsTints(cs);
+    final tints = this.tints ?? StatsTints(cs);
     final total = listening + reading;
     final share = total > 0 ? listening / total : 0.0;
     final radius = Radius.circular(height / 2);

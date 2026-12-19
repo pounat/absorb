@@ -70,6 +70,32 @@ class ReviewSpan {
   int get hashCode => Object.hash(period, from, to, rolling);
 }
 
+/// What can be picked for [period], nearest first. [weekStart] is the first day
+/// of a week, 0 being Sunday.
+List<ReviewSpan> reviewSpansFor(ReviewPeriod period, DateTime now, int weekStart) {
+  final past = ReviewSpan.past(period, now);
+  switch (period) {
+    case ReviewPeriod.week:
+      final into = (now.weekday % 7 - weekStart + 7) % 7;
+      return [
+        past,
+        for (var i = 0; i < 26; i++) ReviewSpan.week(DateTime(now.year, now.month, now.day - into - 7 * i)),
+      ];
+    case ReviewPeriod.month:
+      return [
+        past,
+        for (var i = 0; i < 24; i++)
+          ReviewSpan.month(DateTime(now.year, now.month - i).year, DateTime(now.year, now.month - i).month),
+      ];
+    case ReviewPeriod.year:
+      return [
+        for (var y = now.year; y >= now.year - 6; y--) ReviewSpan.year(y),
+        // In December this is the year itself.
+        if (now.month != 12) past,
+      ];
+  }
+}
+
 /// One sitting with a book.
 class YearSession {
   final String bookId;
@@ -216,6 +242,34 @@ class YearBook {
     required this.seconds,
     this.rating,
   });
+
+  /// Tells books apart, also one that is gone from the server.
+  String get key => id.isNotEmpty ? id : 'title:$title';
+}
+
+/// How the books on a review are put in order.
+enum YearBookOrder { time, rating, mine }
+
+/// [books] in the chosen [order]. A book that has no rating, or that isn't in
+/// [mine] yet, comes after the ones that are, by time.
+List<YearBook> arrangeYearBooks(List<YearBook> books, YearBookOrder order, List<String> mine) {
+  switch (order) {
+    case YearBookOrder.time:
+      return books;
+    case YearBookOrder.rating:
+      final at = {for (var i = 0; i < books.length; i++) books[i].key: i};
+      return [...books]..sort((a, b) {
+          final byRating = (b.rating ?? 0).compareTo(a.rating ?? 0);
+          return byRating != 0 ? byRating : at[a.key]!.compareTo(at[b.key]!);
+        });
+    case YearBookOrder.mine:
+      final left = {for (final b in books) b.key: b};
+      return [
+        for (final key in mine)
+          if (left.remove(key) case final book?) book,
+        ...left.values,
+      ];
+  }
 }
 
 class YearAuthor {
@@ -239,6 +293,9 @@ class YearReview {
   /// Seconds for each of the span's bars.
   final List<int> bars;
 
+  /// The listening in each of [bars].
+  final List<int> listeningBars;
+
   /// Books finished, oldest first.
   final List<YearBook> finished;
 
@@ -248,6 +305,10 @@ class YearReview {
 
   /// Books by time spent, most first.
   final List<YearBook> topBooks;
+
+  /// Every book opened by time spent, then any finished with no time in these
+  /// days.
+  final List<YearBook> books;
   final List<YearAuthor> topAuthors;
   final int booksOpened;
 
@@ -261,10 +322,12 @@ class YearReview {
     required this.busiestDay,
     required this.busiestDaySeconds,
     required this.bars,
+    required this.listeningBars,
     required this.finished,
     required this.finishedCount,
     required this.finishedKnown,
     required this.topBooks,
+    this.books = const [],
     required this.topAuthors,
     required this.booksOpened,
   });
@@ -354,6 +417,7 @@ YearReview buildYearReview(YearReviewSource source, YearReviewFilter filter) {
 
   var listening = 0, reading = 0, count = 0;
   final bars = List<int>.filled(span.bars.length, 0);
+  final listeningBars = List<int>.filled(bars.length, 0);
   final days = <DateTime, int>{};
   for (final s in inSpan) {
     if (!kept.contains(s.bookId)) continue;
@@ -363,7 +427,9 @@ YearReview buildYearReview(YearReviewSource source, YearReviewFilter filter) {
       reading += s.seconds;
     }
     count++;
-    bars[span.barOf(s.start)] += s.seconds;
+    final bar = span.barOf(s.start);
+    bars[bar] += s.seconds;
+    if (s.listening) listeningBars[bar] += s.seconds;
     final day = DateTime(s.start.year, s.start.month, s.start.day);
     days[day] = (days[day] ?? 0) + s.seconds;
   }
@@ -394,8 +460,8 @@ YearReview buildYearReview(YearReviewSource source, YearReviewFilter filter) {
     for (final e in bookSeconds.entries)
       if (kept.contains(e.key)) e,
   ]..sort((a, b) => b.value.compareTo(a.value));
-  final topBooks = [
-    for (final e in opened.take(10))
+  final books = [
+    for (final e in opened)
       YearBook(
         id: e.key,
         title: bookTitle[e.key] ?? '',
@@ -403,6 +469,11 @@ YearReview buildYearReview(YearReviewSource source, YearReviewFilter filter) {
         seconds: e.value,
         rating: ratingOf[e.key],
       ),
+  ];
+  final timed = {for (final b in books) b.key};
+  final untimed = [
+    for (final b in finished)
+      if (timed.add(b.key)) YearBook(id: b.id, title: b.title, authors: b.authors, seconds: 0, rating: b.rating),
   ];
 
   final authorSeconds = <String, int>{};
@@ -428,10 +499,12 @@ YearReview buildYearReview(YearReviewSource source, YearReviewFilter filter) {
     busiestDay: busiest,
     busiestDaySeconds: busiestSeconds,
     bars: bars,
+    listeningBars: listeningBars,
     finished: finished,
     finishedCount: source.finishedCount,
     finishedKnown: source.finishedKnown,
-    topBooks: topBooks,
+    topBooks: books.take(10).toList(),
+    books: [...books, ...untimed],
     topAuthors: topAuthors.take(5).toList(),
     booksOpened: opened.length,
   );
