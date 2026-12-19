@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../utils/app_platform.dart';
 import '../utils/web_mini_stub.dart'
     if (dart.library.js_interop) '../utils/web_mini_web.dart';
+import 'full_screen.dart';
 
 /// The book on screen in the full player, for the mini player to show and
 /// start while nothing is loaded yet.
@@ -46,6 +47,7 @@ class MiniWindow {
   static Future<void> enter() async {
     if (!supported || active.value || _busy) return;
     _busy = true;
+    await FullScreen.exit();
     if (kIsWeb) {
       active.value = await webMiniShow(
         width: width,
