@@ -22,6 +22,7 @@ import 'narration_service.dart';
 import 'offline_source.dart';
 import 'server_backend.dart';
 import '../utils/app_platform.dart';
+import '../utils/download_rate.dart';
 import '../utils/percent_escapes.dart';
 import 'user_account_service.dart';
 
@@ -41,6 +42,14 @@ class DownloadInfo {
   final String? localDirPath;
   final String? libraryId;
 
+  /// While downloading: current speed in bytes per second, null when not
+  /// known yet. Live only, never stored.
+  final double? bytesPerSecond;
+
+  /// While downloading: time until done, null when not known yet. Live
+  /// only, never stored.
+  final Duration? timeRemaining;
+
   DownloadInfo({
     required this.itemId,
     this.status = DownloadStatus.none,
@@ -53,6 +62,8 @@ class DownloadInfo {
     this.localCoverPath,
     this.localDirPath,
     this.libraryId,
+    this.bytesPerSecond,
+    this.timeRemaining,
   });
 
   Map<String, dynamic> toJson() => {
@@ -183,11 +194,12 @@ class _PendingBook {
 
   final Map<int, double> trackProgress = {};
   final Map<int, TaskStatus> trackStatus = {};
+  /// Latest speed and size each track reported, for the book's speed and
+  /// time left.
+  final Map<int, DownloadFileRate> trackRates = {};
+  /// The book's smoothed speed and time left, null until a track has a speed.
+  DownloadRate? rate;
   DateTime lastUi = DateTime.fromMillisecondsSinceEpoch(0);
-  /// Throttle state for the byte-accurate notification overlay.
-  int notifPct = -1;
-  int notifDone = -1;
-  DateTime notifPost = DateTime.fromMillisecondsSinceEpoch(0);
   /// Last time any track update arrived, so the slot-leak reconciler can spot a
   /// book whose terminal updates were missed.
   DateTime lastUpdate = DateTime.fromMillisecondsSinceEpoch(0);
@@ -1437,6 +1449,14 @@ class DownloadService extends ChangeNotifier {
     _downloaderConfigured = true;
   }
 
+  /// Running text of a download's notification. The package fills in the
+  /// tokens itself, so they update with the bar. For a multi-file book the
+  /// vendored background_downloader works out percentage, speed and time left
+  /// from the bytes of all its files, so it reads like one download
+  /// (packages/background_downloader).
+  static Future<String> _runningBody() async =>
+      await PlayerSettings.getDownloadNotifSpeed() ? '{progress} · {networkSpeed} · {timeRemaining}' : '{progress}';
+
   AppLocalizations? _l() {
     final ctx = rootNavigatorKey.currentContext;
     return ctx != null ? AppLocalizations.of(ctx) : null;
@@ -2424,9 +2444,9 @@ class DownloadService extends ChangeNotifier {
       await _persistPending();
 
       // One notification per book instead of one per file task. Multi-file
-      // books group their tasks under a per-book group notification (the
-      // package's group progress is finished-files / total, so the bar steps
-      // per file); single-file books keep the byte-accurate per-task progress.
+      // books group their tasks under a per-book group notification, whose
+      // bar, speed and time left the vendored package works out from the bytes
+      // of all files; single-file books use the per-task progress.
       // The title is baked into the strings because task tokens aren't
       // substituted in group notifications.
       final l = _l();
@@ -2435,7 +2455,7 @@ class DownloadService extends ChangeNotifier {
           // Static text on iOS: iOS can't update a notification in place, so
           // dynamic tokens would re-issue it on every change.
           ? TaskNotification(title, l?.downloadNotifDownloadingTitle ?? 'Downloading')
-          : TaskNotification(title, multiFile ? '{numFinished} / {numTotal}' : '{progress}');
+          : TaskNotification(title, await _runningBody());
       final completeNotif = TaskNotification(
         l?.downloadNotifCompleteTitle ?? 'Download Complete',
         l?.downloadNotifCompleteBody(title) ?? '$title is ready to listen offline',
@@ -2617,7 +2637,7 @@ class DownloadService extends ChangeNotifier {
       final l = _l();
       final runningNotif = AppPlatform.isIOS
           ? TaskNotification(title, l?.downloadNotifDownloadingTitle ?? 'Downloading')
-          : TaskNotification(title, '{progress}');
+          : TaskNotification(title, await _runningBody());
       final completeNotif = TaskNotification(
         l?.downloadNotifCompleteTitle ?? 'Download Complete',
         l?.downloadNotifCompleteBody(title) ?? '$title is ready to listen offline',
@@ -2986,9 +3006,27 @@ class DownloadService extends ChangeNotifier {
       final prog = update.progress;
       if (prog >= 0 && prog <= 1) {
         p.trackProgress[i] = prog;
+        p.trackRates[i] = DownloadFileRate(
+          progress: prog,
+          expectedBytes: update.hasExpectedFileSize ? update.expectedFileSize : -1,
+          // The package reports MB/s in decimal megabytes.
+          bytesPerSecond: update.hasNetworkSpeed ? update.networkSpeed * 1000 * 1000 : -1,
+          active: prog < 1,
+        );
         _emitBookProgress(itemId, p);
       }
     } else if (update is TaskStatusUpdate) {
+      // A track that stopped (paused, waiting, done, failed) no longer adds to
+      // the book's speed.
+      final last = p.trackRates[i];
+      if (last != null && update.status != TaskStatus.running) {
+        p.trackRates[i] = DownloadFileRate(
+          progress: update.status == TaskStatus.complete ? 1 : last.progress,
+          expectedBytes: last.expectedBytes,
+          bytesPerSecond: -1,
+          active: false,
+        );
+      }
       if (_signInRanOut(itemId, p, update)) {
         p.signInRenewals++;
         unawaited(_carryOnWithFreshSignIn(itemId, i, update));
@@ -3077,7 +3115,8 @@ class DownloadService extends ChangeNotifier {
     final now = DateTime.now();
     if (now.difference(p.lastUi).inMilliseconds < 250) return;
     p.lastUi = now;
-    unawaited(_updateBookNotification(itemId, p, now));
+    final reading = DownloadRate.combine(p.trackRates.values, p.trackCount);
+    if (reading != null) p.rate = reading.smoothedWith(p.rate);
     _downloads[itemId] = DownloadInfo(
       itemId: itemId,
       status: DownloadStatus.downloading,
@@ -3086,6 +3125,8 @@ class DownloadService extends ChangeNotifier {
       author: p.author,
       coverUrl: p.coverUrl,
       libraryId: p.libraryId,
+      bytesPerSecond: p.rate?.bytesPerSecond,
+      timeRemaining: p.rate?.remaining,
     );
     notifyListeners();
   }
@@ -3429,56 +3470,6 @@ class DownloadService extends ChangeNotifier {
       h = (h * 31 + u) & 0xFFFFFFFF;
     }
     return h >= 0x80000000 ? h - 0x100000000 : h;
-  }
-
-  /// Byte-accurate progress for a multi-file book's notification (Android).
-  /// The package's group notification only counts finished files, so with
-  /// parallel per-file tasks the bar sits at 0 until files start completing
-  /// (a half-downloaded book reads "0 / 5"). We already aggregate the real
-  /// byte progress for the in-app UI, so post it onto the same notification
-  /// id the package uses. The package only re-posts on task state changes
-  /// (enqueue/start/finish), so between those moments this owns the
-  /// notification, and the package's terminal complete/error post still
-  /// lands last.
-  Future<void> _updateBookNotification(String itemId, _PendingBook p, DateTime now) async {
-    if (!AppPlatform.isAndroid || p.trackCount <= 1) return;
-    if (p.finalizing || p.cancelled) return;
-    final done = p.trackStatus.values.where((s) => s == TaskStatus.complete).length;
-    if (done >= p.trackCount) return; // the terminal post owns it from here
-    final pct = (p.overallProgress * 100).clamp(0.0, 100.0).round();
-    if (pct == p.notifPct && done == p.notifDone) return;
-    if (now.difference(p.notifPost).inMilliseconds < 1000) return;
-    p.notifPct = pct;
-    p.notifDone = done;
-    p.notifPost = now;
-    try {
-      await FlutterLocalNotificationsPlugin().show(
-        _groupNotifId(itemId),
-        p.title,
-        '$done / ${p.trackCount}',
-        NotificationDetails(
-          // Same channel the package posts on, so no second channel shows up
-          // in the app's notification settings.
-          android: AndroidNotificationDetails(
-            'background_downloader',
-            'Downloads',
-            importance: Importance.low,
-            priority: Priority.low,
-            ongoing: true,
-            autoCancel: false,
-            onlyAlertOnce: true,
-            showProgress: true,
-            maxProgress: 100,
-            progress: pct,
-            // The package's own download icon (kept alive by its Kotlin R
-            // reference), so the icon doesn't flick when the package posts.
-            icon: 'outline_file_download_24',
-          ),
-        ),
-      );
-    } catch (e) {
-      debugPrint('[Download] progress notification failed: $e');
-    }
   }
 
   Future<void> _cancelSiblings(

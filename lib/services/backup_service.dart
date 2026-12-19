@@ -71,6 +71,7 @@ class BackupService {
       'podcastTabLibraryId': await PlayerSettings.getPodcastTabLibraryId(),
       'episodeNotifIntervalMinutes': await PlayerSettings.getEpisodeNotifIntervalMinutes(),
       'maxConcurrentDownloads': await PlayerSettings.getMaxConcurrentDownloads(),
+      'downloadNotifSpeed': await PlayerSettings.getDownloadNotifSpeed(),
       'colorSource': await PlayerSettings.getColorSource(),
       'flatBackground': await PlayerSettings.getFlatBackground(),
       'tonalBackground': await PlayerSettings.getTonalBackground(),
@@ -666,6 +667,7 @@ class BackupService {
     if (s['statsTabShown'] != null) PlayerSettings.setStatsTabShown(s['statsTabShown'] as bool);
     if (s['episodeNotifIntervalMinutes'] != null) PlayerSettings.setEpisodeNotifIntervalMinutes(s['episodeNotifIntervalMinutes'] as int);
     if (s['maxConcurrentDownloads'] != null) PlayerSettings.setMaxConcurrentDownloads(s['maxConcurrentDownloads'] as int);
+    if (s['downloadNotifSpeed'] != null) PlayerSettings.setDownloadNotifSpeed(s['downloadNotifSpeed'] as bool);
     if (s['colorSource'] != null) PlayerSettings.setColorSource(s['colorSource'] as String);
     if (s['flatBackground'] != null) PlayerSettings.setFlatBackground(s['flatBackground'] as bool);
     if (s['tonalBackground'] is bool) PlayerSettings.setTonalBackground(s['tonalBackground'] as bool);

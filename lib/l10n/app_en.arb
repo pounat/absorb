@@ -353,6 +353,18 @@
   "downloadsCompleted": "Completed",
   "downloadsEbooks": "Ebooks",
   "downloadsWaiting": "Waiting...",
+  "downloadsTimeLeft": "{time} left",
+  "@downloadsTimeLeft": {
+    "description": "Time until an active download is done, shown after its speed, e.g. 4:05 left",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadNotifSpeedTitle": "Speed in download notification",
+  "downloadNotifSpeedOnSubtitle": "Shows speed and time left next to the percentage",
+  "downloadNotifSpeedOffSubtitle": "Shows only the percentage",
   "downloadsCancel": "Cancel",
   "downloadsDelete": "Delete",
   "downloadsDeleteCount": "Delete {count} download(s)?",

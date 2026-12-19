@@ -366,6 +366,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _castThroughPhone = false;
   int _episodeNotifMinutes = 0;
   int _maxConcurrentDownloads = 1;
+  bool _downloadNotifSpeed = true;
   bool _hideEbookOnly = false;
   bool _showAudibleRating = true;
   bool _showGoodreadsButton = false;
@@ -1526,7 +1527,9 @@ class SettingsScreenState extends State<SettingsScreen> {
     final carPodcastSort = await PlayerSettings.getCarPodcastSort();
     final carEpisodesOldestFirst = await PlayerSettings.getCarEpisodesOldestFirst();
     final carGroupContinue = await PlayerSettings.getCarGroupContinue();
+    final downloadNotifSpeed = await PlayerSettings.getDownloadNotifSpeed();
     if (mounted) setState(() {
+      _downloadNotifSpeed = downloadNotifSpeed;
       _podcastTabEnabled = podcastTabEnabled;
       _podcastTabLibraryId = podcastTabLibraryId;
       _statsTabShown = statsTabShown;
@@ -4839,6 +4842,18 @@ class SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 8),
               ],
             ),
+          ),
+          if (AppPlatform.isAndroid)
+          SettingsSwitchTile(
+            title: l.downloadNotifSpeedTitle,
+            subtitle: _downloadNotifSpeed
+                ? l.downloadNotifSpeedOnSubtitle
+                : l.downloadNotifSpeedOffSubtitle,
+            value: _downloadNotifSpeed,
+            onChanged: _loaded ? (v) {
+              setState(() => _downloadNotifSpeed = v);
+              PlayerSettings.setDownloadNotifSpeed(v);
+            } : null,
           ),
           SettingsSwitchTile(
             title: l.autoDownloadOnWifi,

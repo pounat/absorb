@@ -823,6 +823,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get downloadsWaiting => 'Warten...';
 
   @override
+  String downloadsTimeLeft(String time) {
+    return 'noch $time';
+  }
+
+  @override
+  String get downloadNotifSpeedTitle =>
+      'Geschwindigkeit in der Download-Benachrichtigung';
+
+  @override
+  String get downloadNotifSpeedOnSubtitle =>
+      'Zeigt Geschwindigkeit und Restzeit neben dem Prozentwert';
+
+  @override
+  String get downloadNotifSpeedOffSubtitle => 'Zeigt nur den Prozentwert';
+
+  @override
   String get downloadsCancel => 'Abbrechen';
 
   @override
