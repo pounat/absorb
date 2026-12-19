@@ -3806,6 +3806,38 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hideEbookOnlyOffSubtitle => 'Off - all library items shown';
 
   @override
+  String get libraryRowsSetting => 'Books as a list';
+
+  @override
+  String get libraryRowsSettingOnSubtitle =>
+      'The Library tab shows each book as a row with cover, title, author, narrator and length';
+
+  @override
+  String get libraryRowsSettingOffSubtitle =>
+      'Off - books show as a grid of covers';
+
+  @override
+  String get libraryShelfRowsSetting => 'Series and collections as rows';
+
+  @override
+  String get libraryShelfRowsSettingOnSubtitle =>
+      'Each series, collection and playlist shows as a row with its covers side by side';
+
+  @override
+  String get libraryShelfRowsSettingOffSubtitle =>
+      'Off - series and collections show as stacked covers in a grid';
+
+  @override
+  String get libraryAlphabetBarSetting => 'A–Z scrollbar';
+
+  @override
+  String get libraryAlphabetBarSettingOnSubtitle =>
+      'A letter bar on the right of every library tab jumps to a letter while sorted by name';
+
+  @override
+  String get libraryAlphabetBarSettingOffSubtitle => 'Off - no letter bar';
+
+  @override
   String get audibleRatings => 'Audible ratings';
 
   @override
