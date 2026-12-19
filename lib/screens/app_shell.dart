@@ -23,9 +23,11 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
     show ImageRenderMethodForWeb;
+import '../utils/screen_corner.dart';
 import '../utils/cover_accent.dart';
 import '../main.dart'
-    show snappyTransitionsNotifier, einkModeNotifier, coverSeedNotifier, rootNavigatorKey, applyOrientationLock, applyEinkModeTheme;
+    show snappyTransitionsNotifier, einkModeNotifier, coverSeedNotifier, colorSourceNotifier, rootNavigatorKey, applyOrientationLock, applyEinkModeTheme;
+import '../services/frame_watch.dart';
 import '../services/scoped_prefs.dart';
 import '../services/native_tab_bar.dart';
 import '../widgets/flip_to_player.dart';
@@ -104,6 +106,7 @@ import '../utils/desktop_right_click.dart';
 import '../utils/desktop_workspace.dart';
 import '../utils/local_path.dart';
 import '../utils/phone_sideways.dart';
+import '../utils/haptics.dart';
 
 class AppShell extends StatefulWidget {
   final bool startOnAbsorbing;
@@ -272,6 +275,9 @@ class _AppShellState extends State<AppShell>
   String? _glassSignature;
   bool _glassCovered = false;
   bool _glassHiddenSent = false;
+  // Slid away by scrolling down on a phone on its side, and on which tab.
+  bool _glassAway = false;
+  int _glassAwayPage = -1;
 
   // Lazily build tabs so startup on Absorbing does not initialize Home/Library
   // work until the user actually visits those tabs.
@@ -468,8 +474,13 @@ class _AppShellState extends State<AppShell>
       setState(() => _currentIndex = index);
       _syncPlayerOnScreen();
     } else {
+      // The page goes off toward the tab it came from and the new one comes
+      // in from the side of the tab that was picked.
+      final ahead = index > _currentIndex ? 1.0 : -1.0;
+      _slideSide = -ahead;
       _fadeController.reverse().then((_) {
         if (!mounted) return;
+        _slideSide = ahead;
         setState(() {
           _currentIndex = index;
         });
@@ -497,7 +508,7 @@ class _AppShellState extends State<AppShell>
     if (index < 0 || !mounted || (index == 3 && !_statsTabShown)) return;
     if (index != _currentIndex) {
       if (!await _navigateToAfterPaneReset(index)) return;
-      // The tabs fade over, so the new one is not showing yet.
+      // The tabs slide over, so the new one is not showing yet.
       for (var i = 0; i < 20 && mounted && _currentIndex != index; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 30));
       }
@@ -524,6 +535,9 @@ class _AppShellState extends State<AppShell>
       unawaited(openReaderForItem(context, readerId));
     } else if (popup == WebLocation.adminPopup) {
       _openAdminInPane();
+    } else if (popup == WebLocation.seriesScanPopup) {
+      (_paneNavigatorKey.currentState ?? Navigator.of(context))
+          .push(MaterialPageRoute<void>(builder: (_) => const UpcomingReleasesScreen()));
     }
   }
 
@@ -676,6 +690,11 @@ class _AppShellState extends State<AppShell>
     value: 1.0,
   );
 
+  // Which way the page is sliding while [_fadeController] runs: -1 toward
+  // the left, 1 in from the right.
+  double _slideSide = 0;
+  static const _slideTravel = 40.0;
+
   void _loadStartScreen() {
     PlayerSettings.getStartScreen().then((idx) {
       if (idx == 3 && !_statsTabShown) return;
@@ -693,6 +712,7 @@ class _AppShellState extends State<AppShell>
     super.initState();
     _instance = this;
     WindowBackdrop.style.addListener(_onWindowBackdropChanged);
+    colorSourceNotifier.addListener(_onColorSourceChanged);
     WindowBackdrop.frost.addListener(_onWindowBackdropChanged);
     _incomingNotifications =
         BookOrbitNotificationSocket.instance.incoming.listen(showIncomingNotificationToast);
@@ -750,6 +770,7 @@ class _AppShellState extends State<AppShell>
     expressiveNotifier.addListener(_onExpressiveChanged);
     PhoneSideways.chargerOnLeft.addListener(_onExpressiveChanged);
     PhoneSideways.listen();
+    ScreenCorner.ask();
     NativeTabBar.onSelect = _onGlassTabSelected;
     NativeTabBar.onHold = _onGlassTabHeld;
     _loadPodcastTabPrefs();
@@ -821,6 +842,7 @@ class _AppShellState extends State<AppShell>
     _glassSignature = null;
     _glassCovered = false;
     _glassHiddenSent = false;
+    _glassAway = false;
     NativeTabBar.active.value = false;
     NativeTabBar.shownPage.value = null;
     unawaited(NativeTabBar.remove());
@@ -828,7 +850,7 @@ class _AppShellState extends State<AppShell>
 
   void _onGlassTabHeld(String id) {
     if (!mounted || !_glassNav) return;
-    HapticFeedback.mediumImpact();
+    Haptics.medium();
     unawaited(_runNavHold(id));
   }
 
@@ -866,9 +888,8 @@ class _AppShellState extends State<AppShell>
   void _syncGlassNav(
     LibraryProvider lib,
     bool podcastsShown,
-    List<NavigationDestination> destinations, {
-    Rect? side,
-  }) {
+    List<NavigationDestination> destinations,
+  ) {
     final ids = _destTabs(podcastsShown);
     final isPodcast = !podcastsShown && lib.isPodcastLibrary;
     final tabs = [
@@ -884,18 +905,18 @@ class _AppShellState extends State<AppShell>
     final tint = cs.primary.toARGB32();
     final dark = cs.brightness == Brightness.dark;
     final covered = !(ModalRoute.of(context)?.isCurrent ?? true);
+    final sideways = _phoneOnItsSide(context);
     final signature = [
       for (final t in tabs) '${t.id}|${t.title}|${t.icon}',
       selected,
       tint,
       dark,
-      side,
-      PhoneSideways.chargerOnLeft.value,
     ].join(';');
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted || !_glassNav) return;
       _glassCovered = covered;
       _pushGlassHidden();
+      if (_glassAway && (covered || !sideways || _currentIndex != _glassAwayPage)) _setGlassAway(false);
       if (signature == _glassSignature) return;
       _glassSignature = signature;
       final height = await NativeTabBar.show(
@@ -903,8 +924,6 @@ class _AppShellState extends State<AppShell>
         selected: selected,
         tintArgb: tint,
         dark: dark,
-        side: side,
-        reversed: !PhoneSideways.chargerOnLeft.value,
       );
       if (!mounted || !_glassNav) return;
       if (height == null) {
@@ -1026,6 +1045,7 @@ class _AppShellState extends State<AppShell>
   @override
   void dispose() {
     WindowBackdrop.style.removeListener(_onWindowBackdropChanged);
+    colorSourceNotifier.removeListener(_onColorSourceChanged);
     WindowBackdrop.frost.removeListener(_onWindowBackdropChanged);
     WebAddress.instance.detach(this);
     if (AppPlatform.lacksPhonePlugins) {
@@ -1066,6 +1086,11 @@ class _AppShellState extends State<AppShell>
     super.dispose();
   }
 
+  void _onColorSourceChanged() {
+    _lastCoverItemId = null;
+    _deriveCoverScheme();
+  }
+
   void _onLibraryChanged() {
     if (!mounted) return;
     // Re-derive cover scheme whenever absorbing list changes so the app
@@ -1092,6 +1117,8 @@ class _AppShellState extends State<AppShell>
       return false;
     }
     if (itemId == _lastCoverItemId) return true;
+    // The app takes its color from the cover only when no color is picked.
+    if (colorSourceNotifier.value == 'manual') return false;
 
     final lib = context.read<LibraryProvider>();
     final coverUrl = lib.getCoverUrl(itemId, width: 400);
@@ -1389,6 +1416,7 @@ class _AppShellState extends State<AppShell>
 
   @override
   Widget build(BuildContext context) {
+    FrameWatch.place = const ['home', 'library', 'absorbing', 'stats', 'settings'][_currentIndex.clamp(0, 4)];
     if (AppPlatform.isWeb && _addressIndex != null && _addressIndex != _currentIndex) {
       _addressIndex = _currentIndex;
       WidgetsBinding.instance.addPostFrameCallback((_) => _reportAddressTab());
@@ -1428,9 +1456,9 @@ class _AppShellState extends State<AppShell>
               ? _buildSideways(context)
               : Scaffold(
                   extendBody: _glassNav || _floatingNav,
-                  body: _floatingNav
+                  body: _floatingNav || _glassNav
                       ? NotificationListener<ScrollNotification>(
-                          onNotification: _onPageScroll,
+                          onNotification: _floatingNav ? _onPageScroll : _onGlassScroll,
                           child: _buildPageStack(context),
                         )
                       : _buildPageStack(context),
@@ -1635,14 +1663,25 @@ class _AppShellState extends State<AppShell>
   final GlobalKey _pageStackKey = GlobalKey();
 
   Widget _buildPageStack(BuildContext context) {
-    return FadeTransition(
+    // The page is drawn once and the picture of it moved and faded, so a
+    // heavy page like the player isn't drawn again on every frame.
+    return AnimatedBuilder(
       key: _pageStackKey,
-      opacity: _fadeController,
-      child: IndexedStack(
-        index: _currentIndex,
-        children: List<Widget>.generate(
-          _pages.length,
-          (i) => _pages[i] ?? const SizedBox.shrink(),
+      animation: _fadeController,
+      builder: (context, child) {
+        final away = 1 - Curves.easeOutCubic.transform(_fadeController.value);
+        return Transform.translate(offset: Offset(_slideSide * _slideTravel * away, 0), child: child);
+      },
+      child: FadeTransition(
+        opacity: _fadeController,
+        child: RepaintBoundary(
+          child: IndexedStack(
+            index: _currentIndex,
+            children: List<Widget>.generate(
+              _pages.length,
+              (i) => _pages[i] ?? const SizedBox.shrink(),
+            ),
+          ),
         ),
       ),
     );
@@ -2211,6 +2250,39 @@ class _AppShellState extends State<AppShell>
     return false;
   }
 
+  static bool _phoneOnItsSide(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return size.width > size.height && size.shortestSide < 600;
+  }
+
+  /// On a phone on its side the system's tab bar slides away while a page
+  /// scrolls down, to give the page the room, and comes back as it scrolls
+  /// up or reaches the top.
+  bool _onGlassScroll(ScrollNotification n) {
+    if (n.metrics.axis != Axis.vertical || _currentIndex == 2 || !_phoneOnItsSide(context)) return false;
+    final m = n.metrics;
+    if (n is OverscrollNotification) {
+      if (n.overscroll < 0) _setGlassAway(false);
+    } else if (n is ScrollUpdateNotification) {
+      final delta = n.scrollDelta ?? 0;
+      if (m.pixels <= m.minScrollExtent) {
+        _setGlassAway(false);
+      } else if (m.pixels < m.maxScrollExtent) {
+        // The bounce past the end of a list isn't a scroll back up.
+        if (delta > 6 && m.pixels > m.minScrollExtent + 40) _setGlassAway(true);
+        if (delta < -6) _setGlassAway(false);
+      }
+    }
+    return false;
+  }
+
+  void _setGlassAway(bool away) {
+    if (away == _glassAway) return;
+    _glassAway = away;
+    _glassAwayPage = _currentIndex;
+    unawaited(NativeTabBar.setAway(away));
+  }
+
   /// On its side a phone keeps its tabs at the charger end, and the page has
   /// the rest of the screen.
   Widget _buildSideways(BuildContext context) {
@@ -2221,7 +2293,6 @@ class _AppShellState extends State<AppShell>
     final podcastsShown = _podcastsShown(lib);
     final destinations = _buildDestinations(context, podcastsShown);
     final bar = PhoneSideways.tabBar(mq.size, mq.padding);
-    if (_glassNav) _syncGlassNav(lib, podcastsShown, destinations, side: bar);
     final still = einkModeNotifier.value || MediaQuery.disableAnimationsOf(context);
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -2235,8 +2306,7 @@ class _AppShellState extends State<AppShell>
             ),
             child: SidewaysScope(padding: mq.padding, child: _buildPageStack(context)),
           ),
-          if (!_glassNav)
-            Positioned.fromRect(
+          Positioned.fromRect(
               rect: bar,
               // Out of the way of the card growing over the whole screen.
               child: ValueListenableBuilder<bool>(
@@ -2253,7 +2323,7 @@ class _AppShellState extends State<AppShell>
                   destinations: destinations,
                   onSelected: (dest) => _selectDestination(dest, podcastsShown),
                   onLongPress: (slot) {
-                    HapticFeedback.mediumImpact();
+                    Haptics.medium();
                     unawaited(_runNavHold(_tabForSlot(slot, destinations.length)));
                   },
                 ),
@@ -2335,7 +2405,7 @@ class _AppShellState extends State<AppShell>
         compact: isPhoneLandscape,
         onSelected: (dest) => _selectDestination(dest, podcastsShown),
         onLongPress: (slot) {
-          HapticFeedback.mediumImpact();
+          Haptics.medium();
           unawaited(_runNavHold(_tabForSlot(slot, destinations.length)));
         },
       );
@@ -2404,7 +2474,7 @@ class _AppShellState extends State<AppShell>
     final width = MediaQuery.sizeOf(context).width - inset.left - inset.right;
     if (width <= 0 || destCount <= 0) return;
     final slot = ((dx - inset.left) / (width / destCount)).floor().clamp(0, destCount - 1);
-    HapticFeedback.mediumImpact();
+    Haptics.medium();
     unawaited(_runNavHold(_tabForSlot(slot, destCount)));
   }
 

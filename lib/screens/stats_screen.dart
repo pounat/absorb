@@ -12,12 +12,15 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
+import '../services/api_service.dart';
 import '../services/audio_player_service.dart';
 import '../services/device_time_zone.dart';
 import '../services/scoped_prefs.dart';
 import '../services/user_account_service.dart';
+import '../services/year_review.dart';
 import '../utils/desktop_workspace.dart';
 import '../utils/stats_calendar.dart';
+import '../utils/stats_streak.dart';
 import '../widgets/absorb_page_header.dart';
 import '../widgets/absorb_slider.dart';
 import '../widgets/adaptive_modal.dart';
@@ -26,6 +29,7 @@ import '../widgets/stats_charts.dart';
 import '../widgets/stats_tints.dart';
 import '../widgets/day_sessions_sheet.dart';
 import '../widgets/listening_session_card.dart';
+import '../widgets/review_span_picker.dart';
 import '../widgets/overlay_toast.dart';
 import '../main.dart' show flatNotifier;
 import '../widgets/cover_glow.dart';
@@ -69,10 +73,14 @@ class _StatsScreenState extends State<StatsScreen>
   double _selectedDaySeconds = 0;
   double _timeSavedSeconds = 0;
   DateTime? _timeSavedSince;
-  int _yirYear = DateTime.now().year;
+  // Null until the length picked last time is read back.
+  ReviewSpan? _yirSpan;
   Map<String, dynamic>? _yirData;
   bool _yirLoading = false;
-  int? _yirLoadedYear;
+  ReviewSpan? _yirLoadedSpan;
+  int _yirGeneration = 0;
+  final Map<ReviewSpan, Map<String, dynamic>> _yirKept = {};
+  static const _kReviewPeriod = 'stats_review_period';
   // BookOrbit keeps listening and reading apart: 'all', 'listening' or
   // 'reading'.
   String _media = 'all';
@@ -115,7 +123,13 @@ class _StatsScreenState extends State<StatsScreen>
     _loadGoalSettings();
     SharedPreferences.getInstance().then((prefs) {
       final media = prefs.getString(_kMedia);
-      if (mounted && media != null && media != _media) setState(() => _media = media);
+      final period = ReviewPeriod.values.firstWhere((p) => p.name == prefs.getString(_kReviewPeriod),
+          orElse: () => ReviewPeriod.year);
+      if (!mounted) return;
+      setState(() {
+        if (media != null) _media = media;
+        _yirSpan ??= reviewSpansFor(period, DateTime.now(), _weekStart).first;
+      });
     });
   }
 
@@ -228,20 +242,66 @@ class _StatsScreenState extends State<StatsScreen>
     });
   }
 
-  Future<void> _loadYearReview(int year) async {
+  void _pickReview(ReviewSpan span) {
+    if (span.period != _yirSpan?.period) {
+      SharedPreferences.getInstance().then((prefs) => prefs.setString(_kReviewPeriod, span.period.name));
+    }
+    _loadReview(span);
+  }
+
+  Future<void> _loadReview(ReviewSpan span) async {
     final api = context.read<AuthProvider>().apiService;
     if (api == null) return;
+    final generation = ++_yirGeneration;
+    final kept = _yirKept[span];
     setState(() {
-      _yirYear = year;
-      _yirLoading = true;
+      _yirSpan = span;
+      _yirLoading = kept == null;
+      if (kept != null) {
+        _yirData = kept;
+        _yirLoadedSpan = span;
+      }
     });
-    final data = await api.getMyYearStats(year);
-    if (!mounted) return;
+    if (kept != null) return;
+    final data = await _reviewOf(api, span);
+    if (!mounted || generation != _yirGeneration) return;
+    if (data != null && data['missingWeeks'] == null) _yirKept[span] = data;
     setState(() {
       _yirData = data;
-      _yirLoadedYear = year;
+      _yirLoadedSpan = span;
       _yirLoading = false;
     });
+  }
+
+  /// The servers only add up whole years, so anything else is worked out from
+  /// the sessions and put in the same shape.
+  Future<Map<String, dynamic>?> _reviewOf(ApiService api, ReviewSpan span) async {
+    final year = span.wholeYear;
+    if (year != null) return api.getMyYearStats(year);
+    final splits = _stats?['bookOrbit'] != null;
+    final thisYear = DateTime.now().year;
+    final hidden = span.years.contains(thisYear) ? context.read<LibraryProvider>().yearHiddenIds : const <String>{};
+    var source = await api.yearReviewSource(span);
+    if (source == null) return null;
+    if (hidden.isNotEmpty) source = source.withoutFinished(hidden, thisYear);
+    final all = buildYearReview(source, const YearReviewFilter(podcasts: true));
+    final books = source.hasPodcasts ? buildYearReview(source, const YearReviewFilter()) : all;
+    final top = all.topBar;
+    return {
+      'totalListeningTime': all.listeningSeconds,
+      if (splits) 'bookOrbitReadingTime': all.readingSeconds,
+      if (splits) 'bookOrbitActiveDays': all.activeDays,
+      'totalListeningSessions': all.sessions,
+      'numBooksFinished': books.booksFinished,
+      'numBooksListened': books.booksOpened,
+      'booksWithCovers': [for (final b in books.books.take(30)) if (b.id.isNotEmpty) b.id],
+      'topAuthors': [for (final a in books.topAuthors) {'name': a.name, 'time': a.seconds}],
+      if (span.period == ReviewPeriod.year && top != null)
+        'mostListenedMonth': {'month': span.bars[top].month - 1},
+      if (span.period != ReviewPeriod.year && all.busiestDay != null) 'busiestDay': all.busiestDay,
+      if (span.period != ReviewPeriod.year && books.topBooks.isNotEmpty) 'topBook': books.topBooks.first.title,
+      if (source.missingWeeks > 0) 'missingWeeks': source.missingWeeks,
+    };
   }
 
   void _selectDay(String section, String key, double seconds) {
@@ -482,7 +542,13 @@ class _StatsScreenState extends State<StatsScreen>
                   ? _errorState(tt, cs, l)
                   : RefreshIndicator(
                       onRefresh: () async {
-                        setState(() => _isLoading = true);
+                        setState(() {
+                          _isLoading = true;
+                          _yirKept.clear();
+                          _yirLoadedSpan = null;
+                          final span = _yirSpan;
+                          if (span != null && span.rolling) _yirSpan = ReviewSpan.past(span.period, DateTime.now());
+                        });
                         await _loadStats();
                       },
                       color: cs.primary,
@@ -550,10 +616,12 @@ class _StatsScreenState extends State<StatsScreen>
         bothKinds ? (listening: count(listenDays), reading: count(readDays)) : null;
 
     if (!_statsHidden.contains('yearreview') &&
-        _yirLoadedYear != _yirYear &&
+        _yirSpan != null &&
+        _yirLoadedSpan != _yirSpan &&
         !_yirLoading) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _loadYearReview(_yirYear);
+        final span = _yirSpan;
+        if (mounted && span != null && _yirLoadedSpan != span && !_yirLoading) _loadReview(span);
       });
     }
 
@@ -1432,31 +1500,24 @@ class _StatsScreenState extends State<StatsScreen>
   }
 
   List<Widget> _yearReviewSection(ColorScheme cs, TextTheme tt) {
-    final thisYear = DateTime.now().year;
-    final years = [for (var y = thisYear; y >= thisYear - 6; y--) y];
-    final header = Row(children: [
-      Expanded(child: _sectionTitle(tt, cs, 'Year in Review')),
-      Container(
-        decoration: BoxDecoration(
-          color: cs.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(10),
+    final l = AppLocalizations.of(context)!;
+    final span = _yirSpan ?? ReviewSpan.year(DateTime.now().year);
+    final title = switch (span.period) {
+      ReviewPeriod.week => l.yirWeekInReview,
+      ReviewPeriod.month => l.yirMonthInReview,
+      ReviewPeriod.year => l.statsYearReview,
+    };
+    final header = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        layoutBuilder: (current, previous) => Stack(
+          alignment: Alignment.centerLeft,
+          children: [...previous, if (current != null) current],
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<int>(
-            value: _yirYear,
-            isDense: true,
-            borderRadius: BorderRadius.circular(12),
-            style: tt.bodyMedium?.copyWith(color: cs.onSurface),
-            items: [
-              for (final y in years) DropdownMenuItem(value: y, child: Text('$y')),
-            ],
-            onChanged: (y) {
-              if (y != null && y != _yirYear) _loadYearReview(y);
-            },
-          ),
-        ),
+        child: KeyedSubtree(key: ValueKey(span.period), child: _sectionTitle(tt, cs, title)),
       ),
+      const SizedBox(height: 6),
+      ReviewSpanPicker(span: span, weekStart: _weekStart, onChanged: _pickReview),
     ]);
 
     final body = <Widget>[];
@@ -1467,19 +1528,23 @@ class _StatsScreenState extends State<StatsScreen>
     final finished = (d?['numBooksFinished'] as num?)?.toInt() ?? 0;
     final listened = (d?['numBooksListened'] as num?)?.toInt() ?? 0;
 
-    if (_yirLoading) {
+    if (d == null && (_yirLoading || _yirLoadedSpan != span)) {
       body.add(const Padding(
         padding: EdgeInsets.symmetric(vertical: 28),
         child: Center(child: AdaptiveSpinner()),
       ));
     } else if (d == null || (totalSeconds <= 0 && sessions == 0 && finished == 0)) {
+      final failed = d == null;
       body.add(Container(
         width: double.infinity,
         decoration: _cardDeco(cs),
-        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-        child: Text('Nothing listened in $_yirYear yet',
-            textAlign: TextAlign.center,
-            style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+        padding: EdgeInsets.fromLTRB(16, 28, 16, failed ? 12 : 28),
+        child: Column(children: [
+          Text(failed ? l.yirLoadFailedHere : l.yirNothingHere,
+              textAlign: TextAlign.center,
+              style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+          if (failed) TextButton(onPressed: () => _loadReview(span), child: Text(l.retry)),
+        ]),
       ));
     } else {
       final api = context.read<AuthProvider>().apiService;
@@ -1511,7 +1576,6 @@ class _StatsScreenState extends State<StatsScreen>
       // BookOrbit sends reading time and active days in place of the books
       // listened, which it doesn't keep by year.
       final readSeconds = (d['bookOrbitReadingTime'] as num?)?.toDouble();
-      final l = AppLocalizations.of(context)!;
       if (readSeconds != null) {
         body.add(Row(children: [
           Expanded(child: _statCard(tt, cs, Icons.headphones_rounded, _formatDuration(totalSeconds), 'Listened')),
@@ -1548,15 +1612,33 @@ class _StatsScreenState extends State<StatsScreen>
         width: double.infinity,
         child: FilledButton.tonalIcon(
           onPressed: () => contentNavigator(context).push(MaterialPageRoute<void>(
-            builder: (_) => YearReviewScreen(year: _yirYear),
+            builder: (_) => YearReviewScreen(span: span),
           )),
           icon: const Icon(Icons.ios_share_rounded, size: 18),
-          label: Text(l.yirShareYear),
+          label: Text(switch (span.period) {
+            ReviewPeriod.week => l.yirShareWeek,
+            ReviewPeriod.month => l.yirShareMonth,
+            ReviewPeriod.year => l.yirShareYear,
+          }),
         ),
       ));
+      if (d['missingWeeks'] != null) {
+        body.add(Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(l.yirMissingWeeks,
+              textAlign: TextAlign.center, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+        ));
+      }
       body.add(const SizedBox(height: 14));
 
       final highlights = <Widget>[];
+      if (d['busiestDay'] case final DateTime day) {
+        highlights.add(_yirRow(cs, tt, Icons.calendar_today_rounded, l.yirTopDay,
+            DateFormat.MMMMEEEEd(l.localeName).format(day)));
+      }
+      if (d['topBook'] case final String book when book.isNotEmpty) {
+        highlights.add(_yirRow(cs, tt, Icons.menu_book_rounded, l.yirTopBook, book));
+      }
       final mm = d['mostListenedMonth'];
       if (mm is Map) {
         final name = _monthName((mm['month'] as num?)?.toInt());
@@ -1587,7 +1669,25 @@ class _StatsScreenState extends State<StatsScreen>
       body.add(_yirTopList(cs, tt, 'Top genres', d['topGenres'], 'genre'));
     }
 
-    return [header, const SizedBox(height: 10), ...body, const SizedBox(height: 28)];
+    return [
+      header,
+      const SizedBox(height: 10),
+      // The last numbers stay, dimmed, until the next ones are in.
+      AnimatedSize(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: IgnorePointer(
+          ignoring: _yirLoading,
+          child: AnimatedOpacity(
+            opacity: _yirLoading && d != null ? 0.35 : 1,
+            duration: const Duration(milliseconds: 220),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: body),
+          ),
+        ),
+      ),
+      const SizedBox(height: 28),
+    ];
   }
 
   Widget _yirRow(ColorScheme cs, TextTheme tt, IconData icon, String label, String value) {
@@ -2444,18 +2544,10 @@ class _StatsScreenState extends State<StatsScreen>
   }
 
   int _currentStreak(Map<String, dynamic> dailyMap) {
-    int streak = 0;
-    final now = DateTime.now();
-    int startOffset = _daySeconds(dailyMap, _dateKey(now)) > 0 ? 0 : 1;
-    for (int i = startOffset; i < 365; i++) {
-      if (_daySeconds(dailyMap, _dateKey(now.subtract(Duration(days: i)))) >
-          0) {
-        streak++;
-      } else {
-        break;
-      }
-    }
-    return streak;
+    return calendarStreakDays(
+      DateTime.now(),
+      (day) => _daySeconds(dailyMap, _dateKey(day)) > 0,
+    );
   }
 
   int _longestStreak(Map<String, dynamic> dailyMap) {
@@ -2464,8 +2556,10 @@ class _StatsScreenState extends State<StatsScreen>
     DateTime? lastDate;
     for (final key in keys) {
       if (_daySeconds(dailyMap, key) <= 0) continue;
-      final date = DateTime.tryParse(key);
-      if (date == null) continue;
+      final parsed = DateTime.tryParse(key);
+      if (parsed == null) continue;
+      // UTC, or the 23 hour day when clocks go forward ends the streak.
+      final date = DateTime.utc(parsed.year, parsed.month, parsed.day);
       if (lastDate != null && date.difference(lastDate).inDays == 1) {
         current++;
       } else {

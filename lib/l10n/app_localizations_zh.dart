@@ -710,6 +710,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get miniPlayer => '迷你播放器';
 
   @override
+  String get fullScreenWindow => 'Full screen';
+
+  @override
+  String get fullScreenLeave => 'Leave full screen';
+
+  @override
   String get miniPlayerBack => '返回 Absorb';
 
   @override
@@ -1593,6 +1599,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get disablePageFadeOffSubtitle => '切换标签页时页面淡入淡出';
+
+  @override
+  String get hapticFeedback => 'Haptic feedback';
+
+  @override
+  String get hapticFeedbackOnSubtitle =>
+      'A light tap back when you press or drag';
+
+  @override
+  String get hapticFeedbackOffSubtitle => 'No vibration when you press or drag';
 
   @override
   String get rectangleBookCovers => '矩形书籍封面';
@@ -2516,7 +2532,73 @@ class AppLocalizationsZh extends AppLocalizations {
   String get breqShowHidden => '显示已隐藏项';
 
   @override
+  String get yirShareWeek => 'Share your week';
+
+  @override
+  String get yirShareMonth => 'Share your month';
+
+  @override
   String get yirShareYear => '分享你的年度回顾';
+
+  @override
+  String get yirTotalTime => 'Total time';
+
+  @override
+  String get yirDailyAverage => 'Daily average';
+
+  @override
+  String get yirSessions => 'Sessions';
+
+  @override
+  String get yirParts => 'What\'s on it';
+
+  @override
+  String get yirPartsHint => 'Drag to change the order';
+
+  @override
+  String get yirNumbers => 'Numbers';
+
+  @override
+  String get yirChart => 'Chart';
+
+  @override
+  String get yirHowManyBooks => 'How many books';
+
+  @override
+  String get yirBackground => 'Background';
+
+  @override
+  String get yirBackgroundColor => 'Color';
+
+  @override
+  String get yirBackgroundCover => 'Book cover';
+
+  @override
+  String get yirBackgroundPlain => 'Plain';
+
+  @override
+  String get yirOwnTitle => 'Your own title';
+
+  @override
+  String get yirBookOrder => 'Book order';
+
+  @override
+  String get yirOrderTime => 'Most time';
+
+  @override
+  String get yirOrderRating => 'Your rating';
+
+  @override
+  String get yirOrderMine => 'My order';
+
+  @override
+  String get yirArrangeBooks => 'Arrange books';
+
+  @override
+  String get yirArrangeHint => 'Drag your favorites to the top';
+
+  @override
+  String get yirMoveToTop => 'Move to top';
 
   @override
   String get yirShareStats => 'Share your stats';
@@ -5423,6 +5505,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cardBackground => '卡片背景';
 
   @override
+  String get bookCardsBackground => 'Book cards';
+
+  @override
+  String get bookCardsBackgroundSubtitle =>
+      'Behind the player card and book details';
+
+  @override
   String get cardBackgroundBlurred => '模糊';
 
   @override
@@ -6861,6 +6950,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get episodeListHideFinishedEpisodes => '隐藏已听完的单集';
+
+  @override
+  String get episodeListHideFinished => 'Hide finished';
 
   @override
   String get episodeListShowSettings => '播客设置';
@@ -12123,6 +12215,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cardButtonShapeRound => '圆形';
 
   @override
+  String get cardButtonShapeBar => 'Bar';
+
+  @override
   String get cardButtonFill => '按钮背景';
 
   @override
@@ -15386,6 +15481,32 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsGroupStyle => '样式';
 
   @override
+  String get settingsGroupPlayerCard => 'Player card';
+
+  @override
+  String get lookLabel => 'Look';
+
+  @override
+  String get lookClassic => 'Classic';
+
+  @override
+  String get lookExpressive => 'Expressive';
+
+  @override
+  String get lookFlat => 'Flat';
+
+  @override
+  String get lookEink => 'E-ink';
+
+  @override
+  String get lookClassicDescription =>
+      'Gray pages with a soft glow of color at the top, and the card background you pick';
+
+  @override
+  String get lookExpressiveDescription =>
+      'Rounder shapes that squish when pressed, with pages and cards in the color of the book or the app';
+
+  @override
   String get glowStrengthLabel => '光晕强度';
 
   @override
@@ -15408,6 +15529,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get appColorMineDescription => '你选的一种颜色，无论播放什么都不变';
+
+  @override
+  String get appColorCover => 'Cover';
+
+  @override
+  String get appColorCoverDescription =>
+      'Follows the cover of the playing book. Tonal strength sets how much of its color shows';
 
   @override
   String get bookDockJoinTitle => '新书，还是你已有的书？';

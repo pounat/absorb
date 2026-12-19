@@ -24,8 +24,10 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     SettingSearchEntry('Appearance', l.sectionAppearance, l.themeLabel, [l.themeDark, l.themeLight, l.themeAuto]),
     if (AppPlatform.isWindows)
       SettingSearchEntry('Appearance', l.sectionAppearance, l.windowBackground, [l.windowBackgroundSubtitle, l.windowBackgroundMica, l.windowBackgroundFrosted]),
-    SettingSearchEntry('Appearance', l.sectionAppearance, l.appStyleLabel, [l.appStyleGlow, l.appStyleTonal, l.appStyleFlat, l.appStyleGlowDescription, l.appStyleTonalDescription, l.flatBackgroundSubtitle]),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.lookLabel, [l.lookClassic, l.lookExpressive, l.lookFlat, l.lookEink, l.lookClassicDescription, l.lookExpressiveDescription, l.flatBackgroundSubtitle, l.einkModeLabel, l.einkModeSubtitle, l.materialExpressiveLabel]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.tonalStrengthLabel, const []),
+    if (!desktop)
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.bookCardsBackground, [l.bookCardsBackgroundSubtitle, l.cardBackground, l.cardBackgroundBlurred, l.cardBackgroundGradient, l.cardBackgroundHydroDip, l.cardBackgroundSoak, l.cardBackgroundSoakIn, l.cardBackgroundTonal, l.cardBackgroundSolid, l.off]),
     if (!AppPlatform.lacksPhonePlugins)
       SettingSearchEntry('Appearance', l.sectionAppearance, l.einkModeLabel, [l.einkModeSubtitle]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.glowStrengthLabel, const []),
@@ -37,8 +39,8 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     SettingSearchEntry('Appearance', l.sectionAppearance, l.showSubtitles, [l.showSubtitlesOnSubtitle, l.showSubtitlesOffSubtitle]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.rectangleBookCovers, [l.rectangleBookCoversOnSubtitle, l.rectangleBookCoversOffSubtitle]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.coverSize, [l.coverSizeSubtitle, l.coverSizeSmall, l.coverSizeMedium, l.coverSizeLarge]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardButtonFill, [l.cardButtonFillSubtitle, l.cardButtonFillClear, l.cardButtonFillSubtle, l.cardButtonFillSolid]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardButtonShape, [l.cardButtonShapeSubtitle, l.cardButtonShapePills, l.cardButtonShapeRound]),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.cardButtonFill, [l.cardButtonFillSubtitle, l.cardButtonFillClear, l.cardButtonFillSubtle, l.cardButtonFillSolid]),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.cardButtonShape, [l.cardButtonShapeSubtitle, l.cardButtonShapePills, l.cardButtonShapeRound, l.cardButtonShapeBar]),
     SettingSearchEntry('General', l.sectionGeneral, 'Classic wording', const ['Using "Play", "Now Playing", "Finished"', 'Using "Absorb", "Absorbing", "Fully Absorbed"']),
     if (AppPlatform.lacksPhonePlugins)
       SettingSearchEntry('General', l.sectionGeneral, l.keyboardShortcuts, const []),
@@ -53,26 +55,23 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     SettingSearchEntry('Customize Stats', l.settingsCustomizeStats, l.statsChartTitle, [l.statsChartBar, l.statsChartLine, l.statsChartDays7, l.statsChartDays30]),
     SettingSearchEntry('Customize Stats', l.settingsCustomizeStats, l.statsSectionsTitle, [l.dragToReorderTapEye]),
 
-    // ── Absorbing Cards ──
     if (!desktop)
-      SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.fullScreenPlayer, [l.fullScreenPlayerOnSubtitle, l.fullScreenPlayerOffSubtitle]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.coverPlayPause, [l.coverPlayPauseOnSubtitle, l.coverPlayPauseOffSubtitle]),
+      SettingSearchEntry('Playback', l.sectionPlayback, l.fullScreenPlayer, [l.fullScreenPlayerOnSubtitle, l.fullScreenPlayerOffSubtitle]),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.coverPlayPause, [l.coverPlayPauseOnSubtitle, l.coverPlayPauseOffSubtitle]),
     if (!desktop)
-      SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardBackground, [l.cardBackgroundBlurred, l.cardBackgroundGradient, l.cardBackgroundHydroDip, l.cardBackgroundSoak, l.cardBackgroundSoakIn, l.cardBackgroundTonal, l.cardBackgroundSolid, l.off]),
-    if (!desktop)
-      SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardSwipeStyle, [l.cardSwipeStyleClassic, l.cardSwipeStyleCarousel, l.cardSwipeStyleStack]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardScrubbers, [l.cardScrubbersBothSubtitle, l.cardScrubbersChapterSubtitle, l.cardScrubbersLockedSubtitle]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.bookBarChapterMarks, [l.bookBarChapterMarksSubtitle]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.chapterButtonsOnBar, [l.chapterButtonsOnBarSubtitle]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardTitleUnderCover, [l.cardTitleUnderCoverSubtitle]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardControlShapes, [l.cardControlShapesSubtitle]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.speedAdjustedTime, [l.speedAdjustedTimeOnSubtitle, l.speedAdjustedTimeOffSubtitle]),
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.cardSwipeStyle, [l.cardSwipeStyleClassic, l.cardSwipeStyleCarousel, l.cardSwipeStyleStack]),
+    SettingSearchEntry('Playback', l.sectionPlayback, l.cardScrubbers, [l.cardScrubbersBothSubtitle, l.cardScrubbersChapterSubtitle, l.cardScrubbersLockedSubtitle]),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.bookBarChapterMarks, [l.bookBarChapterMarksSubtitle]),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.chapterButtonsOnBar, [l.chapterButtonsOnBarSubtitle]),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.cardTitleUnderCover, [l.cardTitleUnderCoverSubtitle]),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.cardControlShapes, [l.cardControlShapesSubtitle]),
+    SettingSearchEntry('Playback', l.sectionPlayback, l.speedAdjustedTime, [l.speedAdjustedTimeOnSubtitle, l.speedAdjustedTimeOffSubtitle]),
     if (!AppPlatform.lacksPhonePlugins)
-      SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.keepScreenOnPlayer, [l.keepScreenOnPlayerSubtitle]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, w.mergeLibraries, [w.mergeLibrariesOnSubtitle, w.mergeLibrariesOffSubtitle, l.settingsMergeImpliedByPodcastTab]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.queueMode, [l.queueModeMergedSubtitle, l.queueModeBooks, l.queueModePodcasts, l.queueModeOff, l.queueModeManual, l.queueModeAuto, l.queueModeSeriesLabel, l.queueModeShowLabel, l.queueModePlaylist]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.autoDownloadQueue, [l.autoDownloadQueueOffSubtitle]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.resetButtonGrid, const []),
+      SettingSearchEntry('Playback', l.sectionPlayback, l.keepScreenOnPlayer, [l.keepScreenOnPlayerSubtitle]),
+    SettingSearchEntry('Playback', l.sectionPlayback, w.mergeLibraries, [w.mergeLibrariesOnSubtitle, w.mergeLibrariesOffSubtitle, l.settingsMergeImpliedByPodcastTab]),
+    SettingSearchEntry('Playback', l.sectionPlayback, l.queueMode, [l.queueModeMergedSubtitle, l.queueModeBooks, l.queueModePodcasts, l.queueModeOff, l.queueModeManual, l.queueModeAuto, l.queueModeSeriesLabel, l.queueModeShowLabel, l.queueModePlaylist]),
+    SettingSearchEntry('Playback', l.sectionPlayback, l.autoDownloadQueue, [l.autoDownloadQueueOffSubtitle]),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.resetButtonGrid, const []),
 
     // ── Playback ──
     SettingSearchEntry('Playback', l.sectionPlayback, l.defaultSpeed, [l.defaultSpeedSubtitle]),

@@ -5,7 +5,6 @@ import '../widgets/glass_look.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker, TickerCallback;
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/auth_provider.dart';
@@ -21,6 +20,7 @@ import '../main.dart'
 import '../widgets/absorbing_card.dart';
 import '../widgets/book_details_card.dart';
 import '../widgets/card_chapters_sheet.dart';
+import '../services/full_screen.dart';
 import '../services/mini_window.dart';
 import '../widgets/offline_status_icon.dart';
 import '../widgets/overlay_toast.dart';
@@ -35,6 +35,7 @@ import '../utils/desktop_workspace.dart';
 import '../utils/phone_sideways.dart';
 import '../widgets/cover_glow.dart';
 import '../widgets/adaptive_modal.dart';
+import '../utils/haptics.dart';
 
 const double _kAbsorbingDesktopPanelRailWidth = 48;
 const double _kAbsorbingDesktopPanelDividerWidth = 1;
@@ -1055,6 +1056,30 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                 size: 18,
                                 color: muted,
                               ),
+                      ),
+                    ),
+                  if (desktopWorkspace && FullScreen.supported)
+                    ValueListenableBuilder<bool>(
+                      valueListenable: FullScreen.active,
+                      builder: (context, on, _) => Tooltip(
+                        message: on ? l.fullScreenLeave : l.fullScreenWindow,
+                        child: GestureDetector(
+                          key: const ValueKey('desktop-full-screen-button'),
+                          onTap: FullScreen.toggle,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: subtleBg,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: subtleBorder),
+                            ),
+                            child: Icon(
+                              on ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
+                              size: 18,
+                              color: muted,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   if (desktopWorkspace && MiniWindow.supported)
@@ -3311,7 +3336,7 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
     return ReorderableListView.builder(
       scrollController: widget.scrollController,
       buildDefaultDragHandles: false,
-      onReorderStart: (_) => HapticFeedback.mediumImpact(),
+      onReorderStart: (_) => Haptics.medium(),
       padding: EdgeInsets.only(bottom: bottomInset + 16),
       proxyDecorator: (child, index, animation) {
         return AnimatedBuilder(
@@ -3510,7 +3535,7 @@ class _DragHandleState extends State<_DragHandle>
     _controller = AnimationController(vsync: this, duration: _holdDuration);
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted) {
-        HapticFeedback.mediumImpact();
+        Haptics.medium();
       }
     });
   }

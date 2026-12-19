@@ -7,12 +7,12 @@ import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
 import '../services/api_service.dart';
-import '../services/ebook_cache.dart';
 import '../services/progress_sync_service.dart';
 import '../services/volume_key_service.dart';
 import 'adaptive_modal.dart';
 import 'open_at_row.dart';
 import 'tints.dart';
+import '../services/narration_service.dart';
 
 /// Full-screen PDF reader. PDFs are fixed-layout, so this is deliberately
 /// simpler than the EPUB reader (no font/margin/theme reflow): page scrolling,
@@ -108,7 +108,7 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
         setState(() { _error = 'Not connected to server'; _loading = false; });
         return;
       }
-      final f = await fetchEbookToCache(api, widget.itemId, widget.ebookFile, widget.title);
+      final f = await NarrationService.instance.readerFile(api, widget.itemId, widget.ebookFile, widget.title);
       if (mounted) setState(() { _file = f; _loading = false; });
     } catch (e) {
       if (mounted) setState(() { _error = '$e'; _loading = false; });

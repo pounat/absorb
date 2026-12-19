@@ -1599,6 +1599,15 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     }
   }
 
+  /// [bookId] as BookOrbit last described it here, without asking again.
+  /// Null when it hasn't been looked at yet.
+  Map<String, dynamic>? lastKnownItem(String bookId) {
+    final k = _key(bookId);
+    final detail = _details[k];
+    if (detail == null) return null;
+    return BookOrbitMapper.item(detail: detail, manifest: _manifests[k]);
+  }
+
   Future<Map<String, dynamic>> _item(String bookId, {bool withProgress = false}) async {
     final detail = await _detail(bookId, fresh: true);
     final manifest = _detailHasAudio(detail) ? await _manifest(bookId) : null;
@@ -5515,6 +5524,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       k == _key('listening-stats') ||
       k.startsWith(_key('activity-day-')) ||
       k.startsWith(_key('timeline-')) ||
+      k.startsWith(_key('reading-stats-')) ||
       k.startsWith(_key('book-sessions-')) ||
       k.startsWith(_key('year-stats-')));
 
@@ -6658,6 +6668,8 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
   /// from the last half year of sessions. Anything older is told apart by the
   /// file's format.
   Future<Map<String, dynamic>> _openStats() async {
+    final current = await _readingStats('reading-year');
+    if (current != null) return _myReadingStats(current);
     const wait = Duration(seconds: 45);
     const span = {'days': 3650};
     Future<Object?> optional(String path, [Map<String, dynamic>? query]) async {
@@ -6805,6 +6817,199 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
         'completed': summary?['completedBooks'],
         'meanProgress': summary?['meanProgressPercent'],
         'goalBooks': goal is num && goal > 0 ? goal.round() : null,
+      },
+    };
+  }
+
+  /// One answer from the My Reading stats BookOrbit 3.13 put in place of the
+  /// older web routes, for [year] or the current one. Null from a server that
+  /// doesn't have them yet.
+  Future<Map<String, dynamic>?> _readingStats(String route, [int? year]) =>
+      _cached('reading-stats-$route-${year ?? 'now'}', const Duration(minutes: 1), () async {
+        try {
+          final res = await _boGet('/user-statistics/$route', year == null ? null : {'period': year},
+              const Duration(seconds: 45));
+          return res is Map<String, dynamic> ? res : null;
+        } on _BoHttpError catch (e) {
+          if (e.status == 404) return null;
+          rethrow;
+        }
+      });
+
+  /// How much of each day's reading in a calendar was time on an audio file.
+  /// Sessions brought over from Audiobookshelf are all filed as reading.
+  static Map<String, num> _heardAsReading(Map<String, dynamic>? calendar) {
+    final out = <String, num>{};
+    for (final p in (calendar?['parts'] as List<dynamic>? ?? const []).whereType<Map>()) {
+      if (p['medium'] != 'reading' || !_isAudioFormat(p['format'])) continue;
+      out['${p['day']}'] = (out['${p['day']}'] ?? 0) + ((p['seconds'] as num?) ?? 0);
+    }
+    return out;
+  }
+
+  /// A calendar's days, with time on an audio file counted as listening.
+  static List<Map<String, dynamic>> _calendarDays(Map<String, dynamic>? calendar) {
+    final heard = _heardAsReading(calendar);
+    return [
+      for (final d in (calendar?['days'] as List<dynamic>? ?? const []).whereType<Map<String, dynamic>>())
+        if (math.min(heard[d['day']] ?? 0, (d['readingSeconds'] as num?) ?? 0) case final moved)
+          {
+            ...d,
+            'listeningSeconds': ((d['listeningSeconds'] as num?) ?? 0) + moved,
+            'readingSeconds': ((d['readingSeconds'] as num?) ?? 0) - moved,
+          },
+    ];
+  }
+
+  /// The Stats screen's numbers from BookOrbit's My Reading stats. They are
+  /// handed out a year at a time, so every year with activity is read and
+  /// added up. [current] is the current year's summary.
+  Future<Map<String, dynamic>> _myReadingStats(Map<String, dynamic> current) async {
+    final period = current['period'] as Map? ?? const {};
+    final thisYear = int.tryParse('${period['key']}') ?? DateTime.now().year;
+    // A device with a wrong clock can leave a year the server won't answer for.
+    final years = {
+      thisYear,
+      for (final y in (current['availableYears'] as List<dynamic>? ?? const []))
+        if (y is num && y >= 1970 && y <= thisYear) y.toInt(),
+    }.toList();
+    Future<Map<String, dynamic>?> optional(String route, [int? year]) async {
+      try {
+        return await _readingStats(route, year);
+      } catch (e) {
+        debugPrint('[BookOrbit] Stats: $route ${year ?? ''} failed: $e');
+        return null;
+      }
+    }
+
+    final today = DateTime.now();
+    final recent = _sessionsBetween(DateTime(today.year, today.month, today.day - 181), today);
+    final summaryLoad = optional('summary');
+    // The days are what everything else on the screen counts from, so a year
+    // that can't be read fails the load instead of showing too little time.
+    final got = await _pool([
+      for (final y in years) () => _readingStats('reading-calendar', y),
+      for (final route in const ['reading-rhythm', 'genre-hours', 'finished-books'])
+        for (final y in years) () => optional(route, y),
+    ]);
+    final summary = await summaryLoad;
+    final sessions = (await recent).sessions;
+    List<Map<String, dynamic>> rows(int route, String field) => [
+          for (final res in got.skip(route * years.length).take(years.length))
+            ...(res?[field] as List<dynamic>? ?? const []).whereType<Map<String, dynamic>>(),
+        ];
+
+    final days = <String, num>{}, listen = <String, num>{}, read = <String, num>{};
+    for (final d in got.take(years.length).expand(_calendarDays)) {
+      final day = d['day'] as String?;
+      if (day == null) continue;
+      final l = (d['listeningSeconds'] as num?) ?? 0;
+      final r = (d['readingSeconds'] as num?) ?? 0;
+      if (l > 0) listen[day] = l;
+      if (r > 0) read[day] = r;
+      if (l + r > 0) days[day] = l + r;
+    }
+    final sources = <String, num>{};
+    for (final p in rows(0, 'parts')) {
+      final device = '${p['device']}';
+      final bucket = const {'android', 'ios', 'watchos', 'koreader', 'kobo'}.contains(device) ? device : 'bookorbit';
+      sources[bucket] = (sources[bucket] ?? 0) + ((p['seconds'] as num?) ?? 0);
+    }
+
+    final heardAt = List<num>.filled(24, 0), readAt = List<num>.filled(24, 0);
+    for (var i = 0; i < years.length; i++) {
+      final cells = (got[years.length + i]?['cells'] as List<dynamic>? ?? const []).whereType<Map>().toList();
+      // The hours don't say what file they were on, so each one gives up the
+      // same share of its reading as the whole year does.
+      final filed = cells.fold<num>(0, (sum, c) => sum + ((c['readingSeconds'] as num?) ?? 0));
+      final heard = _heardAsReading(got[i]).values.fold<num>(0, (sum, v) => sum + v);
+      final share = filed > 0 ? math.min(1, heard / filed) : 0;
+      for (final c in cells) {
+        final hour = (c['hour'] as num?)?.toInt() ?? -1;
+        if (hour < 0 || hour > 23) continue;
+        final reading = (c['readingSeconds'] as num?) ?? 0;
+        heardAt[hour] += ((c['listeningSeconds'] as num?) ?? 0) + reading * share;
+        readAt[hour] += reading * (1 - share);
+      }
+    }
+    int? peakHour;
+    for (var h = 0; h < 24; h++) {
+      final secs = heardAt[h] + readAt[h];
+      if (secs > 0 && (peakHour == null || secs > heardAt[peakHour] + readAt[peakHour])) peakHour = h;
+    }
+
+    final genres = <String, num>{};
+    final items = <String, dynamic>{};
+    for (final g in rows(2, 'genres')) {
+      final name = g['name'] as String?;
+      if (name != null) genres[name] = (genres[name] ?? 0) + ((g['seconds'] as num?) ?? 0);
+      for (final a in (g['authors'] as List<dynamic>? ?? const []).whereType<Map<String, dynamic>>()) {
+        for (final b in (a['books'] as List<dynamic>? ?? const []).whereType<Map<String, dynamic>>()) {
+          final id = '${b['bookId']}';
+          final prev = (items[id] as Map?)?['timeListening'] as num? ?? 0;
+          items[id] = {
+            'id': id,
+            'timeListening': prev + ((b['seconds'] as num?) ?? 0),
+            'mediaMetadata': {'title': b['title'], 'authorName': a['name']},
+          };
+        }
+      }
+    }
+    final genreList = genres.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+
+    // Each year's answer carries the finished months of every year.
+    final finishedMonths = got
+        .skip(3 * years.length)
+        .map((f) => f?['months'] as List<dynamic>?)
+        .nonNulls
+        .firstOrNull;
+    final daysToFinish = <num>[];
+    for (final b in rows(3, 'books')) {
+      final from = DateTime.tryParse('${b['startedOn']}T00:00:00Z');
+      final to = DateTime.tryParse('${b['endedOn']}T00:00:00Z');
+      if (from != null && to != null) daysToFinish.add(math.max(1, to.difference(from).inDays + 1));
+    }
+
+    List<num> lengths([String? kind]) => [
+          for (final s in sessions)
+            if (kind == null || s['mediaBucket'] == kind) (s['durationOnDaySeconds'] as num?) ?? 0,
+        ];
+    return {
+      'totalTime': days.values.fold<num>(0, (sum, v) => sum + v),
+      'items': items,
+      'days': days,
+      'today': days[period['today']] ?? 0,
+      'recentSessions': const [],
+      'bookOrbit': {
+        'timezone': period['timezone'],
+        'listenDays': listen,
+        'readDays': read,
+        'hours': [
+          for (var h = 0; h < 24; h++) {'hour': h, 'listening': heardAt[h], 'reading': readAt[h]},
+        ],
+        'peakHour': peakHour,
+        'favoriteDay': null,
+        'sources': [
+          for (final s in sources.entries)
+            if (s.value > 0) {'bucket': s.key, 'time': s.value},
+        ],
+        'finishedMonths': [
+          for (final m in (finishedMonths ?? const []).whereType<Map>())
+            {'year': m['year'], 'month': m['month'], 'count': m['count'] ?? 0},
+        ],
+        'genres': [
+          for (final g in genreList) {'genre': g.key, 'time': g.value},
+        ],
+        'medianSession': _median(lengths()),
+        'medianListen': _median(lengths('listening')),
+        'medianRead': _median(lengths('reading')),
+        'medianProgress': null,
+        'medianDaysToFinish': _median(daysToFinish),
+        'started': summary?['startedBooks'],
+        'inProgress': summary?['inProgressBooks'],
+        'completed': summary?['completedBooks'],
+        'meanProgress': summary?['meanProgressPercent'],
+        'goalBooks': current['goalBooks'],
       },
     };
   }
@@ -6967,8 +7172,33 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
           _activityLocked = true;
         }
       }
-      return _timelineDay(day);
+      return await _readingDay(day) ?? await _timelineDay(day);
     });
+  }
+
+  /// A day from the My Reading stats, or null on a server without them.
+  Future<Map<String, dynamic>?> _readingDay(String day) async {
+    if (await _readingStats('reading-year') == null) return null;
+    final res = await _readingStats('reading-day/$day');
+    if (res == null) return null;
+    return {
+      'day': day,
+      'sessions': [
+        for (final s in (res['sessions'] as List<dynamic>? ?? const []).whereType<Map<String, dynamic>>())
+          {
+            'id': s['id'],
+            'bookId': s['bookId'],
+            'bookFileId': null,
+            'bookTitle': s['bookTitle'],
+            'format': s['format'],
+            'mediaBucket': _isAudioFormat(s['format']) ? 'listening' : s['medium'],
+            'sourceBucket': s['device'] == 'unknown' ? 'bookorbit' : s['device'],
+            'startedAt': s['startedAt'],
+            'endedAt': s['endedAt'],
+            'durationOnDaySeconds': s['secondsOnDay'],
+          },
+      ],
+    };
   }
 
   static String _dayKey(DateTime d) =>
@@ -7348,24 +7578,28 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
   /// BookOrbit keeps no per-book totals by year, so the books listened, top
   /// authors and narrator are left out.
   Future<Map<String, dynamic>> _yearStats(int year) async {
-    if (_activityLocked) return _yearFromTimeline(year);
-    final Map<String, dynamic> cal;
+    Map<String, dynamic>? cal;
     try {
-      cal = await _boGet('/user-statistics/activity-calendar/$year', null, const Duration(seconds: 30))
-          as Map<String, dynamic>;
+      if (!_activityLocked) {
+        try {
+          cal = await _boGet('/user-statistics/activity-calendar/$year', null, const Duration(seconds: 30))
+              as Map<String, dynamic>;
+        } on _BoHttpError catch (e) {
+          if (e.status != 403) rethrow;
+          _activityLocked = true;
+        }
+      }
+      cal ??= await _readingStats('reading-calendar', year);
     } on _BoHttpError catch (e) {
       // Asked for a year before the first one with any activity.
       if (e.status == 400) return const {};
-      if (e.status == 403) {
-        _activityLocked = true;
-        return _yearFromTimeline(year);
-      }
       rethrow;
     }
+    if (cal == null) return _yearFromTimeline(year);
     num listen = 0, read = 0, sessions = 0;
     var activeDays = 0;
     final byMonth = List<num>.filled(12, 0);
-    for (final d in (cal['days'] as List<dynamic>? ?? const []).whereType<Map<String, dynamic>>()) {
+    for (final d in _calendarDays(cal)) {
       final l = (d['listeningSeconds'] as num?) ?? 0;
       final r = (d['readingSeconds'] as num?) ?? 0;
       listen += l;
@@ -7395,7 +7629,10 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     var finished = 0;
     try {
       final days = (DateTime.now().difference(DateTime(year)).inDays + 1).clamp(1, 3650);
-      final months = await _boGet('/user-statistics/completion-timeline', {'days': days}) as List<dynamic>;
+      final books = await _readingStats('finished-books', year);
+      final months = (books != null
+          ? books['months'] ?? const []
+          : await _boGet('/user-statistics/completion-timeline', {'days': days})) as List<dynamic>;
       for (final m in months.whereType<Map>()) {
         if (m['year'] == year) finished += ((m['count'] as num?) ?? 0).toInt();
       }

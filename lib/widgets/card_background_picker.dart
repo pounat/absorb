@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../utils/after_slide_in.dart';
 import 'cover_pattern.dart';
 import 'glass_look.dart';
 
@@ -24,8 +25,14 @@ class _CardBackgroundPickerState extends State<CardBackgroundPicker> {
   static const _tileWidth = 64.0;
   static const _swatchHeight = 78.0;
 
-  final Map<String, ui.Image> _patterns = {};
+  // The patterns take a while to draw, so the last set is kept for the next
+  // time the page opens, and a new set waits until the page has slid in.
+  static String? _keptFor;
+  static Map<String, ui.Image> _kept = {};
+
+  Map<String, ui.Image> _patterns = {};
   String? _drawnFor;
+  AfterSlideIn? _wait;
 
   @override
   void didChangeDependencies() {
@@ -35,39 +42,51 @@ class _CardBackgroundPickerState extends State<CardBackgroundPicker> {
     final key = '${cs.primary.toARGB32()}|${cs.tertiary.toARGB32()}|${cs.secondary.toARGB32()}|$dark';
     if (key == _drawnFor) return;
     _drawnFor = key;
-    _drawPatterns(key, [cs.primary, cs.tertiary, cs.secondary], dark);
+    if (key == _keptFor) {
+      _patterns = _kept;
+      return;
+    }
+    _patterns = {};
+    _afterOpening(() => _drawPatterns(key, [cs.primary, cs.tertiary, cs.secondary], dark));
+  }
+
+  void _afterOpening(VoidCallback then) {
+    _wait?.cancel();
+    _wait = AfterSlideIn(context, then);
   }
 
   Future<void> _drawPatterns(String key, List<Color> colors, bool dark) async {
+    final drawn = <String, ui.Image>{};
     for (final kind in coverPatternKinds) {
-      ui.Image? image;
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || _drawnFor != key) break;
       try {
-        image = await buildCoverPattern(kind, colors, 7, dark: dark, progress: 0.3);
+        final image = await buildCoverPattern(kind, colors, 7, dark: dark, progress: 0.3);
+        if (image != null) drawn[kind] = image;
       } catch (e) {
         debugPrint('[Settings] $kind preview failed: $e');
       }
       // The theme changed while this was drawn, and a newer set is on its way.
-      if (!mounted || _drawnFor != key) {
-        image?.dispose();
-        return;
+      if (!mounted || _drawnFor != key) break;
+      setState(() => _patterns = {...drawn});
+    }
+    if (!mounted || _drawnFor != key) {
+      for (final image in drawn.values) {
+        image.dispose();
       }
-      final previous = _patterns[kind];
-      setState(() {
-        if (image == null) {
-          _patterns.remove(kind);
-        } else {
-          _patterns[kind] = image;
-        }
-      });
-      previous?.dispose();
+      return;
+    }
+    final old = _kept;
+    _kept = drawn;
+    _keptFor = key;
+    for (final image in old.values) {
+      image.dispose();
     }
   }
 
   @override
   void dispose() {
-    for (final image in _patterns.values) {
-      image.dispose();
-    }
+    _wait?.cancel();
     super.dispose();
   }
 

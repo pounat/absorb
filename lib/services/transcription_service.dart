@@ -441,6 +441,12 @@ class TranscriptionService {
       );
     }
 
+    return _locateStream(itemId, gStart);
+  }
+
+  /// Where the window starting at book time [gStart] is on the server.
+  Future<({String source, double localOffset, double trackDuration, RemoteTrack? stream})>
+      _locateStream(String itemId, double gStart) async {
     final List<RemoteTrack>? tracks;
     try {
       tracks = await _streamTracksFor(itemId);
@@ -459,6 +465,29 @@ class TranscriptionService {
       trackDuration: track.durationSeconds > 0 ? track.durationSeconds : double.infinity,
       stream: track,
     );
+  }
+
+  /// [_decodeWindow], except that a downloaded file the phone can't read is
+  /// left for the same stretch on the server, which is read another way.
+  Future<String?> _decodeOrStream(
+    String itemId,
+    double gStart,
+    ({String source, double localOffset, double trackDuration, RemoteTrack? stream}) at,
+    double window,
+  ) async {
+    try {
+      return await _decodeWindow(at, window);
+    } on TranscriptionException catch (e) {
+      if (at.stream != null || e.kind != TranscriptionError.extractFailed || _streamingApi() == null) rethrow;
+      debugPrint('[Transcribe] could not read the downloaded file (${e.detail}) - using the server copy');
+      final ({String source, double localOffset, double trackDuration, RemoteTrack? stream}) streamed;
+      try {
+        streamed = await _locateStream(itemId, gStart);
+      } catch (_) {
+        throw e;
+      }
+      return _decodeWindow(streamed, window);
+    }
   }
 
   /// Decode [window] seconds at [at] to a 16kHz WAV. Android's decoder opens
@@ -609,7 +638,7 @@ class TranscriptionService {
     try {
       _markStep('decoding ${at.stream != null ? 'streamed' : sourcePath.split('.').last} audio '
           '(${localOffset.toStringAsFixed(0)}s +${window.toStringAsFixed(0)}s)');
-      wavPath = await _decodeWindow(at, window);
+      wavPath = await _decodeOrStream(itemId, gStart, at, window);
       final extractMs = watch.elapsedMilliseconds;
       lastAudioSeconds = extractMs / 1000.0;
       if (wavPath == null || !File(wavPath).existsSync()) {
@@ -706,7 +735,7 @@ class TranscriptionService {
     try {
       _markStep('decoding ${at.stream != null ? 'streamed' : sourcePath.split('.').last} audio '
           '(${localOffset.toStringAsFixed(0)}s +${window.toStringAsFixed(0)}s)');
-      wavPath = await _decodeWindow(at, window);
+      wavPath = await _decodeOrStream(itemId, gStart, at, window);
       final extractMs = watch.elapsedMilliseconds;
       lastAudioSeconds = extractMs / 1000.0;
       if (wavPath == null || !File(wavPath).existsSync()) {

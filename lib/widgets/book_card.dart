@@ -577,7 +577,7 @@ class _CoverImage extends StatelessWidget {
       if (file.existsSync()) {
         return EinkCoverTone(child: BlurPaddedCover(
           enabled: isSquare,
-          blurChild: Image.file(file, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+          blurChild: softCover(coverUrl!),
           child: Image.file(file, fit: effectiveFit, errorBuilder: (_, __, ___) => _placeholder()),
         ));
       }
@@ -586,12 +586,7 @@ class _CoverImage extends StatelessWidget {
 
     return EinkCoverTone(child: BlurPaddedCover(
       enabled: isSquare,
-      blurChild: CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
-        imageUrl: coverUrl!,
-        fit: BoxFit.cover,
-        httpHeaders: httpHeaders,
-        errorWidget: (_, __, ___) => const SizedBox.shrink(),
-      ),
+      blurChild: softCover(coverUrl!, headers: httpHeaders),
       child: CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
         imageUrl: coverUrl!,
         fit: effectiveFit,

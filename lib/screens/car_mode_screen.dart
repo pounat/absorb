@@ -188,7 +188,7 @@ class _CarModeScreenState extends State<CarModeScreen> {
             imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
           );
     _coverSeed = CoverAccents.known(url);
-    if (_coverSeed == null) {
+    if (_coverSeed == null && !pickedColorEverywhere()) {
       CoverAccents.seed(url, provider).then((color) {
         if (!mounted || _lookFor != url || color == null) return;
         setState(() => _coverSeed = color);

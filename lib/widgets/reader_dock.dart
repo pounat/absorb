@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/player_settings.dart';
 import '../utils/reader_frame_stub.dart' if (dart.library.js_interop) '../utils/reader_frame_web.dart';
+import '../utils/haptics.dart';
 
 /// A panel floating over the book, in the page's own colors a step off the
 /// page, like the app's floating tabs. E-ink gets a plain outlined box.
@@ -129,7 +129,7 @@ class _ReaderDockState extends State<ReaderDock> {
     // A flick back the other way takes the drag back.
     if (moved.abs() < 28 || (speed.abs() > 200 && speed.sign != moved.sign)) return;
     if (sideways) {
-      HapticFeedback.lightImpact();
+      Haptics.light();
       widget.onSkip(moved > 0);
     } else {
       widget.onResize(moved < 0);

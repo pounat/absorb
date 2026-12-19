@@ -53,6 +53,8 @@ import 'widgets/tap_spot.dart';
 import 'widgets/mini_player_view.dart';
 import 'widgets/click_cursor_host.dart';
 import 'services/windows_media_controls.dart';
+import 'services/frame_watch.dart';
+import 'services/full_screen.dart';
 import 'services/log_service.dart';
 import 'services/quick_actions_service.dart';
 import 'services/setup_link_service.dart';
@@ -266,12 +268,12 @@ void applyEinkModeTheme(bool value) {
 /// nothing has told the theme it moved.
 Future<void> applyAppearanceFromPrefs() async {
   applyThemeMode(await PlayerSettings.getThemeMode());
+  await PlayerSettings.settleLook();
   applyFlatBackground(await PlayerSettings.getFlatBackground());
   applyTonalBackground(await PlayerSettings.getTonalBackground());
   applyEinkModeTheme(await PlayerSettings.getEinkMode());
   // A TV has only the Expressive look.
-  expressiveNotifier.value = AppPlatform.isTv ||
-      (AppPlatform.isAndroid && await PlayerSettings.getMaterialExpressive());
+  expressiveNotifier.value = AppPlatform.isTv || await PlayerSettings.getMaterialExpressive();
   applyColorSource(await PlayerSettings.getColorSource());
   applyManualSeed(await PlayerSettings.getManualSeedColor());
   await applyWallpaperSeed();
@@ -362,12 +364,12 @@ void main(List<String> args) async {
       savedTheme = 'dark';
     }
     applyThemeMode(savedTheme);
+    await PlayerSettings.settleLook();
     flatNotifier.value = await PlayerSettings.getFlatBackground();
     tonalNotifier.value = await PlayerSettings.getTonalBackground();
     applyEinkModeTheme(await PlayerSettings.getEinkMode());
     // A TV has only the Expressive look.
-    expressiveNotifier.value = AppPlatform.isTv ||
-        (AppPlatform.isAndroid && await PlayerSettings.getMaterialExpressive());
+    expressiveNotifier.value = AppPlatform.isTv || await PlayerSettings.getMaterialExpressive();
     colorSourceNotifier.value = await PlayerSettings.getColorSource();
     manualSeedNotifier.value = Color(await PlayerSettings.getManualSeedColor());
     await applyWallpaperSeed();
@@ -385,6 +387,8 @@ void main(List<String> args) async {
     PlayerSettings.coverSize = await PlayerSettings.getCoverSize();
     PlayerSettings.cardButtonFill = await PlayerSettings.getCardButtonFill();
     PlayerSettings.cardControlShapes = await PlayerSettings.getCardControlShapes();
+    PlayerSettings.haptics = await PlayerSettings.getHaptics();
+    await PlayerSettings.getCardBackground();
     // Restore last cover seed color so the theme doesn't flash on startup
     {
       final seedInt = await PlayerSettings.getCoverSeedColor();
@@ -418,6 +422,9 @@ void main(List<String> args) async {
       FlutterNativeSplash.remove();
     } catch (_) {}
   }
+
+  FullScreen.closesSomething = () => rootNavigatorKey.currentState?.canPop() ?? false;
+  FullScreen.start();
 
   runApp(
     MultiProvider(
@@ -966,6 +973,7 @@ class _AuthGateState extends State<AuthGate> {
       final loggingEnabled = await PlayerSettings.getLoggingEnabled();
       await LogService().init(loggingEnabled);
     } catch (_) {}
+    FrameWatch.start();
 
     final sw = Stopwatch()..start();
     debugPrint('[Init] _initServices started');
@@ -987,12 +995,12 @@ class _AuthGateState extends State<AuthGate> {
       scopedTheme = 'dark';
     }
     applyThemeMode(scopedTheme);
+    await PlayerSettings.settleLook();
     flatNotifier.value = await PlayerSettings.getFlatBackground();
     tonalNotifier.value = await PlayerSettings.getTonalBackground();
     applyEinkModeTheme(await PlayerSettings.getEinkMode());
     // A TV has only the Expressive look.
-    expressiveNotifier.value = AppPlatform.isTv ||
-        (AppPlatform.isAndroid && await PlayerSettings.getMaterialExpressive());
+    expressiveNotifier.value = AppPlatform.isTv || await PlayerSettings.getMaterialExpressive();
     colorSourceNotifier.value = await PlayerSettings.getColorSource();
     manualSeedNotifier.value = Color(await PlayerSettings.getManualSeedColor());
     await applyWallpaperSeed();
@@ -1008,6 +1016,8 @@ class _AuthGateState extends State<AuthGate> {
     PlayerSettings.coverSize = await PlayerSettings.getCoverSize();
     PlayerSettings.cardButtonFill = await PlayerSettings.getCardButtonFill();
     PlayerSettings.cardControlShapes = await PlayerSettings.getCardControlShapes();
+    PlayerSettings.haptics = await PlayerSettings.getHaptics();
+    await PlayerSettings.getCardBackground();
     // Rotation lock: main() applied it before scope was active, so that pass
     // read the never-written unscoped key and always came up unlocked. The
     // timeout matters: on a headless boot (Android Auto bind) there is no

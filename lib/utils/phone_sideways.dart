@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../services/native_tab_bar.dart';
 import 'app_platform.dart';
 
 /// A phone turned on its side. The tabs stay at the charger end of the phone
@@ -42,11 +43,16 @@ abstract final class PhoneSideways {
   }
 
   /// A split-screen window can be wider than tall on a phone held upright,
-  /// and has no room for the tabs beside the page.
+  /// and has no room for the tabs beside the page. The system's own tab bar
+  /// on iOS stays along the bottom, as it does in the system's apps.
   static bool of(BuildContext context) => fits(MediaQuery.sizeOf(context));
 
   static bool fits(Size screen) =>
-      !AppPlatform.isTv && screen.width > screen.height && screen.height < 600 && screen.width >= 560;
+      !AppPlatform.isTv &&
+      !NativeTabBar.active.value &&
+      screen.width > screen.height &&
+      screen.height < 600 &&
+      screen.width >= 560;
 
   // As thick as the tab pill on a phone held upright.
   static const _barWidth = 64.0;

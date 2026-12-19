@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data' show ByteData;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:palette_generator/palette_generator.dart';
 
-import '../main.dart' show trueCoverColorsNotifier;
+import '../main.dart' show colorSourceNotifier, tonalStrengthNotifier, trueCoverColorsNotifier, useColorEverywhereNotifier;
+import '../widgets/expressive.dart' show expressiveNotifier;
 import '../services/scoped_prefs.dart';
 import 'tonal_scheme.dart' show readableColor;
 
@@ -27,11 +30,7 @@ ColorScheme trueCoverScheme(Color seed, ColorScheme soft) {
   );
   return _readableContainer(
     vividInDark(
-      soft.copyWith(
-        primary: faithful.primary,
-        onPrimary: faithful.onPrimary,
-        surfaceTint: faithful.surfaceTint,
-      ),
+      soft.copyWith(primary: faithful.primary, onPrimary: faithful.onPrimary, surfaceTint: faithful.surfaceTint),
       seed,
     ),
     seed,
@@ -66,7 +65,12 @@ ColorScheme _readableContainer(ColorScheme cs, Color seed) {
 /// color with True cover colors on, a calmer version of the same hue otherwise.
 Color shownCoverColor(Color raw) {
   final hsl = HSLColor.fromColor(raw);
-  return hsl.withSaturation(hsl.saturation * (trueCoverColorsNotifier.value ? 0.8 : 0.55)).toColor();
+  // In the Expressive look Tonal strength says how much of the cover's own
+  // color is kept: toned down at the bottom, all of it at the top.
+  final keep = expressiveNotifier.value
+      ? 0.55 + 0.45 * tonalStrengthNotifier.value
+      : (trueCoverColorsNotifier.value ? 0.8 : 0.55);
+  return hsl.withSaturation(hsl.saturation * keep).toColor();
 }
 
 /// In dark mode Material makes the main accent a pale version of the color so
@@ -171,20 +175,12 @@ class CoverAccents {
       return color;
     }
     final t0 = DateTime.now();
-    // The top of the cover only: the "Only from Audible" badge sits in the
-    // bottom corner and would otherwise be the brightest color on a dark cover.
-    // The region is in units of the cover's width, which for a square cover
-    // is its height too.
-    final palette = await PaletteGenerator.fromImageProvider(
-      ResizeImage(provider, width: 96),
-      maximumColorCount: 16,
-      size: const Size(1, 1),
-      region: const Rect.fromLTWH(0, 0, 1, 0.72),
-      filters: const [_notBlackOrWhite],
-    );
+    final palette = await _coverPalette(provider);
     final color = accentFromCoverPalette(palette);
-    debugPrint('[CoverAccent] ${color == null ? 'no accent' : 'accent found'} '
-        'in ${DateTime.now().difference(t0).inMilliseconds}ms for $key');
+    debugPrint(
+      '[CoverAccent] ${color == null ? 'no accent' : 'accent found'} '
+      'in ${DateTime.now().difference(t0).inMilliseconds}ms for $key',
+    );
     _known[key] = color;
     if (color != null) {
       saved[key] = color.toARGB32();
@@ -222,13 +218,7 @@ class CoverPalettes {
   }
 
   static Future<List<Color>> _find(String key, ImageProvider provider) async {
-    final palette = await PaletteGenerator.fromImageProvider(
-      ResizeImage(provider, width: 96),
-      maximumColorCount: 16,
-      size: const Size(1, 1),
-      region: const Rect.fromLTWH(0, 0, 1, 0.72),
-      filters: const [_notBlackOrWhite],
-    );
+    final palette = await _coverPalette(provider);
     return _known[key] = dominantFromCoverPalette(palette);
   }
 }
@@ -237,8 +227,7 @@ class CoverPalettes {
 /// A shade close to one already taken is passed over, so the result is the
 /// cover's different colors and not four cuts of its background.
 List<Color> dominantFromCoverPalette(PaletteGenerator palette, {int count = 4}) {
-  final swatches = [...palette.paletteColors]
-    ..sort((a, b) => b.population.compareTo(a.population));
+  final swatches = [...palette.paletteColors]..sort((a, b) => b.population.compareTo(a.population));
   final picked = <Color>[];
   for (final pc in swatches) {
     if (picked.any((c) => _closeShades(c, pc.color))) continue;
@@ -260,6 +249,49 @@ bool _closeShades(Color a, Color b) {
 
 /// The palette's own default also drops browns and tans, which left a brown
 /// cover with nothing but its shadows to pick from.
+/// The palette of the top of a cover: the "Only from Audible" badge sits in
+/// the bottom corner and would otherwise be the brightest color on a dark
+/// cover. Only a small copy is read, and the colors are counted off the main
+/// thread, so a cover seen for the first time doesn't hold up what is moving.
+Future<PaletteGenerator> _coverPalette(ImageProvider provider) async {
+  final stream = ResizeImage(provider, width: 96).resolve(ImageConfiguration.empty);
+  final loaded = Completer<ui.Image>();
+  late final ImageStreamListener listener;
+  listener = ImageStreamListener(
+    (info, _) {
+      stream.removeListener(listener);
+      if (!loaded.isCompleted) loaded.complete(info.image);
+    },
+    onError: (error, stack) {
+      stream.removeListener(listener);
+      if (!loaded.isCompleted) loaded.completeError(error, stack);
+    },
+  );
+  stream.addListener(listener);
+  final image = await loaded.future.timeout(
+    const Duration(seconds: 15),
+    onTimeout: () {
+      stream.removeListener(listener);
+      throw TimeoutException('cover did not load');
+    },
+  );
+  final ByteData? bytes;
+  try {
+    bytes = await image.toByteData();
+  } finally {
+    image.dispose();
+  }
+  if (bytes == null) throw StateError('cover could not be read');
+  return compute(_paletteOf, (bytes: bytes, width: image.width, height: image.height));
+}
+
+Future<PaletteGenerator> _paletteOf(({ByteData bytes, int width, int height}) image) => PaletteGenerator.fromByteData(
+  EncodedImage(image.bytes, width: image.width, height: image.height),
+  maximumColorCount: 16,
+  region: Rect.fromLTWH(0, 0, image.width.toDouble(), (image.width * 0.72).clamp(1.0, image.height.toDouble())),
+  filters: const [_notBlackOrWhite],
+);
+
 bool _notBlackOrWhite(HSLColor color) => color.lightness > 0.05 && color.lightness < 0.95;
 
 /// Picks an accent color from a cover's [palette].
@@ -326,9 +358,7 @@ Future<double?> topStripLuminance(ui.Image image) async {
       for (var x = 0; x < image.width; x += 4) {
         final i = (y * image.width + x) * 4;
         if (i + 2 >= bytes.length) break;
-        total +=
-            (0.2126 * bytes[i] + 0.7152 * bytes[i + 1] + 0.0722 * bytes[i + 2]) /
-            255.0;
+        total += (0.2126 * bytes[i] + 0.7152 * bytes[i + 1] + 0.0722 * bytes[i + 2]) / 255.0;
         count++;
       }
     }
@@ -340,13 +370,8 @@ Future<double?> topStripLuminance(ui.Image image) async {
 
 /// What the eye actually sees when a [scrim] at [scrimAlpha] is laid over
 /// artwork of [artworkLuminance].
-double scrimmedLuminance(
-  double artworkLuminance,
-  Color scrim,
-  double scrimAlpha,
-) =>
-    artworkLuminance * (1 - scrimAlpha) +
-    scrim.computeLuminance() * scrimAlpha;
+double scrimmedLuminance(double artworkLuminance, Color scrim, double scrimAlpha) =>
+    artworkLuminance * (1 - scrimAlpha) + scrim.computeLuminance() * scrimAlpha;
 
 /// Ink and its shadow for text drawn on a backdrop of [luminance].
 ///
@@ -358,11 +383,11 @@ double scrimmedLuminance(
 ({Color ink, Color shadow}) inkForLuminance(double luminance) {
   final useLightInk = luminance < 0.45;
   return (
-    ink: useLightInk
-        ? Colors.white.withValues(alpha: 0.82)
-        : Colors.black.withValues(alpha: 0.72),
-    shadow: useLightInk
-        ? Colors.black.withValues(alpha: 0.6)
-        : Colors.white.withValues(alpha: 0.6),
+    ink: useLightInk ? Colors.white.withValues(alpha: 0.82) : Colors.black.withValues(alpha: 0.72),
+    shadow: useLightInk ? Colors.black.withValues(alpha: 0.6) : Colors.white.withValues(alpha: 0.6),
   );
 }
+
+/// Whether a color picked in Settings is used everywhere, books included. Then
+/// no cover's colors are shown, so none need working out.
+bool pickedColorEverywhere() => colorSourceNotifier.value == 'manual' && useColorEverywhereNotifier.value;

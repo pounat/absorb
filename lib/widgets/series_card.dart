@@ -31,13 +31,8 @@ class SeriesCard extends StatelessWidget {
     final books = series['books'] as List<dynamic>? ?? [];
     final bookCount = books.length;
 
-    // Gather up to 4 cover URLs
-    final coverUrls = books
-        .take(4)
-        .map((b) {
-          final bookId = (b as Map<String, dynamic>)['id'] as String? ?? '';
-          return bookId.isNotEmpty ? lib.getCoverUrl(bookId) : null;
-        })
+    final coverUrls = seriesPileOrder(lib, [for (final b in books) (b as Map<String, dynamic>)['id'] as String? ?? ''])
+        .map((id) => id.isNotEmpty ? lib.getCoverUrl(id) : null)
         .toList();
 
     // Calculate series progress

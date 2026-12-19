@@ -459,8 +459,14 @@ class _WordLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final quiet = ink.withValues(alpha: 0.38);
     final text = line.text.trim();
+    // Only the text settings are passed down: taking all of the screen's
+    // details would redo every line each frame the card around them moves.
     return MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: scaler),
+      data: MediaQueryData(
+        textScaler: scaler,
+        boldText: MediaQuery.boldTextOf(context),
+        disableAnimations: MediaQuery.disableAnimationsOf(context),
+      ),
       child: TweenAnimationBuilder<double>(
         tween: Tween(end: lit),
         duration: Duration(milliseconds: still ? 0 : 380),

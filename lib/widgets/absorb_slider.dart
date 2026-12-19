@@ -390,6 +390,25 @@ class ChapterMarks {
   }
 }
 
+/// Whether a drag along a whole-book bar from [was] to [now] (both 0 to 1)
+/// passes a spot that should tick: a chapter end in [marks], or in a book
+/// with no chapters, a round time out of [total] seconds.
+bool scrubPassesTick(double was, double now, List<double> marks, double total) {
+  if (marks.isNotEmpty) return marks.any((e) => (e - was) * (e - now) < 0);
+  if (total <= 0) return false;
+  final step = scrubTickStep(total) / total;
+  return (was / step).floor() != (now / step).floor();
+}
+
+/// How many seconds of something [length] long go by between ticks while
+/// it is dragged: round numbers, no more than about 30 across it.
+double scrubTickStep(double length) {
+  for (final s in const [10.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0, 900.0, 1800.0]) {
+    if (length / s <= 30) return s;
+  }
+  return 3600;
+}
+
 /// Where to cut a bar [width] wide for the chapter ends in [marks], each as
 /// (offset, cut width). The cuts thin out as chapters crowd together, drop
 /// any that would sit on top of the one before, and stop altogether once

@@ -1434,6 +1434,18 @@ abstract class AppLocalizations {
   /// **'Mini player'**
   String get miniPlayer;
 
+  /// No description provided for @fullScreenWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get fullScreenWindow;
+
+  /// No description provided for @fullScreenLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave full screen'**
+  String get fullScreenLeave;
+
   /// No description provided for @miniPlayerBack.
   ///
   /// In en, this message translates to:
@@ -2871,7 +2883,7 @@ abstract class AppLocalizations {
   /// No description provided for @appStyleLabel.
   ///
   /// In en, this message translates to:
-  /// **'Style'**
+  /// **'App pages'**
   String get appStyleLabel;
 
   /// No description provided for @appStyleGlow.
@@ -3021,7 +3033,7 @@ abstract class AppLocalizations {
   /// No description provided for @disablePageFade.
   ///
   /// In en, this message translates to:
-  /// **'Disable page fade'**
+  /// **'Disable page slide'**
   String get disablePageFade;
 
   /// No description provided for @disablePageFadeOnSubtitle.
@@ -3033,8 +3045,26 @@ abstract class AppLocalizations {
   /// No description provided for @disablePageFadeOffSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Pages fade when switching tabs'**
+  /// **'Pages slide over when switching tabs'**
   String get disablePageFadeOffSubtitle;
+
+  /// No description provided for @hapticFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Haptic feedback'**
+  String get hapticFeedback;
+
+  /// No description provided for @hapticFeedbackOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A light tap back when you press or drag'**
+  String get hapticFeedbackOnSubtitle;
+
+  /// No description provided for @hapticFeedbackOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No vibration when you press or drag'**
+  String get hapticFeedbackOffSubtitle;
 
   /// No description provided for @rectangleBookCovers.
   ///
@@ -4692,11 +4722,143 @@ abstract class AppLocalizations {
   /// **'Show hidden'**
   String get breqShowHidden;
 
+  /// No description provided for @yirShareWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your week'**
+  String get yirShareWeek;
+
+  /// No description provided for @yirShareMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your month'**
+  String get yirShareMonth;
+
   /// No description provided for @yirShareYear.
   ///
   /// In en, this message translates to:
   /// **'Share your year'**
   String get yirShareYear;
+
+  /// No description provided for @yirTotalTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Total time'**
+  String get yirTotalTime;
+
+  /// No description provided for @yirDailyAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily average'**
+  String get yirDailyAverage;
+
+  /// No description provided for @yirSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get yirSessions;
+
+  /// No description provided for @yirParts.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s on it'**
+  String get yirParts;
+
+  /// No description provided for @yirPartsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to change the order'**
+  String get yirPartsHint;
+
+  /// No description provided for @yirNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers'**
+  String get yirNumbers;
+
+  /// No description provided for @yirChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Chart'**
+  String get yirChart;
+
+  /// No description provided for @yirHowManyBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'How many books'**
+  String get yirHowManyBooks;
+
+  /// No description provided for @yirBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get yirBackground;
+
+  /// No description provided for @yirBackgroundColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get yirBackgroundColor;
+
+  /// No description provided for @yirBackgroundCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Book cover'**
+  String get yirBackgroundCover;
+
+  /// No description provided for @yirBackgroundPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get yirBackgroundPlain;
+
+  /// No description provided for @yirOwnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own title'**
+  String get yirOwnTitle;
+
+  /// No description provided for @yirBookOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Book order'**
+  String get yirBookOrder;
+
+  /// No description provided for @yirOrderTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Most time'**
+  String get yirOrderTime;
+
+  /// No description provided for @yirOrderRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating'**
+  String get yirOrderRating;
+
+  /// No description provided for @yirOrderMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My order'**
+  String get yirOrderMine;
+
+  /// No description provided for @yirArrangeBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange books'**
+  String get yirArrangeBooks;
+
+  /// No description provided for @yirArrangeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag your favorites to the top'**
+  String get yirArrangeHint;
+
+  /// No description provided for @yirMoveToTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to top'**
+  String get yirMoveToTop;
 
   /// No description provided for @yirShareStats.
   ///
@@ -9912,6 +10074,18 @@ abstract class AppLocalizations {
   /// **'Card background'**
   String get cardBackground;
 
+  /// No description provided for @bookCardsBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Book cards'**
+  String get bookCardsBackground;
+
+  /// No description provided for @bookCardsBackgroundSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Behind the player card and book details'**
+  String get bookCardsBackgroundSubtitle;
+
   /// No description provided for @cardBackgroundBlurred.
   ///
   /// In en, this message translates to:
@@ -12393,6 +12567,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide Finished Episodes'**
   String get episodeListHideFinishedEpisodes;
+
+  /// No description provided for @episodeListHideFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide finished'**
+  String get episodeListHideFinished;
 
   /// No description provided for @episodeListShowSettings.
   ///
@@ -17774,7 +17954,7 @@ abstract class AppLocalizations {
   /// No description provided for @statsYearReview.
   ///
   /// In en, this message translates to:
-  /// **'Year in review'**
+  /// **'Year in Review'**
   String get statsYearReview;
 
   /// No description provided for @statsNoYearData.
@@ -21512,7 +21692,7 @@ abstract class AppLocalizations {
   /// No description provided for @cardButtonShapeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Wide pills in a grid, or round buttons with their names under them'**
+  /// **'Wide pills in a grid, round buttons with their names under them, or one bar of icons'**
   String get cardButtonShapeSubtitle;
 
   /// No description provided for @cardButtonShapePills.
@@ -21526,6 +21706,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Round'**
   String get cardButtonShapeRound;
+
+  /// No description provided for @cardButtonShapeBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar'**
+  String get cardButtonShapeBar;
 
   /// No description provided for @cardButtonFill.
   ///
@@ -27032,8 +27218,56 @@ abstract class AppLocalizations {
   /// No description provided for @settingsGroupStyle.
   ///
   /// In en, this message translates to:
-  /// **'Style'**
+  /// **'Backgrounds'**
   String get settingsGroupStyle;
+
+  /// No description provided for @settingsGroupPlayerCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Player card'**
+  String get settingsGroupPlayerCard;
+
+  /// No description provided for @lookLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get lookLabel;
+
+  /// No description provided for @lookClassic.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get lookClassic;
+
+  /// No description provided for @lookExpressive.
+  ///
+  /// In en, this message translates to:
+  /// **'Expressive'**
+  String get lookExpressive;
+
+  /// No description provided for @lookFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get lookFlat;
+
+  /// No description provided for @lookEink.
+  ///
+  /// In en, this message translates to:
+  /// **'E-ink'**
+  String get lookEink;
+
+  /// No description provided for @lookClassicDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Gray pages with a soft glow of color at the top, and the card background you pick'**
+  String get lookClassicDescription;
+
+  /// No description provided for @lookExpressiveDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounder shapes that squish when pressed, with pages and cards in the color of the book or the app'**
+  String get lookExpressiveDescription;
 
   /// No description provided for @glowStrengthLabel.
   ///
@@ -27082,6 +27316,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'One color you pick, whatever is playing'**
   String get appColorMineDescription;
+
+  /// No description provided for @appColorCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get appColorCover;
+
+  /// No description provided for @appColorCoverDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows the cover of the playing book. Tonal strength sets how much of its color shows'**
+  String get appColorCoverDescription;
 
   /// No description provided for @bookDockJoinTitle.
   ///

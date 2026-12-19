@@ -4,7 +4,6 @@ import 'expressive.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../services/player_settings.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'overlay_toast.dart';
 import 'absorb_placement.dart';
@@ -28,6 +27,8 @@ import 'swipe_action.dart';
 import '../screens/app_shell.dart';
 import '../screens/smart_scope_editor_screen.dart';
 import '../utils/local_path.dart';
+import '../utils/haptics.dart';
+import 'book_details_card.dart';
 
 class CollectionDetailSheet extends StatefulWidget {
   final String collectionId;
@@ -486,7 +487,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
         child: FilledButton.icon(
           onPressed: enabled
               ? () async {
-                  HapticFeedback.selectionClick();
+                  Haptics.selection();
                   final id = widget.collectionId;
                   Navigator.pop(context);
                   AppShell.goToAbsorbingGlobal();
@@ -514,7 +515,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
     final items = _editItems!;
     return ReorderableListView.builder(
       padding: const EdgeInsets.only(top: 8, bottom: 8),
-      onReorderStart: (_) => HapticFeedback.mediumImpact(),
+      onReorderStart: (_) => Haptics.medium(),
       onReorder: (oldIndex, newIndex) {
         setState(() {
           if (newIndex > oldIndex) newIndex--;
@@ -610,7 +611,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
                     aspectRatio: 1,
                     child: Stack(children: [
                       Positioned.fill(
-                        child: coverUrl != null
+                        child: coverToGrowFrom(book, radius: 14, coverUrl != null
                             ? (isLocalFilePath(coverUrl)
                                 ? Image.file(File(coverUrl), fit: BoxFit.cover,
                                     errorBuilder: (_, __, ___) => _placeholder(cs))
@@ -620,7 +621,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
                                     placeholder: (_, __) => _placeholder(cs),
                                     errorWidget: (_, __, ___) => _placeholder(cs),
                                   ))
-                            : _placeholder(cs),
+                            : _placeholder(cs)),
                       ),
                       if (isExplicit)
                         Positioned(
@@ -747,7 +748,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
                   borderRadius: BorderRadius.circular(10),
                   child: Stack(children: [
                     Positioned.fill(
-                      child: coverUrl != null
+                      child: coverToGrowFrom(book, radius: 10, coverUrl != null
                           ? (isLocalFilePath(coverUrl)
                               ? Image.file(File(coverUrl), fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => _placeholder(cs))
@@ -757,7 +758,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
                                   placeholder: (_, __) => _placeholder(cs),
                                   errorWidget: (_, __, ___) => _placeholder(cs),
                                 ))
-                          : _placeholder(cs),
+                          : _placeholder(cs)),
                     ),
                     if (isExplicit)
                       Positioned(

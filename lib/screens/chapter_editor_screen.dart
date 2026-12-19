@@ -2,7 +2,6 @@ import '../utils/app_platform.dart';
 import '../widgets/expressive.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import '../services/offline_source.dart';
 import 'package:provider/provider.dart';
@@ -18,6 +17,7 @@ import '../services/remote_audio_slice.dart';
 import '../services/transcription_service.dart';
 import '../widgets/overlay_toast.dart';
 import '../widgets/tints.dart';
+import '../utils/haptics.dart';
 
 /// Mutable working copy of one chapter. [uid] is a stable identity that
 /// survives reindexing/add/remove (used for controllers + locks); [id] is the
@@ -720,7 +720,7 @@ class _ChapterEditBodyState extends State<ChapterEditBody>
       }
       _check();
     });
-    HapticFeedback.mediumImpact();
+    Haptics.medium();
   }
 
   void _setFromTracks() {
@@ -1191,7 +1191,7 @@ class _ChapterEditBodyState extends State<ChapterEditBody>
         await _staleDialog();
         return;
       }
-      HapticFeedback.mediumImpact();
+      Haptics.medium();
       showOverlayToast(context, saved != null ? l.chaptersUpdated : (res.message ?? l.couldNotUpdate),
           icon: saved != null ? Icons.check_rounded : Icons.error_outline_rounded);
       return;
@@ -1209,7 +1209,7 @@ class _ChapterEditBodyState extends State<ChapterEditBody>
         _check();
       }
     });
-    HapticFeedback.mediumImpact();
+    Haptics.medium();
     showOverlayToast(context, success ? l.chaptersUpdated : l.couldNotUpdate,
         icon: success ? Icons.check_rounded : Icons.error_outline_rounded);
   }

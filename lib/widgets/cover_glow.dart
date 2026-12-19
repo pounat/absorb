@@ -21,7 +21,8 @@ import 'tonal_book_theme.dart';
 /// [scrolled] is how far the page has scrolled, so the glow goes up with it
 /// instead of sitting behind everything. [height] is how tall the glow is,
 /// for the small copy in the Appearance preview; a page leaves it out.
-/// The Tonal style has no glow: its pages are the color already.
+/// The Tonal style has no glow: its pages are the color already. Flat and
+/// e-ink have none either.
 class CoverGlow extends StatelessWidget {
   final double scrolled;
   final double? height;
@@ -41,7 +42,8 @@ class CoverGlow extends StatelessWidget {
         einkModeNotifier,
       ]),
       builder: (context, _) {
-        if (tonalLook) return const SizedBox.shrink();
+        // Flat and e-ink pages are plain.
+        if (tonalLook || flatNotifier.value || einkModeNotifier.value) return const SizedBox.shrink();
         final cs = Theme.of(context).colorScheme;
         final dark = Theme.of(context).brightness == Brightness.dark;
         final cover = colorSourceNotifier.value == 'manual' ? null : coverSeedNotifier.value;

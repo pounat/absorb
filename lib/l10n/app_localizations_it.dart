@@ -730,6 +730,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get miniPlayer => 'Mini player';
 
   @override
+  String get fullScreenWindow => 'Full screen';
+
+  @override
+  String get fullScreenLeave => 'Leave full screen';
+
+  @override
   String get miniPlayerBack => 'Back to Absorb';
 
   @override
@@ -1551,7 +1557,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Nessun bagliore dietro le pagine. Nero puro in modalità scura per gli schermi OLED.';
 
   @override
-  String get appStyleLabel => 'Style';
+  String get appStyleLabel => 'App pages';
 
   @override
   String get appStyleGlow => 'Glow';
@@ -1640,6 +1646,16 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get disablePageFadeOffSubtitle =>
       'Le pagine si dissolvono quando si cambia scheda';
+
+  @override
+  String get hapticFeedback => 'Haptic feedback';
+
+  @override
+  String get hapticFeedbackOnSubtitle =>
+      'A light tap back when you press or drag';
+
+  @override
+  String get hapticFeedbackOffSubtitle => 'No vibration when you press or drag';
 
   @override
   String get rectangleBookCovers => 'Copertine rettangolari';
@@ -2612,7 +2628,73 @@ class AppLocalizationsIt extends AppLocalizations {
   String get breqShowHidden => 'Show hidden';
 
   @override
+  String get yirShareWeek => 'Share your week';
+
+  @override
+  String get yirShareMonth => 'Share your month';
+
+  @override
   String get yirShareYear => 'Share your year';
+
+  @override
+  String get yirTotalTime => 'Total time';
+
+  @override
+  String get yirDailyAverage => 'Daily average';
+
+  @override
+  String get yirSessions => 'Sessions';
+
+  @override
+  String get yirParts => 'What\'s on it';
+
+  @override
+  String get yirPartsHint => 'Drag to change the order';
+
+  @override
+  String get yirNumbers => 'Numbers';
+
+  @override
+  String get yirChart => 'Chart';
+
+  @override
+  String get yirHowManyBooks => 'How many books';
+
+  @override
+  String get yirBackground => 'Background';
+
+  @override
+  String get yirBackgroundColor => 'Color';
+
+  @override
+  String get yirBackgroundCover => 'Book cover';
+
+  @override
+  String get yirBackgroundPlain => 'Plain';
+
+  @override
+  String get yirOwnTitle => 'Your own title';
+
+  @override
+  String get yirBookOrder => 'Book order';
+
+  @override
+  String get yirOrderTime => 'Most time';
+
+  @override
+  String get yirOrderRating => 'Your rating';
+
+  @override
+  String get yirOrderMine => 'My order';
+
+  @override
+  String get yirArrangeBooks => 'Arrange books';
+
+  @override
+  String get yirArrangeHint => 'Drag your favorites to the top';
+
+  @override
+  String get yirMoveToTop => 'Move to top';
 
   @override
   String get yirShareStats => 'Share your stats';
@@ -5637,6 +5719,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get cardBackground => 'Card background';
 
   @override
+  String get bookCardsBackground => 'Book cards';
+
+  @override
+  String get bookCardsBackgroundSubtitle =>
+      'Behind the player card and book details';
+
+  @override
   String get cardBackgroundBlurred => 'Blurred';
 
   @override
@@ -7104,6 +7193,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get episodeListHideFinishedEpisodes => 'Hide Finished Episodes';
+
+  @override
+  String get episodeListHideFinished => 'Hide finished';
 
   @override
   String get episodeListShowSettings => 'Show Settings';
@@ -10405,7 +10497,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get statsBooksSize => 'Books size';
 
   @override
-  String get statsYearReview => 'Year in review';
+  String get statsYearReview => 'Year in Review';
 
   @override
   String get statsNoYearData => 'No data for this year';
@@ -12540,13 +12632,16 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get cardButtonShapeSubtitle =>
-      'Wide pills in a grid, or round buttons with their names under them';
+      'Wide pills in a grid, round buttons with their names under them, or one bar of icons';
 
   @override
   String get cardButtonShapePills => 'Pills';
 
   @override
   String get cardButtonShapeRound => 'Round';
+
+  @override
+  String get cardButtonShapeBar => 'Bar';
 
   @override
   String get cardButtonFill => 'Button background';
@@ -15996,7 +16091,33 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsGroupGlow => 'Glow';
 
   @override
-  String get settingsGroupStyle => 'Style';
+  String get settingsGroupStyle => 'Backgrounds';
+
+  @override
+  String get settingsGroupPlayerCard => 'Player card';
+
+  @override
+  String get lookLabel => 'Look';
+
+  @override
+  String get lookClassic => 'Classic';
+
+  @override
+  String get lookExpressive => 'Expressive';
+
+  @override
+  String get lookFlat => 'Flat';
+
+  @override
+  String get lookEink => 'E-ink';
+
+  @override
+  String get lookClassicDescription =>
+      'Gray pages with a soft glow of color at the top, and the card background you pick';
+
+  @override
+  String get lookExpressiveDescription =>
+      'Rounder shapes that squish when pressed, with pages and cards in the color of the book or the app';
 
   @override
   String get glowStrengthLabel => 'Glow strength';
@@ -16024,6 +16145,13 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get appColorMineDescription =>
       'One color you pick, whatever is playing';
+
+  @override
+  String get appColorCover => 'Cover';
+
+  @override
+  String get appColorCoverDescription =>
+      'Follows the cover of the playing book. Tonal strength sets how much of its color shows';
 
   @override
   String get bookDockJoinTitle => 'New book or one you have?';

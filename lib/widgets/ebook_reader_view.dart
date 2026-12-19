@@ -1,3 +1,4 @@
+import '../utils/after_slide_in.dart';
 import '../utils/app_platform.dart';
 import '../utils/phone_sideways.dart';
 import '../utils/reader_frame_stub.dart' if (dart.library.js_interop) '../utils/reader_frame_web.dart';
@@ -80,6 +81,8 @@ import 'chromecast_button.dart';
 import 'equalizer_sheet.dart';
 import 'sleep_timer_sheet.dart';
 import 'remote_text_field.dart';
+import '../utils/haptics.dart';
+import '../services/transcript_chunker.dart';
 
 typedef _ReaderAction = ({
   IconData icon,
@@ -545,7 +548,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   // Gates the WebView mount until the entering route animation completes, so
   // the heavy platform view doesn't stutter the open transition.
   bool _entered = false;
-  Animation<double>? _routeAnim;
+  AfterSlideIn? _arrival;
 
   // In-reader media controls (immersion reading) drive the shared player.
   int _forwardSkip = 30;
@@ -1213,20 +1216,10 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_entered) return;
-    _routeAnim = ModalRoute.of(context)?.animation;
-    if (_routeAnim == null || _routeAnim!.isCompleted) {
-      _entered = true;
-    } else {
-      _routeAnim!.addStatusListener(_onRouteAnim);
-    }
-  }
-
-  void _onRouteAnim(AnimationStatus status) {
-    if (status == AnimationStatus.completed && mounted) {
-      _routeAnim?.removeStatusListener(_onRouteAnim);
-      setState(() => _entered = true);
-    }
+    if (_entered || _arrival != null) return;
+    _arrival = AfterSlideIn(context, () {
+      if (mounted) setState(() => _entered = true);
+    });
   }
 
   Future<void> _loadSettings() async {
@@ -1726,7 +1719,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     _quietLib.setReaderQuiet(false);
     WidgetsBinding.instance.removeObserver(this);
     _volumeNav.detach();
-    _routeAnim?.removeStatusListener(_onRouteAnim);
+    _arrival?.cancel();
     PlayerSettings.settingsChanged.removeListener(_loadSkipSettings);
     SleepTimerService.pausedForSleep.removeListener(_onPausedForSleep);
     _pendingTapAction?.cancel();
@@ -1918,7 +1911,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     }
     if (!mounted || cfi is! String || !cfi.startsWith('epubcfi(')) return;
     debugPrint('[ReadAlong] double tap - playing from $cfi');
-    HapticFeedback.lightImpact();
+    Haptics.light();
     setState(() => _readAlongBrowsing = false);
     _narrationWentTo = null;
     await _playNarrationFromCfi(cfi);
@@ -6720,22 +6713,24 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
   }
 
   /// A transcript of [window] seconds around [pos], or null when the engine
-  /// can't (busy for too long, nothing downloaded, silence).
+  /// can't (busy for too long, nothing downloaded, silence). The lines are
+  /// kept with the rest of the book's, so read along starts after them
+  /// instead of hearing the same audio again.
   Future<String?> _transcribeForJump(double pos, double window) async {
+    final key = LyricsService.playerKey();
+    if (key == null) return null;
+    final player = AudioPlayerService();
+    final chunker = TranscriptChunker(
+      key: key,
+      epubItemId: player.currentEpisodeId == null ? player.currentItemId : null,
+    );
     for (var attempt = 0; attempt < 8; attempt++) {
       try {
-        final r = await TranscriptionService.instance.transcribeAt(
-          itemId: widget.itemId,
-          positionSeconds: pos + window / 2,
+        final r = await chunker.transcribeInto(
+          start: (pos - window / 2).clamp(0.0, double.infinity),
           windowSeconds: window,
-          leadSeconds: window,
           preferAccuracy: false,
-          feature: TranscriptionFeature.readAlong,
         );
-        try {
-          final f = File(r.audioPath);
-          if (f.existsSync()) await f.delete();
-        } catch (_) {}
         final t = r.text.trim();
         return t.isEmpty ? null : t;
       } on TranscriptionException catch (e) {
@@ -9115,11 +9110,13 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     final eink = PlayerSettings.einkMode;
     return Stack(
       children: [
-        // Solid behind the panel, so no half line of text shows around it.
+        // Solid behind the panel on a phone, so no half line of text shows
+        // around it. A wide window has room to keep the page in view.
         Positioned.fill(
           child: IgnorePointer(
             child: AnimatedOpacity(
-              opacity: full ? 1 : 0,
+              key: const ValueKey('reader-controls-backing'),
+              opacity: full && !isDesktopWorkspace(context) ? 1 : 0,
               duration: eink ? Duration.zero : const Duration(milliseconds: 200),
               child: DecoratedBox(
                 decoration: BoxDecoration(

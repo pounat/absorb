@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../services/frame_watch.dart';
+import '../utils/after_slide_in.dart';
 import 'expressive.dart';
 import 'tints.dart';
 
@@ -350,4 +354,53 @@ class SettingsSliderTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A settings page's groups in a column, only the first few while the page
+/// slides in. The rest are below the edge of the screen until then, and
+/// building a long page all at once held up the slide.
+class RestOnceOpen extends StatefulWidget {
+  const RestOnceOpen({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  State<RestOnceOpen> createState() => _RestOnceOpenState();
+}
+
+class _RestOnceOpenState extends State<RestOnceOpen> {
+  static const _first = 2;
+  AfterSlideIn? _wait;
+  bool _open = false;
+  // How many groups are in, once the page is in place: one more each frame
+  // so no single frame has to build the lot.
+  int _shown = _first;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _wait ??= AfterSlideIn(context, () {
+      if (!mounted) return;
+      _open = true;
+      FrameWatch.mark('|in|');
+      _addOne();
+    });
+  }
+
+  Future<void> _addOne() async {
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || _shown >= widget.children.length) return;
+    setState(() => _shown++);
+    unawaited(_addOne());
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Column(children: widget.children.take(_open ? _shown : _first).toList());
 }

@@ -10,7 +10,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
     show ImageRenderMethodForWeb;
 import '../l10n/app_localizations.dart';
+import '../utils/screen_corner.dart';
 import '../utils/cover_accent.dart';
+import '../utils/haptics.dart';
 import '../utils/tonal_scheme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
@@ -27,7 +29,6 @@ import '../services/book_words.dart';
 import '../services/narration_service.dart';
 import '../services/lyrics_service.dart';
 import '../services/transcript_line_store.dart';
-import 'lyrics_overlay.dart';
 import 'card_words.dart';
 import 'fold_away.dart';
 import 'reader_frame.dart';
@@ -247,13 +248,21 @@ class AbsorbingCardState extends State<AbsorbingCard>
     if (_buttonShape.isEmpty) return widget.presentation == AbsorbingCardPresentation.desktop;
     return _buttonShape == 'round';
   }
+
+  /// One bar of icons in place of the pill grid, once that is picked.
+  bool get _barButtons => !AppPlatform.isTv && _buttonShape == 'bar';
   bool _rectangleCovers = false;
   bool _chapterButtonsOnBar = false;
   bool _titleUnderCover = false;
   bool _coverPlayButton = false;
   // TVs get the plain cover color: the blurred cover is too much for their
   // graphics to move smoothly.
-  String _cardBackground = AppPlatform.isTv ? 'solid' : 'blurred';
+  String _cardBackgroundSet = AppPlatform.isTv ? 'solid' : 'blurred';
+
+  /// The Expressive look always has the Tonal card; the others have the one
+  /// picked.
+  String get _cardBackground =>
+      expressiveNotifier.value && !AppPlatform.isTv ? 'tonal' : _cardBackgroundSet;
   bool _speedAdjustedTime = true;
   double _progressTextScale = 1.0; // elapsed/remaining/percent text size (GH #230)
   double _savedSpeed = 1.0; // per-book or default speed for inactive display
@@ -584,7 +593,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
     });
     PlayerSettings.getCardBackground().then((v) {
       if (AppPlatform.isTv) return;
-      if (mounted && v != _cardBackground) setState(() => _cardBackground = v);
+      if (mounted && v != _cardBackgroundSet) setState(() => _cardBackgroundSet = v);
     });
     PlayerSettings.getChapterButtonsOnBar().then((v) {
       if (mounted && v != _chapterButtonsOnBar) setState(() => _chapterButtonsOnBar = v);
@@ -875,22 +884,37 @@ class AbsorbingCardState extends State<AbsorbingCard>
   ThemeData? _ownTheme;
   ThemeData? _ownThemeFrom;
   Color? _ownThemeCover;
-  bool? _ownThemeTrue;
+  String? _ownThemeKind;
 
-  /// The theme the card's parts read. Under the Tonal style that is the
-  /// card's own book in Tonal shades, so a card that is not the playing book
-  /// does not borrow the playing book's color for its bars and buttons.
+  /// The cover color a Tonal card background is made from, when that is the
+  /// background: all of the card's colors come from it then.
+  Color? get _tonalCardColor => _cardBackground == 'tonal' &&
+          widget.presentation != AbsorbingCardPresentation.desktop
+      ? _backgroundCoverColor
+      : null;
+
+  /// The theme the card's parts read. On the Tonal card background every
+  /// color is the card's own cover's. Under the Tonal style it is the card's
+  /// own book in Tonal shades, so a card that is not the playing book does
+  /// not borrow the playing book's color for its bars and buttons.
   ThemeData _cardTheme(ThemeData theme) {
-    final cover = _coverPaletteColor;
-    if (cover == null || !tonalLook || _pickedColorEverywhere) return theme;
-    final trueColors = trueCoverColorsNotifier.value;
+    final tonalCard = _tonalCardColor;
+    final cover = tonalCard ?? _coverPaletteColor;
+    if (cover == null || (tonalCard == null && (!tonalLook || _pickedColorEverywhere))) return theme;
+    final kind = tonalCard != null ? 'card' : 'style-${trueCoverColorsNotifier.value}';
     final own = _ownTheme;
-    if (own != null && identical(theme, _ownThemeFrom) && cover == _ownThemeCover && trueColors == _ownThemeTrue) {
+    if (own != null && identical(theme, _ownThemeFrom) && cover == _ownThemeCover && kind == _ownThemeKind) {
       return own;
     }
     _ownThemeFrom = theme;
     _ownThemeCover = cover;
-    _ownThemeTrue = trueColors;
+    _ownThemeKind = kind;
+    if (tonalCard != null) {
+      final base = tonalLook ? tonalBookThemeData(theme, cover) : theme;
+      return _ownTheme = base.copyWith(
+        colorScheme: tonalCardScheme(tonalCard, dark: theme.brightness == Brightness.dark),
+      );
+    }
     return _ownTheme = tonalBookThemeData(theme, cover);
   }
 
@@ -1150,12 +1174,21 @@ class AbsorbingCardState extends State<AbsorbingCard>
   bool _buttonShown(String id) => _buttonOrder.take(_visibleButtonCount).contains(id);
 
   bool get _wantsWords =>
-      widget.presentation != AbsorbingCardPresentation.desktop &&
       LyricsService.instance.coversArtFor(_lyricsKey) &&
       !LyricsService.instance.readerOwns;
 
+  // Whether the words are on for this book, so the workspace player's Read
+  // along button shows it.
+  bool _wordsLit = false;
+
   void _onWords() {
-    if (!mounted || _wantsWords == _wordsUp) return;
+    if (!mounted) return;
+    if (widget.presentation == AbsorbingCardPresentation.desktop) {
+      final svc = LyricsService.instance;
+      final lit = svc.isOn && svc.activeKey == _lyricsKey;
+      if (lit != _wordsLit) setState(() => _wordsLit = lit);
+    }
+    if (_wantsWords == _wordsUp) return;
     setState(() => _wordsUp = !_wordsUp);
     if (PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context)) {
       _wordsTurn.value = _wordsUp ? 1 : 0;
@@ -1222,7 +1255,10 @@ class AbsorbingCardState extends State<AbsorbingCard>
                       surface: cs.surface,
                       grownBy: grownBy,
                       onTap: _coverPlayButton
-                          ? () => _isActive ? widget.player.togglePlayPause(fromUi: true) : _startPlayback()
+                          ? () {
+                              Haptics.light();
+                              _isActive ? widget.player.togglePlayPause(fromUi: true) : _startPlayback();
+                            }
                           : null,
                     ),
                   ),
@@ -1288,9 +1324,11 @@ class AbsorbingCardState extends State<AbsorbingCard>
       ),
     );
     final padded = Padding(padding: const EdgeInsets.only(top: 6), child: Center(heightFactor: 1, child: row));
-    // With More among the buttons this row is only there for the words.
-    if (_moreInline && !coverPill) return const SizedBox.shrink();
-    return _moreInline ? FoldAway(folded: _words, reverse: true, child: padded) : padded;
+    // With More among the buttons, or in the bar, this row is only there
+    // for the words.
+    final moreAbove = _moreInline || _barButtons;
+    if (moreAbove && !coverPill) return const SizedBox.shrink();
+    return moreAbove ? FoldAway(folded: _words, reverse: true, child: padded) : padded;
   }
 
   @override
@@ -1330,7 +1368,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
   Widget _buildBody(BuildContext context) {
     // E-ink mode: the cover-derived palette renders as washed-out grey, so
     // the card sticks to the monochrome app theme.
-    var cs = (PlayerSettings.einkMode ? null : _coverScheme) ??
+    var cs = (PlayerSettings.einkMode || _tonalCardColor != null ? null : _coverScheme) ??
         Theme.of(context).colorScheme;
     // A color picked by hand is drawn exactly as picked, which washes out on
     // a button filled with a shade of that same color.
@@ -1406,11 +1444,16 @@ class AbsorbingCardState extends State<AbsorbingCard>
       child: Container(
       key: ValueKey(desktopPresentation ? 'desktop-absorbing-player' : 'absorbing-card-shell'),
       decoration: desktopPresentation ? null : BoxDecoration(
-        borderRadius: BorderRadius.circular((softCardCorners ? 34 : 24) * (1 - g)),
-        border: Border.all(color: accent.withValues(alpha: 0.15 * (1 - g)), width: 1),
+        borderRadius: BorderRadius.circular(_corners(context, g)),
+        // The outline also holds the card in from its edges, so it thins
+        // away as the card grows, or the page behind shows round a full
+        // screen card.
+        border: g >= 1 ? null : Border.all(color: accent.withValues(alpha: 0.15 * (1 - g)), width: 1 - g),
       ),
       child: ClipRRect(
-        borderRadius: desktopPresentation ? BorderRadius.zero : BorderRadius.circular((softCardCorners ? 33 : 23) * (1 - g)),
+        borderRadius: desktopPresentation
+            ? BorderRadius.zero
+            : BorderRadius.circular(math.max(0, _corners(context, g) - (1 - g))),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -1715,6 +1758,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                           ),
                           GestureDetector(
                         onTap: _coverPlayButton ? () {
+                          Haptics.light();
                           if (isCastingThis) {
                             castService.togglePlayPause();
                           } else if (_isActive) {
@@ -1723,7 +1767,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                             _startPlayback();
                           }
                         } : null,
-                        child: Container(
+                        child: _workspaceCoverOrigin(desktopPresentation, softCardCorners ? 26 : 16, Container(
                           key: desktopPresentation
                               ? const ValueKey('desktop-player-cover')
                               : _coverBoxKey,
@@ -1740,26 +1784,13 @@ class AbsorbingCardState extends State<AbsorbingCard>
                             child: Stack(
                               fit: StackFit.expand,
                               children: [
-                                // Cover image - hidden while the transcript
-                                // has the cover.
-                                AnimatedBuilder(
-                                  animation: LyricsService.instance,
-                                  builder: (context, child) =>
-                                      desktopPresentation && LyricsService.instance
-                                              .coversArtFor(_lyricsKey)
-                                          ? Offstage(child: child)
-                                          : child!,
-                                  child: EinkCoverTone(child: coverUrl != null && coverIdentity != null
+                                EinkCoverTone(child: coverUrl != null && coverIdentity != null
                                     ? isLocalCover
-                                        ? BlurPaddedCover(blurChild: Image.file(File(coverUrl), fit: BoxFit.cover,
-                                            gaplessPlayback: true,
-                                            errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                                        ? BlurPaddedCover(blurChild: softCover(coverUrl),
                                             enabled: !_rectangleCovers, child: Image.file(File(coverUrl), fit: _rectangleCovers ? BoxFit.cover : BoxFit.contain,
                                             gaplessPlayback: true,
                                             errorBuilder: (_, __, ___) => CoverPlaceholder(title: _title, author: _author)))
-                                        : BlurPaddedCover(blurChild: StableCachedNetworkImage(imageUrl: coverUrl, cacheKey: coverIdentity, fit: BoxFit.cover,
-                                              httpHeaders: mediaHeaders,
-                                              errorWidget: (_, __, ___) => const SizedBox.shrink()),
+                                        : BlurPaddedCover(blurChild: softCover(coverUrl, headers: mediaHeaders, cacheKey: coverIdentity),
                                             enabled: !_rectangleCovers, child: StableCachedNetworkImage(imageUrl: coverUrl, cacheKey: coverIdentity,
                                               fit: _rectangleCovers ? BoxFit.cover : BoxFit.contain,
                                               httpHeaders: mediaHeaders,
@@ -1769,7 +1800,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                                               },
                                               placeholder: (_, __) => CoverPlaceholder(title: _title, author: _author),
                                               errorWidget: (_, __, ___) => CoverPlaceholder(title: _title, author: _author)))
-                                    : CoverPlaceholder(title: _title, author: _author))),
+                                    : CoverPlaceholder(title: _title, author: _author)),
                                                 // Casting overlay
                                 if (isCastingThis) ...[
                                   Positioned.fill(
@@ -1806,37 +1837,13 @@ class AbsorbingCardState extends State<AbsorbingCard>
                                 // with the transcript up, but the button would
                                 // sit on the words.
                                 if (_coverPlayButton) Positioned.fill(
-                                  child: AnimatedBuilder(
-                                    animation: LyricsService.instance,
-                                    builder: (context, child) =>
-                                        desktopPresentation && LyricsService.instance
-                                                .coversArtFor(_lyricsKey)
-                                            ? Offstage(child: child)
-                                            : child!,
-                                    child: AnimatedContainer(
+                                  child: AnimatedContainer(
                                     duration: const Duration(milliseconds: 200),
                                     decoration: BoxDecoration(
                                       color: coverPlaying ? Colors.transparent : Colors.black.withValues(alpha: 0.25),
                                     ),
                                     child: Center(
-                                      // The real card gets the system's glass. The
-                                      // settings preview is scaled down and can't hold
-                                      // one, so it gets a drawn copy.
-                                      child: glassCard && !widget.preview
-                                          ? NativeGlassPlayButton(size: 72, iconSize: 28, playing: coverPlaying, loading: coverLoading)
-                                          : coverLoading && glassCard
-                                          ? const GlassDisc(
-                                              size: 72,
-                                              child: Padding(
-                                                padding: EdgeInsets.all(16),
-                                                child: AdaptiveSpinner(strokeWidth: 3, color: Colors.white),
-                                              ),
-                                            )
-                                          : glassCard
-                                          // Glass can't blur the cover from inside a fade, so
-                                          // the button thins itself out while playing.
-                                          ? CoverPlayButton(size: 72, iconSize: 40, playing: coverPlaying, accent: accent)
-                                          : coverLoading
+                                      child: coverLoading
                                           ? Container(
                                               width: 65, height: 65,
                                               decoration: BoxDecoration(
@@ -1855,18 +1862,12 @@ class AbsorbingCardState extends State<AbsorbingCard>
                                             ),
                                     ),
                                   ),
-                                )),
-                                // Live transcript (lyrics mode)
-                                if (desktopPresentation) LyricsOverlay(
-                                    compact: true,
-                                    forKey: _lyricsKey,
-                                    surface: cs.surface,
-                                    onSurface: cs.onSurface),
+                                ),
                               ],
                             ),
                           ),
                         ),
-                      ),
+                      )),
                       ),
                       if (showTitleBlock)
                         SizedBox(
@@ -1914,7 +1915,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
             builder: (context, room) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: desktopPresentation ? coverArea : _coverOrWords(coverArea, cs,
+                Expanded(child: _coverOrWords(coverArea, cs,
                     grownBy: grownBy, across: wide, coverShift: wide ? _cameraRoom(context, g).left / 2 * g : 0)),
                 if (room.maxHeight >= 160)
                   JumpUndoSlot(
@@ -1997,7 +1998,9 @@ class AbsorbingCardState extends State<AbsorbingCard>
                             ),
                             _moreRow(context, accent, tt, cs, l),
                           ],
-                          SizedBox(height: compact ? 4 : 8),
+                          // The bar has no More under it, so it keeps about
+                          // as far off the bottom as it is off the sides.
+                          SizedBox(height: _barButtons && !desktopPresentation ? (compact ? 12 : 18) : (compact ? 4 : 8)),
                         ],
                       ),
                     ),
@@ -2262,8 +2265,11 @@ class AbsorbingCardState extends State<AbsorbingCard>
               folded: _foldedButtons,
               coverNeed: (_rectangleCovers ? coverMaxW * 1.5 : coverMaxW) + 24 + titleBlock,
               gapAboveScrubber: compact ? 6 : 10,
-              gapAboveControls: compact ? 6 : 10,
-              gapAboveButtons: compact ? 6 : 12,
+              // The bar is shorter than the buttons it stands for, so the
+              // room it leaves goes between the rows too, not all round
+              // the cover.
+              gapAboveControls: compact ? 6 : (_barButtons ? 16 : 10),
+              gapAboveButtons: compact ? 6 : (_barButtons ? 22 : 12),
               gapBelowStats: 10 * g,
               edgeInset: statsInset * edgeG,
               grownBy: gridScale > 1.01 ? gridScale : 1.0,
@@ -2419,7 +2425,8 @@ class AbsorbingCardState extends State<AbsorbingCard>
     final hsl = HSLColor.fromColor(color);
     return hsl
         .withSaturation(hsl.saturation.clamp(0.0, 0.5))
-        .withLightness(theme.brightness == Brightness.dark ? 0.42 : 0.6)
+        // On a light page a pale side would vanish into it when edge on.
+        .withLightness(theme.brightness == Brightness.dark ? 0.42 : 0.36)
         .toColor();
   }
 
@@ -2440,7 +2447,9 @@ class AbsorbingCardState extends State<AbsorbingCard>
     return (
       picture: _rectangleCovers
           ? image(BoxFit.cover)
-          : BlurPaddedCover(blurChild: image(BoxFit.cover), child: image(BoxFit.contain)),
+          : BlurPaddedCover(
+              blurChild: softCover(url, headers: lib.mediaHeaders, cacheKey: _coverIdentity(url, lib)),
+              child: image(BoxFit.contain)),
       aspect: _rectangleCovers ? 2 / 3 : 1.0,
     );
   }
@@ -2448,8 +2457,16 @@ class AbsorbingCardState extends State<AbsorbingCard>
   @override
   double get faceRadius {
     final grown = _fullScreen ? 1.0 : (_lifted ? _route?.grown ?? 1.0 : 0.0);
-    return (softCardCorners ? 34 : 24) * (1 - grown);
+    return mounted ? _corners(context, grown) : 0;
   }
+
+  /// The card's corners, [grown] of the way into the full player. They grow
+  /// to the screen's own on the way, and go square once it is the whole
+  /// screen: the screen rounds it then, and the recent apps view rounds it
+  /// its own way, which a corner of the card's own would show inside.
+  double _corners(BuildContext context, double grown) => grown >= 1
+      ? 0
+      : ui.lerpDouble(softCardCorners ? 34 : 24, ScreenCorner.of(context), grown)!;
 
   @override
   Rect? get faceRect {
@@ -2485,14 +2502,31 @@ class AbsorbingCardState extends State<AbsorbingCard>
   /// the one being looked at, for the details to open some other way.
   bool turnToDetails() {
     if (widget.preview || turning.value != null || faceRect == null) return false;
+    // The workspace player is no card to turn over: its details grow out of
+    // its cover instead, and go back into it.
+    final cover = faceIsBare ? _coverOrigin.currentState : null;
+    if (faceIsBare && cover == null) return false;
+    final front = faceIsBare ? null : this;
     final episodeId = _playsEpisode;
     if (episodeId != null) {
       final (show, episode) = _knownEpisode(episodeId);
-      EpisodeDetailSheet.show(context, show, episode, front: this);
+      EpisodeDetailSheet.show(context, show, episode, front: front, grownFrom: cover);
       return true;
     }
-    showBookDetailSheet(context, _itemId, front: this, item: widget.item);
+    showBookDetailSheet(context, _itemId, front: front, grownFrom: cover, item: widget.item);
     return true;
+  }
+
+  final GlobalKey<CoverOriginState> _coverOrigin = GlobalKey();
+
+  /// The cover details grow out of on the workspace, when it is showing.
+  CoverOriginState? get coverOrigin => _coverOrigin.currentState;
+
+  /// On the workspace the cover is where the details grow from.
+  Widget _workspaceCoverOrigin(bool workspace, double radius, Widget cover) {
+    final picture = workspace ? backCover?.picture : null;
+    if (picture == null) return cover;
+    return CoverOrigin(key: _coverOrigin, item: widget.item, radius: radius, cover: picture, child: cover);
   }
 
   /// Where this card is on screen, or null when it can't be seen: on another
@@ -2855,6 +2889,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
     showChaptersAction: widget.presentation != AbsorbingCardPresentation.desktop,
     desktopRow: widget.presentation == AbsorbingCardPresentation.desktop,
     roundButtons: _roundButtons,
+    barButtons: _barButtons,
     removeFromAbsorbing: _removeFromAbsorbing,
     onReorder: (newOrder, newCount) {
       setState(() { _buttonOrder = newOrder; _buttonVisibleCount = newCount; });
@@ -2867,7 +2902,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
     onFindInEbookTap: _findInEbook,
     onReadAlongTap: _openReadAlong,
     bookWords: _bookWords,
-    allInMore: _wordsUp && !_sideBySide,
+    allInMore: _wordsUp && !_sideBySide && widget.presentation != AbsorbingCardPresentation.desktop,
   );
 
   int get _visibleButtonCount => _buttonVisibleCount;
@@ -2898,7 +2933,11 @@ class _CardBody extends StatelessWidget {
             data: state._cardTheme(Theme.of(context)),
             child: Builder(
               builder: (context) =>
-                  CardTones(fill: state._buttonTone(context), child: state._buildBody(context)),
+                  CardTones(
+                    fill: state._buttonTone(context),
+                    tonal: state._tonalCardColor != null,
+                    child: state._buildBody(context),
+                  ),
             ),
           ),
         ),
@@ -3077,7 +3116,9 @@ class _CardLiftRoute extends PageRoute<void> {
   /// Already fully grown when pushed, by a drag in the overlay.
   final bool openedByDrag;
 
-  /// Opening while the card turns over, in step with it.
+  /// Opening while the details turn over into it. It is full size from the
+  /// start, since the details already fill the screen, and only counts as
+  /// open once they are gone, so they are seen under it till then.
   final bool turning;
 
   _CardLiftRoute({required this.card, required this.openedByDrag, this.turning = false});
@@ -3095,11 +3136,14 @@ class _CardLiftRoute extends PageRoute<void> {
   @override bool get maintainState => true;
   @override bool get opaque => true;
 
+  /// E-ink screens and reduced motion get the full player at once.
+  bool get _still => PlayerSettings.einkMode || (card.mounted && MediaQuery.disableAnimationsOf(card.context));
+
   @override
   Duration get transitionDuration =>
-      openedByDrag ? Duration.zero : Duration(milliseconds: turning ? 600 : 420);
+      openedByDrag || _still ? Duration.zero : Duration(milliseconds: turning ? 640 : 420);
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 300);
+  Duration get reverseTransitionDuration => _still ? Duration.zero : const Duration(milliseconds: 300);
 
   bool get closeDragging => _dragging;
   double get openAmount => controller?.value ?? 1;
@@ -3159,6 +3203,7 @@ class _CardLiftRoute extends PageRoute<void> {
   }
 
   double _shownAt(double v) {
+    if (turning && animation?.status != AnimationStatus.reverse) return 1;
     if (_linear) {
       if (animation?.isCompleted ?? false) _linear = _dragging;
       return v;

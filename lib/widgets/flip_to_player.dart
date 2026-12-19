@@ -69,6 +69,19 @@ class FlipToPlayer {
       final playing = AudioPlayerService().currentItemId == _itemId;
       if (_grows && !playing && _since.elapsed < const Duration(milliseconds: 1500)) return _watch();
       dropSheetsUnder(_route);
+      // The workspace player is no card to turn into: the details shrink
+      // into its cover instead.
+      if (card.faceIsBare) {
+        final cover = card.coverOrigin;
+        if (cover == null) {
+          _nav.popUntil((r) => r.isFirst);
+          return _finish();
+        }
+        _route.closeInto(cover);
+        _route.completed.whenComplete(_finish);
+        Timer(const Duration(milliseconds: 900), _finish);
+        return;
+      }
       _route.turnInto(card);
       if (_grows && playing) card.growAsItTurns();
       _route.completed.whenComplete(_finish);

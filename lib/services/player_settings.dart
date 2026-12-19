@@ -471,6 +471,26 @@ class PlayerSettings {
   static Future<void> setMaterialExpressive(bool value) =>
       _set('materialExpressive', value, notify: true);
 
+  /// The look is one of four: Classic (glow pages), Expressive (Tonal pages),
+  /// Flat, and E-ink over any of them. The page style is kept in step with
+  /// the Expressive switch here, so settings saved before there was one
+  /// choice, or brought over from another device, land on one of them.
+  static Future<void> settleLook() async {
+    if (AppPlatform.isTv) return;
+    final expressive = await getMaterialExpressive();
+    final tonal = await getTonalBackground();
+    final flat = await getFlatBackground();
+    if (expressive && (!tonal || flat)) {
+      await setTonalBackground(true);
+      await setFlatBackground(false);
+    }
+    // Tonal strength stands in for Soft and True cover in the Expressive look.
+    if (expressive && !await getTrueCoverColors()) await setTrueCoverColors(true);
+    if (!expressive && tonal) {
+      await setTonalBackground(false);
+    }
+  }
+
   // Background new-episode notification checks, in minutes (0 = off).
   // WorkManager's floor for periodic jobs is 15 minutes.
   static Future<int> getEpisodeNotifIntervalMinutes() =>
@@ -1034,8 +1054,9 @@ class PlayerSettings {
   /// chapter bar instead of in the row of skip buttons.
   /// Whether the card's skip and chapter buttons get a shape behind them
   /// under the Expressive and iOS glass looks. Cached for builders.
-  static bool cardControlShapes = true;
-  static Future<bool> getCardControlShapes() => _get('cardControlShapes', true);
+  // iOS draws its skip buttons as plain symbols, so that is where it starts.
+  static bool cardControlShapes = !AppPlatform.isIOS;
+  static Future<bool> getCardControlShapes() => _get('cardControlShapes', !AppPlatform.isIOS);
   static Future<void> setCardControlShapes(bool value) async {
     cardControlShapes = value;
     await _set('cardControlShapes', value, notify: true);
@@ -1578,6 +1599,14 @@ class PlayerSettings {
   static Future<void> setLockPortrait(bool value) =>
       _set('lockPortrait', value);
 
+  /// Taps back from the phone. Cached for [Haptics].
+  static bool haptics = true;
+  static Future<bool> getHaptics() => _get('haptics', true);
+  static Future<void> setHaptics(bool value) async {
+    haptics = value;
+    await _set('haptics', value);
+  }
+
   static Future<bool> getSnappyTransitions() =>
       _get('snappyTransitions', false);
   static Future<void> setSnappyTransitions(bool value) =>
@@ -1686,14 +1715,21 @@ class PlayerSettings {
   static Future<String> getCardBackground() async {
     if (einkMode) return 'off';
     final stored = await getCardBackgroundRaw();
-    return cardBackgrounds.contains(stored) ? stored : 'blurred';
+    return cardBackgroundNow = cardBackgrounds.contains(stored) ? stored : 'blurred';
   }
+
+  /// The card background as last read or set, for a card that draws before
+  /// it could ask: a details card opening with the player card's look.
+  static String cardBackgroundNow = 'blurred';
 
   /// The stored value, for backup/sync export - the plain getter reports
   /// 'off' while e-ink mode is on, which must not leak into synced settings.
   static Future<String> getCardBackgroundRaw() =>
       _get('cardBackground', 'blurred');
-  static Future<void> setCardBackground(String value) => _set('cardBackground', value, notify: true);
+  static Future<void> setCardBackground(String value) {
+    cardBackgroundNow = value;
+    return _set('cardBackground', value, notify: true);
+  }
 
   /// How the Absorbing cards move when swiped: 'classic' (side cards squeeze),
   /// 'carousel' (they narrow into slivers) or 'stack' (new cards land on a

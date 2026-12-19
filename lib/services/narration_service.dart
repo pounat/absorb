@@ -537,7 +537,25 @@ class NarrationService {
   /// cached download.
   /// [wholeFallback] false keeps a copy without the audio from falling back
   /// to the whole file, for a download riding along with an audiobook.
+  /// Two asking for the same book at once share one fetch, since both would
+  /// write the same file.
   Future<File> readerFile(
+    ApiService api,
+    String itemId,
+    Map<String, dynamic> ebookFile,
+    String title, {
+    bool wholeFallback = true,
+  }) {
+    final key = '$itemId/${ebookFile['ino']}';
+    return _readerFiles[key] ??= _readerFile(api, itemId, ebookFile, title, wholeFallback: wholeFallback)
+        .whenComplete(() {
+      _readerFiles.remove(key);
+    });
+  }
+
+  final Map<String, Future<File>> _readerFiles = {};
+
+  Future<File> _readerFile(
     ApiService api,
     String itemId,
     Map<String, dynamic> ebookFile,
@@ -751,12 +769,19 @@ class NarrationService {
   /// EPUB still to be looked into ([findReadAlong]). Null when there is none.
   Future<Map<String, dynamic>?> itemToFollow(ApiService? api, String itemId) async {
     await ReadAlongFiles.load();
+    // Playing the book already brought its details. A browser waits behind
+    // the audio it is fetching, so those answer at once when they say so.
+    final known = api is BookOrbitApiService ? api.lastKnownItem(itemId) : null;
+    if (known != null && ((known['media'] as Map?)?['narration'] != null || readAlongBesideAudio(known))) {
+      return known;
+    }
     Map<String, dynamic>? item;
     try {
       item = await api?.getLibraryItem(itemId).timeout(const Duration(seconds: 8));
     } catch (e) {
       debugPrint('[ReadAlong] $itemId: could not ask the server about its EPUBs: $e');
     }
+    item ??= known;
     if (api != null && item != null) {
       if ((item['media'] as Map?)?['narration'] != null ||
           NarratedBooks.contains(itemId) ||

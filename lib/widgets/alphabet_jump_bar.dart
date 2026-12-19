@@ -142,7 +142,14 @@ class _AlphabetJumpBarState extends State<AlphabetJumpBar> {
     }
     // Where the item sits within the list or grid.
     double? within() {
-      final items = sliver.child;
+      var items = sliver.child;
+      // A list that switches to two columns on wide windows sits inside a
+      // layout builder; look through it to the list or grid it built.
+      while (items is RenderObjectWithChildMixin<RenderSliver> &&
+          items is! RenderSliverFixedExtentList &&
+          items is! RenderSliverGrid) {
+        items = (items as RenderObjectWithChildMixin<RenderSliver>).child;
+      }
       if (items is RenderSliverFixedExtentList) return index * items.itemExtent;
       if (items is RenderSliverGrid) {
         return items.gridDelegate

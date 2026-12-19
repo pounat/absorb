@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show File;
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'dart:ui' show lerpDouble;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -10,6 +11,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/library_provider.dart';
+import '../services/window_backdrop.dart';
+import '../utils/screen_corner.dart';
 import '../utils/desktop_workspace.dart';
 import '../utils/local_path.dart';
 import '../utils/phone_sideways.dart';
@@ -17,7 +20,6 @@ import 'absorbing_shared.dart' show CoverPlaceholder, OutsideShadowDecoration;
 import 'adaptive_modal.dart';
 import 'books_sheet_shared.dart';
 import 'desktop_wheel_scroll_region.dart';
-import 'glass_look.dart';
 import 'grow_from_origin.dart';
 import 'tap_spot.dart';
 import 'reader_frame.dart';
@@ -64,15 +66,24 @@ abstract final class PlayerCardSlot {
     return detailsWithin(pane, window);
   }
 
+  /// Where open details rest: the whole screen on a phone, the middle of the
+  /// player's pane in the workspace layout.
+  static Rect details(BuildContext context, {required bool workspace}) =>
+      workspace ? _inPane(context, MediaQuery.sizeOf(context)) : Offset.zero & MediaQuery.sizeOf(context);
+
   static Rect detailsWithin(Rect pane, Size window) => Rect.fromCenter(
-        center: pane.center,
-        width: math.min(1040.0, pane.width - 48),
-        height: math.min(window.height * 0.85, pane.height - 32),
-      );
+    center: pane.center,
+    width: math.min(1040.0, pane.width - 48),
+    height: math.min(window.height * 0.85, pane.height - 32),
+  );
 }
 
 /// A book's cover on a tile. Details opened from the tile grow out of it, and
 /// the cover itself flies to its place in them.
+/// [picture] as a cover the details of [item] grow out of when it is tapped.
+Widget coverToGrowFrom(Map<String, dynamic>? item, Widget picture, {double radius = 12}) =>
+    CoverOrigin(item: item, radius: radius, cover: picture, child: picture);
+
 class CoverOrigin extends StatefulWidget {
   const CoverOrigin({
     super.key,
@@ -81,15 +92,15 @@ class CoverOrigin extends StatefulWidget {
     this.radius = 12,
     this.round = false,
     required this.child,
-  })  : pile = 0,
-        decodeWidth = null;
+  }) : pile = 0,
+       decodeWidth = null;
 
   /// A pile of covers, as a series or a list has. They fan out to their own
   /// places when what opens has places for them.
   const CoverOrigin.pile({super.key, required this.pile, this.decodeWidth, this.radius = 10, required this.child})
-      : item = null,
-        cover = null,
-        round = false;
+    : item = null,
+      cover = null,
+      round = false;
 
   final Map<String, dynamic>? item;
 
@@ -127,13 +138,23 @@ class CoverOrigin extends StatefulWidget {
     if (growOriginOf(context) == null) {
       final tapped = TapSpot.of(context);
       if (tapped == null) return null;
+      CoverOriginState? beside;
       for (final o in CoverOriginState._all) {
         final rect = o.shown ? o.rect : null;
-        if (rect != null && tapped.inflate(1).contains(rect.topLeft) && tapped.inflate(1).contains(rect.bottomRight)) {
-          return o;
+        if (rect == null) continue;
+        if (tapped.inflate(1).contains(rect.topLeft) && tapped.inflate(1).contains(rect.bottomRight)) return o;
+        // A list row with its cover just beside what was tapped, as an
+        // episode is with its show's.
+        final gap = math.max(rect.left - tapped.right, tapped.left - rect.right);
+        if (beside == null &&
+            gap < 32 &&
+            rect.center.dy > tapped.top &&
+            rect.center.dy < tapped.bottom &&
+            ModalRoute.of(o.context) == ModalRoute.of(context)) {
+          beside = o;
         }
       }
-      return null;
+      return beside;
     }
     if (context is Element) context.visitChildElements(look);
     return found;
@@ -148,6 +169,7 @@ class CoverOriginState extends State<CoverOrigin> {
 
   bool _away = false;
   Rect? _lastRect;
+  Size? _lastSize;
 
   @override
   void initState() {
@@ -189,6 +211,7 @@ class CoverOriginState extends State<CoverOrigin> {
       final box = context.findRenderObject();
       if (box is RenderBox && box.attached && box.hasSize && !box.size.isEmpty) {
         _lastRect = MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size);
+        _lastSize = box.size;
       }
     }
     return _lastRect;
@@ -197,11 +220,17 @@ class CoverOriginState extends State<CoverOrigin> {
   /// The tile's picture to show away from the page it is on, with the text
   /// and icons still styled as they are there.
   Widget get tile => Material(
-        type: MaterialType.transparency,
-        child: mounted ? InheritedTheme.captureAll(context, widget.child) : widget.child,
-      );
+    type: MaterialType.transparency,
+    child: mounted ? InheritedTheme.captureAll(context, widget.child) : widget.child,
+  );
 
-  Size get size => rect?.size ?? const Size.square(120);
+  /// The tile's own laid out size, not as it shows on screen. A cover that
+  /// picks its decode size from its room then asks for the very picture the
+  /// tile already has, so it flies without first showing a stand-in.
+  Size get size {
+    rect;
+    return _lastSize ?? const Size.square(120);
+  }
   double get aspect => size.width / size.height;
   bool get isSquare => (aspect - 1).abs() < 0.02;
 
@@ -249,6 +278,27 @@ Matrix4 cardTurnMatrix(double angle, double width, {double z = 0}) {
 double cardThickness(double angle, double width) =>
     (width * 0.034).clamp(10.0, 18.0) * (math.sin(angle.abs().clamp(0.0, math.pi)) * 2.5).clamp(0.0, 1.0);
 
+/// How much a face turned by [angle] takes on the color of the card's side.
+/// Seen nearly edge on, both faces are the side's color, so the two look the
+/// same as one gives way to the other.
+double cardEdgeShade(double angle) => ((0.35 - math.cos(angle).abs()) / 0.35).clamp(0.0, 1.0);
+
+/// [child] washed with the card's side color as it turns edge on.
+///
+/// It is always there, clear when the card faces you: putting it in only
+/// near edge on would build the whole card again halfway through the turn.
+Widget shadedFace({required double angle, required Color color, required double radius, required Widget child}) {
+  final shade = cardEdgeShade(angle);
+  return DecoratedBox(
+    position: DecorationPosition.foreground,
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: shade),
+      borderRadius: BorderRadius.circular(radius),
+    ),
+    child: child,
+  );
+}
+
 /// The body of a card behind its near face: thin slices one after another
 /// from the far side to the near one, which read as a solid edge.
 class _CardBodyPainter extends CustomPainter {
@@ -258,6 +308,7 @@ class _CardBodyPainter extends CustomPainter {
     required this.radius,
     this.body,
     this.face,
+    this.fade = 1,
   });
 
   final double angle;
@@ -270,18 +321,33 @@ class _CardBodyPainter extends CustomPainter {
   /// Fills the near side, for a front that has no card of its own.
   final Color? face;
 
+  /// How much of the card is there, for one that comes up out of the page.
+  final double fade;
+
   @override
   void paint(Canvas canvas, Size size) {
-    if (angle == 0) return;
+    if (angle == 0 || fade <= 0) return;
     final card = body ?? size;
     final thick = cardThickness(angle, card.width);
     if (thick <= 0) return;
+    if (fade < 1) canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, fade));
     final shape = RRect.fromRectAndRadius(
       Rect.fromCenter(center: Offset.zero, width: card.width, height: card.height),
       Radius.circular(radius),
     );
     final slices = (thick * 1.5).ceil();
     final paint = Paint()..isAntiAlias = true;
+    // Only the rim of each slice is ever seen, the face being over the rest,
+    // so they are drawn as outlines; filling them all would paint the whole
+    // card over and over. The turn squeezes an outline's sides along with the
+    // card, so they are drawn wider the further it has turned, and near edge
+    // on, where a slice is only a sliver and cheap to fill, filled. The one in
+    // the face's own place is always filled, for a face that can be seen
+    // through.
+    final squeeze = math.cos(angle).abs();
+    final filled = squeeze < 0.25;
+    final rimWidth = 3.0 / math.max(squeeze, 0.25);
+    final rim = shape.deflate(rimWidth / 2);
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
     for (var i = 0; i <= slices; i++) {
@@ -290,14 +356,67 @@ class _CardBodyPainter extends CustomPainter {
       canvas.transform(cardTurnMatrix(angle, size.width, z: thick * (0.5 - at)).storage);
       // Lighter along the middle and darker at the two rims, like a rounded
       // edge catching the light.
-      final rim = (at * 2 - 1).abs();
-      paint.color = i == slices && face != null
-          ? face!
-          : Color.lerp(color, Colors.black, 0.45 * rim * rim)!;
-      canvas.drawRRect(shape, paint);
+      final edge = (at * 2 - 1).abs();
+      paint.color = i == slices && face != null ? face! : Color.lerp(color, Colors.black, 0.45 * edge * edge)!;
+      if (i == slices || filled) {
+        paint.style = PaintingStyle.fill;
+        canvas.drawRRect(shape, paint);
+      } else {
+        paint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = rimWidth;
+        canvas.drawRRect(rim, paint);
+      }
       canvas.restore();
     }
+    // The two long sides and their rounded corners as strips facing out,
+    // shaded across the thickness the way the slices are. Edge on, every
+    // slice is a line with nothing to fill, and these are all of the card
+    // there is.
+    final shades = [for (var k = 0; k <= 8; k++) Color.lerp(color, Colors.black, 0.45 * math.pow((k / 4 - 1).abs(), 2))!];
+    paint
+      ..style = PaintingStyle.fill
+      ..shader = ui.Gradient.linear(
+        Offset(-thick / 2, 0),
+        Offset(thick / 2, 0),
+        shades,
+        [for (var k = 0; k <= 8; k++) k / 8],
+      );
+    void strip(Offset at, double facing, double length) {
+      canvas.save();
+      canvas.transform((cardTurnMatrix(angle, size.width)
+            ..translate(at.dx, at.dy, 0.0)
+            ..rotateZ(facing)
+            ..rotateY(math.pi / 2))
+          .storage);
+      canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: thick, height: length), paint);
+      canvas.restore();
+    }
+
+    final r = math.min(radius, math.min(card.width, card.height) / 2);
+    final straight = math.max(0.0, card.height - r * 2);
+    const bends = 8;
+    final bend = r * math.pi / 2 / bends;
+    // Only the side facing out of the screen. The far one is behind the card,
+    // but a flat drawing has no depth, so drawn it shows through the near
+    // one wherever that one's straight part gives way to its corners.
+    double distance(double side) =>
+        (cardTurnMatrix(angle, size.width)..translate(side * card.width / 2, 0.0, 0.0)).entry(3, 3);
+    for (final side in [distance(-1) < distance(1) ? -1.0 : 1.0]) {
+      strip(Offset(side * card.width / 2, 0), side < 0 ? math.pi : 0, straight + 1);
+      if (r < 1) continue;
+      for (final end in [-1.0, 1.0]) {
+        final centre = Offset(side * (card.width / 2 - r), end * (card.height / 2 - r));
+        for (var k = 0; k < bends; k++) {
+          final turn = (k + 0.5) / bends * math.pi / 2;
+          final out = Offset(side * math.cos(turn), end * math.sin(turn));
+          strip(centre + out * r, math.atan2(out.dy, out.dx), bend * 1.3);
+        }
+      }
+    }
+    paint.shader = null;
     canvas.restore();
+    if (fade < 1) canvas.restore();
   }
 
   @override
@@ -306,7 +425,8 @@ class _CardBodyPainter extends CustomPainter {
       old.color != color ||
       old.radius != radius ||
       old.body != body ||
-      old.face != face;
+      old.face != face ||
+      old.fade != fade;
 }
 
 /// The front of a card that can turn over.
@@ -318,49 +438,53 @@ class CardFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
-        valueListenable: turning,
-        child: child,
-        builder: (context, route, child) => AnimatedBuilder(
-          animation: route?.animation ?? kAlwaysDismissedAnimation,
-          child: child,
-          builder: (context, child) {
-            final t = route?.shown ?? 0;
-            final front = route?.face;
-            final angle = t * math.pi;
-            return LayoutBuilder(
-              builder: (context, box) {
-                final bare = front != null && front.faceIsBare;
-                final screen = MediaQuery.sizeOf(context);
-                return CustomPaint(
-                  painter: front == null || t == 0 || t >= 0.5
-                      ? null
-                      : _CardBodyPainter(
-                          angle: angle,
-                          color: front.edgeColor,
-                          radius: bare ? 20 : front.faceRadius,
-                          body: bare ? PlayerCardSlot.detailsWithin(Offset.zero & box.biggest, screen).size : null,
-                          // Comes up out of the page's own color as the turn starts.
-                          face: bare
-                              ? Color.lerp(
-                                  Theme.of(context).scaffoldBackgroundColor,
-                                  Theme.of(context).colorScheme.surfaceContainerLow,
-                                  (t * 4).clamp(0.0, 1.0),
-                                )
-                              : null,
-                        ),
-                  child: Transform(
-                    alignment: Alignment.center,
-                    transform: t == 0
-                        ? Matrix4.identity()
-                        : cardTurnMatrix(angle, box.maxWidth, z: -cardThickness(angle, box.maxWidth) / 2),
-                    child: Opacity(opacity: t >= 0.5 ? 0 : 1, child: child),
+    valueListenable: turning,
+    child: child,
+    builder: (context, route, child) => AnimatedBuilder(
+      animation: route?.animation ?? kAlwaysDismissedAnimation,
+      child: child,
+      builder: (context, child) {
+        final t = route?.shown ?? 0;
+        final front = route?.face;
+        final angle = t * math.pi;
+        return LayoutBuilder(
+          builder: (context, box) {
+            final bare = front != null && front.faceIsBare;
+            final screen = MediaQuery.sizeOf(context);
+            return CustomPaint(
+              painter: front == null || t == 0 || t >= 0.5
+                  ? null
+                  : _CardBodyPainter(
+                      angle: angle,
+                      color: front.edgeColor,
+                      radius: bare ? 20 : front.faceRadius,
+                      body: bare ? PlayerCardSlot.detailsWithin(Offset.zero & box.biggest, screen).size : null,
+                      face: bare ? Theme.of(context).colorScheme.surfaceContainerLow : null,
+                      // Comes up out of the page, whatever is behind it, as
+                      // the turn starts, and sinks back into it as it ends.
+                      fade: bare ? Curves.easeOut.transform((t * 5).clamp(0.0, 1.0)) : 1,
+                    ),
+              child: Transform(
+                alignment: Alignment.center,
+                transform: t == 0
+                    ? Matrix4.identity()
+                    : cardTurnMatrix(angle, box.maxWidth, z: -cardThickness(angle, box.maxWidth) / 2),
+                child: Opacity(
+                  opacity: t >= 0.5 ? 0 : 1,
+                  child: shadedFace(
+                    angle: front == null || bare ? 0 : angle,
+                    color: front?.edgeColor ?? Colors.transparent,
+                    radius: front?.faceRadius ?? 0,
+                    child: child!,
                   ),
-                );
-              },
+                ),
+              ),
             );
           },
-        ),
-      );
+        );
+      },
+    ),
+  );
 }
 
 /// What the details inside the card need to know about the card.
@@ -410,11 +534,7 @@ class CoverLanding extends StatelessWidget {
     return AnimatedBuilder(
       animation: route.animation!,
       child: child,
-      builder: (context, child) => Opacity(
-        key: key,
-        opacity: route._flying ? 0 : 1,
-        child: child,
-      ),
+      builder: (context, child) => Opacity(key: key, opacity: route._flying ? 0 : 1, child: child),
     );
   }
 }
@@ -450,13 +570,20 @@ class CardCover extends StatelessWidget {
         shadow: BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 4)),
       ),
       clipBehavior: Clip.antiAlias,
-      child: back?.picture ??
+      child:
+          back?.picture ??
           (flown == null
               ? picture
-              : Stack(fit: StackFit.expand, children: [
-                  FittedBox(fit: BoxFit.fill, child: SizedBox.fromSize(size: origin!.size, child: flown)),
-                  if (route!.cover != null) route.cover!,
-                ])),
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.fill,
+                      child: SizedBox.fromSize(size: origin!.size, child: flown),
+                    ),
+                    if (route!.cover != null) route.cover!,
+                  ],
+                )),
     );
     return flown == null ? cover : CoverLanding(route: route!, child: cover);
   }
@@ -495,25 +622,36 @@ class CardContentFade extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: route.animation!,
-        child: RepaintBoundary(child: Material(type: MaterialType.transparency, child: child)),
-        builder: (context, child) => Opacity(
-          opacity: route.origin == null && route.from == null || route._turnsTo != null
-              ? 1
-              : ((route.shown - 0.3) / 0.5).clamp(0.0, 1.0),
-          child: child,
-        ),
-      );
+    animation: route.animation!,
+    child: RepaintBoundary(
+      child: Material(type: MaterialType.transparency, child: child),
+    ),
+    builder: (context, child) => Opacity(
+      opacity: route.origin == null && route.from == null || route._turnsTo != null
+          ? 1
+          : ((route.shown - 0.3) / 0.5).clamp(0.0, 1.0),
+      child: child,
+    ),
+  );
 }
 
 /// Something that reached an open card late: it grows into its place and
 /// fades up there, rather than being there all at once.
 class LateArrival extends StatefulWidget {
-  const LateArrival({super.key, required this.late, this.alignment = Alignment.topCenter, required this.child});
+  const LateArrival({
+    super.key,
+    required this.late,
+    this.alignment = Alignment.topCenter,
+    this.axis = Axis.vertical,
+    required this.child,
+  });
 
   /// Read once, when it is first put in.
   final bool late;
   final Alignment alignment;
+
+  /// Which way it makes room for itself: down, or across for one in a row.
+  final Axis axis;
   final Widget child;
 
   @override
@@ -571,7 +709,10 @@ class _LateArrivalState extends State<LateArrival> with SingleTickerProviderStat
     value: widget.late ? 0 : 1,
   );
   late final _room = CurvedAnimation(parent: _in, curve: Curves.easeInOutCubic);
-  late final _look = CurvedAnimation(parent: _in, curve: const Interval(0.35, 1, curve: Curves.easeOut));
+  late final _look = CurvedAnimation(
+    parent: _in,
+    curve: const Interval(0.35, 1, curve: Curves.easeOut),
+  );
 
   @override
   void initState() {
@@ -589,33 +730,37 @@ class _LateArrivalState extends State<LateArrival> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) => SizeTransition(
-        sizeFactor: _room,
-        alignment: widget.alignment,
-        child: FadeTransition(opacity: _look, child: widget.child),
-      );
+    sizeFactor: _room,
+    axis: widget.axis,
+    alignment: widget.alignment,
+    child: FadeTransition(opacity: _look, child: widget.child),
+  );
 }
 
-/// A book's details the size of a player card, in a player card's place.
-/// They grow out of the cover that was tapped, or are the back of the player
-/// card, which turns over to show them.
+/// A book's details on a card that fills the screen. They grow out of the
+/// cover that was tapped, or are the back of the player card, which turns over
+/// and grows to show them.
 class BookDetailsCardRoute<T> extends PopupRoute<T> {
   BookDetailsCardRoute({
     required this.builder,
     required this.workspace,
     required this.still,
-    this.origin,
+    CoverOriginState? origin,
     this.from,
     this.front,
     this.cover,
     this.onClosed,
-  });
+  }) : _origin = origin;
 
   final Widget Function(BuildContext, ScrollController) builder;
   final bool workspace;
 
   /// No motion: e-ink, or animations are off.
   final bool still;
-  final CoverOriginState? origin;
+
+  /// The cover it grew out of and goes back into.
+  CoverOriginState? get origin => _origin;
+  CoverOriginState? _origin;
 
   /// Where a tapped thing without a [CoverOrigin] is.
   final Rect? from;
@@ -638,6 +783,20 @@ class BookDetailsCardRoute<T> extends PopupRoute<T> {
   final GlobalKey _bodyKey = GlobalKey();
   final _fan = <int, _FanLanding>{};
 
+  /// Closes into [cover] instead of where it came from, which may be out of
+  /// sight by now, as when what it shows starts playing in the workspace
+  /// player.
+  void closeInto(CoverOriginState cover) {
+    if (!isCurrent) return;
+    if (!still && face == null) {
+      _origin?.away = false;
+      _origin = cover;
+      cover.away = true;
+      changedInternalState();
+    }
+    navigator!.pop();
+  }
+
   /// Closes by turning over into [player], which is in this card's place.
   void turnInto(TurnsOver player) {
     if (still || face != null || !isCurrent) return;
@@ -650,17 +809,16 @@ class BookDetailsCardRoute<T> extends PopupRoute<T> {
   }
 
   @override
-  Color? get barrierColor => Colors.black.withValues(alpha: front != null ? 0.3 : 0.6);
+  Color? get barrierColor =>
+      Colors.black.withValues(alpha: front != null || (workspace && WindowBackdrop.frost.value) ? 0.3 : 0.6);
   @override
   bool get barrierDismissible => true;
   @override
   String? get barrierLabel => 'Dismiss';
   @override
-  Duration get transitionDuration =>
-      still ? Duration.zero : Duration(milliseconds: front != null ? 560 : 480);
+  Duration get transitionDuration => still ? Duration.zero : Duration(milliseconds: front != null ? 560 : 480);
   @override
-  Duration get reverseTransitionDuration =>
-      still ? Duration.zero : Duration(milliseconds: front != null ? 480 : 320);
+  Duration get reverseTransitionDuration => still ? Duration.zero : Duration(milliseconds: front != null ? 480 : 320);
 
   // Off gently, then slowing for a long way as it settles.
   static const _growCurve = Cubic(0.35, 0, 0.1, 1);
@@ -710,7 +868,14 @@ class BookDetailsCardRoute<T> extends PopupRoute<T> {
 
   /// Nothing written on the card can be seen yet: it is still facing the
   /// other way, or has only just left the tile.
-  bool get unseen => !still && shown < (front != null ? 0.5 : origin != null || from != null ? 0.3 : 0);
+  bool get unseen =>
+      !still &&
+      shown <
+          (front != null
+              ? 0.5
+              : origin != null || from != null
+              ? 0.3
+              : 0);
 
   bool get _flying => origin != null && _turnsTo == null && !(animation?.isCompleted ?? false);
 
@@ -723,8 +888,7 @@ class BookDetailsCardRoute<T> extends PopupRoute<T> {
       if (_leaveFrom == null && _wentOutOfView) _leaveFrom = v;
       if (_leaveFrom != null) return _shown;
       final left = _backValue <= 0 ? 0.0 : (v / _backValue).clamp(0.0, 1.0);
-      return _shown = _backFrom *
-          (face != null ? Curves.easeInOutCubic : Curves.easeInCubic).transform(left);
+      return _shown = _backFrom * (face != null ? Curves.easeInOutCubic : Curves.easeInCubic).transform(left);
     }
     if (_following) {
       if (a.isCompleted && _pulled == 0) _following = false;
@@ -747,12 +911,20 @@ class BookDetailsCardRoute<T> extends PopupRoute<T> {
   }
 
   Rect? _lastFace;
+
+  /// Where the player card on the other side is.
+  Rect _faceAt(BuildContext context) =>
+      _lastFace = face?.faceRect ?? _lastFace ?? PlayerCardSlot.of(context, workspace: workspace);
+
+  /// Where the details rest once open.
   Rect _place(BuildContext context) {
-    final front = this.face;
-    if (front == null) return PlayerCardSlot.of(context, workspace: workspace);
-    final face = _lastFace = front.faceRect ?? _lastFace ?? PlayerCardSlot.of(context, workspace: workspace);
-    return workspace ? PlayerCardSlot.detailsWithin(face, MediaQuery.sizeOf(context)) : face;
+    if (face == null || !workspace) return PlayerCardSlot.details(context, workspace: workspace);
+    return PlayerCardSlot.detailsWithin(_faceAt(context), MediaQuery.sizeOf(context));
   }
+
+  /// How far a card turning over has grown from the player card's size to
+  /// the details' own: none until it is edge on, all of it once open.
+  double _grownAt(double t) => workspace ? 1 : Curves.easeInOutCubic.transform(((t - 0.5) * 2).clamp(0.0, 1.0));
 
   @override
   void install() {
@@ -785,22 +957,31 @@ class BookDetailsCardRoute<T> extends PopupRoute<T> {
   }
 
   /// Takes as much of a downward drag as closes the card, and gives back
-  /// what is left for scrolling.
+  /// what is left for scrolling. A card that does not move only counts it.
   double _pull(double delta, double height) {
     final c = controller;
-    if (c == null || still || !isCurrent) return delta;
+    if (c == null || !isCurrent) return delta;
     if (_pulled == 0 && (delta <= 0 || !animation!.isCompleted)) return delta;
     final next = math.max(0.0, _pulled + delta);
     final used = next - _pulled;
     _pulled = next;
+    _pullHeight = height;
+    if (still) return delta - used;
     _following = true;
     c.value = (1 - next / (height * 0.7)).clamp(_landed, 1.0);
     return delta - used;
   }
 
+  double _pullHeight = 1;
+
   bool _letGo(double downward) {
     if (_pulled == 0) return false;
+    final pulled = _pulled;
     _pulled = 0;
+    if (still) {
+      if (downward > 700 || (downward > -300 && pulled > _pullHeight * 0.2)) navigator?.pop();
+      return true;
+    }
     final c = controller!;
     if (downward > 700 || (downward > -300 && c.value < 0.72)) {
       _following = false;
@@ -817,8 +998,11 @@ class BookDetailsCardRoute<T> extends PopupRoute<T> {
 
   @override
   Widget buildTransitions(
-          BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) =>
-      child;
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => child;
 }
 
 class _BookDetailsCard extends StatefulWidget {
@@ -830,6 +1014,8 @@ class _BookDetailsCard extends StatefulWidget {
 }
 
 class _BookDetailsCardState extends State<_BookDetailsCard> {
+  static const _edge = 20.0;
+
   Size? _size;
   final ScrollController _scroll = ScrollController();
   BookDetailsCardRoute<dynamic> get _route => widget.route;
@@ -895,6 +1081,23 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
           fit: StackFit.expand,
           children: [
             details,
+            // A swipe in from the left edge closes it, as going back does on
+            // iOS. Only from the edge, so a sideways swipe on what is on the
+            // card still does what it does there.
+            if (!route.workspace)
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: _edge + inset.left,
+                child: GestureDetector(
+                  key: const ValueKey('details-edge-swipe'),
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragUpdate: (d) => route._pull(d.primaryDelta ?? 0, size.width * 1.1),
+                  onHorizontalDragEnd: (d) => route._letGo(d.velocity.pixelsPerSecond.dx),
+                  onHorizontalDragCancel: () => route._letGo(0),
+                ),
+              ),
             if (showClose)
               Positioned(
                 top: 8 + inset.top,
@@ -930,40 +1133,44 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
     final cs = Theme.of(context).colorScheme;
     final screen = MediaQuery.sizeOf(context);
     final route = _route;
-    final front = route.front;
-    final fills = front?.faceFillsScreen ?? false;
-    final sideways = !route.workspace && PhoneSideways.of(context);
     // Turning into a card that is growing, it stays laid out as it was.
     final slotSize = _size = route._turnsTo != null && _size != null ? _size! : route._place(context).size;
+    // Open on a phone it fills the screen, so what is on it keeps clear of
+    // the status bar, and of the camera on its side.
     final EdgeInsets inset;
-    if (sideways) {
-      // The card runs on under the camera, with what is on it kept clear.
-      final all = PhoneSideways.covered(MediaQuery.paddingOf(context));
-      final reaches = fills
-          ? all
-          : PhoneSideways.into(all, PhoneSideways.card(screen, MediaQuery.paddingOf(context)), screen);
-      inset = fills ? reaches : EdgeInsets.only(left: reaches.left, right: reaches.right);
+    if (route.workspace) {
+      inset = EdgeInsets.zero;
+    } else if (PhoneSideways.of(context)) {
+      inset = PhoneSideways.covered(MediaQuery.paddingOf(context));
     } else {
-      inset = fills ? MediaQuery.paddingOf(context) : EdgeInsets.zero;
+      inset = MediaQuery.paddingOf(context);
     }
-    final radius = route.workspace ? 20.0 : (front?.faceRadius ?? (softCardCorners ? 34.0 : 24.0));
+    final radius = route.workspace ? 20.0 : ScreenCorner.of(context);
     final content = RepaintBoundary(key: route._bodyKey, child: _content(context, slotSize, inset));
 
+    // Frosted like the workspace's other pop-ups when that look is on.
+    final frosted = route.workspace && WindowBackdrop.frost.value;
     Widget card(Widget inside, double radius, {bool edge = true}) => DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(radius),
-            color: Theme.of(context).scaffoldBackgroundColor,
-          ),
-          position: DecorationPosition.background,
-          child: DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radius),
-              border: edge ? Border.all(color: cs.outlineVariant.withValues(alpha: 0.4)) : null,
-            ),
-            child: ClipRRect(borderRadius: BorderRadius.circular(radius), child: inside),
-          ),
-        );
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        color: frosted ? null : Theme.of(context).scaffoldBackgroundColor,
+      ),
+      position: DecorationPosition.background,
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          border: edge ? Border.all(color: cs.outlineVariant.withValues(alpha: 0.4)) : null,
+        ),
+        child: frosted
+            ? FrostedPanel(
+                fill: Theme.of(context).scaffoldBackgroundColor,
+                borderRadius: BorderRadius.circular(radius),
+                child: inside,
+              )
+            : ClipRRect(borderRadius: BorderRadius.circular(radius), child: inside),
+      ),
+    );
 
     final built = AnimatedBuilder(
       animation: route.animation!,
@@ -971,16 +1178,20 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
       builder: (context, child) {
         final t = route.shown;
         final place = route._place(context);
-        final grown = route._turnsTo != null && !route.workspace ? place.width / slotSize.width : 1.0;
-        final slot = grown == 1 ? place.topLeft & slotSize : place;
+        final slot = place.topLeft & slotSize;
         final List<Widget> layers;
         final front = route.face;
         if (front != null) {
           final angle = (t - 1) * math.pi;
-          final corner = grown == 1 ? radius : front.faceRadius;
+          // Edge on it is the player card's size, and it grows to its own as
+          // it comes round, or shrinks the other way.
+          final grown = route._grownAt(t);
+          final shape = grown == 1 ? slot : Rect.lerp(route._faceAt(context), slot, grown)!;
+          final scale = math.max(shape.width / slot.width, shape.height / slot.height);
+          final corner = lerpDouble(front.faceRadius, radius, grown)!;
           layers = [
             Positioned.fromRect(
-              rect: slot,
+              rect: shape,
               child: IgnorePointer(
                 ignoring: t < 0.5,
                 child: CustomPaint(
@@ -991,20 +1202,25 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
                     alignment: Alignment.center,
                     transform: t == 1
                         ? Matrix4.identity()
-                        : cardTurnMatrix(angle, slot.width, z: -cardThickness(angle, slot.width) / 2),
+                        : cardTurnMatrix(angle, shape.width, z: -cardThickness(angle, shape.width) / 2),
                     child: Opacity(
                       opacity: t < 0.5 ? 0 : 1,
-                      child: card(
-                        OverflowBox(
-                          minWidth: slotSize.width,
-                          maxWidth: slotSize.width,
-                          minHeight: slotSize.height,
-                          maxHeight: slotSize.height,
-                          alignment: Alignment.topCenter,
-                          child: Transform.scale(scale: grown, alignment: Alignment.topCenter, child: child),
+                      child: shadedFace(
+                        angle: angle,
+                        color: front.edgeColor,
+                        radius: corner,
+                        child: card(
+                          OverflowBox(
+                            minWidth: slotSize.width,
+                            maxWidth: slotSize.width,
+                            minHeight: slotSize.height,
+                            maxHeight: slotSize.height,
+                            alignment: Alignment.topCenter,
+                            child: Transform.scale(scale: scale, alignment: Alignment.topCenter, child: child),
+                          ),
+                          corner,
+                          edge: route.workspace || grown < 1,
                         ),
-                        corner,
-                        edge: !fills,
                       ),
                     ),
                   ),
@@ -1039,6 +1255,7 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
                     child: Transform.scale(scale: scale, alignment: Alignment.topCenter, child: child),
                   ),
                   corner,
+                  edge: route.workspace || t < 1,
                 ),
               ),
             ),
@@ -1047,8 +1264,10 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
                 rect: shape,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(corner),
-                  // The shadow round the tile's covers is part of it.
-                  clipBehavior: around < 1 ? Clip.none : Clip.antiAlias,
+                  // The shadow round the tile's covers is part of it, and a
+                  // fan's covers lean out past the card's edge on the way.
+                  // Only covers scrolled up out of the card stay inside it.
+                  clipBehavior: around < 1 || (origin.widget.pile > 0 && _fanInCard) ? Clip.none : Clip.antiAlias,
                   child: Stack(clipBehavior: Clip.none, children: _flights(origin, from, slot, shape, t)),
                 ),
               ),
@@ -1062,7 +1281,7 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
         );
       },
     );
-    return route.workspace ? DesktopWheelScrollRegion(child: built) : built;
+    return route.workspace ? DesktopWheelScrollRegion(behavior: HitTestBehavior.translucent, child: built) : built;
   }
 
   /// What flies between the tile and the card.
@@ -1096,12 +1315,17 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
         child: IgnorePointer(
           child: Opacity(
             opacity: 1 - gone,
-            child: FittedBox(fit: BoxFit.fill, child: SizedBox.fromSize(size: from.size, child: origin.tile)),
+            child: FittedBox(
+              fit: BoxFit.fill,
+              child: SizedBox.fromSize(size: origin.size, child: origin.tile),
+            ),
           ),
         ),
       ),
     ];
   }
+
+  bool get _fanInCard => _route._fan.values.every((landing) => (landing.last?.top ?? 0) >= 0);
 
   List<Widget> _fanOut(CoverOriginState origin, Rect from, Rect slot, Rect shape, double t) {
     final content = _route._contentKey.currentContext?.findRenderObject();
@@ -1121,13 +1345,18 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
       final start = origin._inPile(tops - i, from);
       final rect = Rect.lerp(start, to, t)!.shift(-shape.topLeft);
       final lean = ((to.center.dx - slot.center.dx) / slot.width).clamp(-0.5, 0.5);
-      pieces.add(Positioned.fromRect(
-        rect: rect,
-        child: Transform.rotate(
-          angle: lean * 0.9 * math.sin(math.pi * t),
-          child: FittedBox(fit: BoxFit.fill, child: SizedBox.fromSize(size: to.size, child: landing.child)),
+      pieces.add(
+        Positioned.fromRect(
+          rect: rect,
+          child: Transform.rotate(
+            angle: lean * 0.9 * math.sin(math.pi * t),
+            child: FittedBox(
+              fit: BoxFit.fill,
+              child: SizedBox.fromSize(size: to.size, child: landing.child),
+            ),
+          ),
         ),
-      ));
+      );
     }
     // Only once the covers are back in their pile does the tile itself show,
     // right over them, so no cover is ever seen in two places.
@@ -1137,7 +1366,9 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
       if (tile > 0)
         Positioned.fromRect(
           rect: from.shift(-shape.topLeft),
-          child: IgnorePointer(child: Opacity(opacity: tile, child: origin.tile)),
+          child: IgnorePointer(
+            child: Opacity(opacity: tile, child: origin.tile),
+          ),
         ),
     ];
   }
@@ -1154,9 +1385,9 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
     final landed = origin.widget.round && to != null ? to.shortestSide / 2 : 12.0;
     final corner = BorderRadius.circular(lerpDouble(origin.radius, landed, t)!);
     Widget asTile(Widget w) => FittedBox(
-          fit: BoxFit.fill,
-          child: SizedBox.fromSize(size: from.size, child: w),
-        );
+      fit: BoxFit.fill,
+      child: SizedBox.fromSize(size: origin.size, child: w),
+    );
     final badges = (1 - t * 5).clamp(0.0, 1.0);
     return Positioned.fromRect(
       rect: rect,
@@ -1165,7 +1396,11 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
           decoration: BoxDecoration(
             borderRadius: corner,
             boxShadow: [
-              BoxShadow(color: Colors.black.withValues(alpha: 0.3 * t), blurRadius: 16 * t, offset: Offset(0, 4 * t)),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.3 * t),
+                blurRadius: 16 * t,
+                offset: Offset(0, 4 * t),
+              ),
             ],
           ),
           child: ClipRRect(
@@ -1217,4 +1452,24 @@ class _PullToClosePhysics extends ScrollPhysics {
     if (position.axis == Axis.vertical && letGo(-velocity)) return null;
     return super.createBallisticSimulation(position, velocity);
   }
+}
+
+/// An item's cover at full size, laid over the tile's smaller one while it
+/// grows so it lands sharp and with the card's own corners.
+Widget? fullSizeCover(LibraryProvider lib, String itemId, {required bool square}) {
+  final url = lib.getCoverUrl(itemId, width: 800);
+  if (url == null) return null;
+  final fit = square ? BoxFit.contain : BoxFit.cover;
+  if (isLocalFilePath(url)) {
+    return Image.file(File(url), fit: fit, errorBuilder: (_, __, ___) => const SizedBox.shrink());
+  }
+  return CachedNetworkImage(
+    imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
+    imageUrl: url,
+    fit: fit,
+    httpHeaders: lib.mediaHeaders,
+    fadeInDuration: const Duration(milliseconds: 150),
+    placeholder: (_, __) => const SizedBox.shrink(),
+    errorWidget: (_, __, ___) => const SizedBox.shrink(),
+  );
 }

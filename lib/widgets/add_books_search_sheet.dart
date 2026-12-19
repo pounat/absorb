@@ -2,7 +2,6 @@ import 'dart:async';
 import 'adaptive_modal.dart';
 import 'expressive.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
     show ImageRenderMethodForWeb;
@@ -14,6 +13,7 @@ import '../services/book_search_index.dart';
 import 'overlay_toast.dart';
 import 'stackable_sheet.dart';
 import '../utils/local_path.dart';
+import '../utils/haptics.dart';
 
 /// A stay-open search picker for bulk-adding books to a target (collection or
 /// playlist). Type to search the library, tap a result to add it (or tap an
@@ -168,7 +168,7 @@ class _AddBooksSearchSheetState extends State<AddBooksSearchSheet> {
         _addedCount++;
       }
     });
-    HapticFeedback.selectionClick();
+    Haptics.selection();
 
     final ok = wasMember
         ? await widget.onRemove(itemId)

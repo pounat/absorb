@@ -278,7 +278,9 @@ Future<bool> isEbookCached(String itemId, Map<String, dynamic> ebookFile) async 
 /// Returns the cached ebook, downloading it if not already present. The download
 /// is atomic (written to a .part file then renamed) so an interrupted transfer
 /// never leaves a half-written file that looks complete. Once fetched the ebook
-/// stays available offline.
+/// stays available offline. Callers asking for the same file at once share
+/// one download, as two writing the same .part file left the reader a broken
+/// or missing book.
 Future<File> fetchEbookToCache(
   ApiService api,
   String itemId,
@@ -286,6 +288,21 @@ Future<File> fetchEbookToCache(
   String title,
 ) async {
   final cachedFile = await ebookCacheFileFor(itemId, ebookFile);
+  final key = cachedFile.path;
+  return _ebookFetches[key] ??=
+      _fetchEbookToCache(api, itemId, ebookFile, cachedFile).whenComplete(() {
+        _ebookFetches.remove(key);
+      });
+}
+
+final Map<String, Future<File>> _ebookFetches = {};
+
+Future<File> _fetchEbookToCache(
+  ApiService api,
+  String itemId,
+  Map<String, dynamic> ebookFile,
+  File cachedFile,
+) async {
   if (cachedFile.existsSync() && await cachedFile.length() > 0) {
     if (await cachedEbookIsCurrent(cachedFile, ebookFile)) {
       debugPrint('[EbookCache] cache hit item=$itemId bytes=${await cachedFile.length()}');

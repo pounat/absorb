@@ -25,6 +25,7 @@ import 'ebook_router.dart' show ebookExt;
 import 'overlay_toast.dart';
 import 'adaptive_modal.dart';
 import '../utils/app_platform.dart';
+import '../services/narration_service.dart';
 
 const _imageExts = {'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'};
 
@@ -235,7 +236,7 @@ class _ComicReaderViewState extends State<ComicReaderView> with WidgetsBindingOb
         if (count != null && count > 0) pages = _ServerPages(api, fileId, count);
       }
       if (pages == null && ext == 'cbz' && api != null && !offline) {
-        pages = await _unpack(await fetchEbookToCache(api, widget.itemId, widget.ebookFile, widget.title));
+        pages = await _unpack(await NarrationService.instance.readerFile(api, widget.itemId, widget.ebookFile, widget.title));
       }
       if (!mounted) return;
       if (pages == null) {

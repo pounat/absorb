@@ -17,6 +17,7 @@ import 'books_sheet_shared.dart' show coverGridCount;
 import 'overlay_toast.dart';
 import 'stackable_sheet.dart';
 import '../utils/local_path.dart';
+import 'book_details_card.dart';
 
 /// Show a modal sheet listing every book the user has finished in the
 /// current calendar year. Loads full item metadata on demand so it can
@@ -260,7 +261,7 @@ class _FinishedBooksThisYearSheetState
                   AspectRatio(
                     aspectRatio: 1.0,
                     child: Stack(children: [
-                      Positioned.fill(child: _cover(coverUrl, lib, cs)),
+                      Positioned.fill(child: coverToGrowFrom(item, radius: 14, _cover(coverUrl, lib, cs))),
                       _finishedBadge(isDownloaded),
                     ]),
                   ),
@@ -345,7 +346,7 @@ class _FinishedBooksThisYearSheetState
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: Stack(children: [
-                    Positioned.fill(child: _cover(coverUrl, lib, cs)),
+                    Positioned.fill(child: coverToGrowFrom(item, radius: 10, _cover(coverUrl, lib, cs))),
                     _finishedBadge(isDownloaded),
                   ]),
                 ),

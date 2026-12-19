@@ -68,21 +68,31 @@ object AudioWindowExtractor {
         outPath: String,
         headers: Map<String, String>,
     ): String? {
-        val extractor = MediaExtractor()
+        val platform = MediaExtractor()
+        var extractor: SampleReader = SampleReader.of(platform)
         var codec: MediaCodec? = null
         var step = "open"
         try {
             // Books in a custom (SAF) download folder are content:// URIs,
             // which only the context overload can open - same as AudioClipExporter.
             if (sourcePath.startsWith("content://")) {
-                extractor.setDataSource(context, Uri.parse(sourcePath), null)
+                platform.setDataSource(context, Uri.parse(sourcePath), null)
             } else if (headers.isNotEmpty() && sourcePath.startsWith("http")) {
                 // A streamed book behind a proxy that wants its own header.
-                extractor.setDataSource(sourcePath, headers)
+                platform.setDataSource(sourcePath, headers)
             } else {
-                extractor.setDataSource(sourcePath)
+                platform.setDataSource(sourcePath)
             }
-            val trackIndex = selectAudioTrack(extractor)
+            var trackIndex = selectAudioTrack(extractor)
+            if (trackIndex < 0 && !sourcePath.startsWith("http")) {
+                // Some phones find no audio in a book the player reads fine,
+                // so read it the way the player does.
+                Log.w(TAG, "No audio track in $sourcePath, trying the player's reader")
+                extractor.release()
+                step = "open with the player's reader"
+                extractor = SampleReader.playerReader(context, sourcePath)
+                trackIndex = selectAudioTrack(extractor)
+            }
             if (trackIndex < 0) {
                 Log.e(TAG, "No audio track in $sourcePath")
                 return "no audio track"
@@ -178,7 +188,7 @@ object AudioWindowExtractor {
         }
     }
 
-    private fun selectAudioTrack(extractor: MediaExtractor): Int {
+    private fun selectAudioTrack(extractor: SampleReader): Int {
         for (i in 0 until extractor.trackCount) {
             val mime = extractor.getTrackFormat(i).getString(MediaFormat.KEY_MIME) ?: continue
             if (mime.startsWith("audio/")) return i

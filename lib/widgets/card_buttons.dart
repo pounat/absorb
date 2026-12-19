@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../tv/tv_focus_ring.dart';
 import 'remote_ok.dart';
 import 'remote_tap.dart';
-import 'glass_look.dart';
 import 'expressive.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -60,6 +59,7 @@ import 'remote_text_field.dart';
 import 'tints.dart';
 import 'tonal_book_theme.dart';
 import 'timeline.dart';
+import '../utils/haptics.dart';
 
 /// E-ink screens dither faint greys and cover-colored accents into noise, so
 /// the card controls bump to near-black when e-ink mode is on. Disabled stays
@@ -73,6 +73,20 @@ double _inkAlpha(double normal, double eink) =>
 /// tint at the given strength; Solid lays it over an opaque surface. On a
 /// card drawn in the cover's tones the button takes that tone instead, with
 /// the tint laid over it when the button is lit.
+/// What the bar of card buttons is filled with: a deep tone of the card's
+/// color, the one the chapter pill has on the Tonal card.
+Color cardBarFill(BuildContext context, Color accent) {
+  final cs = Theme.of(context).colorScheme;
+  if (PlayerSettings.einkMode) return cs.surfaceContainerHighest;
+  if (CardTones.tonalOf(context)) return cs.primaryContainer;
+  final dark = cs.brightness == Brightness.dark;
+  final hsl = HSLColor.fromColor(accent);
+  return hsl
+      .withSaturation(hsl.saturation.clamp(0.0, dark ? 0.55 : 0.6))
+      .withLightness(dark ? 0.13 : 0.84)
+      .toColor();
+}
+
 Color _buttonFill(BuildContext context, ColorScheme cs, Color tint, double normal, double eink,
     {bool neutral = false}) {
   final tone = CardTones.fillOf(context);
@@ -165,7 +179,7 @@ class _PressableState extends State<Pressable> {
         ? const Duration(seconds: 1)
         : DateTime.now().difference(_pressedAt!);
     const hold = Duration(milliseconds: 90);
-    if (!(expressiveNotifier.value || glassLook) || since >= hold) {
+    if (!expressiveNotifier.value || since >= hold) {
       setState(() => _pressed = false);
       return;
     }
@@ -193,27 +207,6 @@ class _PressableState extends State<Pressable> {
             alignment: Alignment.center,
             transform: Matrix4.diagonal3Values(1 + 0.08 * t, 1 - 0.14 * t, 1),
             child: Opacity(opacity: (1 - 0.25 * t).clamp(0.0, 1.0), child: child),
-          ),
-          child: widget.child,
-        ),
-      );
-    }
-    if (glassLook && !MediaQuery.disableAnimationsOf(context)) {
-      // iOS glass: the button dips under the finger and springs back.
-      return GestureDetector(
-        behavior: widget.behavior,
-        onTap: widget.onTap,
-        onLongPress: widget.onLongPress,
-        onTapDown: (_) => _press(),
-        onTapUp: (_) => _release(),
-        onTapCancel: _release,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(end: _pressed ? 1.0 : 0.0),
-          duration: Duration(milliseconds: _pressed ? 90 : 480),
-          curve: _pressed ? Curves.easeOut : Curves.elasticOut,
-          builder: (context, t, child) => Transform.scale(
-            scale: 1 - 0.1 * t,
-            child: Opacity(opacity: (1 - 0.2 * t).clamp(0.0, 1.0), child: child),
           ),
           child: widget.child,
         ),
@@ -329,6 +322,18 @@ class _TimerGrowRowState extends State<_TimerGrowRow> {
 /// changing color (a timer running down, a download coming in, being on)
 /// goes on a ring around the round one. [names] is whether its name is
 /// written under it, where a countdown or a percent can go.
+/// Marks a button as one in the bar, where it has the bar's height and its
+/// icon is centered in that, with nothing above or below it.
+class _CardBarSlot extends InheritedWidget {
+  const _CardBarSlot({required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_CardBarSlot>() != null;
+
+  @override
+  bool updateShouldNotify(_CardBarSlot old) => false;
+}
+
 class RoundButtonSlot extends InheritedWidget {
   final bool names;
   const RoundButtonSlot({super.key, required this.names, required super.child});
@@ -424,7 +429,7 @@ class CardWideButton extends StatelessWidget {
     return Pressable(
       onTap: enabled ? onTap : () => showInactiveToast(context),
       child: Container(
-        padding: EdgeInsets.symmetric(vertical: vPad),
+        padding: EdgeInsets.symmetric(vertical: _CardBarSlot.of(context) ? 0 : vPad),
         foregroundDecoration: round && highlighted ? _RingDecoration(1, _inkAccent(accent)) : null,
         decoration: BoxDecoration(
           color: highlighted
@@ -1037,7 +1042,9 @@ class _CardSpeedSheetState extends State<CardSpeedSheet> {
   }
   void _setSpeed(double v) {
     final s = (v * 20).round() / 20.0;
+    final before = _speed;
     setState(() => _speed = s.clamp(0.5, 5.0));
+    if (_speed != before) Haptics.selection();
     if (_isCasting) {
       ChromecastService().setSpeed(_speed);
     } else if (widget.player.hasBook) {
@@ -1631,6 +1638,8 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
 // ─── MORE MENU SHEET (with edit/reorder mode) ────────────────
 
 class MoreMenuSheet extends StatefulWidget {
+  /// How many buttons the card can show: five in the bar, nine otherwise.
+  final int limit;
   final List<String> overflowIds;
   final List<String> allIds;
   final int visibleCount;
@@ -1642,7 +1651,7 @@ class MoreMenuSheet extends StatefulWidget {
   // Opened from the desktop player, whose row always has icons with names
   // under them and More in it.
   final bool desktopRow;
-  const MoreMenuSheet({super.key, required this.overflowIds, required this.allIds, this.visibleCount = 4, required this.accent, required this.buildItem, required this.onReorder, this.readAlongLabel = false, this.desktopRow = false});
+  const MoreMenuSheet({super.key, required this.overflowIds, required this.allIds, this.visibleCount = 4, required this.accent, required this.buildItem, required this.onReorder, this.readAlongLabel = false, this.desktopRow = false, this.limit = 9});
   @override State<MoreMenuSheet> createState() => _MoreMenuSheetState();
 }
 
@@ -1661,7 +1670,7 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
   void initState() {
     super.initState();
     _order = List.from(widget.allIds);
-    _visibleCount = widget.visibleCount;
+    _visibleCount = math.min(widget.visibleCount, widget.limit);
     _loadToggles();
   }
 
@@ -1671,9 +1680,9 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
     if (mounted) setState(() {
       _iconsOnly = io; _moreInline = mi;
       if (mi && !_order.contains('_more')) {
-        final insertAt = (_visibleCount >= 9 ? 8 : _visibleCount).clamp(0, _order.length);
+        final insertAt = (_visibleCount >= widget.limit ? widget.limit - 1 : _visibleCount).clamp(0, _order.length);
         _order.insert(insertAt, '_more');
-        _visibleCount = (_visibleCount < 9 ? _visibleCount + 1 : 9);
+        _visibleCount = (_visibleCount < widget.limit ? _visibleCount + 1 : widget.limit);
       }
     });
   }
@@ -1776,7 +1785,7 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                     final moreIdx = _order.indexOf('_more');
                     if (moreIdx >= 0 && moreIdx >= _visibleCount) {
                       _order.remove('_more');
-                      final insertAt = (_visibleCount >= 9 ? 8 : _visibleCount - 1).clamp(0, _order.length);
+                      final insertAt = (_visibleCount >= widget.limit ? widget.limit - 1 : _visibleCount - 1).clamp(0, _order.length);
                       _order.insert(insertAt, '_more');
                     }
                     if (widget.desktopRow) PlayerSettings.setCardMoreInline(true);
@@ -1789,6 +1798,8 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
               child: Wrap(spacing: 8, runSpacing: 4, children: [
+                // The bar is icons only already.
+                if (widget.limit > 5)
                 FilterChip(
                   label: Text(l.cardIconsOnlyChip, style: const TextStyle(fontSize: 12)),
                   selected: _iconsOnly,
@@ -1797,7 +1808,8 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                   checkmarkColor: _accent,
                   visualDensity: VisualDensity.compact,
                 ),
-                if (!widget.desktopRow)
+                // The bar always has More in it.
+                if (!widget.desktopRow && widget.limit > 5)
                 FilterChip(
                   label: Text(l.cardMoreInGridChip, style: const TextStyle(fontSize: 12)),
                   selected: _moreInline,
@@ -1806,9 +1818,9 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                       _moreInline = v;
                       if (v && !_order.contains('_more')) {
                         // Insert _more as last visible slot, pushing that button to hidden if at cap
-                        final insertAt = (_visibleCount >= 9 ? 8 : _visibleCount).clamp(0, _order.length);
+                        final insertAt = (_visibleCount >= widget.limit ? widget.limit - 1 : _visibleCount).clamp(0, _order.length);
                         _order.insert(insertAt, '_more');
-                        _visibleCount = (_visibleCount < 9 ? _visibleCount + 1 : 9);
+                        _visibleCount = (_visibleCount < widget.limit ? _visibleCount + 1 : widget.limit);
                       } else if (!v && _order.contains('_more')) {
                         final idx = _order.indexOf('_more');
                         _order.remove('_more');
@@ -1834,7 +1846,7 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
               child: ReorderableListView.builder(
                 shrinkWrap: true,
                 buildDefaultDragHandles: false,
-                onReorderStart: (_) => HapticFeedback.mediumImpact(),
+                onReorderStart: (_) => Haptics.medium(),
                 proxyDecorator: (child, index, animation) {
                   return AnimatedBuilder(
                     animation: animation,
@@ -1911,10 +1923,10 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                     final newDivIdx = combined.indexOf(div);
                     combined.removeAt(newDivIdx);
 
-                    // Constraints: at least 1 visible, _more stays visible, cap 9 visible
+                    // At least one shown, More among the shown ones, and no more than fit.
                     int newVisible = newDivIdx;
                     if (newVisible < 1) return;
-                    if (newVisible > 9) return;
+                    if (newVisible > widget.limit) return;
                     if (newVisible > combined.length) newVisible = combined.length;
                     final moreIdx = combined.indexOf('_more');
                     if (moreIdx != -1 && moreIdx >= newVisible) return;
@@ -2063,6 +2075,8 @@ class CardActionDelegate {
   final bool desktopRow;
   /// Round buttons with their names under them in place of the pill grid.
   final bool roundButtons;
+  /// One bar of icons, five at most, in place of the pill grid.
+  final bool barButtons;
   final VoidCallback removeFromAbsorbing;
   final VoidCallback? onRemoveExtra;
   final void Function(List<String>, int) onReorder;
@@ -2109,6 +2123,7 @@ class CardActionDelegate {
     this.showChaptersAction = true,
     this.desktopRow = false,
     this.roundButtons = false,
+    this.barButtons = false,
     required this.removeFromAbsorbing,
     this.onRemoveExtra,
     required this.onReorder,
@@ -2125,8 +2140,9 @@ class CardActionDelegate {
 
   bool get _wordsShowing => LyricsService.instance.isOn && LyricsService.instance.activeKey == _wordsKey;
 
-  // Desktop and TV have the reader for this, and a browser can't transcribe.
-  bool get _wordsOnCard => !desktopRow && !AppPlatform.isTv && !kIsWeb && bookWords != null;
+  // TV has only the reader for this. The workspace player shows the words
+  // over its cover.
+  bool get _wordsOnCard => !AppPlatform.isTv && bookWords != null;
 
   /// Read along: the words on the card itself. A book that reads itself aloud
   /// has them ready, any other book's are transcribed.
@@ -2149,7 +2165,9 @@ class CardActionDelegate {
   /// its audio, and a transcript for any other book.
   Future<void> _followOrTranscribe() async {
     if (_wordsShowing || episodeId != null || !_wordsOnCard) return _toggleLyrics();
-    if (_lookingForWords) return;
+    // Still looking from a tap before. Turned off since, a new tap starts
+    // again rather than doing nothing until that one gives up.
+    if (_lookingForWords && LyricsService.instance.isOn) return;
     _lookingForWords = true;
     final l = AppLocalizations.of(context)!;
     final narrated = _narratedEbook;
@@ -2175,6 +2193,12 @@ class CardActionDelegate {
       }
     } finally {
       _lookingForWords = false;
+    }
+    // A browser can't transcribe, so a book with no words of its own opens
+    // in the reader there.
+    if (kIsWeb) {
+      onReadAlongTap?.call();
+      return;
     }
     return _toggleLyrics();
   }
@@ -2330,6 +2354,7 @@ class CardActionDelegate {
         .where((id) => !showAll || id != '_more')
         .where((id) => !showAll || buttonDefById(id) != null)
         .toList();
+    if (!showAll && barButtons) return [buildBarActions(accent, tt)];
     if (!showAll && roundButtons) return [buildRoundActions(accent, tt)];
     if (desktopRow && !showAll && !ids.contains('_more')) ids.add('_more');
     final n = ids.length;
@@ -2529,6 +2554,81 @@ class CardActionDelegate {
     );
   }
 
+  static const barLimit = 5;
+
+  /// The buttons the bar shows: five at most, with More last when it is
+  /// one of them.
+  List<String> get _barIds {
+    final chosen = _shownOrder
+        .take(visibleButtonCount)
+        .where((id) => id == '_more' || buttonDefById(id) != null)
+        .toList();
+    return [
+      ...chosen.where((id) => id != '_more').take(barLimit - 1),
+      '_more',
+    ];
+  }
+
+  /// The chosen buttons as icons in one bar, the way a toolbar is: a deep
+  /// tone of the card's color, with only a button that is on lit up. A long
+  /// press says what a button is. More is always the last one in it.
+  Widget buildBarActions(Color accent, TextTheme tt) {
+    final l = AppLocalizations.of(context)!;
+    final ids = _barIds;
+    if (ids.isEmpty) return const SizedBox.shrink();
+    final big = desktopRow || MediaQuery.sizeOf(context).height > 700;
+    // Slim and short: each button a little wider than tall, close to the
+    // bar's edge, and narrower when five would not fit across the card.
+    final height = big ? 40.0 : 36.0;
+    final gap = 2.0;
+    // The card's own colors are below the delegate's context, here.
+    return Center(
+      child: LayoutBuilder(builder: (context, constraints) {
+        final room = constraints.maxWidth.isFinite ? constraints.maxWidth - 2 * (gap + 4) : double.infinity;
+        final width = math.min(big ? 46.0 : 42.0, room / ids.length - 2 * gap).clamp(height, 46.0);
+        return Container(
+        key: const ValueKey('card-action-bar'),
+        padding: EdgeInsets.symmetric(horizontal: gap + 4, vertical: 4),
+        decoration: ShapeDecoration(color: cardBarFill(context, accent), shape: const StadiumBorder()),
+        child: CardTones(
+          fill: Colors.transparent,
+          tonal: CardTones.tonalOf(context),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final id in ids)
+                Padding(
+                  key: ValueKey('card-action-$id'),
+                  padding: EdgeInsets.symmetric(horizontal: gap),
+                  child: Tooltip(
+                    message: id == '_more' ? l.more : _shortLabel(id, l),
+                    child: SizedBox(
+                      width: width,
+                      height: height,
+                      child: _CardBarSlot(
+                        child: RoundButtonSlot(
+                        names: false,
+                        child: ExpressiveGroupSlot(
+                          first: true,
+                          last: true,
+                          outer: height / 2,
+                          child: id == '_more'
+                              ? _buildInlineMoreButton(accent, short: true, icons: true)
+                              : buildCardButton(id, accent, tt, short: true, iconsOnly: true, forceLarge: big),
+                        ),
+                      ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+      }),
+    );
+  }
+
   Widget _buildInlineMoreButton(Color accent, {bool compact = false, bool short = false, bool? icons}) {
     final iconsOnly = icons ?? this.iconsOnly;
     final cs = Theme.of(context).colorScheme;
@@ -2553,7 +2653,7 @@ class CardActionDelegate {
           onTap: () => showMoreMenu(accent, Theme.of(context).textTheme),
           child: Container(
             height: h,
-            padding: EdgeInsets.symmetric(vertical: vPad),
+            padding: EdgeInsets.symmetric(vertical: _CardBarSlot.of(slotContext) ? 0 : vPad),
             decoration: BoxDecoration(
               color: castActive
                   ? _buttonFill(slotContext, cs, _inkAccent(accent), 0.1, 0.12)
@@ -2994,9 +3094,10 @@ class CardActionDelegate {
 
   void showMoreMenu(Color accent, TextTheme tt) {
     final count = visibleButtonCount;
+    final inBar = barButtons && !allInMore ? _barIds : const <String>[];
     final overflowIds = _shownOrder
-        .skip(allInMore ? 0 : count)
-        .where((id) => id != '_more')
+        .skip(allInMore || barButtons ? 0 : count)
+        .where((id) => id != '_more' && !inBar.contains(id))
         .toList();
     showAdaptiveActionMenu(
       context: context,
@@ -3008,6 +3109,7 @@ class CardActionDelegate {
         overflowIds: overflowIds,
         allIds: showChaptersAction ? buttonOrder : buttonOrder.where((id) => id != 'chapters').toList(),
         visibleCount: count,
+        limit: barButtons ? barLimit : 9,
         accent: accent,
         buildItem: (id) => buildMoreMenuItem(id, popupAccent(ctx, accent), tt, ctx),
         onReorder: (order, newCount) => onReorder(_withHiddenChapters(order), newCount),

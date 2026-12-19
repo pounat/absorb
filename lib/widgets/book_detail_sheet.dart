@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'expressive.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -6,7 +7,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'overlay_toast.dart';
 import 'narration_download_dialog.dart';
@@ -65,6 +65,7 @@ import 'author_books_sheet.dart';
 import 'narrator_books_sheet.dart';
 import 'series_books_sheet.dart';
 import 'absorbing_shared.dart';
+import 'action_pill.dart';
 import 'html_description.dart';
 import 'metadata_lookup_sheet.dart';
 import 'playlist_picker_sheet.dart';
@@ -83,16 +84,20 @@ import 'ebook_router.dart';
 import '../utils/duration_format.dart';
 import '../utils/share_origin.dart';
 import '../utils/local_path.dart';
+import '../utils/haptics.dart';
+import 'card_backdrop.dart';
 
 // ─── BOOK DETAIL BOTTOM SHEET ───────────────────────────────
 
 /// A book's details, the size and place of a player card. Opened from a
 /// cover they grow out of it, and given a player card as [front] they are its
-/// back, which it turns over to.
+/// back, which it turns over to. [grownFrom] is the cover they grow out of
+/// when it isn't the one tapped.
 void showBookDetailSheet(
   BuildContext context,
   String itemId, {
   TurnsOver? front,
+  CoverOriginState? grownFrom,
   Map<String, dynamic>? item,
   String? sourcePlaylistId,
   String? sourceCollectionId,
@@ -102,7 +107,7 @@ void showBookDetailSheet(
     openTvBook(context, {'id': itemId});
     return;
   }
-  final origin = front == null ? CoverOrigin.within(context) : null;
+  final origin = front == null ? grownFrom ?? CoverOrigin.within(context) : null;
   final lib = context.read<LibraryProvider>();
   showStackableCard(
     context,
@@ -113,9 +118,10 @@ void showBookDetailSheet(
       front: front,
       origin: origin,
       from: front == null ? cardSpot(context) : null,
-      cover: origin == null ? null : _bigCover(lib, itemId, square: origin.isSquare),
+      cover: origin == null ? null : fullSizeCover(lib, itemId, square: origin.isSquare),
       onClosed: stackableCardClosed,
       builder: (ctx, sc) => TonalBookTheme(
+      card: !isDesktopWorkspace(context),
       child: _BookDetailSheetContent(
         itemId: itemId,
         scrollController: sc,
@@ -158,25 +164,6 @@ Map<String, dynamic>? _keptItem(String itemId) {
   } catch (_) {
     return null;
   }
-}
-
-/// The full size cover, for over the tile's smaller one while it grows.
-Widget? _bigCover(LibraryProvider lib, String itemId, {required bool square}) {
-  final url = lib.getCoverUrl(itemId, width: 800);
-  if (url == null) return null;
-  final fit = square ? BoxFit.contain : BoxFit.cover;
-  if (isLocalFilePath(url)) {
-    return Image.file(File(url), fit: fit, errorBuilder: (_, __, ___) => const SizedBox.shrink());
-  }
-  return CachedNetworkImage(
-    imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
-    imageUrl: url,
-    fit: fit,
-    httpHeaders: lib.mediaHeaders,
-    fadeInDuration: const Duration(milliseconds: 150),
-    placeholder: (_, __) => const SizedBox.shrink(),
-    errorWidget: (_, __, ___) => const SizedBox.shrink(),
-  );
 }
 
 /// Long-press shortcut: a compact sheet with Absorb + Download up top and the
@@ -332,6 +319,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
   // surfaces fall back to it; Save/Send still need the server's file entry.
   Map<String, dynamic>? _cachedEbookFallback;
   ColorScheme? _rawCoverScheme;
+  Color? _coverSeed;
   String? _coverSchemeUrl; // URL the current scheme was derived from
 
   double get _displaySpeed {
@@ -343,7 +331,13 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
   /// The cover-derived scheme, unless the user has chosen a manual app color
   /// and opted to use it everywhere - then book pages wear that color too.
   ColorScheme? get _coverScheme {
+    if (PlayerSettings.einkMode) return null;
     final everywhere = colorSourceNotifier.value == 'manual' && useColorEverywhereNotifier.value;
+    // A details card on the Tonal card background is in the player card's
+    // colors already.
+    if (_cardLook && detailsCardBackground() == 'tonal' && cardBackdropColor(_coverSeed) != null) {
+      return Theme.of(context).colorScheme;
+    }
     // Under the Tonal background the sheet's theme is already in this book's
     // color (or the picked one), with an accent that reads on it.
     if (tonalLook && (everywhere || _rawCoverScheme != null)) {
@@ -466,11 +460,20 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           ((_item?['media'] as Map?)?['narration'] as Map?)?['local'] == true) &&
       !NarrationService.instance.hasLocalAudio(widget.itemId);
 
+  /// The main buttons' corners: round ends under the Expressive look, as
+  /// the player card's buttons have.
+  BorderRadius _mainCorners(double height, {double radius = 16}) =>
+      BorderRadius.circular(expressiveNotifier.value ? height / 2 : radius);
+
+  /// How far along a book is, filled in from the left of a main button.
+  Widget _progressFill(double value, Color color) =>
+      FractionallySizedBox(widthFactor: value.clamp(0.0, 1.0), child: Container(color: color));
+
   Widget _lookingButton(Color accent, Color onAccent, {double height = 52, double radius = 16}) => SizedBox(
         height: height,
         child: Material(
           color: accent.withValues(alpha: 0.4),
-          borderRadius: BorderRadius.circular(radius),
+          borderRadius: _mainCorners(height, radius: radius),
           child: Center(
             child: SizedBox(
               width: 20,
@@ -751,6 +754,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
   }
 
   void _deriveCoverScheme() {
+    // The picked color is used in place of the cover's.
+    if (pickedColorEverywhere()) return;
     try {
     final url = _coverUrl;
     if (url == null) {
@@ -776,17 +781,25 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     if (known != null) {
       debugPrint('[BookDetail] cover accent known: ${known.toARGB32().toRadixString(16)}');
       _rawCoverScheme = schemeFromCover(known, brightness);
+      _coverSeed = known;
       if (mounted) {
         TonalBookTheme.setCover(context, known);
         setState(() {});
       }
       return;
     }
-    CoverAccents.seed(url, provider).then((seedColor) {
+    CoverAccents.seed(url, provider).then((seedColor) async {
       debugPrint('[BookDetail] cover accent: ${seedColor?.toARGB32().toRadixString(16)}');
       if (seedColor == null || !mounted) return;
+      // Recoloring everything while the card grows would hold it up, so a
+      // color found on the way waits until it has landed.
+      await cardSettled(context);
+      if (!mounted) return;
       TonalBookTheme.setCover(context, seedColor);
-      setState(() => _rawCoverScheme = schemeFromCover(seedColor, brightness));
+      setState(() {
+        _rawCoverScheme = schemeFromCover(seedColor, brightness);
+        _coverSeed = seedColor;
+      });
     }).catchError((e) {
       debugPrint('[BookDetail] cover accent failed: $e');
       if (!mounted) return;
@@ -816,6 +829,10 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     return context.read<LibraryProvider>().getCoverUrl(widget.itemId, width: 800);
   }
 
+  /// A details card on a phone, which looks like the player card. The quick
+  /// sheet and the workspace keep the sheet's own look.
+  bool get _cardLook => !widget.quick && BookDetailsCardScope.maybeOf(context) != null && !isDesktopWorkspace(context);
+
   /// Full-res cover for the viewer and sharing.
   String? get _fullResCoverUrl {
     if (!_hasCover) return null;
@@ -841,6 +858,19 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             : const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Stack(children: [
+        // A details card wears the player card's background.
+        if (_cardLook)
+          Positioned.fill(
+            child: CardBackdrop(
+              kind: detailsCardBackground(),
+              color: cardBackdropColor(_coverSeed),
+              coverUrl: _coverUrl,
+              headers: context.read<LibraryProvider>().mediaHeaders,
+              patternKey: '${widget.itemId}|',
+              progress: context.read<LibraryProvider>().getProgress(widget.itemId),
+            ),
+          )
+        else
         // Cover-derived color gradient background - lighter than blurred image.
         Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
           begin: Alignment.topCenter, end: Alignment.bottomCenter,
@@ -850,7 +880,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             // a lighter shade of that, like the top of the Tonal card.
             tonalLook
                 ? cs.surfaceContainerHighest.withValues(alpha: 0.8)
-                : (_coverScheme?.primaryContainer ?? Theme.of(context).scaffoldBackgroundColor).withValues(alpha: 0.5),
+                : ((PlayerSettings.einkMode ? null : _coverScheme?.primaryContainer) ?? Theme.of(context).scaffoldBackgroundColor).withValues(alpha: 0.5),
             sheetFill(context, Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.85), keep: 0.4),
             sheetFill(context, Theme.of(context).scaffoldBackgroundColor, keep: 0.4),
           ],
@@ -983,13 +1013,16 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           alignment: Alignment.topCenter,
           child: SizedBox(width: double.infinity, child: Column(crossAxisAlignment: across, children: children)),
         );
-    Widget arrive(String what, Widget child) {
+    Widget arrive(String what, Widget child, {Axis axis = Axis.vertical}) {
       final first = _arrived.add(what);
       final route = inCard?.route;
       return LateArrival(
         key: ValueKey('arrive-$what'),
         late: first && route != null && !route.still && !route.unseen,
-        alignment: twoColumns ? Alignment.topLeft : Alignment.topCenter,
+        alignment: axis == Axis.horizontal
+            ? Alignment.centerLeft
+            : (twoColumns ? Alignment.topLeft : Alignment.topCenter),
+        axis: axis,
         child: child,
       );
     }
@@ -999,7 +1032,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
 
     final handle = <Widget>[
       if (inCard?.route.front != null) SizedBox(height: 20 + inCard!.topInset)
-      else if (!ModalSurface.isDesktopOf(context)) Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
+      else if (!ModalSurface.isDesktopOf(context)) Center(child: Container(width: 40, height: 4,
+        margin: EdgeInsets.only(top: inCard?.topInset ?? 0, bottom: 16),
         decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))
       // A desktop pop-up has no handle, so the cover gets the same room
       // above it as blank space.
@@ -1007,6 +1041,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     ];
     final origin = inCard?.route.origin;
     final backCover = inCard?.route.front?.backCover;
+    // A big zoom leaves a short screen, and the cover gives way so Absorb is
+    // still in view.
+    final coverHeight = math.min(240.0, MediaQuery.sizeOf(context).height * 0.3);
     final cover = <Widget>[
       if (inCard != null && backCover != null) ...[
         Center(child: GestureDetector(
@@ -1014,8 +1051,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
               ? null
               : () => _showFullCover(context, _fullResCoverUrl ?? _coverUrl!, lib.mediaHeaders, title),
           child: Container(
-            width: twoColumns ? sideWidth : 240 * backCover.aspect,
-            height: twoColumns ? sideWidth / backCover.aspect : 240,
+            width: twoColumns ? sideWidth : coverHeight * backCover.aspect,
+            height: twoColumns ? sideWidth / backCover.aspect : coverHeight,
             decoration: OutsideShadowDecoration(
               borderRadius: BorderRadius.circular(12),
               shadow: BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 4)),
@@ -1033,8 +1070,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                 ? null
                 : () => _showFullCover(context, _fullResCoverUrl ?? _coverUrl!, lib.mediaHeaders, title),
             child: Container(
-              width: twoColumns ? sideWidth : 240 * origin.aspect,
-              height: twoColumns ? sideWidth / origin.aspect : 240,
+              width: twoColumns ? sideWidth : coverHeight * origin.aspect,
+              height: twoColumns ? sideWidth / origin.aspect : coverHeight,
               decoration: OutsideShadowDecoration(
                 borderRadius: BorderRadius.circular(12),
                 shadow: BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 4)),
@@ -1055,8 +1092,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         Center(child: GestureDetector(
           onTap: () => _showFullCover(context, _fullResCoverUrl ?? _coverUrl!, lib.mediaHeaders, title),
           child: Container(
-            height: twoColumns ? (_squareCovers ? sideWidth : null) : 240,
-            width: twoColumns ? sideWidth : (_squareCovers ? 240 : null),
+            height: twoColumns ? (_squareCovers ? sideWidth : null) : coverHeight,
+            width: twoColumns ? sideWidth : (_squareCovers ? coverHeight : null),
             decoration: OutsideShadowDecoration(
               borderRadius: BorderRadius.circular(12),
               shadow: BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 4)),
@@ -1065,17 +1102,12 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             child: _squareCovers
                 ? (isLocalFilePath(_coverUrl!)
                     ? BlurPaddedCover(
-                        blurChild: Image.file(File(_coverUrl!), fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                        blurChild: softCover(_coverUrl!),
                         child: Image.file(File(_coverUrl!), fit: BoxFit.contain,
                             errorBuilder: (_, __, ___) => const SizedBox()),
                       )
                     : BlurPaddedCover(
-                        blurChild: CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
-                          imageUrl: _coverUrl!, fit: BoxFit.cover,
-                          httpHeaders: lib.mediaHeaders,
-                          errorWidget: (_, __, ___) => const SizedBox.shrink(),
-                        ),
+                        blurChild: softCover(_coverUrl!, headers: lib.mediaHeaders),
                         child: CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
                           imageUrl: _coverUrl!, fit: BoxFit.contain,
                           httpHeaders: lib.mediaHeaders,
@@ -1143,7 +1175,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       // ─── AUDIBLE RATING (space always reserved) ─────────
       const SizedBox(height: 8),
       if (providerBadges.isNotEmpty)
-        arrive('badges', _providerBadgeRow(cs, lib, providerBadges, left: twoColumns))
+        arrive('badges', _providerBadgeRow(cs, lib, providerBadges, left: twoColumns,
+            each: (key, badge) => arrive('badge-$key', badge, axis: Axis.horizontal)))
       else if (!auth.isBookOrbit && _rating != null && (_rating!['rating'] as num).toDouble() > 0)
         Align(
           alignment: twoColumns ? Alignment.centerLeft : Alignment.center,
@@ -1185,7 +1218,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           icon: const Icon(Icons.menu_book_rounded, size: 24),
           label: Text(l.ebookOnlyNoAudio,
             style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-          style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+          style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: _mainCorners(52))),
         ))
       else if (isEbookOnly && ebookFile != null && canReadEbook(ebookFile))
         // Reading progress fills the button the same way listening progress
@@ -1201,16 +1234,12 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             height: 52,
             child: Material(
               color: accent,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: _mainCorners(52),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () => _openEbookReader(context, auth, ebookFile, title),
                 child: Stack(children: [
-                  if (showFill)
-                    FractionallySizedBox(
-                      widthFactor: ebookProgress.clamp(0.0, 1.0),
-                      child: Container(color: onAccent.withValues(alpha: 0.22)),
-                    ),
+                  if (showFill) _progressFill(ebookProgress, onAccent.withValues(alpha: 0.22)),
                   Center(
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.menu_book_rounded, size: 24, color: onAccent),
@@ -1247,7 +1276,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           icon: Icon(_ebookSaved ? Icons.download_done_rounded : Icons.save_alt_rounded, size: 24),
           label: Text(l.ebookSaveToDevice,
             style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.onPrimary)),
-          style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+          style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: _mainCorners(52))),
         ))
       else if (isEbookOnly)
         SizedBox(height: 52, child: FilledButton.icon(
@@ -1255,7 +1284,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           icon: const Icon(Icons.menu_book_rounded, size: 24),
           label: Text(l.ebookOnlyNoAudio,
             style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-          style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+          style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: _mainCorners(52))),
         ))
       else
       SizedBox(
@@ -1282,7 +1311,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                 !DownloadService().isDownloaded(widget.itemId)) {
               return Material(
                 color: accent.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: _mainCorners(52),
                 child: Center(
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.cloud_off_rounded, size: 22, color: onAccent),
@@ -1305,7 +1334,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
 
             return Material(
               color: accent,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: _mainCorners(52),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: showAbsorbingState
@@ -1334,11 +1363,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                         );
                       },
                 child: Stack(children: [
-                  if (showFill)
-                    FractionallySizedBox(
-                      widthFactor: fill.clamp(0.0, 1.0),
-                      child: Container(color: onAccent.withValues(alpha: 0.22)),
-                    ),
+                  if (showFill) Positioned.fill(child: ButtonProgressFill(value: fill, color: onAccent.withValues(alpha: 0.22))),
                   Center(
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       showAbsorbingState
@@ -1460,16 +1485,12 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             height: twoColumns ? 52 : 40,
             child: Material(
               color: accent.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(twoColumns ? 16 : 14),
+              borderRadius: _mainCorners(twoColumns ? 52 : 40, radius: twoColumns ? 16 : 14),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () => _openEbookReader(context, auth, ebookFile, title),
                 child: Stack(children: [
-                  if (showFill)
-                    FractionallySizedBox(
-                      widthFactor: ebookProgress.clamp(0.0, 1.0),
-                      child: Container(color: accent.withValues(alpha: 0.22)),
-                    ),
+                  if (showFill) _progressFill(ebookProgress, accent.withValues(alpha: 0.22)),
                   Center(
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.menu_book_rounded, size: twoColumns ? 24 : 18, color: accent),
@@ -1501,173 +1522,92 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         }),
       ],
     ];
-    final syncButton = <Widget>[
-      // With the automatic sync off, an audiobook and its separate EPUB come
-      // together by hand: whichever is behind moves up to the other.
-      if (!_autoSync &&
-          !_shortCopy &&
-          _transcriptionReady &&
-          !isEbookOnly &&
-          ebookFile != null &&
-          ebookExtFromFile(ebookFile) == '.epub' &&
-          media['narration'] == null &&
-          !NarratedBooks.contains(widget.itemId) &&
-          !NarrationService.readAlongBesideAudio(_item!)) ...[
-        const SizedBox(height: 8),
-        ValueListenableBuilder<Map<String, SyncTarget>>(
-          valueListenable: ReadListenSync.instance.syncing,
-          builder: (context, syncing, _) {
-            final busy = syncing.containsKey(widget.itemId);
-            return SizedBox(
-              height: 36,
-              child: Material(
-                color: Colors.transparent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: BorderSide(color: accent.withValues(alpha: 0.3)),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: busy ? null : () => ReadListenSync.instance.syncNow(widget.itemId),
-                  child: Center(
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.sync_rounded, size: 16, color: accent.withValues(alpha: busy ? 0.4 : 1)),
-                      const SizedBox(width: 8),
-                      Text(l.syncPosition,
-                          style: tt.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w600, color: accent.withValues(alpha: busy ? 0.4 : 1))),
-                    ]),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ],
-    ];
-    final buttons = <Widget>[
-      // Primary action row: Download | Fully Absorb | ebook download (ebook-only)
-        if (!isEbookOnly && !AppPlatform.lacksDownloads) ...[
-          Expanded(child: DownloadWideButton(itemId: widget.itemId, coverUrl: _coverUrl, title: title, author: authorName, accent: accent)),
-          const SizedBox(width: 8),
-        ],
-        Expanded(child: GestureDetector(
+    // With the automatic sync off, an audiobook and its separate EPUB come
+    // together by hand: whichever is behind moves up to the other.
+    final syncsByHand = !_autoSync &&
+        !_shortCopy &&
+        _transcriptionReady &&
+        !isEbookOnly &&
+        ebookFile != null &&
+        ebookExtFromFile(ebookFile) == '.epub' &&
+        media['narration'] == null &&
+        !NarratedBooks.contains(widget.itemId) &&
+        !NarrationService.readAlongBesideAudio(_item!);
+    // An ebook with no audio has Read as the big button, so its download is
+    // the offline copy. A companion ebook comes along with the audio's.
+    final ebookCopy = !AppPlatform.lacksDownloads &&
+        isEbookOnly &&
+        !_lookingForNarration &&
+        ebookFile != null &&
+        canReadEbook(ebookFile);
+    final dlGreen =
+        Theme.of(context).brightness == Brightness.dark ? Colors.greenAccent : Colors.green.shade700;
+    Widget tiles(ActionPillData? download) {
+      final saved = ebookCopy && DownloadService().isDownloaded(widget.itemId);
+      final syncing = ReadListenSync.instance.syncing.value.containsKey(widget.itemId);
+      final previewing = _preview?.isPlaying ?? false;
+      return ActionTileRows(items: [
+        if (download != null) download,
+        if (ebookCopy)
+          ActionPillData(
+            id: 'ebook',
+            icon: saved ? Icons.download_done_rounded : Icons.download_rounded,
+            label: saved ? l.saved : l.ebookDownload,
+            tint: saved ? dlGreen : null,
+            busy: _ebookOfflineDownloading,
+            enabled: !_ebookOfflineDownloading,
+            onTap: () => saved
+                ? _removeEbookOffline(context)
+                : _downloadEbookOffline(context, auth, ebookFile, title),
+          ),
+        ActionPillData(
+          id: 'finish',
+          icon: isFinished ? Icons.check_circle_rounded : Icons.check_circle_outline_rounded,
+          label: isFinished ? Wording.of(context).fullyAbsorbed : Wording.of(context).fullyAbsorbAction,
+          tint: isFinished ? Colors.green : null,
           onTap: () => isFinished
               ? _markNotFinished(context, auth, currentTime, duration)
               : _markFinished(context, auth, duration),
-          child: Container(
-            height: 36,
-            decoration: BoxDecoration(
-              color: isFinished ? Colors.green.withValues(alpha: 0.06) : cs.onSurface.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: isFinished ? Colors.green.withValues(alpha: 0.15) : cs.onSurface.withValues(alpha: 0.08)),
-            ),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(
-                isFinished ? Icons.check_circle_rounded : Icons.check_circle_outline_rounded,
-                size: 16,
-                color: isFinished ? Colors.green : cs.onSurfaceVariant,
-              ),
-              const SizedBox(width: 6),
-              Flexible(child: Text(
-                isFinished ? Wording.of(context).fullyAbsorbed : Wording.of(context).fullyAbsorbAction,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: isFinished ? Colors.green : cs.onSurfaceVariant,
-                  fontSize: 12, fontWeight: FontWeight.w500,
-                ),
-              )),
-            ]),
-          ),
-        )),
-        if (!AppPlatform.lacksDownloads && isEbookOnly && !_lookingForNarration && ebookFile != null && canReadEbook(ebookFile)) ...[
-          const SizedBox(width: 8),
-          // For ebook-only books the big button above is already "Read", so this
-          // slot is the offline download (matching the audiobook download
-          // button's Saved/green styling). Audiobooks with a companion ebook
-          // have the Read button under Absorb instead, and the audio download
-          // already pulls the ebook along.
-          Expanded(child: ListenableBuilder(
-                  listenable: DownloadService(),
-                  builder: (_, __) {
-                    final saved = DownloadService().isDownloaded(widget.itemId);
-                    final dlGreen = Theme.of(context).brightness == Brightness.dark
-                        ? Colors.greenAccent : Colors.green.shade700;
-                    return GestureDetector(
-                      onTap: _ebookOfflineDownloading
-                          ? null
-                          : (saved
-                              ? () => _removeEbookOffline(context)
-                              : () => _downloadEbookOffline(context, auth, ebookFile, title)),
-                      child: Container(
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: saved ? dlGreen.withValues(alpha: 0.08) : cs.onSurface.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: saved ? dlGreen.withValues(alpha: 0.2) : cs.onSurface.withValues(alpha: 0.08)),
-                        ),
-                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          if (_ebookOfflineDownloading)
-                            SizedBox(width: 16, height: 16, child: AdaptiveSpinner(strokeWidth: 2, color: cs.onSurfaceVariant))
-                          else
-                            Icon(saved ? Icons.download_done_rounded : Icons.download_rounded,
-                                size: 16, color: saved ? dlGreen : cs.onSurfaceVariant),
-                          const SizedBox(width: 6),
-                          Text(saved ? l.saved : l.ebookDownload,
-                              style: TextStyle(color: saved ? dlGreen : cs.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w500)),
-                        ]),
-                      ),
-                    );
-                  },
-                )),
-        ],
-    ];
-    final preview = <Widget>[
-      if (showPreview) ...[
-        GestureDetector(
-          onTap: () => _togglePreview(context, chapters, duration),
-          child: Container(
-            height: 36,
-            decoration: BoxDecoration(
-              color: cs.onSurface.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: cs.onSurface.withValues(alpha: 0.08)),
-            ),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              if (_preview?.isLoading ?? false)
-                SizedBox(width: 16, height: 16, child: AdaptiveSpinner(strokeWidth: 2, color: cs.onSurfaceVariant))
-              else
-                Icon((_preview?.isPlaying ?? false) ? Icons.stop_rounded : Icons.headphones_rounded,
-                    size: 16, color: cs.onSurfaceVariant),
-              const SizedBox(width: 6),
-              Text((_preview?.isPlaying ?? false) ? l.chapterStopPreview : l.preview,
-                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w500)),
-            ]),
-          ),
         ),
-      ],
-    ];
-    final more = <Widget>[
-      // More button below primary row
-      GestureDetector(
-        onTap: () => _showMoreSheet(context, auth, lib, title, authorName, progress, isFinished, duration, ebookFile, isEbookOnly,
+        if (syncsByHand)
+          ActionPillData(
+            id: 'sync',
+            icon: Icons.sync_rounded,
+            label: l.syncPosition,
+            busy: syncing,
+            enabled: !syncing,
+            onTap: () => ReadListenSync.instance.syncNow(widget.itemId),
           ),
-        child: Container(
-          height: 36,
-          decoration: BoxDecoration(
-            color: cs.onSurface.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: cs.onSurface.withValues(alpha: 0.1)),
+        if (showPreview)
+          ActionPillData(
+            id: 'preview',
+            icon: previewing ? Icons.stop_rounded : Icons.headphones_rounded,
+            label: previewing ? l.chapterStopPreview : l.preview,
+            tint: previewing ? accent : null,
+            busy: _preview?.isLoading ?? false,
+            onTap: () => _togglePreview(context, chapters, duration),
           ),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(Icons.more_horiz_rounded, size: 16, color: cs.onSurfaceVariant),
-            const SizedBox(width: 6),
-            Text(l.moreActions, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w500)),
-          ]),
+        ActionPillData(
+          icon: Icons.more_horiz_rounded,
+          label: l.moreActions,
+          onTap: () => _showMoreSheet(context, auth, lib, title, authorName, progress, isFinished,
+              duration, ebookFile, isEbookOnly),
         ),
-      ),
-    ];
+      ]);
+    }
+    final options = ListenableBuilder(
+      listenable: Listenable.merge([DownloadService(), ReadListenSync.instance.syncing]),
+      builder: (context, _) => isEbookOnly || AppPlatform.lacksDownloads
+          ? tiles(null)
+          : DownloadWideButton(
+              itemId: widget.itemId,
+              coverUrl: _coverUrl,
+              title: title,
+              author: authorName,
+              accent: accent,
+              builder: (_, download) => tiles(download),
+            ),
+    );
     final activity = <Widget>[
       if (!lib.isOffline && !isEbookOnly) ...[
         const SizedBox(height: 16),
@@ -1878,7 +1818,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                   duration: settling,
                   curve: Curves.easeInOutCubic,
                   builder: (context, v, _) => Row(children: [
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: play)),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: ExpressiveSquish.all(play))),
                     if (read.isNotEmpty)
                       ClipRect(
                         child: Align(
@@ -1887,7 +1827,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                           child: Container(
                             width: (box.maxWidth - 10) / 2 + 10,
                             padding: const EdgeInsets.only(left: 10),
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: read),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: ExpressiveSquish.all(read)),
                           ),
                         ),
                       ),
@@ -1895,23 +1835,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                 ),
               ),
               ...syncNote,
-              ...syncButton,
               const SizedBox(height: 10),
-              // Two rows of two where four don't fit in one.
-              if (sideways && inCard.width - sideWidth - beside.horizontal < 440) ...[
-                Row(children: buttons),
-                const SizedBox(height: 8),
-                Row(spacing: 8, children: [
-                  for (final button in preview.followedBy(more)) Expanded(child: button),
-                ]),
-              ] else
-                Row(children: [
-                  ...buttons,
-                  for (final button in preview.followedBy(more)) ...[
-                    const SizedBox(width: 8),
-                    Expanded(child: button),
-                  ],
-                ]),
+              options,
               if (topics.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 Wrap(spacing: 8, runSpacing: 8, children: topics),
@@ -1928,16 +1853,11 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       ...handle,
       ...cover,
       if (inCard != null) settle(heading, across: CrossAxisAlignment.center) else ...heading,
-      ...play,
+      ...ExpressiveSquish.all(play),
       ...syncNote,
-      ...read,
-      ...syncButton,
+      ...ExpressiveSquish.all(read),
       const SizedBox(height: 12),
-      Row(children: buttons),
-      if (preview.isNotEmpty) const SizedBox(height: 8),
-      ...preview,
-      const SizedBox(height: 8),
-      ...more,
+      options,
       ...activity,
       const SizedBox(height: 16),
       if (inCard != null)
@@ -2151,17 +2071,23 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     return badges;
   }
 
-  Widget _providerBadgeRow(ColorScheme cs, LibraryProvider lib, List<Map<String, dynamic>> badges, {bool left = false}) {
+  Widget _providerBadgeRow(ColorScheme cs, LibraryProvider lib, List<Map<String, dynamic>> badges,
+      {bool left = false, Widget Function(String key, Widget badge)? each}) {
     final base = context.read<AuthProvider>().apiService?.baseUrl.replaceAll(RegExp(r'/+$'), '');
     return Align(
       alignment: left ? Alignment.centerLeft : Alignment.center,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          for (var i = 0; i < badges.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
-            _providerBadgeChip(cs, lib, base, badges[i]),
-          ],
+          // One that comes later grows in beside the others, its gap with it.
+          for (var i = 0; i < badges.length; i++)
+            (each ?? (_, b) => b)(
+              '${badges[i]['key'] ?? badges[i]['label']}',
+              Padding(
+                padding: EdgeInsetsDirectional.only(start: i > 0 ? 6 : 0),
+                child: _providerBadgeChip(cs, lib, base, badges[i]),
+              ),
+            ),
         ]),
       ),
     );
@@ -2169,7 +2095,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
 
   Widget _providerBadgeChip(ColorScheme cs, LibraryProvider lib, String? base, Map<String, dynamic> b) {
     final l = AppLocalizations.of(context)!;
-    final color = Color(b['color'] as int);
+    final color = PlayerSettings.einkMode ? cs.onSurface : Color(b['color'] as int);
     final rating = (b['rating'] as num?)?.toDouble();
     final count = (b['count'] as num?)?.toInt() ?? 0;
     final label = b['label'] as String;
@@ -2347,25 +2273,27 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     final onAbsorbing = lib.isOnAbsorbingList(widget.itemId);
     return Column(mainAxisSize: MainAxisSize.min, children: [
       LayoutBuilder(builder: (ctx, constraints) {
-        const gap = 10.0;
+        // The Expressive look sets the buttons close together, each with its
+        // corners from its place in the grid, as the card's own menu does.
+        final connected = ExpressiveListItem.on;
+        final gap = connected ? connectedGap : 10.0;
         // Responsive grid: 3 pills across normally, but drop to 2 on a narrow
         // screen or when the system font is scaled up, so labels keep room to
         // show in full. Cell height tracks the text scale so 2-line labels at a
         // large zoom don't get clipped.
         final textScale = MediaQuery.textScalerOf(context).scale(1.0);
         final cols = (constraints.maxWidth < 340 || textScale >= 1.3) ? 2 : 3;
-        final cellW = (constraints.maxWidth - gap * (cols - 1)) / cols;
         final cellH = (cols == 2 ? 72.0 : 80.0) * textScale.clamp(1.0, 1.7) + 8;
-        final pills = <Widget>[];
+        final cellW = (constraints.maxWidth - gap * (cols - 1)) / cols - 0.01;
+        final entries = <Widget Function()>[];
         void add(IconData icon, String label, VoidCallback onTap, {Color? tint}) {
-          pills.add(SizedBox(width: cellW, height: cellH,
-            child: _quickPill(cs, tt, icon, label, () { dismiss(); onTap(); }, tint: tint)));
+          entries.add(() => _quickPill(cs, tt, icon, label, () { dismiss(); onTap(); }, tint: tint));
         }
         add(onAbsorbing ? Icons.remove_circle_outline_rounded : Icons.add_circle_outline_rounded,
           onAbsorbing ? Wording.of(context).removeFromAbsorbing : Wording.of(context).addToAbsorbing, () async {
             if (onAbsorbing) {
               await lib.removeFromAbsorbing(widget.itemId);
-              HapticFeedback.mediumImpact();
+              Haptics.medium();
               if (context.mounted) showOverlayToast(context, Wording.of(context).removedFromAbsorbing, icon: Icons.remove_circle_outline_rounded);
             } else {
               await addToAbsorbingWithPicker(context, widget.itemId,
@@ -2391,9 +2319,6 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         }
         if (!lib.isOffline && !lib.isPodcastLibrary && (auth.isAdmin || auth.isBookOrbit)) {
           add(Icons.collections_bookmark_rounded, l.addToCollection, () => CollectionPickerSheet.show(context, widget.itemId));
-        }
-        if (!AppPlatform.isWeb && ebookFile != null && canReadEbook(ebookFile)) {
-          add(Icons.menu_book_rounded, l.readEbook, () => _openEbookReader(context, auth, ebookFile, title));
         }
         // Sending pushes the file elsewhere, which needs the server's own file
         // entry (with ino) - the cache-synthesized fallback can't serve it.
@@ -2467,7 +2392,19 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOut,
           alignment: Alignment.topCenter,
-          child: Wrap(spacing: gap, runSpacing: gap, children: pills),
+          child: Wrap(spacing: gap, runSpacing: gap, children: [
+            for (var i = 0; i < entries.length; i++)
+              SizedBox(
+                width: cellW,
+                height: cellH,
+                child: connected
+                    ? ExpressiveCell(
+                        corners: connectedCorners(i, entries.length, columns: cols).resolve(Directionality.of(context)),
+                        child: entries[i](),
+                      )
+                    : entries[i](),
+              ),
+          ]),
         );
       }),
       ]);
@@ -2590,14 +2527,16 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
   // icon over a short label, fixed height so the Wrap rows line up.
   Widget _quickPill(ColorScheme cs, TextTheme tt, IconData icon, String label, VoidCallback onTap, {Color? tint}) {
     final iconColor = tint ?? cs.onSurfaceVariant;
-    return GestureDetector(
+    return Builder(builder: (context) {
+      final cell = ExpressiveCell.cornersOf(context);
+      return Pressable(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
         decoration: BoxDecoration(
           color: cs.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: cs.onSurface.withValues(alpha: 0.08)),
+          borderRadius: cell ?? BorderRadius.circular(16),
+          border: cell != null ? null : Border.all(color: cs.onSurface.withValues(alpha: 0.08)),
         ),
         child: Column(mainAxisSize: MainAxisSize.max, mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(icon, size: 22, color: iconColor),
@@ -2609,6 +2548,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         ]),
       ),
     );
+    });
   }
 
   void _showMoreSheet(BuildContext context, AuthProvider auth, LibraryProvider lib,
@@ -2681,7 +2621,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       await lib.refreshProgressShelves(force: true, reason: 'remove-continue-listening');
     }
     if (!context.mounted) return;
-    HapticFeedback.mediumImpact();
+    Haptics.medium();
     showOverlayToast(context,
         ok ? (reading ? l.removedFromContinueReading : l.removedFromContinueListening) : l.couldNotUpdate,
         icon: ok ? Icons.playlist_remove_rounded : Icons.error_outline_rounded);
@@ -2703,7 +2643,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       await lib.refreshProgressShelves(force: true, reason: 'remove-continue-series');
     }
     if (!context.mounted) return;
-    HapticFeedback.mediumImpact();
+    Haptics.medium();
     showOverlayToast(context,
         ok ? l.removedSeriesFromContinueSeries : l.couldNotUpdate,
         icon: ok ? Icons.bookmark_remove_rounded : Icons.error_outline_rounded);
@@ -4467,14 +4407,26 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     }
   }
 
-  void _showFullCover(BuildContext context, String url, Map<String, String> headers, String title) {
-    Navigator.of(context).push(PageRouteBuilder(
-      opaque: false,
-      barrierColor: Colors.black87,
-      pageBuilder: (_, __, ___) => _FullCoverViewer(url: url, headers: headers, title: title),
-      transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
-    ));
-  }
+  void _showFullCover(BuildContext context, String url, Map<String, String> headers, String title) =>
+      showFullCover(context, url, headers, title);
+}
+
+/// The cover on its own, as large as the server has it, to zoom, save or share.
+void showFullCover(BuildContext context, String url, Map<String, String> headers, String title) {
+  Navigator.of(context).push(PageRouteBuilder(
+    opaque: false,
+    barrierColor: Colors.black87,
+    pageBuilder: (_, __, ___) => _FullCoverViewer(url: url, headers: headers, title: title),
+    transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
+  ));
+}
+
+/// Opens the full cover of [itemId] when it has one.
+void showItemFullCover(BuildContext context, String itemId, String title) {
+  final lib = context.read<LibraryProvider>();
+  final url = lib.getCoverUrl(itemId, width: 4000);
+  if (url == null) return;
+  showFullCover(context, url, lib.mediaHeaders, title);
 }
 
 class _FullCoverViewer extends StatefulWidget {

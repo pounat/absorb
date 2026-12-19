@@ -14,13 +14,13 @@ class WebLocation {
   const WebLocation(this.tab, {this.section, this.popup});
 
   static const tabs = ['home', 'library', 'absorbing', 'stats', 'settings'];
-  static const _popupKinds = ['book', 'read', 'admin', 'page'];
+  static const _popupKinds = ['book', 'read', 'admin', 'series-scan', 'page'];
 
   final String tab;
   final String? section;
 
-  /// `book/<id>`, `read/<id>`, `admin`, or `page/<n>` for a page that has no
-  /// address of its own.
+  /// `book/<id>`, `read/<id>`, `admin`, `series-scan`, or `page/<n>` for a
+  /// page that has no address of its own.
   final String? popup;
 
   String get base => section == null ? '/$tab' : '/$tab/$section';
@@ -28,6 +28,7 @@ class WebLocation {
 
   static String bookPopup(String itemId) => 'book/${Uri.encodeComponent(itemId)}';
   static const adminPopup = 'admin';
+  static const seriesScanPopup = 'series-scan';
   static String readerPopup(String itemId) => 'read/${Uri.encodeComponent(itemId)}';
 
   /// The book id of a `book/<id>` pop-up.
@@ -67,8 +68,8 @@ class WebLocation {
     String? popup;
     if (parts.length == 2 && (parts.first == 'book' || parts.first == 'read' || parts.first == 'page')) {
       popup = '${parts.first}/${parts[1]}';
-    } else if (parts.length == 1 && parts.first == 'admin') {
-      popup = adminPopup;
+    } else if (parts.length == 1 && (parts.first == adminPopup || parts.first == seriesScanPopup)) {
+      popup = parts.first;
     }
     return WebLocation(tab, section: section, popup: popup);
   }

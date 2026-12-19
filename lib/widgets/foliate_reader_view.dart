@@ -15,6 +15,7 @@ import '../services/volume_key_service.dart';
 import 'adaptive_modal.dart';
 import 'open_at_row.dart';
 import 'tints.dart';
+import '../services/narration_service.dart';
 
 /// A table-of-contents entry from foliate-js.
 class _TocItem {
@@ -159,7 +160,7 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
         return;
       }
       _log('prepare ext=$_ext playing=${AudioPlayerService().isPlaying}');
-      final file = await fetchEbookToCache(api, widget.itemId, widget.ebookFile, widget.title);
+      final file = await NarrationService.instance.readerFile(api, widget.itemId, widget.ebookFile, widget.title);
       final ext = _ext.isEmpty ? '.epub' : _ext;
       _bookUrlName = 'book$ext';
       final port = await _server.start(bookFile: file, mime: _mimeFor(ext));

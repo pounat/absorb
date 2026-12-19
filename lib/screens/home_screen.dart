@@ -1151,7 +1151,7 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
     // copy of the cover (matches the absorbing card aesthetic). Both image()
     // calls share the same cached bytes by URL.
     return BlurPaddedCover(
-      blurChild: image(fit: BoxFit.cover),
+      blurChild: softCover(coverUrl, headers: headers),
       child: image(fit: BoxFit.contain),
     );
   }
@@ -1163,10 +1163,12 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
   /// hue intact. Results are memoized in `_accentCache` so the same cover
   /// never runs the extraction twice in a session.
   void _deriveScheme(String? coverUrl) {
-    final key = coverUrl;
+    final picked = pickedColorEverywhere();
+    final key = '$picked|$coverUrl';
     if (key == _derivedCoverKey) return;
     _derivedCoverKey = key;
-    if (coverUrl == null) {
+    // A color picked for everywhere is this card's color too.
+    if (coverUrl == null || picked) {
       if (_accent != null) setState(() => _accent = null);
       return;
     }

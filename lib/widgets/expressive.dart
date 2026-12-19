@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show kTouchSlop;
+import 'package:flutter/rendering.dart';
 import '../services/player_settings.dart';
-import 'glass_look.dart';
 
 /// Material 3 Expressive look (Android): shaped highlights that roll, squash
 /// and morph. Off by default; driven by the setting of the same name.
@@ -369,34 +370,11 @@ class CoverPlayButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (glassCard && !expressiveNotifier.value) {
-      // Glass while paused, thinning to a faint ring while playing so the
-      // cover shows.
-      return TweenAnimationBuilder<double>(
-        tween: Tween(end: playing ? 0.0 : 1.0),
-        duration: const Duration(milliseconds: 220),
-        builder: (context, t, _) => GlassDisc(
-          size: size,
-          strength: t,
-          child: Center(
-            child: MorphingPlayIcon(
-              playing: playing,
-              size: iconSize,
-              color: Colors.white.withValues(alpha: 0.35 + 0.65 * t),
-            ),
-          ),
-        ),
-      );
-    }
-    // On iOS glass the play icon morphs into the pause icon. It draws from
-    // its top-left corner, so it needs centering in the circle.
-    final Widget icon = glassLook && !expressiveNotifier.value
-        ? Center(child: MorphingPlayIcon(playing: playing, size: iconSize, color: accent))
-        : Icon(
-            playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            size: iconSize,
-            color: accent,
-          );
+    final Widget icon = Icon(
+      playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+      size: iconSize,
+      color: accent,
+    );
     final fill = Colors.black.withValues(alpha: 0.45);
     return ValueListenableBuilder<bool>(
       valueListenable: expressiveNotifier,
@@ -729,7 +707,7 @@ class ExpressiveListItem extends StatelessWidget {
     this.accent,
   });
 
-  static bool get on => (expressiveNotifier.value || glassLook) && !PlayerSettings.einkMode;
+  static bool get on => expressiveNotifier.value && !PlayerSettings.einkMode;
 
   /// How much taller a row is drawn this way.
   static double get extraHeight => on ? connectedGap : 0;
@@ -894,16 +872,22 @@ class _ExpressiveButtonRowState extends State<ExpressiveButtonRow>
 
 /// The fill the player card's buttons take when they are drawn in the cover's
 /// own tones. Without one above them, buttons keep their usual fill.
+/// [tonal] is set on the Tonal background, where the card's theme holds
+/// nothing but its cover's colors and Play takes the main one.
 class CardTones extends InheritedWidget {
   final Color? fill;
+  final bool tonal;
 
-  const CardTones({super.key, required this.fill, required super.child});
+  const CardTones({super.key, required this.fill, this.tonal = false, required super.child});
 
   static Color? fillOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<CardTones>()?.fill;
 
+  static bool tonalOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CardTones>()?.tonal ?? false;
+
   @override
-  bool updateShouldNotify(CardTones old) => old.fill != fill;
+  bool updateShouldNotify(CardTones old) => old.fill != fill || old.tonal != tonal;
 }
 
 /// Marks the desktop player's controls, which get a plain circle behind each
@@ -946,13 +930,6 @@ class ExpressiveControlBox extends StatelessWidget {
       return SizedBox(width: width, height: height, child: child);
     }
     if (!expressiveNotifier.value) {
-      if (glassCard && this.color == null) {
-        return SizedBox(
-          width: width,
-          height: height,
-          child: DecoratedBox(decoration: glassDecoration(context), child: child),
-        );
-      }
       if (this.color == null && PlainControlShapes.of(context)) {
         final side = math.min(width, height) * 0.84;
         return SizedBox(
@@ -1011,4 +988,157 @@ class _ControlShapePainter extends CustomPainter {
   @override
   bool shouldRepaint(_ControlShapePainter old) =>
       old.soft != soft || old.color != color;
+}
+
+/// Squashes [child] flat and wide under the finger and springs it back past
+/// its resting size when let go, as the player's buttons do, in the
+/// Expressive look. It only watches the finger, so whatever [child] does with
+/// the tap is untouched, and a finger that moves off to scroll lets it go.
+/// How far along a book is, filled in from the left of a button that plays
+/// it. In the Expressive look the filled part is a rounded bar set a little
+/// inside the button; otherwise it fills the button's height.
+class ButtonProgressFill extends StatelessWidget {
+  final double value;
+  final Color color;
+  const ButtonProgressFill({super.key, required this.value, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value.clamp(0.0, 1.0);
+    if (!expressiveNotifier.value || PlayerSettings.einkMode) {
+      return FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: v, child: Container(color: color));
+    }
+    return Padding(
+      padding: const EdgeInsets.all(4),
+      child: LayoutBuilder(builder: (context, c) {
+        final h = c.maxHeight;
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            width: math.max(h, c.maxWidth * v),
+            height: h,
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(h / 2)),
+          ),
+        );
+      }),
+    );
+  }
+}
+
+class ExpressiveSquish extends StatefulWidget {
+  final Widget child;
+  const ExpressiveSquish({super.key, required this.child});
+
+  /// Each of [buttons] made to squish.
+  static List<Widget> all(List<Widget> buttons) => [for (final b in buttons) ExpressiveSquish(child: b)];
+
+  @override
+  State<ExpressiveSquish> createState() => _ExpressiveSquishState();
+}
+
+class _ExpressiveSquishState extends State<ExpressiveSquish> {
+  bool _pressed = false;
+  Offset? _down;
+  DateTime? _pressedAt;
+
+  bool get _on => expressiveNotifier.value && !PlayerSettings.einkMode && !MediaQuery.disableAnimationsOf(context);
+
+  void _press(PointerDownEvent e) {
+    if (!_on) return;
+    _down = e.position;
+    _pressedAt = DateTime.now();
+    setState(() => _pressed = true);
+  }
+
+  void _move(PointerMoveEvent e) {
+    final down = _down;
+    if (down != null && (e.position - down).distance > kTouchSlop) _release(now: true);
+  }
+
+  // A quick tap lets go before the squish has shown, so it is held a moment.
+  void _release({bool now = false}) {
+    _down = null;
+    if (!_pressed) return;
+    final since = _pressedAt == null ? const Duration(seconds: 1) : DateTime.now().difference(_pressedAt!);
+    const hold = Duration(milliseconds: 90);
+    if (now || since >= hold) {
+      setState(() => _pressed = false);
+      return;
+    }
+    Future.delayed(hold - since, () {
+      if (mounted) setState(() => _pressed = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: _press,
+        onPointerMove: _move,
+        onPointerUp: (_) => _release(),
+        onPointerCancel: (_) => _release(now: true),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: _pressed ? 1.0 : 0.0),
+          duration: Duration(milliseconds: _pressed ? 90 : 520),
+          curve: _pressed ? Curves.easeOut : Curves.elasticOut,
+          child: widget.child,
+          builder: (context, t, child) => _Squashed(t: t, child: child),
+        ),
+      );
+}
+
+class _Squashed extends SingleChildRenderObjectWidget {
+  const _Squashed({required this.t, super.child});
+  final double t;
+
+  @override
+  _RenderSquashed createRenderObject(BuildContext context) => _RenderSquashed(t);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSquashed renderObject) => renderObject.t = t;
+}
+
+class _RenderSquashed extends RenderProxyBox {
+  _RenderSquashed(this._t);
+
+  double _t;
+  set t(double value) {
+    if (value == _t) return;
+    _t = value;
+    markNeedsPaint();
+  }
+
+  // The same few pixels on a wide button as on a small one, so a full-width
+  // one doesn't spill past the screen.
+  Matrix4 get _matrix {
+    final wide = math.min(0.08, 12 / math.max(1.0, size.width));
+    final flat = math.min(0.14, 9 / math.max(1.0, size.height));
+    final c = size.center(Offset.zero);
+    return Matrix4.translationValues(c.dx, c.dy, 0)
+      ..multiply(Matrix4.diagonal3Values(1 + wide * _t, 1 - flat * _t, 1))
+      ..multiply(Matrix4.translationValues(-c.dx, -c.dy, 0));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_t == 0 || child == null) {
+      layer = null;
+      return super.paint(context, offset);
+    }
+    layer = context.pushTransform(needsCompositing, offset, _matrix, super.paint, oldLayer: layer as TransformLayer?);
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    if (_t != 0) transform.multiply(_matrix);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    if (_t == 0) return super.hitTestChildren(result, position: position);
+    return result.addWithPaintTransform(
+      transform: _matrix,
+      position: position,
+      hitTest: (result, p) => super.hitTestChildren(result, position: p),
+    );
+  }
 }
