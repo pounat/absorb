@@ -158,6 +158,10 @@ dependencies {
     // SAF document moves for custom download folders (MainActivity.moveBookToSaf).
     implementation("androidx.documentfile:documentfile:1.0.1")
 
+    // The player's own file reader, for books Android's reader finds no audio
+    // in (AudioWindowExtractor). Same version the player package brings.
+    implementation("androidx.media3:media3-exoplayer:1.6.1")
+
     // Baseline armv8-a whisper engine for CPUs without dotprod/fp16 (Boox
     // Palma and friends); the plugin's Dart side picks it over the fast lib
     // at runtime.

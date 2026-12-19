@@ -118,7 +118,7 @@ class _ReadAlongSettingsScreenState extends State<ReadAlongSettingsScreen> {
                     ),
                   ),
                 ),
-                if (_canTranscribe)
+                if (!AppPlatform.isTv)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                     child: Column(

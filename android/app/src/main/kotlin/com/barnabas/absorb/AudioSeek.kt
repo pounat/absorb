@@ -31,7 +31,9 @@ internal object AudioSeek {
      * Callers still have to trim the decoded head: the landing frame starts up
      * to [PRE_ROLL_US] early, and nothing here decodes anything.
      */
-    fun seekTo(extractor: MediaExtractor, targetUs: Long): Long {
+    fun seekTo(extractor: MediaExtractor, targetUs: Long): Long = seekTo(SampleReader.of(extractor), targetUs)
+
+    fun seekTo(extractor: SampleReader, targetUs: Long): Long {
         // Close enough to the start to just decode from it. Worth doing rather
         // than seeking, because timestamps counted from zero are honest even on
         // an MP3 - so the caller's head trim lands on the exact frame. This is

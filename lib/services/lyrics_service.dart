@@ -5,9 +5,12 @@ import 'package:flutter/widgets.dart';
 
 import 'audio_player_service.dart';
 import 'ebook_cache.dart';
+import 'read_along_time.dart';
+import 'screen_wake.dart';
 import 'transcript_chunker.dart';
 import 'transcript_line_store.dart';
 import 'transcription_service.dart';
+import 'narration_service.dart';
 
 /// Live transcript ("lyrics") mode: while enabled, transcribes ahead of the
 /// playhead in 30s chunks and exposes the line under the current position for
@@ -304,12 +307,44 @@ class LyricsService extends ChangeNotifier {
   void _rest() {
     _tick?.cancel();
     _tick = null;
+    _timeReadAlong();
   }
 
   void _wake() {
     if (_book == null || _tick != null) return;
     _tick = Timer.periodic(const Duration(milliseconds: 200), (_) => _onTick());
     _onTick();
+    _timeReadAlong();
+  }
+
+  // Reading along on the card or the workspace player counts as reading time
+  // too, for people who have that on, while the words can be seen: the app
+  // open and the player on screen. The reader keeps its own time.
+  bool _timing = false;
+  bool _timingWatched = false;
+
+  void _timeReadAlong() {
+    if (!_timingWatched) {
+      _timingWatched = true;
+      PlayerScreenWake.onScreen.addListener(_timeReadAlong);
+    }
+    final key = _key;
+    final reading = _on && _book != null && _tick != null && !_readerOwns && key != null &&
+        PlayerScreenWake.onScreen.value;
+    if (reading == _timing) return;
+    _timing = reading;
+    if (reading) {
+      ReadAlongTime.instance.start(key);
+    } else if (!_readerOwns) {
+      // Taken over by the reader, the time goes on under its own start.
+      ReadAlongTime.instance.stop();
+    }
+  }
+
+  @override
+  void notifyListeners() {
+    _timeReadAlong();
+    super.notifyListeners();
   }
 
   /// The line that begins at [start] with those around it.
@@ -439,7 +474,7 @@ class LyricsService extends ChangeNotifier {
             'the reader once to get corrected lines');
         return;
       }
-      final f = await fetchEbookToCache(api, itemId, ef, '');
+      final f = await NarrationService.instance.readerFile(api, itemId, ef, '');
       final mb = (await f.length()) / (1024 * 1024);
       debugPrint(
           '[Lyrics] epub cached for correction (${mb.toStringAsFixed(1)} MB)');

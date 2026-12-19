@@ -19,6 +19,9 @@ typedef ChunkOutcome = ({
   double audio,
   int lines,
   bool exact,
+
+  /// The words filed, the book's own when they matched.
+  String text,
 });
 
 /// Turns one window of an item's audio into stored transcript lines: Whisper,
@@ -182,6 +185,7 @@ class TranscriptChunker {
       audio: audio,
       lines: lines.length,
       exact: exact,
+      text: words.map((w) => w.text).join(' '),
     );
   }
 

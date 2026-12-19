@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart';
 
-/// When read along was on in the reader, so the listening time that went by
-/// meanwhile can be counted as reading for people who want that. The player
-/// counts the seconds; this only says which of them were read along.
+/// When read along was showing, in the reader, on the card or in the
+/// workspace player, so the listening time that went by meanwhile can be
+/// counted as reading for people who want that. The player counts the
+/// seconds; this only says which of them were read along.
 class ReadAlongTime {
   ReadAlongTime._();
   static final ReadAlongTime instance = ReadAlongTime._();

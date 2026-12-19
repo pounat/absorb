@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:archive/archive_io.dart';
+import 'package:flutter/foundation.dart';
 import 'package:html/dom.dart' as html;
 import 'package:html/parser.dart' as html_parser;
 import 'package:xml/xml.dart';
@@ -128,7 +130,23 @@ class EpubBookText {
 
   /// Opens the EPUB at [path]. Null when it isn't one.
   static EpubBookText? open(String path) {
-    final input = InputFileStream(path);
+    // A browser's files are kept in memory, and the zip reader can't open
+    // those by path: it is handed the bytes instead.
+    if (kIsWeb) {
+      try {
+        return fromBytes(File(path).readAsBytesSync());
+      } catch (_) {
+        return null;
+      }
+    }
+    return _open(InputFileStream(path));
+  }
+
+  /// Opens an EPUB held in memory. Null when it isn't one.
+  static EpubBookText? fromBytes(Uint8List bytes) =>
+      _open(InputFileStream.withFileHandle(RamFileHandle.fromRamFileData(RamFileData.fromBytes(bytes))));
+
+  static EpubBookText? _open(InputFileStream input) {
     try {
       final archive = ZipDecoder().decodeStream(input);
       final book = _read(input, archive);
