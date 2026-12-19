@@ -730,6 +730,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get miniPlayer => 'Мини-плеер';
 
   @override
+  String get fullScreenWindow => 'Full screen';
+
+  @override
+  String get fullScreenLeave => 'Leave full screen';
+
+  @override
   String get miniPlayerBack => 'Вернуться в Absorb';
 
   @override
@@ -1642,6 +1648,16 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get disablePageFadeOffSubtitle =>
       'Страницы затухают при смене вкладок';
+
+  @override
+  String get hapticFeedback => 'Haptic feedback';
+
+  @override
+  String get hapticFeedbackOnSubtitle =>
+      'A light tap back when you press or drag';
+
+  @override
+  String get hapticFeedbackOffSubtitle => 'No vibration when you press or drag';
 
   @override
   String get rectangleBookCovers => 'Прямоугольные обложки для книг';
@@ -2633,7 +2649,73 @@ class AppLocalizationsRu extends AppLocalizations {
   String get breqShowHidden => 'Показывать скрытые';
 
   @override
+  String get yirShareWeek => 'Share your week';
+
+  @override
+  String get yirShareMonth => 'Share your month';
+
+  @override
   String get yirShareYear => 'Поделиться своим годом';
+
+  @override
+  String get yirTotalTime => 'Total time';
+
+  @override
+  String get yirDailyAverage => 'Daily average';
+
+  @override
+  String get yirSessions => 'Sessions';
+
+  @override
+  String get yirParts => 'What\'s on it';
+
+  @override
+  String get yirPartsHint => 'Drag to change the order';
+
+  @override
+  String get yirNumbers => 'Numbers';
+
+  @override
+  String get yirChart => 'Chart';
+
+  @override
+  String get yirHowManyBooks => 'How many books';
+
+  @override
+  String get yirBackground => 'Background';
+
+  @override
+  String get yirBackgroundColor => 'Color';
+
+  @override
+  String get yirBackgroundCover => 'Book cover';
+
+  @override
+  String get yirBackgroundPlain => 'Plain';
+
+  @override
+  String get yirOwnTitle => 'Your own title';
+
+  @override
+  String get yirBookOrder => 'Book order';
+
+  @override
+  String get yirOrderTime => 'Most time';
+
+  @override
+  String get yirOrderRating => 'Your rating';
+
+  @override
+  String get yirOrderMine => 'My order';
+
+  @override
+  String get yirArrangeBooks => 'Arrange books';
+
+  @override
+  String get yirArrangeHint => 'Drag your favorites to the top';
+
+  @override
+  String get yirMoveToTop => 'Move to top';
 
   @override
   String get yirShareStats => 'Share your stats';
@@ -5672,6 +5754,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get cardBackground => 'Фон карточки';
 
   @override
+  String get bookCardsBackground => 'Book cards';
+
+  @override
+  String get bookCardsBackgroundSubtitle =>
+      'Behind the player card and book details';
+
+  @override
   String get cardBackgroundBlurred => 'Размытый';
 
   @override
@@ -7159,6 +7248,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get episodeListHideFinishedEpisodes => 'Скрыть завершенные эпизоды';
+
+  @override
+  String get episodeListHideFinished => 'Hide finished';
 
   @override
   String get episodeListShowSettings => 'Настройки шоу';
@@ -12709,6 +12801,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get cardButtonShapeRound => 'Круглые';
 
   @override
+  String get cardButtonShapeBar => 'Bar';
+
+  @override
   String get cardButtonFill => 'Фон кнопок';
 
   @override
@@ -16239,6 +16334,32 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsGroupStyle => 'Стиль';
 
   @override
+  String get settingsGroupPlayerCard => 'Player card';
+
+  @override
+  String get lookLabel => 'Look';
+
+  @override
+  String get lookClassic => 'Classic';
+
+  @override
+  String get lookExpressive => 'Expressive';
+
+  @override
+  String get lookFlat => 'Flat';
+
+  @override
+  String get lookEink => 'E-ink';
+
+  @override
+  String get lookClassicDescription =>
+      'Gray pages with a soft glow of color at the top, and the card background you pick';
+
+  @override
+  String get lookExpressiveDescription =>
+      'Rounder shapes that squish when pressed, with pages and cards in the color of the book or the app';
+
+  @override
   String get glowStrengthLabel => 'Сила свечения';
 
   @override
@@ -16264,6 +16385,13 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get appColorMineDescription =>
       'Один выбранный вами цвет, что бы ни играло';
+
+  @override
+  String get appColorCover => 'Cover';
+
+  @override
+  String get appColorCoverDescription =>
+      'Follows the cover of the playing book. Tonal strength sets how much of its color shows';
 
   @override
   String get bookDockJoinTitle => 'Новая книга или уже имеющаяся?';

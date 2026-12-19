@@ -24,6 +24,7 @@ import android.os.StatFs
 
 import android.util.Log
 import android.view.KeyEvent
+import android.view.RoundedCorner
 import android.view.Surface
 import android.view.WindowManager
 import com.ryanheise.audioservice.AudioService
@@ -106,11 +107,26 @@ class MainActivity : AudioServiceActivity() {
         else -> null
     }
 
+    // The screen's corner radius in pixels, or 0 when the window doesn't
+    // reach all four corners.
+    private fun screenCorner(): Double {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 0.0
+        val insets = window?.decorView?.rootWindowInsets ?: windowManager.currentWindowMetrics.windowInsets
+        val corners = listOf(
+            RoundedCorner.POSITION_TOP_LEFT,
+            RoundedCorner.POSITION_TOP_RIGHT,
+            RoundedCorner.POSITION_BOTTOM_LEFT,
+            RoundedCorner.POSITION_BOTTOM_RIGHT,
+        ).map { insets.getRoundedCorner(it)?.radius ?: return 0.0 }
+        return corners.minOrNull()?.toDouble() ?: 0.0
+    }
+
     private fun watchTurns(flutterEngine: FlutterEngine) {
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.barnabas.absorb/turn")
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "chargerSide" -> result.success(chargerSide())
+                "screenCorner" -> result.success(screenCorner())
                 else -> result.notImplemented()
             }
         }

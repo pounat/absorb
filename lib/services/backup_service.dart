@@ -81,6 +81,7 @@ class BackupService {
       'useColorEverywhere': await PlayerSettings.getUseColorEverywhere(),
       'trueCoverColors': await PlayerSettings.getTrueCoverColors(),
       'snappyTransitions': await PlayerSettings.getSnappyTransitions(),
+      'haptics': await PlayerSettings.getHaptics(),
       'bookmarkSort': await PlayerSettings.getBookmarkSort(),
       'autoDownloadOnStream': await PlayerSettings.getAutoDownloadOnStream(),
       'notificationChapterProgress': await PlayerSettings.getNotificationChapterProgress(),
@@ -675,6 +676,7 @@ class BackupService {
     if (s['useColorEverywhere'] != null) PlayerSettings.setUseColorEverywhere(s['useColorEverywhere'] as bool);
     if (s['trueCoverColors'] is bool) PlayerSettings.setTrueCoverColors(s['trueCoverColors'] as bool);
     if (s['snappyTransitions'] != null) PlayerSettings.setSnappyTransitions(s['snappyTransitions'] as bool);
+    if (s['haptics'] is bool) PlayerSettings.setHaptics(s['haptics'] as bool);
     if (s['bookmarkSort'] != null) PlayerSettings.setBookmarkSort(s['bookmarkSort'] as String);
     if (s['autoDownloadOnStream'] != null) PlayerSettings.setAutoDownloadOnStream(s['autoDownloadOnStream'] as bool);
     if (s['notificationChapterProgress'] != null) PlayerSettings.setNotificationChapterProgress(s['notificationChapterProgress'] as bool);

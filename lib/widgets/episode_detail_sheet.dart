@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ import 'overlay_toast.dart';
 import 'absorb_placement.dart';
 import 'playlist_picker_sheet.dart';
 import 'action_pill.dart';
+import 'book_detail_sheet.dart' show showItemFullCover;
 import '../utils/phone_sideways.dart';
 import 'adaptive_modal.dart';
 import '../main.dart' show rootNavigatorKey;
@@ -63,6 +65,7 @@ class EpisodeDetailSheet extends StatefulWidget {
     Map<String, dynamic> episode, {
     String? sourcePlaylistId,
     TurnsOver? front,
+    CoverOriginState? grownFrom,
   }) {
     final itemKey = podcastItem['id'] ?? identityHashCode(podcastItem);
     final episodeKey = episode['id'] ?? identityHashCode(episode);
@@ -74,6 +77,8 @@ class EpisodeDetailSheet extends StatefulWidget {
       useSafeArea: true,
       card: true,
       front: front,
+      grownFrom: grownFrom,
+      coverOf: podcastItem['id'] as String?,
       initialChildSize: 0.75,
       maxChildSize: 0.95,
       builder: (_, scrollController) => EpisodeDetailSheet._(
@@ -424,12 +429,18 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
     }
 
     final sideways = inCard != null && PhoneSideways.of(context);
-    final cover = CardCover(height: 200, picture: ItemCover(itemId: _itemId, title: _showTitle));
+    final cover = GestureDetector(
+      onTap: () => showItemFullCover(context, _itemId, _showTitle),
+      child: CardCover(
+          height: math.min(200.0, MediaQuery.sizeOf(context).height * 0.26),
+          picture: ItemCover(itemId: _itemId, title: _showTitle)),
+    );
     return _scaffold(context, coverUrl, lib, beside: sideways ? cover : null, [
             if (inCard?.route.front != null)
               SizedBox(height: 12 + inCard!.topInset)
             else
-              SheetHandle(child: Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
+              SheetHandle(child: Center(child: Container(width: 40, height: 4,
+                margin: EdgeInsets.only(top: inCard?.topInset ?? 0, bottom: 16),
                 decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))),
 
             if (inCard != null && !sideways) ...[
@@ -475,27 +486,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
             _playButton(cs, tt, l, progress, isFinished),
             const SizedBox(height: 12),
 
-            // Download + Finished row
-            Row(children: [
-              if (!AppPlatform.lacksDownloads) ...[
-                Expanded(child: _downloadCell(cs, l, dlKey)),
-                const SizedBox(width: 8),
-              ],
-              Expanded(child: _finishedCell(cs, isFinished)),
-              const SizedBox(width: 8),
-              GestureDetector(
-                onTap: () => _showMoreSheet(context, lib, dlKey, progress, isFinished),
-                child: Container(
-                  height: 36, width: 44,
-                  decoration: BoxDecoration(
-                    color: cs.onSurface.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: cs.onSurface.withValues(alpha: 0.1)),
-                  ),
-                  child: Icon(Icons.more_horiz_rounded, size: 18, color: cs.onSurfaceVariant),
-                ),
-              ),
-            ]),
+            _optionTiles(context, cs, l, lib, dlKey, progress, isFinished),
 
             // Metadata chips
             const SizedBox(height: 16),
@@ -644,6 +635,61 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     ));
+  }
+
+  /// Download, Fully Absorb and More as a row of tiles, as a book's
+  /// details have them.
+  Widget _optionTiles(BuildContext context, ColorScheme cs, AppLocalizations l, LibraryProvider lib, String dlKey,
+      double progress, bool isFinished) {
+    return ListenableBuilder(
+      listenable: DownloadService(),
+      builder: (context, _) {
+        final dl = DownloadService();
+        final downloaded = dl.isDownloaded(dlKey);
+        final downloading = dl.isDownloading(dlKey);
+        final dlProgress = dl.downloadProgress(dlKey);
+        final dlGreen = Theme.of(context).brightness == Brightness.dark ? Colors.greenAccent : Colors.green.shade700;
+        return ActionTileRows(items: [
+          if (!AppPlatform.lacksDownloads)
+            ActionPillData(
+              id: 'download',
+              icon: downloaded
+                  ? Icons.download_done_rounded
+                  : downloading
+                  ? Icons.downloading_rounded
+                  : Icons.download_rounded,
+              label: downloaded
+                  ? l.saved
+                  : downloading
+                  ? '${(dlProgress * 100).toStringAsFixed(0)}%'
+                  : l.download,
+              tint: downloaded
+                  ? dlGreen
+                  : downloading
+                  ? cs.primary
+                  : null,
+              fill: downloading ? dlProgress.clamp(0.0, 1.0) : null,
+              onTap: downloaded
+                  ? () => _confirmDeleteDownload(context, dlKey)
+                  : downloading
+                  ? () => DownloadService().cancelDownload(dlKey)
+                  : _download,
+            ),
+          ActionPillData(
+            id: 'finish',
+            icon: isFinished ? Icons.check_circle_rounded : Icons.check_circle_outline_rounded,
+            label: isFinished ? Wording.of(context).fullyAbsorbed : Wording.of(context).fullyAbsorbAction,
+            tint: isFinished ? Colors.green : null,
+            onTap: _toggleFinished,
+          ),
+          ActionPillData(
+            icon: Icons.more_horiz_rounded,
+            label: l.moreActions,
+            onTap: () => _showMoreSheet(context, lib, dlKey, progress, isFinished),
+          ),
+        ]);
+      },
+    );
   }
 
   Widget _downloadCell(ColorScheme cs, AppLocalizations l, String dlKey) {

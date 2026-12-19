@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/audio_player_service.dart';
 import '../services/now_playing_layout.dart';
 import 'overlay_toast.dart';
 import 'adaptive_modal.dart';
+import '../utils/haptics.dart';
 
 /// Settings > Media Controls > Now playing text: drag pieces onto the media
 /// controls' top and second line, or off them. Saves as it goes.
@@ -213,7 +213,7 @@ class _NowPlayingTextSheetState extends State<NowPlayingTextSheet> {
                 scrollController: widget.scrollController,
                 buildDefaultDragHandles: false,
                 padding: const EdgeInsets.only(bottom: 24),
-                onReorderStart: (_) => HapticFeedback.mediumImpact(),
+                onReorderStart: (_) => Haptics.medium(),
                 proxyDecorator: (child, index, animation) => Material(
                   elevation: 4,
                   borderRadius: BorderRadius.circular(12),

@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import '../services/player_settings.dart';
 import '../services/progress_sync_service.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'overlay_toast.dart';
 import 'absorb_placement.dart';
@@ -29,6 +28,8 @@ import 'episode_list_sheet.dart';
 import 'stackable_sheet.dart';
 import 'swipe_action.dart';
 import '../utils/local_path.dart';
+import '../utils/haptics.dart';
+import 'book_details_card.dart';
 
 class PlaylistDetailSheet extends StatefulWidget {
   final String playlistId;
@@ -531,7 +532,7 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
         child: FilledButton.icon(
           onPressed: enabled
               ? () async {
-                  HapticFeedback.selectionClick();
+                  Haptics.selection();
                   // Pop the sheet first; otherwise auto-expand pushes the
                   // expanded player on top of us and our pop closes it.
                   final playlistId = widget.playlistId;
@@ -561,7 +562,7 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
     final items = _editItems!;
     return ReorderableListView.builder(
       padding: const EdgeInsets.only(top: 8, bottom: 8),
-      onReorderStart: (_) => HapticFeedback.mediumImpact(),
+      onReorderStart: (_) => Haptics.medium(),
       onReorder: (oldIndex, newIndex) {
         setState(() {
           if (newIndex > oldIndex) newIndex--;
@@ -698,7 +699,7 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
                       aspectRatio: 1,
                       child: Stack(children: [
                         Positioned.fill(
-                          child: coverUrl != null
+                          child: coverToGrowFrom(libraryItem, radius: 14, coverUrl != null
                               ? (isLocalFilePath(coverUrl)
                                   ? Image.file(File(coverUrl), fit: BoxFit.cover,
                                       errorBuilder: (_, __, ___) => _placeholder(cs))
@@ -708,7 +709,7 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
                                       placeholder: (_, __) => _placeholder(cs),
                                       errorWidget: (_, __, ___) => _placeholder(cs),
                                     ))
-                              : _placeholder(cs),
+                              : _placeholder(cs)),
                         ),
                         if (progress > 0 && !isFinished)
                           Positioned(
@@ -802,7 +803,7 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
                   borderRadius: BorderRadius.circular(10),
                   child: Stack(children: [
                     Positioned.fill(
-                      child: coverUrl != null
+                      child: coverToGrowFrom(libraryItem, radius: 10, coverUrl != null
                           ? (isLocalFilePath(coverUrl)
                               ? Image.file(File(coverUrl), fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => _placeholder(cs))
@@ -812,7 +813,7 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
                                   placeholder: (_, __) => _placeholder(cs),
                                   errorWidget: (_, __, ___) => _placeholder(cs),
                                 ))
-                          : _placeholder(cs),
+                          : _placeholder(cs)),
                     ),
                     if (isExplicit)
                       Positioned(

@@ -16,6 +16,9 @@ class EdgeSwipeGuard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final edge = MediaQuery.systemGestureInsetsOf(context).bottom;
+    // A phone's own nudge before a drag counts is often smaller than the
+    // default, and lists go by it, so this must too to hear of it first.
+    final settings = MediaQuery.gestureSettingsOf(context);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -36,7 +39,9 @@ class EdgeSwipeGuard extends StatelessWidget {
                       gestures: {
                         _EdgeSwipe: GestureRecognizerFactoryWithHandlers<_EdgeSwipe>(
                           _EdgeSwipe.new,
-                          (swipe) => swipe.onUpdate = (_) {},
+                          (swipe) => swipe
+                            ..gestureSettings = settings
+                            ..onUpdate = (_) {},
                         ),
                       },
                     ),

@@ -7,6 +7,7 @@ import '../services/audio_player_service.dart';
 import '../services/chapter_lookup.dart';
 import '../services/chromecast_service.dart';
 import '../services/jump_undo.dart';
+import '../utils/haptics.dart';
 import 'absorb_slider.dart';
 
 // ─── DUAL PROGRESS BAR (card version) ───────────────────────
@@ -267,6 +268,14 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
     }
   }
 
+  /// The scrub speed for a finger [vertDist] off the bar, with a tick when
+  /// it moves to a finer or coarser one.
+  static double _feltScrubScale(double was, double vertDist) {
+    final now = _scrubScale(vertDist);
+    if (now != was) Haptics.selection();
+    return now;
+  }
+
   static double _scrubScale(double vertDist) {
     if (vertDist < 50) return 1.0;
     if (vertDist < 100) return 0.5;
@@ -345,7 +354,8 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
         }
         final chapterUnresolved =
             chapterSource.isNotEmpty && resolvedChapterIdx < 0 && posS > 0;
-        final marks = _chapterMarksOn ? _chapterMarks.of(chapterSource, totalDur) : const <double>[];
+        final chapterEnds = _chapterMarks.of(chapterSource, totalDur);
+        final marks = _chapterMarksOn ? chapterEnds : const <double>[];
         // The Expressive look has the played part of the book bar ripple
         // while the book plays.
         final wave = expressiveNotifier.value &&
@@ -387,7 +397,13 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onHorizontalDragStart: active ? (d) { _bookDragStartDy = d.localPosition.dy; _bookScrubSpeed = 1.0; setState(() => _bookDragValue = (d.localPosition.dx / w).clamp(0.0, 1.0)); } : null,
-                  onHorizontalDragUpdate: active ? (d) { _bookScrubSpeed = _scrubScale((d.localPosition.dy - _bookDragStartDy).abs()); setState(() => _bookDragValue = ((_bookDragValue ?? bookProgress) + d.delta.dx / w * _bookScrubSpeed).clamp(0.0, 1.0)); } : null,
+                  onHorizontalDragUpdate: active ? (d) {
+                    _bookScrubSpeed = _feltScrubScale(_bookScrubSpeed, (d.localPosition.dy - _bookDragStartDy).abs());
+                    final was = _bookDragValue ?? bookProgress;
+                    final now = (was + d.delta.dx / w * _bookScrubSpeed).clamp(0.0, 1.0);
+                    if (scrubPassesTick(was, now, chapterEnds, totalDur)) Haptics.selection();
+                    setState(() => _bookDragValue = now);
+                  } : null,
                   onHorizontalDragEnd: active ? (_) { if (_bookDragValue != null) { final seekMs = (_bookDragValue! * totalDur * 1000).round(); _doSeek(seekMs); } setState(() => _bookDragValue = null); } : null,
                   onTapUp: active ? (d) { final v = (d.localPosition.dx / w).clamp(0.0, 1.0); final seekMs = (v * totalDur * 1000).round(); _doSeek(seekMs); } : null,
                   child: RepaintBoundary(child: PlayingWave(
@@ -494,7 +510,14 @@ class _CardDualProgressBarState extends State<CardDualProgressBar> with WidgetsB
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onHorizontalDragStart: chapterInteractive ? (d) { _chapterDragStartDy = d.localPosition.dy; _chapterScrubSpeed = 1.0; setState(() => _chapterDragValue = (d.localPosition.dx / w).clamp(0.0, 1.0)); } : null,
-                onHorizontalDragUpdate: chapterInteractive ? (d) { _chapterScrubSpeed = _scrubScale((d.localPosition.dy - _chapterDragStartDy).abs()); setState(() => _chapterDragValue = ((_chapterDragValue ?? chapterProgress) + d.delta.dx / w * _chapterScrubSpeed).clamp(0.0, 1.0)); } : null,
+                onHorizontalDragUpdate: chapterInteractive ? (d) {
+                  _chapterScrubSpeed = _feltScrubScale(_chapterScrubSpeed, (d.localPosition.dy - _chapterDragStartDy).abs());
+                  final was = _chapterDragValue ?? chapterProgress;
+                  final now = (was + d.delta.dx / w * _chapterScrubSpeed).clamp(0.0, 1.0);
+                  final step = scrubTickStep(chapterDur);
+                  if ((was * chapterDur / step).floor() != (now * chapterDur / step).floor()) Haptics.selection();
+                  setState(() => _chapterDragValue = now);
+                } : null,
                 onHorizontalDragEnd: chapterInteractive ? (_) { if (_chapterDragValue != null) { final seekMs = ((chapterStart + _chapterDragValue! * chapterDur) * 1000).round(); _doSeek(seekMs); } setState(() => _chapterDragValue = null); } : null,
                 onTapUp: chapterInteractive ? (d) { final v = (d.localPosition.dx / w).clamp(0.0, 1.0); final seekMs = ((chapterStart + v * chapterDur) * 1000).round(); _doSeek(seekMs); } : null,
                 child: CustomPaint(

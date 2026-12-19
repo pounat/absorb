@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../utils/haptics.dart';
 
 /// How far a row has to travel before a swipe action fires.
 ///
@@ -83,7 +83,7 @@ class _SwipeActionState extends State<SwipeAction>
   }
 
   void _handleUpdate(DismissUpdateDetails details) {
-    if (details.reached && !_reached) HapticFeedback.selectionClick();
+    if (details.reached && !_reached) Haptics.selection();
     _reached = details.reached;
     _progress.value = details.progress;
   }

@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../services/audio_player_service.dart';
 import '../services/chromecast_service.dart';
 import '../services/jump_undo.dart';
+import '../utils/haptics.dart';
 import 'absorb_slider.dart';
 import 'expressive.dart';
 
@@ -226,6 +227,12 @@ class _CardEdgeProgressBarState extends State<CardEdgeProgressBar>
     }
   }
 
+  static double _feltScrubScale(double was, double vertDist) {
+    final now = _scrubScale(vertDist);
+    if (now != was) Haptics.selection();
+    return now;
+  }
+
   static double _scrubScale(double vertDist) {
     if (vertDist < 50) return 1.0;
     if (vertDist < 100) return 0.5;
@@ -295,7 +302,12 @@ class _CardEdgeProgressBarState extends State<CardEdgeProgressBar>
         final chapters = _isCastMode
             ? cast.castingChapters
             : (widget.isActive && widget.player.chapters.isNotEmpty ? widget.player.chapters : widget.chapters);
-        final marks = _chapterMarksOn ? _chapterMarks.of(chapters, totalDur) : const <double>[];
+        final chapterEnds = _chapterMarks.of(chapters, totalDur);
+        final marks = _chapterMarksOn ? chapterEnds : const <double>[];
+        void moveTo(double was, double now) {
+          if (scrubPassesTick(was, now, chapterEnds, totalDur)) Haptics.selection();
+          setState(() => _dragValue = now);
+        }
         // The Expressive look has the played part ripple while the book
         // plays. The strip sits a touch lower then, so the wave has room.
         final wave = expressiveNotifier.value &&
@@ -317,8 +329,9 @@ class _CardEdgeProgressBarState extends State<CardEdgeProgressBar>
           } : null,
           onHorizontalDragUpdate: interactive ? (d) {
             final box = context.findRenderObject() as RenderBox;
-            _edgeScrubSpeed = _scrubScale((d.localPosition.dy - _dragStartDy).abs());
-            setState(() => _dragValue = ((_dragValue ?? bookProgress) + d.delta.dx / box.size.width * _edgeScrubSpeed).clamp(0.0, 1.0));
+            _edgeScrubSpeed = _feltScrubScale(_edgeScrubSpeed, (d.localPosition.dy - _dragStartDy).abs());
+            final was = _dragValue ?? bookProgress;
+            moveTo(was, (was + d.delta.dx / box.size.width * _edgeScrubSpeed).clamp(0.0, 1.0));
           } : null,
           onHorizontalDragEnd: interactive ? (_) {
             if (_dragValue != null) {
@@ -338,10 +351,11 @@ class _CardEdgeProgressBarState extends State<CardEdgeProgressBar>
           } : null,
           onLongPressMoveUpdate: interactive ? (d) {
             final box = context.findRenderObject() as RenderBox;
-            _edgeScrubSpeed = _scrubScale((d.localPosition.dy - _dragStartDy).abs());
+            _edgeScrubSpeed = _feltScrubScale(_edgeScrubSpeed, (d.localPosition.dy - _dragStartDy).abs());
             final delta = d.localPosition.dx - _lastLongPressDx;
             _lastLongPressDx = d.localPosition.dx;
-            setState(() => _dragValue = ((_dragValue ?? bookProgress) + delta / box.size.width * _edgeScrubSpeed).clamp(0.0, 1.0));
+            final was = _dragValue ?? bookProgress;
+            moveTo(was, (was + delta / box.size.width * _edgeScrubSpeed).clamp(0.0, 1.0));
           } : null,
           onLongPressEnd: interactive ? (_) {
             if (_dragValue != null) {

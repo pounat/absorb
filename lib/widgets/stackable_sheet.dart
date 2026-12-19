@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart' show PlayerSettings;
 import '../utils/app_platform.dart';
 import '../services/web_address.dart';
@@ -40,9 +43,19 @@ Future<T?> showStackableSheet<T>({
   String? address,
   bool card = false,
   TurnsOver? front,
+  String? coverOf,
+  CoverOriginState? grownFrom,
 }) {
   if (card && !AppPlatform.isTv) {
-    return showDetailsCard<T>(context, builder: builder, handle: showHandle, front: front, address: address);
+    return showDetailsCard<T>(
+      context,
+      builder: builder,
+      handle: showHandle,
+      front: front,
+      address: address,
+      coverOf: coverOf,
+      grownFrom: grownFrom,
+    );
   }
   _makeRoom(context);
 
@@ -107,14 +120,19 @@ Future<T?> showDetailsCard<T>(
   bool handle = false,
   TurnsOver? front,
   String? address,
+  String? coverOf,
+  CoverOriginState? grownFrom,
 }) {
-  final origin = front == null ? CoverOrigin.within(context) : null;
+  final origin = front == null ? grownFrom ?? CoverOrigin.within(context) : null;
   final route = BookDetailsCardRoute<T>(
     workspace: isDesktopWorkspace(context),
     still: PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context),
     front: front,
     origin: origin,
     from: front == null && origin == null ? cardSpot(context) : null,
+    cover: origin == null || coverOf == null
+        ? null
+        : fullSizeCover(context.read<LibraryProvider>(), coverOf, square: origin.isSquare),
     onClosed: stackableCardClosed,
     builder: (ctx, sc) => Builder(builder: (ctx) {
       final inner = Builder(builder: (ctx) => builder(ctx, sc));

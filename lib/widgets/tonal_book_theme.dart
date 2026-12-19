@@ -12,6 +12,7 @@ import '../main.dart'
         useColorEverywhereNotifier;
 import '../utils/cover_accent.dart';
 import '../utils/tonal_scheme.dart';
+import 'card_backdrop.dart';
 
 /// True while the app's background is Tonal. Flat and e-ink win over it.
 bool get tonalLook => tonalNotifier.value && !flatNotifier.value && !einkModeNotifier.value;
@@ -50,10 +51,12 @@ ThemeData tonalBookThemeData(ThemeData theme, Color cover) {
 /// Puts a book's sheet in that book's own color while the app's background
 /// is Tonal. The sheet reports its cover color with [setCover] once it knows
 /// it; until then, and with Tonal off, the app's theme passes through
-/// untouched.
+/// untouched. A details [card] wears the player card's Tonal colors when
+/// that is the card background.
 class TonalBookTheme extends StatefulWidget {
-  const TonalBookTheme({super.key, required this.child});
+  const TonalBookTheme({super.key, this.card = false, required this.child});
 
+  final bool card;
   final Widget child;
 
   static void setCover(BuildContext context, Color? cover) =>
@@ -96,6 +99,8 @@ class _TonalBookThemeState extends State<TonalBookTheme> {
       builder: (context, child) {
         final theme = Theme.of(context);
         final cover = _cover;
+        final cardColor = widget.card && detailsCardBackground() == 'tonal' ? cardBackdropColor(cover) : null;
+        if (cardColor != null) return Theme(data: tonalCardThemeData(theme, cardColor), child: child!);
         final ownColor = cover != null &&
             tonalLook &&
             !(colorSourceNotifier.value == 'manual' && useColorEverywhereNotifier.value);

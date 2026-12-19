@@ -1,5 +1,9 @@
 import 'dart:math' as math;
-import 'dart:ui';
+import 'dart:io';
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
+    show ImageRenderMethodForWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
@@ -8,7 +12,9 @@ import '../providers/library_provider.dart';
 import '../services/download_service.dart';
 import '../services/playback_history_service.dart';
 import '../utils/app_platform.dart';
+import '../utils/local_path.dart';
 import '../services/player_settings.dart';
+import 'action_pill.dart';
 import 'overlay_toast.dart';
 
 String dateLabel(DateTime dt, [AppLocalizations? l]) {
@@ -180,9 +186,36 @@ class CoverPlaceholder extends StatelessWidget {
   }
 }
 
+/// The cover at [url] decoded only a few pixels across, for the fill behind a
+/// cover that doesn't fill its box. Stretched out under the scrim it reads as
+/// a blur, without a real blur's cost on every frame something moves.
+Widget softCover(String url, {Map<String, String>? headers, String? cacheKey}) {
+  const across = 32;
+  if (isLocalFilePath(url)) {
+    return Image.file(File(url),
+        fit: BoxFit.cover,
+        cacheWidth: across,
+        filterQuality: FilterQuality.medium,
+        gaplessPlayback: true,
+        errorBuilder: (_, __, ___) => const SizedBox.shrink());
+  }
+  return CachedNetworkImage(
+    imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
+    imageUrl: url,
+    cacheKey: cacheKey,
+    httpHeaders: headers,
+    fit: BoxFit.cover,
+    memCacheWidth: across,
+    filterQuality: FilterQuality.medium,
+    fadeInDuration: Duration.zero,
+    fadeOutDuration: Duration.zero,
+    errorWidget: (_, __, ___) => const SizedBox.shrink(),
+  );
+}
+
 /// Shows [child] with BoxFit.contain; when the image doesn't fill the square,
-/// a blurred copy of the cover is drawn behind it to fill the empty sides.
-/// Set [enabled] to false to skip the blur and just render [child] directly.
+/// a soft copy of the cover ([softCover]) fills the empty sides behind it.
+/// Set [enabled] to false to skip the fill and just render [child] directly.
 class BlurPaddedCover extends StatelessWidget {
   final Widget child;
   final Widget blurChild;
@@ -195,13 +228,7 @@ class BlurPaddedCover extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Blurred background fill
-        SizedBox.expand(
-          child: ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 24, sigmaY: 24, tileMode: TileMode.clamp),
-            child: blurChild,
-          ),
-        ),
+        SizedBox.expand(child: blurChild),
         // Darkening scrim so the foreground cover pops
         Container(color: Colors.black.withValues(alpha: 0.15)),
         // Actual cover, contained (no crop)
@@ -219,7 +246,10 @@ class DownloadWideButton extends StatefulWidget {
   final String title;
   final String? author;
   final Color accent;
-  const DownloadWideButton({super.key, required this.itemId, this.coverUrl, required this.title, this.author, required this.accent});
+
+  /// Draws the download its own way, such as one tile among others.
+  final Widget Function(BuildContext context, ActionPillData download)? builder;
+  const DownloadWideButton({super.key, required this.itemId, this.coverUrl, required this.title, this.author, required this.accent, this.builder});
   @override State<DownloadWideButton> createState() => _DownloadWideButtonState();
 }
 
@@ -265,6 +295,20 @@ class _DownloadWideButtonState extends State<DownloadWideButton> {
       color = Theme.of(context).colorScheme.onSurfaceVariant;
     }
 
+    final builder = widget.builder;
+    if (builder != null) {
+      return builder(
+        context,
+        ActionPillData(
+          id: 'download',
+          icon: icon,
+          label: label,
+          tint: downloaded || downloading ? color : null,
+          fill: downloading ? progress : null,
+          onTap: () => _handleTap(context),
+        ),
+      );
+    }
     return GestureDetector(
       onTap: () => _handleTap(context),
       child: Container(

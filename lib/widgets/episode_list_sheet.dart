@@ -27,6 +27,7 @@ import 'html_description.dart';
 import 'stackable_sheet.dart';
 import 'episode_row.dart';
 import 'action_pill.dart';
+import 'book_detail_sheet.dart' show showItemFullCover;
 import '../utils/phone_sideways.dart';
 import 'adaptive_modal.dart';
 import 'tints.dart';
@@ -65,6 +66,7 @@ class EpisodeListSheet extends StatefulWidget {
     showStackableSheet(
       context: context,
       card: true,
+      coverOf: podcastItem['id'] as String?,
       useSafeArea: true,
       initialChildSize: 0.85,
       maxChildSize: 0.95,
@@ -163,6 +165,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
     if (fullItem == null || !mounted) return;
     final media = fullItem['media'] as Map<String, dynamic>? ?? {};
     final episodes = media['episodes'] as List<dynamic>? ?? [];
+    if (episodes.isEmpty && _episodes.isNotEmpty) return;
     setState(() {
       _podcastItem = Map<String, dynamic>.from(fullItem);
       _episodes = _sortEpisodes(episodes);
@@ -211,13 +214,16 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
   }
 
   Future<void> _loadEpisodes() async {
-    // Episodes may already be in the item from expanded=1 or from the library list
+    // The item may already carry episodes, but a copy from the player card
+    // holds only the one playing, so they show at once and the server's
+    // full list follows.
     final existing = _media['episodes'] as List<dynamic>?;
     if (existing != null && existing.isNotEmpty) {
       setState(() {
         _episodes = _sortEpisodes(existing);
         _isLoading = false;
       });
+      unawaited(_refreshShowFromServer());
       return;
     }
 
@@ -300,6 +306,67 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getBool('podcast_hide_finished_$_itemId');
     if (saved != null && mounted) setState(() => _hideFinished = saved);
+  }
+
+  Future<void> _toggleSubscribed() async {
+    final lib = context.read<LibraryProvider>();
+    if (_subscribed) {
+      await lib.unsubscribePodcast(_itemId);
+      if (mounted) setState(() => _subscribed = false);
+      return;
+    }
+    final l = AppLocalizations.of(context)!;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        icon: const Icon(Icons.notifications_active_rounded),
+        title: Text(l.episodeListSubscribeTitle),
+        content: Text(l.episodeListSubscribeContent),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dCtx, false), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(dCtx, true), child: Text(l.episodeListSubscribe)),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    await lib.subscribePodcast(_itemId);
+    if (!mounted) return;
+    setState(() => _subscribed = true);
+    // Where new episodes land is asked right away; the menu can change it later.
+    _showNewEpisodePositionPicker();
+  }
+
+  Future<void> _toggleAutoDownload() async {
+    final lib = context.read<LibraryProvider>();
+    await lib.toggleRollingDownload(_itemId, name: _title, kind: 'podcast');
+    if (mounted) setState(() => _autoDownloadEnabled = lib.isRollingDownloadEnabled(_itemId));
+  }
+
+  Widget _showTiles(AppLocalizations l, ColorScheme cs) {
+    return ActionTileRows(items: [
+      ActionPillData(
+        id: 'subscribe',
+        icon: _subscribed ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
+        label: _subscribed ? l.episodeListSubscribedChip : l.episodeListSubscribe,
+        tint: _subscribed ? cs.primary : null,
+        onTap: _toggleSubscribed,
+      ),
+      if (!AppPlatform.lacksDownloads)
+        ActionPillData(
+          id: 'auto',
+          icon: _autoDownloadEnabled ? Icons.downloading_rounded : Icons.download_outlined,
+          label: l.autoDownload,
+          tint: _autoDownloadEnabled ? cs.primary : null,
+          onTap: _toggleAutoDownload,
+        ),
+      ActionPillData(
+        id: 'hide',
+        icon: _hideFinished ? Icons.visibility_off_rounded : Icons.visibility_outlined,
+        label: l.episodeListHideFinished,
+        tint: _hideFinished ? cs.primary : null,
+        onTap: _toggleHideFinished,
+      ),
+    ]);
   }
 
   void _toggleHideFinished() {
@@ -675,60 +742,11 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
                     icon: Icons.download_rounded,
                     label: downloaded > 0 ? l.downloadRemainingCount(_episodes.length - downloaded) : l.downloadAll,
                     onTap: () { Navigator.pop(ctx); _downloadAll(); }),
-                if (!AppPlatform.lacksDownloads && _itemId.isNotEmpty)
-                  ActionPillData(
-                    icon: _autoDownloadEnabled ? Icons.downloading_rounded : Icons.download_outlined,
-                    label: _autoDownloadEnabled ? l.turnAutoDownloadOff : l.turnAutoDownloadOn,
-                    onTap: () async {
-                      Navigator.pop(ctx);
-                      final lib = context.read<LibraryProvider>();
-                      await lib.toggleRollingDownload(_itemId,
-                          name: _title, kind: 'podcast');
-                      setState(() => _autoDownloadEnabled = lib.isRollingDownloadEnabled(_itemId));
-                    }),
-                if (_itemId.isNotEmpty)
-                  ActionPillData(
-                    icon: _subscribed ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
-                    label: _subscribed ? l.episodeListUnsubscribeFromNewEpisodes : l.episodeListSubscribeToNewEpisodes,
-                    onTap: () async {
-                      Navigator.pop(ctx);
-                      if (_subscribed) {
-                        final lib = context.read<LibraryProvider>();
-                        await lib.unsubscribePodcast(_itemId);
-                        if (mounted) setState(() => _subscribed = false);
-                      } else {
-                        final confirm = await showDialog<bool>(
-                          context: context,
-                          builder: (dCtx) => AlertDialog(
-                            icon: const Icon(Icons.notifications_active_rounded),
-                            title: Text(l.episodeListSubscribeTitle),
-                            content: Text(l.episodeListSubscribeContent),
-                            actions: [
-                              TextButton(onPressed: () => Navigator.pop(dCtx, false), child: Text(l.cancel)),
-                              FilledButton(onPressed: () => Navigator.pop(dCtx, true), child: Text(l.episodeListSubscribe)),
-                            ],
-                          ),
-                        );
-                        if (confirm == true && mounted) {
-                          final lib = context.read<LibraryProvider>();
-                          await lib.subscribePodcast(_itemId);
-                          setState(() => _subscribed = true);
-                          // Surface where new episodes will land right after
-                          // subscribing; the position pill lets them change it
-                          // later.
-                          if (mounted) _showNewEpisodePositionPicker();
-                        }
-                      }
-                    }),
                 if (_itemId.isNotEmpty && _subscribed)
                   ActionPillData(
                     icon: Icons.low_priority_rounded,
                     label: l.episodeListNewEpisodePosition,
                     onTap: () { Navigator.pop(ctx); _showNewEpisodePositionPicker(); }),
-                ActionPillData(
-                  icon: _hideFinished ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                  label: _hideFinished ? l.episodeListShowFinishedEpisodes : l.episodeListHideFinishedEpisodes,
-                  onTap: () { Navigator.pop(ctx); _toggleHideFinished(); }),
                 if (isAdmin && _itemId.isNotEmpty)
                   ActionPillData(
                     icon: Icons.settings_rounded,
@@ -865,7 +883,8 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
         )))),
         // Content
         Column(children: [
-          SheetHandle(child: Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(top: 8, bottom: 4),
+          SheetHandle(child: Center(child: Container(width: 40, height: 4,
+            margin: EdgeInsets.only(top: 8 + (BookDetailsCardScope.maybeOf(context)?.topInset ?? 0), bottom: 4),
             decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))))),
 
           Expanded(child: Flex(
@@ -886,10 +905,13 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
                   if (BookDetailsCardScope.maybeOf(context) != null)
                     Padding(
                       padding: const EdgeInsets.only(right: 12),
-                      child: CardCover(
-                        height: 64,
-                        radius: 10,
-                        picture: ItemCover(itemId: _itemId, title: _title),
+                      child: GestureDetector(
+                        onTap: () => showItemFullCover(context, _itemId, _title),
+                        child: CardCover(
+                          height: 64,
+                          radius: 10,
+                          picture: ItemCover(itemId: _itemId, title: _title),
+                        ),
                       ),
                     )
                   else
@@ -924,6 +946,11 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
                 ),
               ],
 
+              if (_itemId.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _showTiles(l, cs),
+              ],
+
               // Metadata chips
               const SizedBox(height: 12),
               Builder(builder: (_) {
@@ -937,8 +964,6 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
                 return Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
                 if (!_isLoading) _chip(Icons.podcasts_rounded, l.episodeListEpisodeCount(_episodes.length)),
                 if (unfinishedCount > 0) _chip(Icons.fiber_new_rounded, l.episodeListUnfinishedCount(unfinishedCount), highlight: true),
-                if (!AppPlatform.lacksDownloads && _autoDownloadEnabled) _chip(Icons.downloading_rounded, l.episodeListAutoDownloadChip),
-                if (_subscribed) _chip(Icons.notifications_active_rounded, l.episodeListSubscribedChip, highlight: true),
                 ..._genres.take(3).map((g) => _chip(Icons.tag_rounded, g)),
                 ..._tags.take(5).map((t) => _chip(Icons.local_offer_outlined, t)),
                 if (_language.isNotEmpty) _chip(Icons.language_rounded, _language.toUpperCase()),

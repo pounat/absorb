@@ -51,7 +51,7 @@ Future<T?> showAppSheet<T>({
   // Opened from a player card under the Tonal background, the sheet wears
   // that card's book color, which is not always the playing book's.
   final cover = PopupCover.of(context);
-  if (WindowBackdrop.frost.value && solid) {
+  if (_frosted(context) && solid) {
     final theme = PopupCover.themeFor(context);
     final sheetTheme = theme.bottomSheetTheme;
     final outline = shape ?? sheetTheme.shape;
@@ -204,6 +204,20 @@ class FrostedPanel extends StatelessWidget {
     );
   }
 }
+
+/// Pop-ups opened from inside this stay solid with the frosted window look
+/// on. Over a page of a book, its words showing through would be hard to
+/// read past.
+class SolidPopups extends InheritedWidget {
+  const SolidPopups({super.key, required super.child});
+
+  static bool of(BuildContext context) => context.getInheritedWidgetOfExactType<SolidPopups>() != null;
+
+  @override
+  bool updateShouldNotify(SolidPopups oldWidget) => false;
+}
+
+bool _frosted(BuildContext context) => WindowBackdrop.frost.value && !SolidPopups.of(context);
 
 /// A fill that sheet content paints over its own surface. In a frosted
 /// desktop dialog it is thinned to [keep] of its strength, so the frost
@@ -559,7 +573,7 @@ Future<T?> showDesktopModalDialog<T>({
         ),
       );
   // With the frosted look on, the panel is frosted over what is behind it.
-  final frosted = WindowBackdrop.frost.value;
+  final frosted = _frosted(context);
   Widget surface(BuildContext dialogContext) => frosted
       ? FrostedPanel(fill: bg, child: body(dialogContext))
       : body(dialogContext);

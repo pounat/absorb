@@ -1,11 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
-import 'glass_look.dart';
 import '../services/audio_player_service.dart';
 import '../services/chromecast_service.dart';
 import '../services/jump_undo.dart';
+import '../utils/haptics.dart';
 import 'card_buttons.dart';
 import 'expressive.dart';
 
@@ -41,15 +42,13 @@ class CardChapterStepButton extends StatelessWidget {
           child: Container(
             width: height * 1.5,
             alignment: Alignment.center,
-            decoration: glassCard
-                ? glassDecoration(context)
-                : BoxDecoration(
-                    color: CardTones.fillOf(context) ?? cs.onSurface.withValues(alpha: 0.08),
-                    borderRadius: BorderRadiusDirectional.horizontal(
-                      start: next ? inner : outer,
-                      end: next ? outer : inner,
-                    ).resolve(Directionality.of(context)),
-                  ),
+            decoration: BoxDecoration(
+              color: CardTones.fillOf(context) ?? cs.onSurface.withValues(alpha: 0.08),
+              borderRadius: BorderRadiusDirectional.horizontal(
+                start: next ? inner : outer,
+                end: next ? outer : inner,
+              ).resolve(Directionality.of(context)),
+            ),
             child: Icon(
               icon ?? (next ? Icons.skip_next_rounded : Icons.skip_previous_rounded),
               size: height * 0.74,
@@ -124,15 +123,16 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
 
   Widget _skipIcon(int seconds, bool isForward, {bool active = true, double size = 42}) {
     final cs = Theme.of(context).colorScheme;
+    final ink = cs.onSurface.withValues(alpha: !active ? 0.24 : 0.7);
     final hasBuiltIn = [5, 10, 30].contains(seconds);
     if (hasBuiltIn) {
       IconData icon;
       if (isForward) { icon = seconds == 5 ? Icons.forward_5_rounded : seconds == 10 ? Icons.forward_10_rounded : Icons.forward_30_rounded; }
       else { icon = seconds == 5 ? Icons.replay_5_rounded : seconds == 10 ? Icons.replay_10_rounded : Icons.replay_30_rounded; }
-      return Icon(icon, size: size, color: active ? cs.onSurface.withValues(alpha: 0.7) : cs.onSurface.withValues(alpha: 0.24));
+      return Icon(icon, size: size, color: ink);
     }
     return Stack(alignment: Alignment.center, children: [
-      Icon(isForward ? Icons.rotate_right_rounded : Icons.rotate_left_rounded, size: size, color: active ? cs.onSurface.withValues(alpha: 0.7) : cs.onSurface.withValues(alpha: 0.24)),
+      Icon(isForward ? Icons.rotate_right_rounded : Icons.rotate_left_rounded, size: size, color: ink),
       Padding(padding: const EdgeInsets.only(top: 2), child: Text('$seconds', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: active ? cs.onSurface : cs.onSurface.withValues(alpha: 0.24)))),
     ]);
   }
@@ -204,7 +204,10 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
 
   Widget _playPauseButton(ColorScheme cs, {required bool playing, required bool loading, required VoidCallback? onTap}) {
     final shown = widget.playShown.clamp(0.0, 1.0);
-    final button = _playPause(cs, playing: playing, loading: loading, onTap: onTap);
+    final button = _playPause(cs, playing: playing, loading: loading, onTap: onTap == null ? null : () {
+      Haptics.light();
+      onTap();
+    });
     if (shown >= 1) return button;
     final s = _fit(widget.playButtonSize, 56.0);
     return SizedBox(
@@ -220,10 +223,14 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
     final spinnerSize = s * 0.4;
     // The same soft cover color as the played part of the chapter bar,
     // made solid, with the icon in whichever of black or white reads on it.
-    final fill = Color.alphaBlend(widget.accent.withValues(alpha: 0.38), cs.surface);
-    final onFill = ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
-        ? Colors.white
-        : Colors.black;
+    // On the Tonal card it is the cover's main color with its own ink.
+    final tonal = CardTones.tonalOf(context);
+    final fill = tonal ? cs.primary : Color.alphaBlend(widget.accent.withValues(alpha: 0.38), cs.surface);
+    final onFill = tonal
+        ? cs.onPrimary
+        : ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
+            ? Colors.white
+            : Colors.black;
     if (expressiveNotifier.value) {
       return Pressable(focusCircle: true, 
         onTap: onTap,
@@ -238,22 +245,6 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
         ),
       );
     }
-    if (glassCard) {
-      // A glass circle a little brighter than the skips beside it, so play
-      // still reads as the main control.
-      final ink = cs.onSurface;
-      return Pressable(focusCircle: true,
-        onTap: onTap,
-        focusNode: widget.playFocusNode,
-        child: Container(
-          width: s, height: s,
-          decoration: glassDecoration(context, strength: 1.6),
-          child: loading
-              ? Center(child: SizedBox(width: spinnerSize, height: spinnerSize, child: AdaptiveSpinner(strokeWidth: 2, color: ink)))
-              : Center(child: MorphingPlayIcon(playing: playing, size: iconSize, color: ink)),
-        ),
-      );
-    }
     return Pressable(focusCircle: true, 
       onTap: onTap,
       focusNode: widget.playFocusNode,
@@ -265,8 +256,6 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
         ),
         child: loading
             ? Center(child: SizedBox(width: spinnerSize, height: spinnerSize, child: AdaptiveSpinner(strokeWidth: 2, color: onFill)))
-            : glassLook
-            ? Center(child: MorphingPlayIcon(playing: playing, size: iconSize, color: onFill))
             : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: iconSize, color: onFill),
       ),
     );
@@ -330,34 +319,34 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
     return _row([
         if (widget.showChapterButtons)
         Flexible(child: Pressable(focusCircle: true, 
-          onTap: () => JumpUndo.around(cast.skipToPreviousChapter, casting: true),
+          onTap: () { Haptics.light(); JumpUndo.around(cast.skipToPreviousChapter, casting: true); },
           child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
             child: Icon(Icons.skip_previous_rounded, size: chIcon, color: cs.onSurfaceVariant),
           )),
         )),
         if (_longSkip)
-          Flexible(child: Pressable(focusCircle: true, 
+          Flexible(child: _StackingSkip(seconds: _longBackSkip, forward: false,
             onTap: () => cast.skipBackward(_longBackSkip),
             child: ExpressiveControlBox(soft: true, width: 48, height: skBox, child: Center(child: _longSkipIcon(_longBackSkip, false))),
           )),
-        Flexible(child: Pressable(focusCircle: true, 
+        Flexible(child: _StackingSkip(seconds: _backSkip, forward: false,
           onTap: () => cast.skipBackward(_backSkip),
           child: ExpressiveControlBox(soft: true, width: skBox, height: skBox, child: Center(child: _skipIcon(_backSkip, false, size: skIcon))),
         )),
         if (widget.showPlayButton)
           Flexible(child: _playPauseButton(cs, playing: cast.isReceiverActive, loading: false, onTap: cast.togglePlayPause)),
-        Flexible(child: Pressable(focusCircle: true, 
+        Flexible(child: _StackingSkip(seconds: _forwardSkip, forward: true,
           onTap: () => cast.skipForward(_forwardSkip),
           child: ExpressiveControlBox(soft: true, width: skBox, height: skBox, child: Center(child: _skipIcon(_forwardSkip, true, size: skIcon))),
         )),
         if (_longSkip)
-          Flexible(child: Pressable(focusCircle: true, 
+          Flexible(child: _StackingSkip(seconds: _longForwardSkip, forward: true,
             onTap: () => cast.skipForward(_longForwardSkip),
             child: ExpressiveControlBox(soft: true, width: 48, height: skBox, child: Center(child: _longSkipIcon(_longForwardSkip, true))),
           )),
         if (widget.showChapterButtons)
         Flexible(child: Pressable(focusCircle: true, 
-          onTap: () => JumpUndo.around(cast.skipToNextChapter, casting: true),
+          onTap: () { Haptics.light(); JumpUndo.around(cast.skipToNextChapter, casting: true); },
           child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
             child: Icon(Icons.skip_next_rounded, size: chIcon, color: cs.onSurfaceVariant),
           )),
@@ -377,39 +366,147 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
     return _row([
         if (widget.showChapterButtons)
         Flexible(child: Pressable(focusCircle: true, 
-          onTap: widget.isActive ? () => JumpUndo.around(widget.player.skipToPreviousChapter) : null,
+          onTap: widget.isActive ? () { Haptics.light(); JumpUndo.around(widget.player.skipToPreviousChapter); } : null,
           child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
             child: Icon(Icons.skip_previous_rounded, size: chIcon, color: widget.isActive ? cs.onSurfaceVariant : cs.onSurface.withValues(alpha: 0.12)),
           )),
         )),
         if (_longSkip)
-          Flexible(child: Pressable(focusCircle: true, 
+          Flexible(child: _StackingSkip(seconds: _longBackSkip, forward: false,
             onTap: widget.isActive ? () => widget.player.skipBackward(_longBackSkip) : null,
             child: ExpressiveControlBox(soft: true, width: 48, height: skBox, child: Center(child: _longSkipIcon(_longBackSkip, false, active: widget.isActive))),
           )),
-        Flexible(child: Pressable(focusCircle: true, 
+        Flexible(child: _StackingSkip(seconds: _backSkip, forward: false,
           onTap: widget.isActive ? () => widget.player.skipBackward(_backSkip) : null,
           child: ExpressiveControlBox(soft: true, width: skBox, height: skBox, child: Center(child: _skipIcon(_backSkip, false, active: widget.isActive, size: skIcon))),
         )),
         if (widget.showPlayButton)
           Flexible(child: _playPauseButton(cs, playing: widget.isActive && widget.player.isPlaying, loading: loading,
             onTap: widget.isActive ? () => widget.player.togglePlayPause(fromUi: true) : widget.onStart)),
-        Flexible(child: Pressable(focusCircle: true, 
+        Flexible(child: _StackingSkip(seconds: _forwardSkip, forward: true,
           onTap: widget.isActive ? () => widget.player.skipForward(_forwardSkip) : null,
           child: ExpressiveControlBox(soft: true, width: skBox, height: skBox, child: Center(child: _skipIcon(_forwardSkip, true, active: widget.isActive, size: skIcon))),
         )),
         if (_longSkip)
-          Flexible(child: Pressable(focusCircle: true, 
+          Flexible(child: _StackingSkip(seconds: _longForwardSkip, forward: true,
             onTap: widget.isActive ? () => widget.player.skipForward(_longForwardSkip) : null,
             child: ExpressiveControlBox(soft: true, width: 48, height: skBox, child: Center(child: _longSkipIcon(_longForwardSkip, true, active: widget.isActive))),
           )),
         if (widget.showChapterButtons)
         Flexible(child: Pressable(focusCircle: true, 
-          onTap: widget.isActive ? () => JumpUndo.around(widget.player.skipToNextChapter) : null,
+          onTap: widget.isActive ? () { Haptics.light(); JumpUndo.around(widget.player.skipToNextChapter); } : null,
           child: ExpressiveControlBox(soft: false, width: chBox, height: chBox, child: Center(
             child: Icon(Icons.skip_next_rounded, size: chIcon, color: widget.isActive ? cs.onSurfaceVariant : cs.onSurface.withValues(alpha: 0.12)),
           )),
         )),
     ]);
+  }
+}
+
+/// A skip button that counts up while it is tapped in a row: three quick taps
+/// on back show -30s over it, which fades once the taps stop. Each tap still
+/// skips as it lands.
+class _StackingSkip extends StatefulWidget {
+  const _StackingSkip({required this.seconds, required this.forward, required this.onTap, required this.child});
+
+  final int seconds;
+  final bool forward;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  State<_StackingSkip> createState() => _StackingSkipState();
+}
+
+class _StackingSkipState extends State<_StackingSkip> {
+  int _taps = 0;
+  // What the bubble last said, kept while it fades.
+  int _total = 0;
+  // Built only from the second tap until it has faded, so a card that is
+  // growing has nothing extra to lay out on every frame.
+  bool _bubble = false;
+  Timer? _rest;
+
+  void _tap() {
+    Haptics.light();
+    widget.onTap?.call();
+    _rest?.cancel();
+    setState(() {
+      _taps++;
+      if (_taps > 1) {
+        _total = widget.seconds * _taps;
+        _bubble = true;
+      }
+    });
+    _rest = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _taps = 0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _rest?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
+    final shown = _taps > 1;
+    final still = MediaQuery.disableAnimationsOf(context);
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        Pressable(focusCircle: true, onTap: widget.onTap == null ? null : _tap, child: widget.child),
+        if (_bubble)
+        Positioned(
+          top: -28,
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: shown ? 1 : 0,
+              duration: Duration(milliseconds: still ? 0 : (shown ? 140 : 260)),
+              onEnd: () {
+                if (mounted && !shown) setState(() => _bubble = false);
+              },
+              child: AnimatedSlide(
+                offset: Offset(0, shown ? 0 : 0.3),
+                duration: Duration(milliseconds: still ? 0 : 200),
+                curve: Curves.easeOutCubic,
+                child: Container(
+                  key: const ValueKey('stacked-skip'),
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: cs.inverseSurface.withValues(alpha: 0.88),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: AnimatedSwitcher(
+                    duration: Duration(milliseconds: still ? 0 : 160),
+                    transitionBuilder: (child, a) => FadeTransition(
+                      opacity: a,
+                      child: SlideTransition(
+                        position: Tween(begin: const Offset(0, 0.4), end: Offset.zero).animate(a),
+                        child: child,
+                      ),
+                    ),
+                    child: Text(
+                      '${widget.forward ? '+' : '-'}${l.secondsValue('$_total')}',
+                      key: ValueKey(_total),
+                      style: TextStyle(
+                        color: cs.onInverseSurface,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/library_provider.dart';
 import '../services/wording.dart';
 import 'adaptive_modal.dart';
 import 'overlay_toast.dart';
+import '../utils/haptics.dart';
 
 enum _Placement { next, last }
 
@@ -32,7 +32,7 @@ Future<bool> addToAbsorbingWithPicker(
   } else {
     await lib.addToAbsorbingQueue(key, item: item);
   }
-  HapticFeedback.mediumImpact();
+  Haptics.medium();
   if (context.mounted) {
     showOverlayToast(
       context,

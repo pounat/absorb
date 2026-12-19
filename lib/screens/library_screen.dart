@@ -2927,8 +2927,9 @@ class LibraryScreenState extends State<LibraryScreen>
         canAccessExplicitContent:
             context.read<AuthProvider>().canAccessExplicitContent,
         // Browsers block Audible's catalog API (no CORS), so the series scan
-        // can't work on web - hide the entry there
-        onUpcomingReleases: tab == LibraryTab.series && !kIsWeb
+        // can't work on web - hide the entry there. The workspace has its
+        // own button for it beside Sort.
+        onUpcomingReleases: tab == LibraryTab.series && !kIsWeb && !isDesktopWorkspace(context)
             ? () {
                 Navigator.pop(ctx);
                 _openUpcomingReleases();
@@ -3978,6 +3979,16 @@ class LibraryScreenState extends State<LibraryScreen>
               ),
             ],
             const Spacer(),
+            if (_currentTab == 1 && !kIsWeb) ...[
+              _toolButton(
+                cs,
+                icon: Icons.travel_explore_rounded,
+                label: l.librarySortFilterUpcomingReleases,
+                tooltip: l.librarySortFilterUpcomingReleasesSubtitle,
+                onTap: _openUpcomingReleases,
+              ),
+              const SizedBox(width: 8),
+            ],
             if (!episodes) ...[
               _toolButton(
                 cs,

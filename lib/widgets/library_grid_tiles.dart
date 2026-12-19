@@ -661,7 +661,7 @@ class GridSeriesTile extends StatelessWidget {
         [item['id'] as String? ?? ''];
     final rawNumBooks = collapsedSeries['numBooks'] as int? ?? 0;
     final numBooks = rawNumBooks > 0 ? rawNumBooks : itemIds.length;
-    final coverUrls = itemIds.take(4).map((id) => lib.getCoverUrl(id)).toList();
+    final coverUrls = seriesPileOrder(lib, itemIds).map((id) => lib.getCoverUrl(id)).toList();
 
     // Calculate series progress
     double totalProgress = 0;
@@ -799,8 +799,7 @@ class GridSeriesTileDirect extends StatelessWidget {
       author = metadata['authorName'] as String? ?? '';
     }
 
-    // Gather up to 4 cover URLs
-    final coverUrls = itemIds.take(4).map((id) => lib.getCoverUrl(id)).toList();
+    final coverUrls = seriesPileOrder(lib, itemIds).map((id) => lib.getCoverUrl(id)).toList();
 
     // Calculate series progress
     double totalProgress = 0;

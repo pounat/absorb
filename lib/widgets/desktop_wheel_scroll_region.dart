@@ -7,10 +7,15 @@ class DesktopWheelScrollRegion extends StatefulWidget {
     super.key,
     required this.child,
     this.controller,
+    this.behavior = HitTestBehavior.opaque,
   });
 
   final Widget child;
   final ScrollController? controller;
+
+  /// Translucent lets a click on an empty gutter reach what is behind, such
+  /// as a pop-up's dimmed backdrop that closes it.
+  final HitTestBehavior behavior;
 
   @override
   State<DesktopWheelScrollRegion> createState() =>
@@ -145,7 +150,7 @@ class _DesktopWheelScrollRegionState extends State<DesktopWheelScrollRegion> {
   @override
   Widget build(BuildContext context) {
     return Listener(
-      behavior: HitTestBehavior.opaque,
+      behavior: widget.behavior,
       onPointerSignal: _handlePointerSignal,
       child: NotificationListener<ScrollMetricsNotification>(
         onNotification: _handleMetricsNotification,

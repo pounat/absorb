@@ -141,15 +141,31 @@ class _LibraryListRowState extends State<LibraryListRow> {
   }
 }
 
-/// The grid sliver's counterpart for list rows.
+/// The grid sliver's counterpart for list rows. A wide window has two
+/// columns of them, filled left to right, rather than rows stretched so far
+/// that a title and its count are a screen apart.
 class LibraryListSliver extends StatelessWidget {
   final int count;
   final NullableIndexedWidgetBuilder itemBuilder;
   const LibraryListSliver({super.key, required this.count, required this.itemBuilder});
 
+  static const twoColumnsFrom = 1100.0;
+
   @override
-  Widget build(BuildContext context) => SliverFixedExtentList(
-        itemExtent: libraryListRowHeight(context) + 2,
-        delegate: SliverChildBuilderDelegate(itemBuilder, childCount: count),
-      );
+  Widget build(BuildContext context) {
+    final extent = libraryListRowHeight(context) + 2;
+    final delegate = SliverChildBuilderDelegate(itemBuilder, childCount: count);
+    return SliverLayoutBuilder(
+      builder: (context, constraints) => constraints.crossAxisExtent >= twoColumnsFrom
+          ? SliverGrid(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisExtent: extent,
+                crossAxisSpacing: 24,
+              ),
+              delegate: delegate,
+            )
+          : SliverFixedExtentList(itemExtent: extent, delegate: delegate),
+    );
+  }
 }
