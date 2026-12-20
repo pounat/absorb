@@ -175,13 +175,23 @@ class _GridBookTileState extends State<GridBookTile> {
           (text: metadata['seriesName'] as String? ?? '', flex: 3, from: 620),
           (text: metadata['narratorName'] as String? ?? '', flex: 3, from: 860),
         ],
-        trailing: lib.isPodcastLibrary
-            ? (unfinishedCount > 0 ? l.episodeListEpisodeCount(unfinishedCount) : '')
-            : (((media['duration'] as num?)?.toDouble() ?? 0) > 0
-                ? formatHm((media['duration'] as num).toDouble())
-                : ''),
+        // The marks a cover tile wears, downloaded last since it is the one
+        // that turns up while the row is on screen.
+        marks: [
+          if (isExplicit) (icon: Icons.explicit_rounded, label: l.explicitContent),
+          if (hasEbook) (icon: Icons.menu_book_rounded, label: l.hasEbook),
+          if (readAlong) (icon: Icons.headphones_rounded, label: l.readAlong),
+          if (isSubscribed) (icon: Icons.notifications_rounded, label: l.episodeListSubscribedChip),
+          if (isDownloaded) (icon: Icons.download_rounded, label: l.saved),
+        ],
+        trailing: !lib.isPodcastLibrary && ((media['duration'] as num?)?.toDouble() ?? 0) > 0
+            ? formatHm((media['duration'] as num).toDouble())
+            : '',
+        unplayed: unfinishedCount,
+        unplayedLabel: l.episodeListUnfinishedCount(unfinishedCount),
         progress: progress,
         finished: isFinished,
+        skimmed: isSkimmed,
         selectionMode: widget.selectionMode,
         selected: widget.selected,
       ) : Column(
@@ -934,6 +944,13 @@ class GridListTile extends StatelessWidget {
       child: row ? LibraryListRow(
         cover: _rowCover(context, coverUrls.firstOrNull, coverAspectRatio, name),
         title: name,
+        marks: [
+          isPlaylist
+              ? (icon: Icons.playlist_play_rounded, label: l.playlistDetailDefaultName)
+              : isSmartScope
+                  ? (icon: Icons.filter_alt_rounded, label: l.workspaceSmartScope)
+                  : (icon: Icons.collections_bookmark_rounded, label: l.collectionDetailDefaultName),
+        ],
         trailing: isPlaylist
             ? l.playlistDetailItemCount(count)
             : isSmartScope

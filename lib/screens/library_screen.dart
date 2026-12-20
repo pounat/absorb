@@ -3637,19 +3637,34 @@ class LibraryScreenState extends State<LibraryScreen>
         child: _podcastViewPillRow(cs, labels),
       );
     }
+    return _floatingSurface(cs, child: _podcastViewPillRow(cs, labels));
+  }
+
+  /// What the pills floating over the library sit on: frosted glass, or
+  /// under E-ink plain paper with a line around it, where a blur only smears.
+  Widget _floatingSurface(
+    ColorScheme cs, {
+    required Widget child,
+    EdgeInsets padding = const EdgeInsets.all(4),
+    bool round = false,
+  }) {
+    final eink = PlayerSettings.einkMode;
+    final surface = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: eink ? cs.surface : cs.surface.withValues(alpha: 0.6),
+        shape: round ? BoxShape.circle : BoxShape.rectangle,
+        borderRadius: round ? null : BorderRadius.circular(24),
+        border: Border.all(color: eink ? cs.outline : cs.outlineVariant.withValues(alpha: 0.25)),
+      ),
+      child: child,
+    );
+    if (eink) return surface;
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: cs.surface.withValues(alpha: 0.6),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.25)),
-          ),
-          child: _podcastViewPillRow(cs, labels),
-        ),
+        child: surface,
       ),
     );
   }
@@ -3753,21 +3768,7 @@ class LibraryScreenState extends State<LibraryScreen>
                 shape: StadiumBorder(side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.35))),
                 child: Padding(padding: const EdgeInsets.all(5), child: _tabPillRow(cs, labels)),
               )
-            : ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: cs.surface.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.25)),
-              ),
-              child: _tabPillRow(cs, labels),
-            ),
-          ),
-        ),
+            : _floatingSurface(cs, child: _tabPillRow(cs, labels)),
       ),
     );
   }
@@ -3874,20 +3875,11 @@ class LibraryScreenState extends State<LibraryScreen>
           );
         }
       },
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: cs.surface.withValues(alpha: 0.6),
-              shape: BoxShape.circle,
-              border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.25)),
-            ),
-            child: Icon(Icons.settings_rounded, size: 16, color: cs.onSurfaceVariant),
-          ),
-        ),
+      child: _floatingSurface(
+        cs,
+        padding: const EdgeInsets.all(8),
+        round: true,
+        child: Icon(Icons.settings_rounded, size: 16, color: cs.onSurfaceVariant),
       ),
     );
   }

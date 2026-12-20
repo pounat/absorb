@@ -744,6 +744,7 @@ class _DesktopDialogBodyState extends State<_DesktopDialogBody> {
       child: IconButton(
         key: const ValueKey('desktop-dialog-close-button'),
         visualDensity: VisualDensity.compact,
+        tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
         icon: Icon(
           Icons.close_rounded,
           size: 20,

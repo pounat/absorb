@@ -8,6 +8,18 @@ import '../services/player_settings.dart';
 /// and morph. Off by default; driven by the setting of the same name.
 final ValueNotifier<bool> expressiveNotifier = ValueNotifier(false);
 
+bool _expressivePicked = false;
+
+/// Whether the Expressive look is the one picked. E-ink lies over the look
+/// and shows none of it, so the notifier stays off while E-ink is on.
+void setExpressiveLook(bool picked) {
+  _expressivePicked = picked;
+  syncExpressiveLook();
+}
+
+void syncExpressiveLook() =>
+    expressiveNotifier.value = _expressivePicked && !PlayerSettings.einkMode;
+
 /// A round shape with soft bumps around its edge, the family the Material
 /// "cookie", "clover" and "sunny" shapes come from. [lobes] is how many bumps
 /// and [depth] how deep the dips between them go (0 is a plain circle).

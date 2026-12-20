@@ -55,7 +55,10 @@ ColorScheme tonalCardScheme(Color cover, {required bool dark}) {
   final deep = dark
       ? strong.withLightness(0.11).toColor()
       : hsl.withSaturation(hsl.saturation.clamp(0.0, 0.55)).withLightness(0.65).toColor();
-  final onSurface = readableColor(vivid.onSurface, background.first, lighten: dark);
+  // Light text reads worst on the lighter end of the background and dark
+  // text on the darker end.
+  final hardest = dark ? background.first : background.last;
+  final onSurface = readableColor(vivid.onSurface, hardest, lighten: dark, least: 7);
   final primary = readableColor(
     readableColor(vivid.primary, background.first, lighten: dark, least: 3),
     buttons,
@@ -72,7 +75,8 @@ ColorScheme tonalCardScheme(Color cover, {required bool dark}) {
     surfaceContainerHigh: buttons,
     surfaceContainerHighest: deep,
     onSurface: onSurface,
-    onSurfaceVariant: readableColor(vivid.onSurfaceVariant, background.first, lighten: dark),
+    onSurfaceVariant: readableColor(vivid.onSurfaceVariant, hardest, lighten: dark, least: 5.5),
+    tertiary: readableColor(vivid.tertiary, hardest, lighten: dark),
     primary: primary,
     onPrimary: readableColor(vivid.onPrimary, primary, lighten: !dark),
     surfaceTint: primary,

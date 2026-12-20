@@ -823,6 +823,9 @@ class BookDetailsCardRoute<T> extends PopupRoute<T> {
   // Off gently, then slowing for a long way as it settles.
   static const _growCurve = Cubic(0.35, 0, 0.1, 1);
 
+  /// For other covers that grow the way these do.
+  static const growCurve = _growCurve;
+
   /// From here down the card is home: what it came from is all there is to
   /// see, so letting go of it or closing it all the way changes nothing.
   static const _home = 0.06;
@@ -1044,7 +1047,7 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
   Widget _content(BuildContext context, Size size, EdgeInsets inset) {
     final cs = Theme.of(context).colorScheme;
     final route = _route;
-    final showClose = route.workspace || route.front != null;
+    final showClose = route.workspace || route.front != null || PhoneSideways.onComputer;
     Widget details = BookDetailsCardScope(
       route: route,
       width: size.width,
@@ -1121,6 +1124,11 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
     );
   }
 
+  /// Fully open on a phone its corners are square, as the full player's are.
+  /// The screen rounds them itself, and rounded here they showed as cut
+  /// corners in the recent apps view.
+  bool _open(double t) => !_route.workspace && t >= 1;
+
   Rect? _landing() {
     final landing = _route._landingKey.currentContext?.findRenderObject();
     final content = _route._contentKey.currentContext?.findRenderObject();
@@ -1188,7 +1196,7 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
           final grown = route._grownAt(t);
           final shape = grown == 1 ? slot : Rect.lerp(route._faceAt(context), slot, grown)!;
           final scale = math.max(shape.width / slot.width, shape.height / slot.height);
-          final corner = lerpDouble(front.faceRadius, radius, grown)!;
+          final corner = _open(math.min(grown, t)) ? 0.0 : lerpDouble(front.faceRadius, radius, grown)!;
           layers = [
             Positioned.fromRect(
               rect: shape,
@@ -1239,7 +1247,7 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
               ? slot.shift(Offset(0, (screen.height - slot.top) * (1 - t)))
               : Rect.lerp(from, slot, t)!;
           final scale = math.max(shape.width / slot.width, shape.height / slot.height);
-          final corner = lerpDouble(from == null ? radius : origin?.radius ?? 12, radius, t)!;
+          final corner = _open(t) ? 0.0 : lerpDouble(from == null ? radius : origin?.radius ?? 12, radius, t)!;
           layers = [
             Positioned.fromRect(
               rect: shape,

@@ -198,12 +198,17 @@ class SettingsGroup extends StatelessWidget {
   }
 }
 
+/// The text style of a settings row's title, for rows built by hand.
+TextStyle? settingsRowTitleStyle(BuildContext context) =>
+    Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500);
+
 /// One settings row: a title, an optional line under it, and whatever sits
 /// on the right (a switch, a value, an arrow).
 class SettingsTile extends StatelessWidget {
   final String title;
   final String? subtitle;
   final IconData? icon;
+  final Color? iconColor;
   final Widget? trailing;
   final VoidCallback? onTap;
   final VoidCallback? onInfo;
@@ -213,6 +218,7 @@ class SettingsTile extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.icon,
+    this.iconColor,
     this.trailing,
     this.onTap,
     this.onInfo,
@@ -229,7 +235,7 @@ class SettingsTile extends StatelessWidget {
         child: Row(
           children: [
             if (icon != null) ...[
-              Icon(icon, color: cs.onSurfaceVariant, size: 22),
+              Icon(icon, color: iconColor ?? cs.onSurfaceVariant, size: 22),
               const SizedBox(width: 16),
             ],
             Expanded(
@@ -238,7 +244,7 @@ class SettingsTile extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Flexible(child: Text(title, style: tt.bodyLarge?.copyWith(fontWeight: FontWeight.w500))),
+                      Flexible(child: Text(title, style: settingsRowTitleStyle(context))),
                       if (onInfo != null)
                         InkResponse(
                           onTap: onInfo,
@@ -274,6 +280,7 @@ class SettingsTile extends StatelessWidget {
 class SettingsSwitchTile extends StatelessWidget {
   final String title;
   final String? subtitle;
+  final IconData? icon;
   final bool value;
   final ValueChanged<bool>? onChanged;
   final VoidCallback? onInfo;
@@ -282,6 +289,7 @@ class SettingsSwitchTile extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.icon,
     required this.value,
     required this.onChanged,
     this.onInfo,
@@ -292,6 +300,7 @@ class SettingsSwitchTile extends StatelessWidget {
     return SettingsTile(
       title: title,
       subtitle: subtitle,
+      icon: icon,
       onInfo: onInfo,
       onTap: onChanged == null ? null : () => onChanged!(!value),
       trailing: ExpressivePop(
@@ -331,7 +340,7 @@ class SettingsSliderTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(title, style: tt.bodyLarge?.copyWith(fontWeight: FontWeight.w500))),
+              Expanded(child: Text(title, style: settingsRowTitleStyle(context))),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
@@ -364,6 +373,13 @@ class RestOnceOpen extends StatefulWidget {
 
   final List<Widget> children;
 
+  /// Done once every group of the page at [context] is built, for whatever
+  /// has to find a row on it. [context] is the [RestOnceOpen]'s own.
+  static Future<void> allIn(BuildContext context) {
+    final state = context is StatefulElement ? context.state : null;
+    return state is _RestOnceOpenState ? state._allIn.future : Future.value();
+  }
+
   @override
   State<RestOnceOpen> createState() => _RestOnceOpenState();
 }
@@ -375,6 +391,7 @@ class _RestOnceOpenState extends State<RestOnceOpen> {
   // How many groups are in, once the page is in place: one more each frame
   // so no single frame has to build the lot.
   int _shown = _first;
+  final _allIn = Completer<void>();
 
   @override
   void didChangeDependencies() {
@@ -389,7 +406,13 @@ class _RestOnceOpenState extends State<RestOnceOpen> {
 
   Future<void> _addOne() async {
     await WidgetsBinding.instance.endOfFrame;
-    if (!mounted || _shown >= widget.children.length) return;
+    if (!mounted) return;
+    if (_shown >= widget.children.length) {
+      // A page can gain a group later, as Appearance does when the look
+      // changes, so from here on every group is shown.
+      setState(() => _allIn.complete());
+      return;
+    }
     setState(() => _shown++);
     unawaited(_addOne());
   }
@@ -397,10 +420,14 @@ class _RestOnceOpenState extends State<RestOnceOpen> {
   @override
   void dispose() {
     _wait?.cancel();
+    if (!_allIn.isCompleted) _allIn.complete();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) =>
-      Column(children: widget.children.take(_open ? _shown : _first).toList());
+  Widget build(BuildContext context) => Column(
+        children: _allIn.isCompleted
+            ? widget.children
+            : widget.children.take(_open ? _shown : _first).toList(),
+      );
 }

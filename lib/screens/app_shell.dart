@@ -28,6 +28,7 @@ import '../utils/cover_accent.dart';
 import '../main.dart'
     show snappyTransitionsNotifier, einkModeNotifier, coverSeedNotifier, colorSourceNotifier, rootNavigatorKey, applyOrientationLock, applyEinkModeTheme;
 import '../services/frame_watch.dart';
+import '../services/full_screen.dart';
 import '../services/scoped_prefs.dart';
 import '../services/native_tab_bar.dart';
 import '../widgets/flip_to_player.dart';
@@ -83,6 +84,7 @@ import '../services/window_backdrop.dart';
 import '../services/web_address.dart';
 import '../widgets/desktop_collapsible_sidebar.dart';
 import '../widgets/desktop_now_playing_bar.dart';
+import '../widgets/player_cover_flight.dart';
 import '../widgets/admin_task_indicator.dart';
 import 'absorbing_screen.dart';
 import 'home_screen.dart';
@@ -286,6 +288,7 @@ class _AppShellState extends State<AppShell>
   // Desktop workspace content-pane navigator: full-page pushes land here so
   // the sidebar and now-playing bar stay visible around them.
   final _paneNavigatorKey = GlobalKey<NavigatorState>();
+  final _barCoverKey = GlobalKey();
   late final _PaneNavigatorObserver _paneNavigatorObserver;
   final _paneAddressPages = WebAddressPages();
   bool _paneRouteOpen = false;
@@ -470,6 +473,7 @@ class _AppShellState extends State<AppShell>
     }
     _ensurePageBuilt(index);
     _syncNavBarListener(index);
+    _flyPlayerCover(index);
     if (snappyTransitionsNotifier.value || einkModeNotifier.value) {
       setState(() => _currentIndex = index);
       _syncPlayerOnScreen();
@@ -487,6 +491,21 @@ class _AppShellState extends State<AppShell>
         _syncPlayerOnScreen();
         _fadeController.forward();
       });
+    }
+  }
+
+  /// In the workspace the cover moves between the playing bar and the player.
+  void _flyPlayerCover(int index) {
+    final itemId = _player.currentItemId;
+    if (itemId == null || !_player.hasBook || !isDesktopWorkspace(context)) return;
+    final barShown = shouldShowDesktopNowPlayingBar(_currentIndex, paneRouteOpen: _paneRouteOpen);
+    final episodeId = _player.currentEpisodeId;
+    if (index == 2 && barShown) {
+      PlayerCoverFlight.toPlayer(context,
+          player: _player, bar: _barCoverKey, itemId: itemId, episodeId: episodeId, pageShift: () => _laidPageShift);
+    } else if (index != 2 && (!barShown || PlayerCoverFlight.growing)) {
+      PlayerCoverFlight.toBar(context,
+          player: _player, bar: _barCoverKey, itemId: itemId, episodeId: episodeId, pageShift: () => _laidPageShift);
     }
   }
 
@@ -694,6 +713,9 @@ class _AppShellState extends State<AppShell>
   // the left, 1 in from the right.
   double _slideSide = 0;
   static const _slideTravel = 40.0;
+
+  // As the pages were last laid out, which is what a moving cover measures.
+  Offset _laidPageShift = Offset.zero;
 
   void _loadStartScreen() {
     PlayerSettings.getStartScreen().then((idx) {
@@ -1670,7 +1692,7 @@ class _AppShellState extends State<AppShell>
       animation: _fadeController,
       builder: (context, child) {
         final away = 1 - Curves.easeOutCubic.transform(_fadeController.value);
-        return Transform.translate(offset: Offset(_slideSide * _slideTravel * away, 0), child: child);
+        return Transform.translate(offset: _laidPageShift = Offset(_slideSide * _slideTravel * away, 0), child: child);
       },
       child: FadeTransition(
         opacity: _fadeController,
@@ -1759,6 +1781,7 @@ class _AppShellState extends State<AppShell>
               player: _player,
               library: lib,
               onOpenNowPlaying: _switchToAbsorbing,
+              coverKey: _barCoverKey,
             )
           : null,
     );
@@ -1779,7 +1802,7 @@ class _AppShellState extends State<AppShell>
         lib.selectedLibrary?['name'] as String? ?? l.libraryFallback;
     final username = auth.username?.trim();
     final accountName = username == null || username.isEmpty
-        ? 'Account'
+        ? l.workspaceAccount
         : username;
     final serverUrl = auth.serverUrl ?? '';
     final parsedServer = Uri.tryParse(serverUrl);
@@ -1984,6 +2007,54 @@ class _AppShellState extends State<AppShell>
                 ],
               ),
             ),
+            // The way out of full screen on every tab. It takes its room
+            // from the rail above, so the rows under it stay where they are.
+            if (FullScreen.supported)
+              ValueListenableBuilder<bool>(
+                valueListenable: FullScreen.active,
+                builder: (context, on, _) => AnimatedSize(
+                  duration: PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: !on
+                      ? const SizedBox(width: double.infinity)
+                      : Padding(
+                          key: const ValueKey('desktop-sidebar-leave-full-screen'),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: extended
+                              ? TextButton(
+                                  onPressed: FullScreen.exit,
+                                  style: TextButton.styleFrom(
+                                    alignment: Alignment.centerLeft,
+                                    minimumSize: const Size.fromHeight(48),
+                                    padding: EdgeInsets.zero,
+                                    foregroundColor: cs.onSurfaceVariant,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const SizedBox(
+                                        width: 48,
+                                        child: Icon(Icons.fullscreen_exit_rounded, size: 24),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(l.fullScreenLeave, maxLines: 1, softWrap: false, overflow: TextOverflow.clip),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : Tooltip(
+                                  message: l.fullScreenLeave,
+                                  child: IconButton(
+                                    onPressed: FullScreen.exit,
+                                    icon: const Icon(Icons.fullscreen_exit_rounded),
+                                  ),
+                                ),
+                        ),
+                ),
+              ),
             if (showAdmin)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1999,6 +2070,7 @@ class _AppShellState extends State<AppShell>
                           alignment: Alignment.centerLeft,
                           minimumSize: const Size.fromHeight(48),
                           padding: EdgeInsets.zero,
+                          foregroundColor: cs.onSurfaceVariant,
                         ),
                         // The icon sits in the rail's own icon column and the
                         // name starts where the rail's names do.
@@ -2312,7 +2384,7 @@ class _AppShellState extends State<AppShell>
               child: ValueListenableBuilder<bool>(
                 valueListenable: _playerOpen,
                 builder: (context, open, child) => AnimatedSlide(
-                  offset: Offset(open ? (PhoneSideways.chargerOnLeft.value ? -2 : 2) : 0, 0),
+                  offset: Offset(open ? (PhoneSideways.tabsOnLeft ? -2 : 2) : 0, 0),
                   duration: still ? Duration.zero : const Duration(milliseconds: 320),
                   curve: open ? Curves.easeInCubic : Curves.easeOutCubic,
                   child: child,

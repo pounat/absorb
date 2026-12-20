@@ -31,7 +31,7 @@ class SideTabs extends StatelessWidget {
     final barTheme = theme.navigationBarTheme;
     final eink = einkModeNotifier.value;
     final count = destinations.length;
-    final chargerOnLeft = PhoneSideways.chargerOnLeft.value;
+    final chargerOnLeft = PhoneSideways.tabsOnLeft;
     final order = [for (var i = 0; i < count; i++) chargerOnLeft ? i : count - 1 - i];
     final pillColor = barTheme.indicatorColor ?? cs.secondaryContainer;
 

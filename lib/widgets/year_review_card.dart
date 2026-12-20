@@ -36,6 +36,21 @@ String reviewSpanLabel(ReviewSpan span, String locale) {
   return '${day.format(from)} - ${end.format(last)}';
 }
 
+/// A length of time as the card writes it.
+String reviewDuration(AppLocalizations l, int seconds) {
+  final h = seconds ~/ 3600;
+  final m = (seconds % 3600) ~/ 60;
+  if (h <= 0) return l.yirDurM(m);
+  return m == 0 ? l.yirDurH(h) : l.yirDurHM(h, m);
+}
+
+/// The day or month of [span] that [bar] is, as the card names it.
+String reviewBarName(ReviewSpan span, DateTime bar, String locale) => switch (span.period) {
+      ReviewPeriod.week => DateFormat.EEEE(locale).format(bar),
+      ReviewPeriod.month => DateFormat.MMMd(locale).format(bar),
+      ReviewPeriod.year => DateFormat.MMMM(locale).format(bar),
+    };
+
 /// The colors a card can be made in. Null is the app's own color. One past the
 /// last is the reader's own.
 const yearCardColors = <Color?>[
@@ -66,6 +81,8 @@ class YearCardOptions {
   final String title;
   final YearReviewCount count;
   final int minBookMinutes;
+
+  /// Podcasts count unless turned off, as they do on Stats.
   final bool podcasts;
   final YearBookOrder order;
 
@@ -87,7 +104,7 @@ class YearCardOptions {
     this.title = '',
     this.count = YearReviewCount.all,
     this.minBookMinutes = 0,
-    this.podcasts = false,
+    this.podcasts = true,
     this.order = YearBookOrder.time,
     this.parts = YearCardPart.values,
     this.hiddenParts = const {YearCardPart.covers, YearCardPart.authors},
@@ -159,7 +176,7 @@ class YearCardOptions {
         'title': title,
         'count': count.name,
         'minBookMinutes': minBookMinutes,
-        'podcasts': podcasts,
+        'countPodcasts': podcasts,
         'order': order.name,
         'parts': [for (final p in parts) p.name],
         'hiddenParts': [for (final p in hiddenParts) p.name],
@@ -198,7 +215,9 @@ class YearCardOptions {
         title: m['title'] is String ? m['title'] as String : base.title,
         count: named(YearReviewCount.values, m['count'], base.count),
         minBookMinutes: minutes is int && minutes >= 0 ? minutes : base.minBookMinutes,
-        podcasts: m['podcasts'] is bool ? m['podcasts'] as bool : base.podcasts,
+        // Kept under a new name, so that off, which used to be the default,
+        // is not taken for a choice.
+        podcasts: m['countPodcasts'] is bool ? m['countPodcasts'] as bool : base.podcasts,
         order: named(YearBookOrder.values, m['order'], base.order),
         parts: parts == null ? base.parts : {...parts, ...YearCardPart.values}.toList(),
         hiddenParts: picked(YearCardPart.values, m['hiddenParts']) ?? base.hiddenParts,
@@ -350,24 +369,12 @@ class YearReviewCard extends StatelessWidget {
     }.where((id) => id.isNotEmpty).toList();
   }
 
-  String _barName(AppLocalizations l, int bar) {
-    final day = review.span.bars[bar];
-    return switch (review.span.period) {
-      ReviewPeriod.week => DateFormat.EEEE(l.localeName).format(day),
-      ReviewPeriod.month => DateFormat.MMMd(l.localeName).format(day),
-      ReviewPeriod.year => DateFormat.MMMM(l.localeName).format(day),
-    };
-  }
+  String _barName(AppLocalizations l, int bar) => reviewBarName(review.span, review.span.bars[bar], l.localeName);
 
   String _topBarLabel(AppLocalizations l) =>
       review.span.period == ReviewPeriod.year ? l.yirTopMonth : l.yirTopDay;
 
-  String _duration(AppLocalizations l, int seconds) {
-    final h = seconds ~/ 3600;
-    final m = (seconds % 3600) ~/ 60;
-    if (h <= 0) return l.yirDurM(m);
-    return m == 0 ? l.yirDurH(h) : l.yirDurHM(h, m);
-  }
+  String _duration(AppLocalizations l, int seconds) => reviewDuration(l, seconds);
 
   String _totalLabel(AppLocalizations l) => review.readingSeconds <= 0
       ? l.yirListened

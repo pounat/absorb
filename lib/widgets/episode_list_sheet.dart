@@ -27,6 +27,7 @@ import 'html_description.dart';
 import 'stackable_sheet.dart';
 import 'episode_row.dart';
 import 'action_pill.dart';
+import 'grow_in.dart';
 import 'book_detail_sheet.dart' show showItemFullCover;
 import '../utils/phone_sideways.dart';
 import 'adaptive_modal.dart';
@@ -1146,8 +1147,9 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
           ])),
 
           // ── Batch action bar ──
-          if (_selectMode && _selectedEpisodeIds.isNotEmpty)
-            Container(
+          GrowIn(
+            show: _selectMode && _selectedEpisodeIds.isNotEmpty,
+            child: Container(
               padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + MediaQuery.of(context).viewPadding.bottom),
               decoration: BoxDecoration(
                 color: cs.surfaceContainer,
@@ -1160,7 +1162,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
                       Expanded(child: FilledButton.tonalIcon(
                         onPressed: () => _batchMarkFinished(true),
                         icon: const Icon(Icons.check_circle_rounded, size: 18),
-                        label: Text(l.markFinished),
+                        label: Text(Wording.of(context).fullyAbsorbAction),
                         style: FilledButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                         ),
@@ -1176,6 +1178,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
                       )),
                     ]),
             ),
+          ),
         ]),
       ]),
     );

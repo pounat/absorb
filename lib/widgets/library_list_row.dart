@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
+import '../services/player_settings.dart';
 import 'tints.dart';
 
 /// One column of a [LibraryListRow]. A narrow pane drops the ones that need
 /// more room than it has.
 typedef LibraryRowCell = ({String text, int flex, double from});
+
+/// A small sign after the title of a [LibraryListRow], such as downloaded or
+/// comes with an ebook. [label] is what hovering over it says.
+typedef LibraryRowMark = ({IconData icon, String? label});
 
 /// How tall a list row is at the current text size.
 double libraryListRowHeight(BuildContext context) =>
@@ -16,11 +22,20 @@ class LibraryListRow extends StatefulWidget {
   final String title;
   final String subtitle;
   final List<LibraryRowCell> cells;
+  final List<LibraryRowMark> marks;
 
   /// Text at the far end, such as the length or a count.
   final String trailing;
+
+  /// How many are still to play, in a pill at the far end like the one on a
+  /// cover tile. [unplayedLabel] is what hovering over it says.
+  final int unplayed;
+  final String? unplayedLabel;
   final double progress;
   final bool finished;
+
+  /// Finished by skimming, worded as the cover tile words it.
+  final bool skimmed;
   final bool selectionMode;
   final bool selected;
 
@@ -30,9 +45,13 @@ class LibraryListRow extends StatefulWidget {
     required this.title,
     this.subtitle = '',
     this.cells = const [],
+    this.marks = const [],
     this.trailing = '',
+    this.unplayed = 0,
+    this.unplayedLabel,
     this.progress = 0,
     this.finished = false,
+    this.skimmed = false,
     this.selectionMode = false,
     this.selected = false,
   });
@@ -42,12 +61,16 @@ class LibraryListRow extends StatefulWidget {
 }
 
 class _LibraryListRowState extends State<LibraryListRow> {
+  static const _markSize = 15.0;
+  static const _markWidth = 21.0;
+
   bool _hovering = false;
 
   @override
   Widget build(BuildContext context) {
     final LibraryListRow(
-      :cover, :title, :subtitle, :cells, :trailing, :progress, :finished, :selectionMode, :selected,
+      :cover, :title, :subtitle, :cells, :marks, :trailing, :unplayed, :unplayedLabel,
+      :progress, :finished, :skimmed, :selectionMode, :selected,
     ) = widget;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
@@ -59,6 +82,9 @@ class _LibraryListRowState extends State<LibraryListRow> {
           textAlign: align,
           style: style,
         );
+    Widget hint(String? label, Widget child) =>
+        label == null ? child : Tooltip(message: label, child: child);
+    final still = PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovering = true),
@@ -89,14 +115,39 @@ class _LibraryListRowState extends State<LibraryListRow> {
           const SizedBox(width: 16),
           Expanded(
             flex: 5,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                line(title, tt.bodyLarge?.copyWith(color: cs.onSurface, fontWeight: FontWeight.w600)),
-                if (subtitle.isNotEmpty) line(subtitle, quiet),
-              ],
-            ),
+            child: LayoutBuilder(builder: (context, box) {
+              // Only as many marks as leave the title some room.
+              final fit = ((box.maxWidth - 64) / _markWidth).floor().clamp(0, marks.length);
+              return Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Flexible(
+                      child: line(title, tt.bodyLarge?.copyWith(color: cs.onSurface, fontWeight: FontWeight.w600)),
+                    ),
+                    // A mark that comes in later, as when a download
+                    // finishes, opens up room for itself.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: fit * _markWidth),
+                      child: AnimatedSize(
+                        duration: still ? Duration.zero : const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.centerLeft,
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          for (final mark in marks.take(fit))
+                            Padding(
+                              padding: const EdgeInsets.only(left: _markWidth - _markSize),
+                              child: hint(mark.label, Icon(mark.icon, size: _markSize, color: cs.onSurfaceVariant)),
+                            ),
+                        ]),
+                      ),
+                    ),
+                  ]),
+                  if (subtitle.isNotEmpty) line(subtitle, quiet),
+                ],
+              );
+            }),
           ),
           for (final cell in cells)
             if (width >= cell.from) ...[
@@ -109,7 +160,11 @@ class _LibraryListRowState extends State<LibraryListRow> {
             child: finished
                 ? Align(
                     alignment: Alignment.centerRight,
-                    child: Icon(Icons.check_circle_rounded, size: 18, color: cs.onSurfaceVariant),
+                    child: hint(
+                      skimmed ? AppLocalizations.of(context)!.readStatusSkimmed : AppLocalizations.of(context)!.finished,
+                      Icon(skimmed ? Icons.fast_forward_rounded : Icons.check_circle_rounded,
+                          size: 18, color: cs.onSurfaceVariant),
+                    ),
                   )
                 : progress > 0
                     ? Row(children: [
@@ -131,7 +186,23 @@ class _LibraryListRowState extends State<LibraryListRow> {
                     : null,
           ),
           if (trailing.isNotEmpty)
-            SizedBox(width: 96, child: line(trailing, quiet, align: TextAlign.end)),
+            SizedBox(width: 96, child: line(trailing, quiet, align: TextAlign.end))
+          else if (unplayed > 0)
+            SizedBox(
+              width: 96,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: hint(
+                  unplayedLabel,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(10)),
+                    child: Text('$unplayed',
+                        style: tt.labelSmall?.copyWith(color: cs.onPrimary, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+              ),
+            ),
           // The hover buttons sit here, clear of the text.
           const SizedBox(width: 76),
         ]);

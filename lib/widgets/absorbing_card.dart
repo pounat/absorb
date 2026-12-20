@@ -125,6 +125,17 @@ class AbsorbingCard extends StatefulWidget {
     return null;
   }
 
+  /// The workspace player's cover for this, whether its tab is showing or not.
+  static CoverOriginState? workspaceCover(String itemId, String? episodeId) {
+    for (final card in _all) {
+      if (!card.faceIsBare || card.widget.preview || card._itemId != itemId) continue;
+      if (episodeId != null && card._playsEpisode != episodeId) continue;
+      final cover = card.coverOrigin;
+      if (cover != null) return cover;
+    }
+    return null;
+  }
+
   /// This book's card grown into the full player, when the card is on
   /// screen. Null otherwise; then [fullScreenRoute] slides it up instead.
   static PageRoute<void>? routeFromCard(String itemId, String? episodeId) {
@@ -261,8 +272,9 @@ class AbsorbingCardState extends State<AbsorbingCard>
 
   /// The Expressive look always has the Tonal card; the others have the one
   /// picked.
-  String get _cardBackground =>
-      expressiveNotifier.value && !AppPlatform.isTv ? 'tonal' : _cardBackgroundSet;
+  String get _cardBackground => PlayerSettings.einkMode
+      ? 'off'
+      : expressiveNotifier.value && !AppPlatform.isTv ? 'tonal' : _cardBackgroundSet;
   bool _speedAdjustedTime = true;
   double _progressTextScale = 1.0; // elapsed/remaining/percent text size (GH #230)
   double _savedSpeed = 1.0; // per-book or default speed for inactive display
@@ -1171,7 +1183,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
 
   Animation<double> get _buttonsFold => _sideBySide ? kAlwaysDismissedAnimation : _words;
 
-  bool _buttonShown(String id) => _buttonOrder.take(_visibleButtonCount).contains(id);
+  bool _buttonShown(String id) => _makeActions().showsOnCard(id);
 
   bool get _wantsWords =>
       LyricsService.instance.coversArtFor(_lyricsKey) &&
@@ -1274,7 +1286,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
         decoration: BoxDecoration(
           color: accent?.withValues(alpha: 0.15) ?? cs.onSurface.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(20),
@@ -1323,7 +1335,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
         ],
       ),
     );
-    final padded = Padding(padding: const EdgeInsets.only(top: 6), child: Center(heightFactor: 1, child: row));
+    final padded = Padding(padding: const EdgeInsets.only(top: 4), child: Center(heightFactor: 1, child: row));
     // With More among the buttons, or in the bar, this row is only there
     // for the words.
     final moreAbove = _moreInline || _barButtons;
@@ -1994,7 +2006,10 @@ class AbsorbingCardState extends State<AbsorbingCard>
                             FoldAway(
                               folded: _buttonsFold,
                               held: _foldedButtons,
-                              child: Column(mainAxisSize: MainAxisSize.min, children: _buildButtonGrid(accent, tt)),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: _buildButtonGrid(accent, tt, drawnScale: gridScale > 1.01 ? gridScale : 1),
+                              ),
                             ),
                             _moreRow(context, accent, tt, cs, l),
                           ],
@@ -2524,8 +2539,9 @@ class AbsorbingCardState extends State<AbsorbingCard>
 
   /// On the workspace the cover is where the details grow from.
   Widget _workspaceCoverOrigin(bool workspace, double radius, Widget cover) {
-    final picture = workspace ? backCover?.picture : null;
-    if (picture == null) return cover;
+    if (!workspace) return cover;
+    // A book with no cover still grows out of and back into its placeholder.
+    final picture = backCover?.picture ?? CoverPlaceholder(title: _title, author: _author);
     return CoverOrigin(key: _coverOrigin, item: widget.item, radius: radius, cover: picture, child: cover);
   }
 
@@ -2905,13 +2921,12 @@ class AbsorbingCardState extends State<AbsorbingCard>
     allInMore: _wordsUp && !_sideBySide && widget.presentation != AbsorbingCardPresentation.desktop,
   );
 
-  int get _visibleButtonCount => _buttonVisibleCount;
-
   List<Widget> _buildButtonGrid(
     Color accent,
     TextTheme tt, {
     bool showAll = false,
-  }) => _makeActions().buildButtonGrid(accent, tt, showAll: showAll);
+    double drawnScale = 1,
+  }) => _makeActions().buildButtonGrid(accent, tt, showAll: showAll, drawnScale: drawnScale);
 
   void _showMoreMenu(BuildContext context, Color accent, TextTheme tt) => _makeActions().showMoreMenu(accent, tt);
 

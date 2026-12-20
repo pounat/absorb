@@ -722,6 +722,47 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopAbsorbingQueueHint => '在书籍或单集上使用“添加到收听中”，即可放到这里。项目会按此顺序播放。';
 
   @override
+  String get desktopUnknownAuthor => 'Unknown author';
+
+  @override
+  String get desktopMute => 'Mute';
+
+  @override
+  String get desktopUnmute => 'Unmute';
+
+  @override
+  String desktopVolumePercent(int percent) {
+    return 'Volume $percent percent';
+  }
+
+  @override
+  String get desktopReplaceCovers => 'Replace covers';
+
+  @override
+  String get desktopReplaceDetails => 'Replace details';
+
+  @override
+  String get workspaceAccount => 'Account';
+
+  @override
+  String get workspaceDeselect => 'Deselect';
+
+  @override
+  String get workspaceSmallerCovers => 'Smaller covers';
+
+  @override
+  String get workspaceBiggerCovers => 'Bigger covers';
+
+  @override
+  String get workspaceKeepSidebarOpen => 'Keep sidebar expanded';
+
+  @override
+  String get workspaceUnpinSidebar => 'Unpin sidebar';
+
+  @override
+  String get workspaceSmartScope => 'Smart Scope';
+
+  @override
   String get absorbingDone => '完成';
 
   @override
@@ -2783,6 +2824,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get yirTopBook => '最佳书籍';
 
   @override
+  String get yirBooksListened => 'Books listened';
+
+  @override
+  String get yirTopNarrator => 'Top narrator';
+
+  @override
+  String get yirLongestFinished => 'Longest finished';
+
+  @override
   String get yirShare => '分享';
 
   @override
@@ -3534,6 +3584,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String chaptersLeftCount(int count) {
     return '剩余 $count 章';
+  }
+
+  @override
+  String chaptersShortCount(int count) {
+    return '$count ch';
   }
 
   @override
@@ -4588,6 +4643,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fullyAbsorbAction => '标记为已完成';
+
+  @override
+  String get fullyAbsorbAllAction => 'Fully Absorb All';
 
   @override
   String get removeFromAbsorbing => '从收听中移除';
@@ -5967,6 +6025,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cardLayoutHidden => '已隐藏';
+
+  @override
+  String get roundNameWake => 'Screen on';
+
+  @override
+  String get roundNameFind => 'Find';
+
+  @override
+  String get roundNameTranscript => 'Transcript';
+
+  @override
+  String cardLayoutLimit(int count) {
+    return 'Up to $count buttons on the card';
+  }
+
+  @override
+  String cardLayoutLimitBar(int count) {
+    return 'Up to $count buttons in the bar, counting More';
+  }
 
   @override
   String get speed => '速度';
@@ -8807,7 +8884,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tipsSheetAppLookDesc =>
-      'In Settings under Appearance, let the app take its color from the book you\'re playing. The Tonal style carries that color through every page.';
+      'In Settings under Appearance, let the app take its color from the book you\'re playing. The Expressive look carries that color through every page.';
 
   @override
   String get tipsSectionListening => 'Listening';
@@ -10547,6 +10624,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerChapters => '章节';
 
   @override
+  String get readerAudioChapters => 'Audio chapters';
+
+  @override
   String get readerSettings => '阅读器设置';
 
   @override
@@ -12227,6 +12307,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get comicRightToLeft => '从右到左（日漫）';
+
+  @override
+  String get readerDirection => 'Direction';
 
   @override
   String get comicNeedsConnection => '这本漫画需要从你的服务器逐页打开，因此需要联网。';
@@ -15450,6 +15533,49 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsGroupPlayerCard => 'Player card';
+
+  @override
+  String get settingsClassicWording => 'Classic wording';
+
+  @override
+  String get settingsClassicWordingOnSubtitle =>
+      'Using \"Play\", \"Now Playing\", \"Finished\"';
+
+  @override
+  String get settingsClassicWordingOffSubtitle =>
+      'Using \"Absorb\", \"Absorbing\", \"Fully Absorbed\"';
+
+  @override
+  String get settingsLockRotation => 'Lock rotation';
+
+  @override
+  String get settingsLockRotationOnSubtitle => 'Screen stays in portrait';
+
+  @override
+  String get settingsLockRotationOffSubtitle =>
+      'Screen can rotate with the device';
+
+  @override
+  String get settingsDuckInterruptions => 'Duck brief interruptions';
+
+  @override
+  String get settingsDuckInterruptionsOnSubtitle =>
+      'Notifications and prompts lower the volume instead of pausing';
+
+  @override
+  String get settingsDuckInterruptionsOffSubtitle =>
+      'Notifications and prompts pause playback';
+
+  @override
+  String get settingsAutoDownloadSeries => 'Auto-download series';
+
+  @override
+  String get settingsAutoDownloadSeriesOnSubtitle =>
+      'Starting a book in a series keeps the next books downloaded';
+
+  @override
+  String get settingsAutoDownloadSeriesOffSubtitle =>
+      'Turn on series downloads yourself from the series menu';
 
   @override
   String get lookLabel => 'Look';

@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/app_localizations.dart';
 import '../services/window_backdrop.dart';
 
 typedef DesktopSidebarBuilder =
@@ -115,8 +116,8 @@ class DesktopCollapsibleSidebar extends StatefulWidget {
     required this.onPinnedChanged,
     required this.builder,
     this.canPin = true,
-    this.pinTooltip = 'Keep sidebar expanded',
-    this.unpinTooltip = 'Unpin sidebar',
+    this.pinTooltip,
+    this.unpinTooltip,
   });
 
   static const panelKey = ValueKey<String>('desktop-collapsible-sidebar');
@@ -128,8 +129,8 @@ class DesktopCollapsibleSidebar extends StatefulWidget {
   final ValueChanged<bool> onPinnedChanged;
   final DesktopSidebarBuilder builder;
   final bool canPin;
-  final String pinTooltip;
-  final String unpinTooltip;
+  final String? pinTooltip;
+  final String? unpinTooltip;
 
   @override
   State<DesktopCollapsibleSidebar> createState() =>
@@ -243,8 +244,8 @@ class _DesktopCollapsibleSidebarState extends State<DesktopCollapsibleSidebar> {
                         right: 8,
                         child: Tooltip(
                           message: widget.pinned
-                              ? widget.unpinTooltip
-                              : widget.pinTooltip,
+                              ? widget.unpinTooltip ?? AppLocalizations.of(context)!.workspaceUnpinSidebar
+                              : widget.pinTooltip ?? AppLocalizations.of(context)!.workspaceKeepSidebarOpen,
                           child: IconButton(
                             key: DesktopCollapsibleSidebar.pinButtonKey,
                             onPressed: () =>

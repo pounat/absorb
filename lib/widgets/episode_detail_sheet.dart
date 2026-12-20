@@ -20,6 +20,10 @@ import 'overlay_toast.dart';
 import 'absorb_placement.dart';
 import 'playlist_picker_sheet.dart';
 import 'action_pill.dart';
+import 'main_action_button.dart';
+import 'grow_in.dart';
+import 'absorbing_shared.dart' show AbsorbingWave;
+import 'absorb_wave_icon.dart';
 import 'book_detail_sheet.dart' show showItemFullCover;
 import '../utils/phone_sideways.dart';
 import 'adaptive_modal.dart';
@@ -467,21 +471,6 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
 
             const SizedBox(height: 12),
 
-            // Progress bar
-            if (progress > 0) ...[
-              ClipRRect(borderRadius: BorderRadius.circular(3),
-                child: LinearProgressIndicator(
-                  value: progress.clamp(0.0, 1.0), minHeight: 4,
-                  backgroundColor: cs.onSurface.withValues(alpha: 0.1),
-                  valueColor: AlwaysStoppedAnimation(
-                    isFinished ? cs.primary.withValues(alpha: 0.4) : cs.primary),
-                )),
-              const SizedBox(height: 4),
-              Text(l.percentComplete((progress * 100).toStringAsFixed(1)), textAlign: TextAlign.center,
-                style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
-              const SizedBox(height: 12),
-            ],
-
             // Play button (full width, matching book detail)
             _playButton(cs, tt, l, progress, isFinished),
             const SizedBox(height: 12),
@@ -531,7 +520,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
                 child: Row(children: [
                   Text(l.chaptersCount(_chapters.length), style: tt.titleSmall?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
                   const Spacer(), Icon(_chaptersExpanded ? Icons.expand_less : Icons.expand_more, color: cs.onSurface.withValues(alpha: 0.3), size: 20)])),
-              if (_chaptersExpanded) ...[const SizedBox(height: 8),
+              GrowIn(show: _chaptersExpanded, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const SizedBox(height: 8),
                 ..._chapters.asMap().entries.map((e) {
                   final ch = e.value as Map<String, dynamic>;
                   return Padding(padding: const EdgeInsets.symmetric(vertical: 3),
@@ -540,7 +529,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
                       Expanded(child: Text(ch['title'] as String? ?? l.chapterNumber(e.key + 1), maxLines: 1, overflow: TextOverflow.ellipsis, style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.6)))),
                       Text(formatHm(((ch['end'] as num?)?.toDouble() ?? 0) - ((ch['start'] as num?)?.toDouble() ?? 0)), style: tt.labelSmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.3))),
                     ]));
-                })]],
+                })]))],
 
             // Description
             if (_rawDescription.isNotEmpty)
@@ -621,20 +610,34 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
   }
 
   Widget _playButton(ColorScheme cs, TextTheme tt, AppLocalizations l, double progress, bool isFinished) {
-    return SizedBox(height: 52, child: FilledButton.icon(
-      onPressed: _play,
-      icon: Icon(
-        progress > 0 && !isFinished ? Icons.play_arrow_rounded : Icons.podcasts_rounded,
-        size: 24,
-      ),
-      label: Text(
-        progress > 0 && !isFinished ? l.episodeDetailResume : l.episodeDetailPlayEpisode,
-        style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.onPrimary),
-      ),
-      style: FilledButton.styleFrom(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
-    ));
+    return ListenableBuilder(
+      listenable: AudioPlayerService(),
+      builder: (context, _) {
+        final player = AudioPlayerService();
+        final playing = player.currentItemId == _itemId && player.currentEpisodeId == _episodeId && player.isPlaying;
+        final w = Wording.of(context);
+        return MainActionButton(
+          icon: playing
+              ? AbsorbingWave(color: cs.onPrimary)
+              : isFinished
+                  ? AbsorbReplayIcon(size: 24, color: cs.onPrimary)
+                  : Icon(Icons.waves_rounded, size: 24, color: cs.onPrimary),
+          label: playing ? w.absorbing : isFinished ? w.absorbAgain : w.absorb,
+          color: cs.primary,
+          onColor: cs.onPrimary,
+          progress: progress > 0 && !isFinished ? progress : null,
+          onTap: playing ? _showPlayer : _play,
+        );
+      },
+    );
+  }
+
+  /// Already playing, the button goes to its card as a book's does.
+  void _showPlayer() {
+    if (FlipToPlayer.begin(context, _itemId, episodeId: _episodeId) == null) {
+      Navigator.of(context, rootNavigator: true).popUntil((route) => route.isFirst);
+    }
+    AppShell.goToAbsorbingGlobal();
   }
 
   /// Download, Fully Absorb and More as a row of tiles, as a book's
@@ -679,7 +682,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
             id: 'finish',
             icon: isFinished ? Icons.check_circle_rounded : Icons.check_circle_outline_rounded,
             label: isFinished ? Wording.of(context).fullyAbsorbed : Wording.of(context).fullyAbsorbAction,
-            tint: isFinished ? Colors.green : null,
+            tint: isFinished ? dlGreen : null,
             onTap: _toggleFinished,
           ),
           ActionPillData(

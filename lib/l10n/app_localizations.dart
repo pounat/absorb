@@ -1458,6 +1458,84 @@ abstract class AppLocalizations {
   /// **'Use Add to Absorbing on a book or episode to put it here. Items play in this order.'**
   String get desktopAbsorbingQueueHint;
 
+  /// No description provided for @desktopUnknownAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown author'**
+  String get desktopUnknownAuthor;
+
+  /// No description provided for @desktopMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get desktopMute;
+
+  /// No description provided for @desktopUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get desktopUnmute;
+
+  /// No description provided for @desktopVolumePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume {percent} percent'**
+  String desktopVolumePercent(int percent);
+
+  /// No description provided for @desktopReplaceCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace covers'**
+  String get desktopReplaceCovers;
+
+  /// No description provided for @desktopReplaceDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace details'**
+  String get desktopReplaceDetails;
+
+  /// No description provided for @workspaceAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get workspaceAccount;
+
+  /// No description provided for @workspaceDeselect.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect'**
+  String get workspaceDeselect;
+
+  /// No description provided for @workspaceSmallerCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller covers'**
+  String get workspaceSmallerCovers;
+
+  /// No description provided for @workspaceBiggerCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Bigger covers'**
+  String get workspaceBiggerCovers;
+
+  /// No description provided for @workspaceKeepSidebarOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep sidebar expanded'**
+  String get workspaceKeepSidebarOpen;
+
+  /// No description provided for @workspaceUnpinSidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin sidebar'**
+  String get workspaceUnpinSidebar;
+
+  /// No description provided for @workspaceSmartScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Scope'**
+  String get workspaceSmartScope;
+
   /// No description provided for @absorbingDone.
   ///
   /// In en, this message translates to:
@@ -5160,6 +5238,24 @@ abstract class AppLocalizations {
   /// **'Top book'**
   String get yirTopBook;
 
+  /// No description provided for @yirBooksListened.
+  ///
+  /// In en, this message translates to:
+  /// **'Books listened'**
+  String get yirBooksListened;
+
+  /// No description provided for @yirTopNarrator.
+  ///
+  /// In en, this message translates to:
+  /// **'Top narrator'**
+  String get yirTopNarrator;
+
+  /// No description provided for @yirLongestFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest finished'**
+  String get yirLongestFinished;
+
   /// No description provided for @yirShare.
   ///
   /// In en, this message translates to:
@@ -6419,6 +6515,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} ch left'**
   String chaptersLeftCount(int count);
+
+  /// No description provided for @chaptersShortCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} ch'**
+  String chaptersShortCount(int count);
 
   /// No description provided for @sectionDownloadsAndStorage.
   ///
@@ -8351,6 +8453,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fully Absorb'**
   String get fullyAbsorbAction;
+
+  /// No description provided for @fullyAbsorbAllAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Fully Absorb All'**
+  String get fullyAbsorbAllAction;
 
   /// No description provided for @removeFromAbsorbing.
   ///
@@ -10881,6 +10989,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hidden'**
   String get cardLayoutHidden;
+
+  /// No description provided for @roundNameWake.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen on'**
+  String get roundNameWake;
+
+  /// No description provided for @roundNameFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get roundNameFind;
+
+  /// No description provided for @roundNameTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript'**
+  String get roundNameTranscript;
+
+  /// No description provided for @cardLayoutLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count} buttons on the card'**
+  String cardLayoutLimit(int count);
+
+  /// No description provided for @cardLayoutLimitBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count} buttons in the bar, counting More'**
+  String cardLayoutLimitBar(int count);
 
   /// No description provided for @speed.
   ///
@@ -15176,7 +15314,7 @@ abstract class AppLocalizations {
   /// No description provided for @tipsSheetCoverPlayPauseDesc.
   ///
   /// In en, this message translates to:
-  /// **'Turn on Cover play/pause in Settings under Absorbing Cards, then tap the cover on any card to play or pause. The controls below lose their play button to make room.'**
+  /// **'Turn on Cover play/pause in Settings under Playback, then tap the cover on any card to play or pause. The controls below lose their play button to make room.'**
   String get tipsSheetCoverPlayPauseDesc;
 
   /// No description provided for @tipsSheetFullScreenPlayerTitle.
@@ -15620,7 +15758,7 @@ abstract class AppLocalizations {
   /// No description provided for @tipsSheetAppLookDesc.
   ///
   /// In en, this message translates to:
-  /// **'In Settings under Appearance, let the app take its color from the book you\'re playing. The Tonal style carries that color through every page.'**
+  /// **'In Settings under Appearance, let the app take its color from the book you\'re playing. The Expressive look carries that color through every page.'**
   String get tipsSheetAppLookDesc;
 
   /// No description provided for @tipsSectionListening.
@@ -18725,6 +18863,12 @@ abstract class AppLocalizations {
   /// **'Chapters'**
   String get readerChapters;
 
+  /// No description provided for @readerAudioChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio chapters'**
+  String get readerAudioChapters;
+
   /// No description provided for @readerSettings.
   ///
   /// In en, this message translates to:
@@ -21736,6 +21880,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Right to left (manga)'**
   String get comicRightToLeft;
+
+  /// Short name under the reading direction button in the comic reader's bottom panel
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get readerDirection;
 
   /// No description provided for @comicNeedsConnection.
   ///
@@ -27172,6 +27322,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Player card'**
   String get settingsGroupPlayerCard;
+
+  /// No description provided for @settingsClassicWording.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic wording'**
+  String get settingsClassicWording;
+
+  /// No description provided for @settingsClassicWordingOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Using \"Play\", \"Now Playing\", \"Finished\"'**
+  String get settingsClassicWordingOnSubtitle;
+
+  /// No description provided for @settingsClassicWordingOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Using \"Absorb\", \"Absorbing\", \"Fully Absorbed\"'**
+  String get settingsClassicWordingOffSubtitle;
+
+  /// No description provided for @settingsLockRotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock rotation'**
+  String get settingsLockRotation;
+
+  /// No description provided for @settingsLockRotationOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen stays in portrait'**
+  String get settingsLockRotationOnSubtitle;
+
+  /// No description provided for @settingsLockRotationOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen can rotate with the device'**
+  String get settingsLockRotationOffSubtitle;
+
+  /// No description provided for @settingsDuckInterruptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Duck brief interruptions'**
+  String get settingsDuckInterruptions;
+
+  /// No description provided for @settingsDuckInterruptionsOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications and prompts lower the volume instead of pausing'**
+  String get settingsDuckInterruptionsOnSubtitle;
+
+  /// No description provided for @settingsDuckInterruptionsOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications and prompts pause playback'**
+  String get settingsDuckInterruptionsOffSubtitle;
+
+  /// No description provided for @settingsAutoDownloadSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-download series'**
+  String get settingsAutoDownloadSeries;
+
+  /// No description provided for @settingsAutoDownloadSeriesOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting a book in a series keeps the next books downloaded'**
+  String get settingsAutoDownloadSeriesOnSubtitle;
+
+  /// No description provided for @settingsAutoDownloadSeriesOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on series downloads yourself from the series menu'**
+  String get settingsAutoDownloadSeriesOffSubtitle;
 
   /// No description provided for @lookLabel.
   ///

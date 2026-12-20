@@ -8657,7 +8657,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       case 'chapters':
         return (
           icon: Icons.list_rounded,
-          label: l.chapters,
+          label: l.readerAudioChapters,
           tint: null,
           enabled: true,
           onTap: () => _showAudioChapters(accent, Theme.of(context).textTheme),
@@ -8861,6 +8861,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                   leading: Icon(
                       buttonDefById(id)?.icon ?? _readerAction(id).icon),
                   title: Text(switch (buttonDefById(id)) {
+                    _ when id == 'chapters' => l.readerAudioChapters,
                     final def? => localizedCardButtonLabel(l, def),
                     null => _readerAction(id).label,
                   }),
@@ -9272,10 +9273,10 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
               small(_forwardIcon, l.skipForward, () => _skipFromPill(true)),
               small(Icons.keyboard_arrow_down_rounded, l.readerTuckPlayer, () => _setPillDown(true),
                   color: dim, size: 24),
-              small(Icons.keyboard_arrow_up_rounded, l.readerMoreControls, _toggleControls, color: dim, size: 24),
+              small(Icons.keyboard_arrow_up_rounded, l.readerTapMenu, _toggleControls, color: dim, size: 24),
             ])
           : Center(
-              child: small(Icons.keyboard_arrow_up_rounded, l.readerMoreControls, _toggleControls, color: dim)),
+              child: small(Icons.keyboard_arrow_up_rounded, l.readerTapMenu, _toggleControls, color: dim)),
       wayBack: FilledButton.icon(
         onPressed: _backToNarration,
         icon: const Icon(Icons.my_location_rounded, size: 18),
@@ -9440,6 +9441,85 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     );
   }
 
+  /// The highlight colors and what else can be done with the selected text.
+  Widget _selectionToolbar(ColorScheme cs) {
+    final l = AppLocalizations.of(context)!;
+    final eink = PlayerSettings.einkMode;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: ClickShield(child: Material(
+          elevation: eink ? 0 : 8,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
+            side: eink ? BorderSide(color: cs.outline) : BorderSide.none,
+          ),
+          color: cs.surfaceContainer,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 12, 10, 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    for (final color in HighlightColor.values)
+                      Expanded(
+                        child: _HighlightColorButton(
+                          color: Color(int.parse('FF${color.hex.substring(1)}', radix: 16)),
+                          onTap: () => _addHighlight(color),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    IconButton(
+                      icon: Icon(Icons.copy_rounded, color: cs.onSurfaceVariant),
+                      onPressed: _copySelection,
+                      tooltip: l.readerTooltipCopy,
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.search_rounded, color: cs.onSurfaceVariant),
+                      onPressed: _searchSelection,
+                      tooltip: l.readerTooltipSearch,
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.menu_book_rounded, color: cs.onSurfaceVariant),
+                      onPressed: _defineSelection,
+                      tooltip: l.readerTooltipDefine,
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.translate_rounded, color: cs.onSurfaceVariant),
+                      onPressed: _translateSelection,
+                      tooltip: l.readerTooltipTranslate,
+                    ),
+                    if (_transcriptionOn || _useNarration)
+                      IconButton(
+                        icon: Icon(
+                            _useNarration ? Icons.play_arrow_rounded : Icons.headphones_rounded,
+                            color: cs.onSurfaceVariant),
+                        onPressed: _findInAudiobookFromSelection,
+                        tooltip: _useNarration
+                            ? l.narrationPlayFromHere
+                            : l.findInAudiobook,
+                      ),
+                    IconButton(
+                      icon: Icon(Icons.close_rounded, color: cs.onSurfaceVariant),
+                      onPressed: _dismissSelection,
+                      tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        )),
+      ),
+    );
+  }
+
   /// The accent as drawn on the page. E-ink builds are monochrome, so the
   /// theme accent is black and vanishes on the dark and grey looks; the
   /// page's own text colour stands in whenever the accent would not contrast
@@ -9480,7 +9560,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
         Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
-            child: Text(_error ?? 'Unknown error', textAlign: TextAlign.center,
+            child: Text(_error ?? AppLocalizations.of(context)!.noEbookFileFound, textAlign: TextAlign.center,
                 style: TextStyle(color: cs.onSurfaceVariant)),
           ),
         ),
@@ -9738,7 +9818,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
           if (!_pinTop)
             AnimatedOpacity(
               opacity: _showControls ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 200),
+              duration: PlayerSettings.einkMode ? Duration.zero : const Duration(milliseconds: 200),
               child: IgnorePointer(
                 ignoring: !_showControls,
                 child: ExcludeFocus(
@@ -9877,83 +9957,18 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
             ),
           ),
 
-          // Selection toolbar - appears when text is selected. It spans the
-          // screen so ten colors get room to be a decent size.
-          if (_selectionRect != null && _selectionCfi != null)
-            Positioned(
-              left: 12,
-              right: 12,
-              bottom: MediaQuery.of(context).padding.bottom + 16,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: ClickShield(child: Material(
-                    elevation: 8,
-                    borderRadius: BorderRadius.circular(28),
-                    color: cs.surfaceContainer,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 12, 10, 4),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              for (final color in HighlightColor.values)
-                                Expanded(
-                                  child: _HighlightColorButton(
-                                    color: Color(int.parse('FF${color.hex.substring(1)}', radix: 16)),
-                                    onTap: () => _addHighlight(color),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              IconButton(
-                                icon: Icon(Icons.copy_rounded, color: cs.onSurfaceVariant),
-                                onPressed: _copySelection,
-                                tooltip: AppLocalizations.of(context)!.readerTooltipCopy,
-                              ),
-                              IconButton(
-                                icon: Icon(Icons.search_rounded, color: cs.onSurfaceVariant),
-                                onPressed: _searchSelection,
-                                tooltip: AppLocalizations.of(context)!.readerTooltipSearch,
-                              ),
-                              IconButton(
-                                icon: Icon(Icons.menu_book_rounded, color: cs.onSurfaceVariant),
-                                onPressed: _defineSelection,
-                                tooltip: AppLocalizations.of(context)!.readerTooltipDefine,
-                              ),
-                              IconButton(
-                                icon: Icon(Icons.translate_rounded, color: cs.onSurfaceVariant),
-                                onPressed: _translateSelection,
-                                tooltip: AppLocalizations.of(context)!.readerTooltipTranslate,
-                              ),
-                              if (_transcriptionOn || _useNarration)
-                                IconButton(
-                                  icon: Icon(
-                                      _useNarration ? Icons.play_arrow_rounded : Icons.headphones_rounded,
-                                      color: cs.onSurfaceVariant),
-                                  onPressed: _findInAudiobookFromSelection,
-                                  tooltip: _useNarration
-                                      ? AppLocalizations.of(context)!.narrationPlayFromHere
-                                      : AppLocalizations.of(context)!.findInAudiobook,
-                                ),
-                              IconButton(
-                                icon: Icon(Icons.close_rounded, color: cs.onSurfaceVariant),
-                                onPressed: _dismissSelection,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  )),
-                ),
-              ),
+          // Selection toolbar - grows up from the bottom edge when text is
+          // selected. It spans the screen so ten colors get room to be a
+          // decent size.
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: MediaQuery.of(context).padding.bottom + 16,
+            child: ReaderPopIn(
+              alignment: Alignment.bottomCenter,
+              child: _selectionRect != null && _selectionCfi != null ? _selectionToolbar(cs) : null,
             ),
+          ),
 
         ],
       );

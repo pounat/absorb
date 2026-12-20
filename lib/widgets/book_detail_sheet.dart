@@ -66,6 +66,7 @@ import 'narrator_books_sheet.dart';
 import 'series_books_sheet.dart';
 import 'absorbing_shared.dart';
 import 'action_pill.dart';
+import 'grow_in.dart';
 import 'html_description.dart';
 import 'metadata_lookup_sheet.dart';
 import 'playlist_picker_sheet.dart';
@@ -234,7 +235,7 @@ class BookDetailInfoChip extends StatelessWidget {
             size: 12,
             color: onTap != null
                 ? cs.tertiary
-                : cs.onSurface.withValues(alpha: 0.3),
+                : fadedInk(context, 0.3),
           ),
           const SizedBox(width: 4),
           Flexible(
@@ -1365,6 +1366,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                 child: Stack(children: [
                   if (showFill) Positioned.fill(child: ButtonProgressFill(value: fill, color: onAccent.withValues(alpha: 0.22))),
                   Center(
+                    child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: showFill ? 48 : 12),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       showAbsorbingState
                           ? SizedBox(
@@ -1378,7 +1381,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                                   ? AbsorbReplayIcon(size: 24, color: onAccent)
                                   : Icon(Icons.waves_rounded, size: 24, color: onAccent),
                       const SizedBox(width: 8),
-                      Text(
+                      Flexible(child: Text(
                         showAbsorbingState
                             ? Wording.of(context).absorbing
                             : fetching
@@ -1388,10 +1391,13 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                                     : isFinished
                                         ? Wording.of(context).absorbAgain
                                         : Wording.of(context).absorb,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: tt.titleMedium
                             ?.copyWith(fontWeight: FontWeight.w600, color: onAccent),
-                      ),
+                      )),
                     ]),
+                    ),
                   ),
                   if (showFill)
                     Positioned(
@@ -1564,7 +1570,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           id: 'finish',
           icon: isFinished ? Icons.check_circle_rounded : Icons.check_circle_outline_rounded,
           label: isFinished ? Wording.of(context).fullyAbsorbed : Wording.of(context).fullyAbsorbAction,
-          tint: isFinished ? Colors.green : null,
+          tint: isFinished ? dlGreen : null,
           onTap: () => isFinished
               ? _markNotFinished(context, auth, currentTime, duration)
               : _markFinished(context, auth, duration),
@@ -1676,7 +1682,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         HtmlDescription(
           html: descRaw,
           maxLines: null,
-          style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.7), height: 1.5),
+          style: tt.bodySmall?.copyWith(color: fadedInk(context, 0.7), height: 1.5),
           linkColor: accent,
         )],
       if (bookOrbitOnline) ...[
@@ -1719,9 +1725,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
                           turns: _finishedChaptersExpanded ? 0.5 : 0,
                           duration: anim,
                           child: Icon(Icons.expand_more_rounded,
-                              size: 18, color: cs.onSurface.withValues(alpha: 0.4)))),
+                              size: 18, color: fadedInk(context, 0.4)))),
                       Expanded(child: Text(l.detailChaptersFinished(done),
-                          style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.5)))),
+                          style: tt.bodySmall?.copyWith(color: fadedInk(context, 0.5)))),
                     ]),
                   ),
                 ),
@@ -1749,20 +1755,20 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         GestureDetector(onTap: () => setState(() => _bookmarksExpanded = !_bookmarksExpanded),
           child: Row(children: [
             Text(l.bookmarksWithCount(_bookmarks.length), style: tt.titleSmall?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
-            const Spacer(), Icon(_bookmarksExpanded ? Icons.expand_less : Icons.expand_more, color: cs.onSurface.withValues(alpha: 0.3), size: 20)])),
-        if (_bookmarksExpanded) ...[const SizedBox(height: 8),
+            const Spacer(), Icon(_bookmarksExpanded ? Icons.expand_less : Icons.expand_more, color: fadedInk(context, 0.3), size: 20)])),
+        GrowIn(show: _bookmarksExpanded, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const SizedBox(height: 8),
           ..._bookmarks.map((bm) {
             final hasNote = bm.note != null && bm.note!.isNotEmpty;
             return Padding(padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(width: 56, child: Text(bm.formattedAt(_displaySpeed), style: tt.labelSmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.3)))),
+                SizedBox(width: 56, child: Text(bm.formattedAt(_displaySpeed), style: tt.labelSmall?.copyWith(color: fadedInk(context, 0.3)))),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(bm.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.6))),
+                  Text(bm.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: tt.bodySmall?.copyWith(color: fadedInk(context, 0.6))),
                   if (hasNote)
-                    Text(bm.note!, maxLines: 2, overflow: TextOverflow.ellipsis, style: tt.labelSmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.35))),
+                    Text(bm.note!, maxLines: 2, overflow: TextOverflow.ellipsis, style: tt.labelSmall?.copyWith(color: fadedInk(context, 0.35))),
                 ])),
               ]));
-          })]],
+          })]))],
       if (_similar.isNotEmpty && !lib.isOffline) ...[
         const SizedBox(height: 16),
         Text(l.moreLikeThis, style: tt.titleSmall?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
@@ -2024,10 +2030,10 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         Row(children: [
           Text(l.personalNoteTitle, style: tt.titleSmall?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
           const Spacer(),
-          Icon(Icons.edit_rounded, size: 16, color: cs.onSurface.withValues(alpha: 0.4)),
+          Icon(Icons.edit_rounded, size: 16, color: fadedInk(context, 0.4)),
         ]),
         const SizedBox(height: 6),
-        Text(note, style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.7), height: 1.5)),
+        Text(note, style: tt.bodySmall?.copyWith(color: fadedInk(context, 0.7), height: 1.5)),
       ]),
     );
   }
@@ -2890,7 +2896,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         HtmlDescription(
           html: descRaw,
           maxLines: null,
-          style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.7), height: 1.5),
+          style: tt.bodySmall?.copyWith(color: fadedInk(context, 0.7), height: 1.5),
           linkColor: accent,
         ),
       ],
@@ -3278,7 +3284,6 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
 
 
   List<Widget> _buildStars(double rating, Color accent) {
-    final cs = Theme.of(context).colorScheme;
     final stars = <Widget>[];
     final fullStars = rating.floor();
     final hasHalf = (rating - fullStars) >= 0.4;
@@ -3288,7 +3293,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       } else if (i == fullStars && hasHalf) {
         stars.add(Icon(Icons.star_half_rounded, size: 16, color: accent));
       } else {
-        stars.add(Icon(Icons.star_outline_rounded, size: 16, color: cs.onSurface.withValues(alpha: 0.24)));
+        stars.add(Icon(Icons.star_outline_rounded, size: 16, color: fadedInk(context, 0.24)));
       }
     }
     return stars;
@@ -4081,7 +4086,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       selected: isCurrent,
       selectedTileColor: accent.withValues(alpha: 0.1),
       leading: SizedBox(width: 28, child: done
-          ? Icon(Icons.check_rounded, size: 16, color: cs.onSurfaceVariant.withValues(alpha: 0.4))
+          ? Icon(Icons.check_rounded, size: 16, color: fadedInk(context, 0.4))
           : Text('${i + 1}', textAlign: TextAlign.center,
               style: tt.labelMedium?.copyWith(
                   fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w400,
@@ -4092,11 +4097,11 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
               color: isCurrent
                   ? cs.onSurface
                   : done
-                      ? cs.onSurface.withValues(alpha: 0.4)
-                      : cs.onSurface.withValues(alpha: 0.7))),
+                      ? fadedInk(context, 0.4)
+                      : fadedInk(context, 0.7))),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         Text('$pct%', style: tt.labelSmall?.copyWith(
-            color: isCurrent ? accent.withValues(alpha: 0.7) : cs.onSurface.withValues(alpha: 0.24),
+            color: isCurrent ? accent.withValues(alpha: 0.7) : fadedInk(context, 0.24),
             fontSize: 10, fontWeight: FontWeight.w600)),
         const SizedBox(width: 8),
         Text(formatHm((end - start) / _displaySpeed), style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant)),

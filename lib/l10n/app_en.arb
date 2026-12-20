@@ -329,6 +329,26 @@
   "fullScreenLeave": "Leave full screen",
   "miniPlayerBack": "Back to Absorb",
   "desktopAbsorbingQueueHint": "Use Add to Absorbing on a book or episode to put it here. Items play in this order.",
+  "desktopUnknownAuthor": "Unknown author",
+  "desktopMute": "Mute",
+  "desktopUnmute": "Unmute",
+  "desktopVolumePercent": "Volume {percent} percent",
+  "@desktopVolumePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "desktopReplaceCovers": "Replace covers",
+  "desktopReplaceDetails": "Replace details",
+  "workspaceAccount": "Account",
+  "workspaceDeselect": "Deselect",
+  "workspaceSmallerCovers": "Smaller covers",
+  "workspaceBiggerCovers": "Bigger covers",
+  "workspaceKeepSidebarOpen": "Keep sidebar expanded",
+  "workspaceUnpinSidebar": "Unpin sidebar",
+  "workspaceSmartScope": "Smart Scope",
   "absorbingDone": "Done",
   "absorbingNoDownloadedEpisodes": "No downloaded episodes",
   "absorbingNoDownloadedBooks": "No downloaded books",
@@ -1327,6 +1347,9 @@
   "yirListened": "Listened",
   "yirTopAuthors": "Top authors",
   "yirTopBook": "Top book",
+  "yirBooksListened": "Books listened",
+  "yirTopNarrator": "Top narrator",
+  "yirLongestFinished": "Longest finished",
   "yirShare": "Share",
   "yirSavePicture": "Save picture",
   "yirSaved": "Saved to Downloads",
@@ -1846,6 +1869,14 @@
   "cancelTimer": "Cancel timer",
   "chaptersLeftCount": "{count} ch left",
   "@chaptersLeftCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chaptersShortCount": "{count} ch",
+  "@chaptersShortCount": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -2399,6 +2430,7 @@
   "absorbAudioNotDownloadedEbookOnly": "Audio not downloaded, ebook only",
   "fullyAbsorbed": "Fully Absorbed",
   "fullyAbsorbAction": "Fully Absorb",
+  "fullyAbsorbAllAction": "Fully Absorb All",
   "removeFromAbsorbing": "Remove from Absorbing",
   "addToAbsorbing": "Add to Absorbing",
   "absorbNext": "Absorb Next",
@@ -3204,6 +3236,25 @@
   "cardIconsOnlyChip": "Icons only",
   "cardMoreInGridChip": "\"More\" in grid",
   "cardLayoutHidden": "Hidden",
+  "roundNameWake": "Screen on",
+  "roundNameFind": "Find",
+  "roundNameTranscript": "Transcript",
+  "cardLayoutLimit": "Up to {count} buttons on the card",
+  "@cardLayoutLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cardLayoutLimitBar": "Up to {count} buttons in the bar, counting More",
+  "@cardLayoutLimitBar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "speed": "Speed",
   "details": "Details",
   "episodeDetailsLabel": "Episode Details",
@@ -4984,7 +5035,7 @@
   "tipsSheetQuickBookmarksTitle": "Quick Bookmarks",
   "tipsSheetQuickBookmarksDesc": "Long-press the bookmark button on any card to instantly drop a bookmark at your current position without opening the bookmark sheet.",
   "tipsSheetCoverPlayPauseTitle": "Cover Play/Pause",
-  "tipsSheetCoverPlayPauseDesc": "Turn on Cover play/pause in Settings under Absorbing Cards, then tap the cover on any card to play or pause. The controls below lose their play button to make room.",
+  "tipsSheetCoverPlayPauseDesc": "Turn on Cover play/pause in Settings under Playback, then tap the cover on any card to play or pause. The controls below lose their play button to make room.",
   "tipsSheetFullScreenPlayerTitle": "Full Screen Player",
   "tipsSheetFullScreenPlayerDesc": "Swipe up on any absorbing card to open the full screen player. Swipe down to dismiss it.",
   "tipsSheetQuickAddAbsorbingTitle": "Quick Add to Absorbing",
@@ -5058,7 +5109,7 @@
   "tipsSheetEditLayoutTitle": "Arrange the Card's Buttons",
   "tipsSheetEditLayoutDesc": "Open More on a card and tap the pencil to pick which buttons show on the card and in what order.",
   "tipsSheetAppLookTitle": "Color From the Cover",
-  "tipsSheetAppLookDesc": "In Settings under Appearance, let the app take its color from the book you're playing. The Tonal style carries that color through every page.",
+  "tipsSheetAppLookDesc": "In Settings under Appearance, let the app take its color from the book you're playing. The Expressive look carries that color through every page.",
   "tipsSectionListening": "Listening",
   "tipsSectionReading": "Reading",
   "tipsSectionFinding": "Finding books",
@@ -5993,6 +6044,7 @@
   "readerCouldNotOpen": "This ebook couldn't be opened. The file may be damaged.",
   "moreActions": "More",
   "readerChapters": "Chapters",
+  "readerAudioChapters": "Audio chapters",
   "readerSettings": "Reader Settings",
   "readerFontSize": "Font Size",
   "readerLineSpacing": "Line Spacing",
@@ -6741,6 +6793,10 @@
   "comicBookmarkRemoveFailed": "Couldn't remove the bookmark from the server. Try again when you're online.",
   "comicLeftToRight": "Left to right",
   "comicRightToLeft": "Right to left (manga)",
+  "readerDirection": "Direction",
+  "@readerDirection": {
+    "description": "Short name under the reading direction button in the comic reader's bottom panel"
+  },
   "comicNeedsConnection": "This comic opens page by page from your server, so it needs a connection.",
   "comicNoPages": "No pages found in this comic.",
   "boAdminTitle": "Server admin",
@@ -8211,6 +8267,18 @@
   "settingsGroupGlow": "Glow",
   "settingsGroupStyle": "Backgrounds",
   "settingsGroupPlayerCard": "Player card",
+  "settingsClassicWording": "Classic wording",
+  "settingsClassicWordingOnSubtitle": "Using \"Play\", \"Now Playing\", \"Finished\"",
+  "settingsClassicWordingOffSubtitle": "Using \"Absorb\", \"Absorbing\", \"Fully Absorbed\"",
+  "settingsLockRotation": "Lock rotation",
+  "settingsLockRotationOnSubtitle": "Screen stays in portrait",
+  "settingsLockRotationOffSubtitle": "Screen can rotate with the device",
+  "settingsDuckInterruptions": "Duck brief interruptions",
+  "settingsDuckInterruptionsOnSubtitle": "Notifications and prompts lower the volume instead of pausing",
+  "settingsDuckInterruptionsOffSubtitle": "Notifications and prompts pause playback",
+  "settingsAutoDownloadSeries": "Auto-download series",
+  "settingsAutoDownloadSeriesOnSubtitle": "Starting a book in a series keeps the next books downloaded",
+  "settingsAutoDownloadSeriesOffSubtitle": "Turn on series downloads yourself from the series menu",
   "lookLabel": "Look",
   "lookClassic": "Classic",
   "lookExpressive": "Expressive",

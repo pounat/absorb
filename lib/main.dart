@@ -259,6 +259,7 @@ final ValueNotifier<bool> einkModeNotifier = ValueNotifier(false);
 void applyEinkModeTheme(bool value) {
   PlayerSettings.einkMode = value;
   einkModeNotifier.value = value;
+  syncExpressiveLook();
 }
 
 /// Push every appearance setting from storage into the notifiers that drive
@@ -273,7 +274,7 @@ Future<void> applyAppearanceFromPrefs() async {
   applyTonalBackground(await PlayerSettings.getTonalBackground());
   applyEinkModeTheme(await PlayerSettings.getEinkMode());
   // A TV has only the Expressive look.
-  expressiveNotifier.value = AppPlatform.isTv || await PlayerSettings.getMaterialExpressive();
+  setExpressiveLook(AppPlatform.isTv || await PlayerSettings.getMaterialExpressive());
   applyColorSource(await PlayerSettings.getColorSource());
   applyManualSeed(await PlayerSettings.getManualSeedColor());
   await applyWallpaperSeed();
@@ -369,7 +370,7 @@ void main(List<String> args) async {
     tonalNotifier.value = await PlayerSettings.getTonalBackground();
     applyEinkModeTheme(await PlayerSettings.getEinkMode());
     // A TV has only the Expressive look.
-    expressiveNotifier.value = AppPlatform.isTv || await PlayerSettings.getMaterialExpressive();
+    setExpressiveLook(AppPlatform.isTv || await PlayerSettings.getMaterialExpressive());
     colorSourceNotifier.value = await PlayerSettings.getColorSource();
     manualSeedNotifier.value = Color(await PlayerSettings.getManualSeedColor());
     await applyWallpaperSeed();
@@ -1000,7 +1001,7 @@ class _AuthGateState extends State<AuthGate> {
     tonalNotifier.value = await PlayerSettings.getTonalBackground();
     applyEinkModeTheme(await PlayerSettings.getEinkMode());
     // A TV has only the Expressive look.
-    expressiveNotifier.value = AppPlatform.isTv || await PlayerSettings.getMaterialExpressive();
+    setExpressiveLook(AppPlatform.isTv || await PlayerSettings.getMaterialExpressive());
     colorSourceNotifier.value = await PlayerSettings.getColorSource();
     manualSeedNotifier.value = Color(await PlayerSettings.getManualSeedColor());
     await applyWallpaperSeed();
