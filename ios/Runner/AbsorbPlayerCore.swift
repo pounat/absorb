@@ -502,13 +502,7 @@ final class AbsorbPlayerCore: NSObject, AbsorbPlayerCoreProtocol, @unchecked Sen
     var elapsed = pos
     var chapterEnd: Double?
     let chapters = stashedChapterSpans(total: total)
-    var chapterIndex = chapters.firstIndex(where: { pos >= $0.start && pos < $0.end })
-    if chapterIndex == nil, let last = chapters.last, pos >= last.end {
-      // Just past the last chapter's end (files a little longer than the
-      // chapter list): keep showing the last chapter, as Flutter does.
-      chapterIndex = chapters.count - 1
-    }
-    if let idx = chapterIndex {
+    if let idx = Self.chapterIndex(at: pos, in: chapters) {
       let lines = stashedChapterLines()
       if idx < lines.count, lines[idx].count >= 2, !lines[idx][0].isEmpty {
         title = lines[idx][0]
@@ -563,6 +557,35 @@ final class AbsorbPlayerCore: NSObject, AbsorbPlayerCoreProtocol, @unchecked Sen
     }
     _chapterRestamp = work
     queue.asyncAfter(deadline: .now() + delay, execute: work)
+  }
+
+  /// The chapter at [pos], keeping the last one for a short while past its
+  /// end (files a little longer than the chapter list), as Flutter's
+  /// ChapterLookup.indexAtWithGrace does.
+  private static let chapterGraceS = 120.0
+
+  private static func chapterIndex(at pos: Double, in chapters: [(start: Double, end: Double)]) -> Int? {
+    if let idx = chapters.firstIndex(where: { pos >= $0.start && pos < $0.end }) { return idx }
+    if let last = chapters.last, pos >= last.end, pos <= last.end + chapterGraceS {
+      return chapters.count - 1
+    }
+    return nil
+  }
+
+  /// A lock screen or CarPlay drag lands at a position on the bar as
+  /// published above: undo the speed division and, in chapter progress mode,
+  /// add the playing chapter's start - the same as AudioPlayerHandler.seek.
+  private func bookPosition(fromDisplayed displayed: Double) -> Double {
+    let speed = Double(currentSpeed())
+    var pos = speed > 0 && speed != 1.0 ? displayed * speed : displayed
+    let defaults = UserDefaults(suiteName: Self.appGroup)
+    if defaults?.bool(forKey: "np_chapter_mode") ?? false {
+      let chapters = stashedChapterSpans(total: totalDuration())
+      if let idx = Self.chapterIndex(at: globalPosition(), in: chapters) {
+        pos += chapters[idx].start.rounded()
+      }
+    }
+    return pos
   }
 
   private func stashedChapterSpans(total: Double) -> [(start: Double, end: Double)] {
@@ -696,7 +719,8 @@ final class AbsorbPlayerCore: NSObject, AbsorbPlayerCoreProtocol, @unchecked Sen
       }
       self?.queue.async {
         guard self?.ensureLoaded() == true else { return }
-        self?.seekToGlobal(event.positionTime)
+        guard let self = self else { return }
+        self.seekToGlobal(self.bookPosition(fromDisplayed: event.positionTime))
       }
       return .success
     }

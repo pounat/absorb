@@ -346,8 +346,9 @@ static NSMutableDictionary *nowPlayingInfo = nil;
     // launch primer also write the Now Playing entry. Comparing only against
     // our own cache, a rewrite of the same text never went out, so their
     // entry (plain title and author, the whole book's length) stayed on the
-    // lock screen and CarPlay. Put ours back when theirs is showing.
-    if (!updated && mediaItem) {
+    // lock screen and CarPlay. Put ours back when theirs is showing - but not
+    // when idle: stop clears the entry on purpose.
+    if (!updated && mediaItem && processingState != ApsIdle) {
         NSDictionary *live = center.nowPlayingInfo;
         for (NSString *key in @[MPMediaItemPropertyTitle, MPMediaItemPropertyArtist,
                                 MPMediaItemPropertyAlbumTitle, MPMediaItemPropertyPlaybackDuration]) {
