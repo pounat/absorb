@@ -614,6 +614,7 @@ class LibraryProvider extends ChangeNotifier
           itemId: itemId,
           currentTime: currentTime,
           duration: duration,
+          serverUpdate: (mp['lastUpdate'] as num?)?.toInt() ?? 0,
         );
       }
     }

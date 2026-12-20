@@ -5196,6 +5196,9 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
         }) as Map<String, dynamic>;
         final rev = (saved['revision'] as num?)?.toInt();
         if (rev != null) _revisions[_key(bookId)] = rev;
+        // A progress list cached before this save would hand the old
+        // position back to the next refresh.
+        _recent.remove(_key('progress'));
         return 200;
       } on _BoHttpError catch (e) {
         if (e.status == 409) {

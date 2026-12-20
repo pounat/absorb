@@ -1098,6 +1098,8 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
     _progressMap = {};
     final progressList = auth.userJson?['mediaProgress'] as List<dynamic>?;
     if (progressList != null) {
+      unawaited(ProgressSyncService()
+          .rememberServerProgress(progressList.whereType<Map<String, dynamic>>()));
       for (final mp in progressList) {
         if (mp is Map<String, dynamic>) {
           final itemId = mp['libraryItemId'] as String?;
@@ -1154,6 +1156,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
           (await ScopedPrefs.getStringList('pending_syncs')).toSet();
       final progressList = await _api!.getAllProgress();
       if (progressList != null) {
+          unawaited(ProgressSyncService().rememberServerProgress(progressList));
           final localFinished = <String, Map<String, dynamic>>{};
           if (_lastFinishedItemId != null &&
               _progressMap.containsKey(_lastFinishedItemId!)) {
@@ -1593,6 +1596,10 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
       // A chapter picked or a start still loading moved the player after the
       // server's save, without saving yet.
       if (serverUpd <= (player.lastSeekAt?.millisecondsSinceEpoch ?? 0)) return;
+      // The same server save, already handled on an earlier check.
+      final seen = '$itemId:$serverUpd';
+      if (seen == _bookOrbitPollSeen) return;
+      _bookOrbitPollSeen = seen;
       debugPrint('[Sync] BookOrbit has a newer position for the paused book');
       _onRemoteProgressUpdated(mp);
     } catch (e) {
@@ -1892,6 +1899,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
     final episodeId = mp['episodeId'] as String?;
     if (itemId == null) return;
     final key = episodeId != null ? '$itemId-$episodeId' : itemId;
+    unawaited(ProgressSyncService().rememberServerProgress([mp]));
     if (_locallyFinishedItems.contains(key) && mp['isFinished'] != true) return;
     final player = AudioPlayerService();
     final playingKey = player.currentEpisodeId != null

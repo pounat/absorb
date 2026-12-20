@@ -4784,6 +4784,10 @@ class AudioPlayerService extends ChangeNotifier {
     // `itemId` here is the progress key (already `id-episodeId` for a podcast),
     // so build the key from the raw parts to avoid double-appending the episode.
     final pKey = episodeId != null ? '$rawItemId-$episodeId' : rawItemId;
+    // Whether this start got its position from somewhere it can trust: the
+    // server's answer, or a spot picked by hand.
+    var positionChecked = forceStartTime;
+    var otherAccount = false;
     // Reconcile the start position against the server's saved progress before
     // audio begins, capped at [_serverPositionCheckCap]. A play from the app
     // screen always asks. Headphone / widget / Android Auto / cold-start
@@ -4801,6 +4805,7 @@ class AudioPlayerService extends ChangeNotifier {
       // The server signed in now doesn't hold this book's place, and could
       // hold a different book's under the same id.
       debugPrint('[Player] Another account\'s download - playing its spot on this phone, ${startTime.toStringAsFixed(1)}s');
+      otherAccount = true;
     } else if (!_playFromUi && startTime > 0 && await _localPositionIsFresh(pKey)) {
       debugPrint(
         '[Player] Skipping progress reconcile - not started from the app screen and the local position is fresh, playing ${startTime.toStringAsFixed(1)}s now',
@@ -4816,11 +4821,17 @@ class AudioPlayerService extends ChangeNotifier {
         final serverLastUpdate =
             (serverProgress?['lastUpdate'] as num?)?.toInt() ?? 0;
         final localTs = await _progressSync.getSavedTimestamp(pKey);
+        positionChecked = serverProgress != null;
+        // A start made before with no known position: the server's further
+        // place was never seen here, so the spot from then doesn't count.
+        final unknownStart =
+            positionChecked && await _progressSync.isUnknownStart(pKey);
         if (serverProgress == null) {
           debugPrint(
             '[Player] Local-play progress check: no answer within ${checkCap.inMilliseconds}ms — using local ${startTime.toStringAsFixed(1)}s',
           );
-        } else if ((localTs == 0 || serverLastUpdate > localTs) &&
+          startTime = await _knownStartPosition(pKey, startTime);
+        } else if ((localTs == 0 || serverLastUpdate > localTs || unknownStart) &&
             serverPos > startTime + 1.0) {
           debugPrint(
             '[Player] Server position is ahead: server=${serverPos}s vs local=${startTime}s — using server',
@@ -4876,11 +4887,18 @@ class AudioPlayerService extends ChangeNotifier {
         }
       } catch (e) {
         debugPrint('[Player] Local-play progress reconcile failed: $e');
+        if (!positionChecked) startTime = await _knownStartPosition(pKey, startTime);
       }
     } else {
       debugPrint(
         '[Player] Skipping progress reconcile — manual offline or no API',
       );
+      startTime = await _knownStartPosition(pKey, startTime);
+    }
+    if (positionChecked) {
+      await _progressSync.clearUnknownStart(pKey);
+    } else if (!otherAccount && startTime <= 0) {
+      await _progressSync.markUnknownStart(pKey);
     }
 
     if (_startSuperseded(gen)) {
@@ -8710,6 +8728,24 @@ class AudioPlayerService extends ChangeNotifier {
   /// How old this phone's own save of a position gets before a headphone,
   /// widget or car start asks the server whether another device moved on.
   static const _localPositionStaleAfter = Duration(minutes: 5);
+
+  /// The start position when the server can't be asked: the newest of this
+  /// phone's own save and the last position the server reported. A start
+  /// position that came from elsewhere (the caller, the widget, the engine)
+  /// is kept as it is.
+  Future<double> _knownStartPosition(String progressKey, double startTime) async {
+    final saved = await _progressSync.getSavedPosition(progressKey);
+    if ((startTime - saved).abs() > 1.0) return startTime;
+    final known = await _progressSync.bestKnownPosition(progressKey);
+    if ((known - startTime).abs() > 1.0) {
+      debugPrint(
+        '[Player] No server answer - starting at the newest position known here: '
+        '${known.toStringAsFixed(1)}s (was ${startTime.toStringAsFixed(1)}s)',
+      );
+      return known;
+    }
+    return startTime;
+  }
 
   /// Whether this phone saved the item's position within
   /// [_localPositionStaleAfter].

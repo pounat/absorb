@@ -99,6 +99,7 @@ mixin _StateMixin on ChangeNotifier {
   Timer? _serverPingTimer;
   Timer? _healthCheckTimer;
   Timer? _bookOrbitPollTimer;
+  String? _bookOrbitPollSeen;
   Timer? _localProbeTimer;
   int _localProbeFailures = 0;
   DateTime? _localLastReachableAt;
