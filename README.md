@@ -116,6 +116,8 @@ A few of these are only in the pre-release builds so far.
 
 ### Linux
 
+Offline downloads and the EPUB reader aren’t available on Linux yet.
+
 Download a package from the [releases page](../../releases) for your distribution and CPU.
 
 | Distribution | Intel / AMD 64-bit | ARM 64-bit |

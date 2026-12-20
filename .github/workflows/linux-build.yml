@@ -20,7 +20,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -37,6 +37,8 @@ jobs:
             runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Install build and packaging dependencies
         run: |
@@ -77,31 +79,17 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  upload:
-    name: Upload Linux packages
-    needs: build
-    if: inputs.release_tag != ''
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: absorb-linux-*
-          merge-multiple: true
-          path: linux-packages
-
       - name: Upload packages to GitHub draft release
+        if: inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           VERSION_TAG: ${{ inputs.release_tag }}
           FNAME: ${{ inputs.release_basename }}
+        working-directory: build/linux-packages
         run: |
+          native_arch=$(uname -m)
           gh release upload "$VERSION_TAG" --clobber \
-            "linux-packages/$FNAME-amd64.deb" \
-            "linux-packages/$FNAME-arm64.deb" \
-            "linux-packages/$FNAME-aarch64.rpm" \
-            "linux-packages/$FNAME-x86_64.rpm" \
-            "linux-packages/$FNAME-aarch64.flatpak" \
-            "linux-packages/$FNAME-x86_64.flatpak"
+            "$FNAME-$(dpkg --print-architecture).deb" \
+            "$FNAME-$native_arch.rpm" \
+            "$FNAME-$native_arch.flatpak"

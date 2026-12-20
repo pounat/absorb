@@ -3100,12 +3100,11 @@ class AudioPlayerService extends ChangeNotifier {
     }
   }
 
-  /// The Windows player loses a seek that moves to another file: it applies
-  /// the position while the old file is still open, so starting deep in a
-  /// multi-file book played from the top of the right file instead. There the
-  /// source loads already sitting at the start spot, with no seek at all.
-  ({int index, Duration position})? _windowsStartPoint(double startTime) {
-    if (!AppPlatform.isWindows || startTime <= 0) return null;
+  /// On Windows and Linux, a seek across files can be lost when the files
+  /// have the same duration. Load the target file at its local offset instead.
+  ({int index, Duration position})? _desktopStartPoint(double startTime) {
+    if (!AppPlatform.isWindows && !AppPlatform.isLinux) return null;
+    if (startTime <= 0) return null;
     final last = _trackStartOffsets.length - 2;
     if (last < 1) return null;
     for (var i = 0; i <= last; i++) {
@@ -4985,7 +4984,7 @@ class AudioPlayerService extends ChangeNotifier {
         forceStartTime: forceStartTime,
         speed: speed,
       );
-      final startPoint = _windowsStartPoint(startTime);
+      final startPoint = _desktopStartPoint(startTime);
       if (startPoint != null) _noteStartPoint(startPoint, startTime);
 
       _resetPreBufferState();
@@ -5268,7 +5267,7 @@ class AudioPlayerService extends ChangeNotifier {
         forceStartTime: forceStartTime,
         speed: speed,
       );
-      final startPoint = _windowsStartPoint(startTime);
+      final startPoint = _desktopStartPoint(startTime);
       if (startPoint != null) _noteStartPoint(startPoint, startTime);
 
       _resetPreBufferState();
@@ -5748,7 +5747,7 @@ class AudioPlayerService extends ChangeNotifier {
         forceStartTime: forceStartTime,
         speed: speed,
       );
-      final startPoint = _windowsStartPoint(startTime);
+      final startPoint = _desktopStartPoint(startTime);
       if (startPoint != null) _noteStartPoint(startPoint, startTime);
 
       _resetPreBufferState();

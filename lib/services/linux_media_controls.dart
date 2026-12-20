@@ -261,12 +261,11 @@ class LinuxMediaControls extends DBusObject {
     switch (methodCall.name) {
       case 'Play':
         if (!_player.isPlaying) await _handler.play();
+      case 'Stop':
       case 'Pause':
         if (_player.isPlaying) await _handler.pause();
       case 'PlayPause':
         await (_player.isPlaying ? _handler.pause() : _handler.play());
-      case 'Stop':
-        await _player.stop();
       case 'Next':
         await _handler.fastForward();
         await _emitSeeked();
