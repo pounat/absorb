@@ -99,6 +99,63 @@ class HomeWidgetService {
   bool _initialized = false;
   bool _updating = false;
   bool _refreshingStats = false;
+
+  // The playing card's button colors as last handed to the Android widget,
+  // and the book they belong to.
+  String? _controlColorsFor;
+  String _controlColors = '';
+  Timer? _controlColorsSave;
+
+  static String? _playingKey(AudioPlayerService player) {
+    final id = player.currentItemId;
+    return id == null ? null : '$id|${player.currentEpisodeId ?? ''}';
+  }
+
+  /// The colors the playing card draws its play and skip buttons in, so the
+  /// home screen widget's buttons can match. Fine to call from a build.
+  void reportControlColors({
+    required Color playFill,
+    required Color playInk,
+    required Color skipFill,
+    required Color skipInk,
+  }) {
+    if (!AppPlatform.isAndroid) return;
+    final item = _playingKey(AudioPlayerService());
+    if (item == null) return;
+    final colors = [playFill, playInk, skipFill, skipInk]
+        .map((c) => c.toARGB32().toRadixString(16).padLeft(8, '0'))
+        .join(',');
+    if (_controlColorsFor == item && _controlColors == colors) return;
+    _controlColorsFor = item;
+    _controlColors = colors;
+    // A theme change runs through many in-between colors; wait for the last.
+    _controlColorsSave?.cancel();
+    _controlColorsSave = Timer(const Duration(milliseconds: 400), () => unawaited(_saveControlColors()));
+  }
+
+  Future<void> _saveControlColors() async {
+    try {
+      await HomeWidget.saveWidgetData<String>('widget_control_colors', _controlColors);
+      await HomeWidget.saveWidgetData<String>('widget_control_colors_item', _controlColorsFor ?? '');
+      await _updateAllWidgets();
+    } catch (e) {
+      debugPrint('[WidgetDebug] control colors save failed: $e');
+    }
+  }
+
+  /// What the widget still holds from the last run, so the same book keeps
+  /// its colors and another book's get dropped.
+  Future<void> _loadControlColors() async {
+    try {
+      final colors = await HomeWidget.getWidgetData<String>('widget_control_colors', defaultValue: '');
+      final item = await HomeWidget.getWidgetData<String>('widget_control_colors_item', defaultValue: '');
+      if (_controlColorsFor != null || _controlColors.isNotEmpty) return;
+      _controlColors = colors ?? '';
+      _controlColorsFor = item == null || item.isEmpty ? null : item;
+    } catch (e) {
+      debugPrint('[WidgetDebug] control colors load failed: $e');
+    }
+  }
   StreamSubscription? _clickSub;
   String? _groupContainerPath;
 
@@ -125,6 +182,7 @@ class HomeWidgetService {
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
+    if (AppPlatform.isAndroid) await _loadControlColors();
 
     // Set up App Group for iOS widget data sharing.
     if (AppPlatform.isIOS) {
@@ -189,6 +247,8 @@ class HomeWidgetService {
     final player = AudioPlayerService();
     player.addListener(_onPlayerChanged);
     SleepTimerService().addListener(_onSleepChanged);
+    // A cover shape change shows another picture on BookOrbit.
+    PlayerSettings.settingsChanged.addListener(_onPlayerChanged);
     // The iPhone widgets take the glass look along with the app.
     NativeTabBar.active.addListener(_scheduleUpdate);
 
@@ -991,6 +1051,19 @@ class HomeWidgetService {
       _stopProgressTimer();
     }
 
+    if (AppPlatform.isAndroid) {
+      // Colors handed over for another book are the wrong cover's.
+      final playing = _playingKey(player);
+      if (hasBook && playing != null && _controlColorsFor != playing && _controlColors.isNotEmpty) {
+        _controlColorsSave?.cancel();
+        _controlColors = '';
+        _controlColorsFor = null;
+        await HomeWidget.saveWidgetData<String>('widget_control_colors', '');
+        await HomeWidget.saveWidgetData<String>('widget_control_colors_item', '');
+      }
+      await HomeWidget.saveWidgetData<String>('widget_motion', (await PlayerSettings.getMotionLevel()).name);
+    }
+
     await _updateAllWidgets();
     final rewind = await AutoRewindSettings.load();
     final skipBarrier = await PlayerSettings.getSkipChapterBarrier();
@@ -1599,8 +1672,14 @@ class HomeWidgetService {
 
   Future<void> _updateCoverArt(String itemId) async {
     final player = AudioPlayerService();
-    final coverUrl = player.currentCoverUrl;
-    final cacheKey = '$itemId|$coverUrl';
+    var coverUrl = player.currentCoverUrl;
+    // BookOrbit has a picture for each cover shape, and the player's own
+    // address keeps the shape the book started with.
+    final api = player.currentApi;
+    final shaped = api != null && coverUrl != null && BookOrbitMediaProxy.instance.owns(coverUrl);
+    if (shaped) coverUrl = api.getCoverUrl(itemId);
+    // The version moves when the cover is replaced on the server.
+    final cacheKey = '$itemId|$coverUrl|${_coverVersion(itemId)}';
     if (_lastCoverItemId == cacheKey) {
       debugPrint('[WidgetDebug] cover unchanged, skipping (key=$cacheKey)');
       return;
@@ -1610,52 +1689,38 @@ class HomeWidgetService {
     String? coverPath;
     String source = 'none';
     var sharedName = '$itemId.jpg';
+    var fetched = false;
 
     try {
-      // A cover picked on this device wins, then a locally downloaded one.
+      // A cover picked on this device wins. Then the server's on BookOrbit,
+      // so the widget shows the shape the app does, then a downloaded one.
       final overrides = MetadataOverrideService();
       final downloadService = DownloadService();
       if (await overrides.saveCover(itemId)) {
         coverPath = overrides.coverFileFor(itemId);
         if (coverPath != null) sharedName = coverPath.split('/').last;
         source = 'picked';
-      } else if (downloadService.isDownloaded(itemId)) {
-        coverPath = await downloadService.getLocalCoverPath(itemId);
-        source = 'download';
+      } else {
+        if (shaped) {
+          coverPath = await _fetchWidgetCover(itemId, coverUrl!);
+          fetched = coverPath != null;
+        }
+        if (coverPath == null && downloadService.isDownloaded(itemId)) {
+          coverPath = await downloadService.getLocalCoverPath(itemId);
+          source = 'download';
+        }
+        if (coverPath == null && !shaped && coverUrl != null && coverUrl.isNotEmpty) {
+          coverPath = await _fetchWidgetCover(itemId, coverUrl);
+          fetched = coverPath != null;
+        }
+        if (fetched) {
+          source = 'network';
+        } else if (coverPath == null) {
+          source = 'network_failed';
+        }
       }
 
-      // If no local cover, download from server to a temp/shared file.
-      if (coverPath == null) {
-        if (coverUrl != null && coverUrl.isNotEmpty) {
-          final coverDir = await _getCoverDirectory();
-          final coverFile = File('${coverDir.path}/$itemId.jpg');
-
-          // The player's cover URL asks the server for 400px, which is plenty
-          // for a notification and soft on a large home screen widget - a big
-          // tile is around 1000px on a modern phone, so 400 gets upscaled 2.5x.
-          // Ask for a bigger one just for the widget file. The Kotlin side caps
-          // what it actually hands to RemoteViews, so this only improves the
-          // source it has to work from.
-          var widgetCoverUrl = coverUrl.replaceAllMapped(
-            RegExp(r'([?&])width=\d+'),
-            (m) => '${m[1]}width=$_widgetCoverWidth',
-          );
-          if (BookOrbitMediaProxy.instance.owns(widgetCoverUrl)) {
-            await BookOrbitMediaProxy.instance.ensureRunning();
-            widgetCoverUrl = widgetCoverUrl.replaceFirst('/thumbnail?', '/cover?');
-          }
-          final response = await http
-              .get(Uri.parse(widgetCoverUrl))
-              .timeout(const Duration(seconds: 10));
-          if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
-            await coverFile.writeAsBytes(response.bodyBytes);
-            coverPath = coverFile.path;
-            source = 'network';
-          } else {
-            source = 'network_failed(${response.statusCode})';
-          }
-        }
-      } else if (AppPlatform.isIOS && _groupContainerPath != null) {
+      if (coverPath != null && !fetched && AppPlatform.isIOS && _groupContainerPath != null) {
         // On iOS, local cover is in the app sandbox - copy to shared container.
         final sharedDir = await _getCoverDirectory();
         final sharedFile = File('${sharedDir.path}/$sharedName');
@@ -1683,6 +1748,34 @@ class HomeWidgetService {
       await _updateAllWidgets();
     } catch (e) {
       debugPrint('[WidgetDebug] cover save failed: $e');
+    }
+  }
+
+  /// The server's cover saved for the widget, or null when it could not be
+  /// had. The player's address asks for 400px, which a large widget would
+  /// stretch, so a bigger one is asked for; the widget caps what it draws.
+  Future<String?> _fetchWidgetCover(String itemId, String coverUrl) async {
+    try {
+      var url = coverUrl.replaceAllMapped(
+        RegExp(r'([?&])width=\d+'),
+        (m) => '${m[1]}width=$_widgetCoverWidth',
+      );
+      if (BookOrbitMediaProxy.instance.owns(url)) {
+        await BookOrbitMediaProxy.instance.ensureRunning();
+        url = url.replaceFirst('/thumbnail?', '/cover?');
+      }
+      final response = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
+        debugPrint('[WidgetDebug] cover fetch refused: ${response.statusCode}');
+        return null;
+      }
+      final dir = await _getCoverDirectory();
+      final file = File('${dir.path}/$itemId.jpg');
+      await file.writeAsBytes(response.bodyBytes);
+      return file.path;
+    } catch (e) {
+      debugPrint('[WidgetDebug] cover fetch failed: $e');
+      return null;
     }
   }
 

@@ -320,7 +320,11 @@ mixin _StateMixin on ChangeNotifier {
   // watching the tick.
   void registerUpdatedAt(String id, int ts) {
     final cur = _itemUpdatedAt[id];
-    if (cur == null || ts > cur) _itemUpdatedAt[id] = ts;
+    if (cur == null || ts > cur) {
+      _itemUpdatedAt[id] = ts;
+      // The home screen widget shows the playing book's cover.
+      if (cur != null && AudioPlayerService().currentItemId == id) HomeWidgetService().republishToWatch();
+    }
     if (DownloadService().isDownloaded(id)) unawaited(_refreshSavedCover(id, ts));
   }
 
@@ -333,6 +337,7 @@ mixin _StateMixin on ChangeNotifier {
     if (!await DownloadService().refreshCoverIfStale(api, id, ts)) return;
     AndroidAutoService.notifyItemUpdated(id, DateTime.now().millisecondsSinceEpoch);
     AudioPlayerService().refreshArtwork(id);
+    HomeWidgetService().republishToWatch();
   }
   /// Per-item "last changed on the server" tick, bumped on every socket
   /// item_updated. Widgets watch this to re-fetch when an item changes (e.g. an
