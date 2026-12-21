@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
 import 'adaptive_modal.dart';
+import 'html_description.dart';
 import 'overlay_toast.dart';
 
 /// Opens a full-screen editor for an author (root admin only).
@@ -86,6 +87,8 @@ class _EditAuthorContentState extends State<_EditAuthorContent>
   late final TextEditingController _asinCtrl;
   late final TextEditingController _descCtrl;
   late final TextEditingController _imageUrlCtrl;
+  // The bio as the box first showed it; saving it unchanged must not flatten the server's HTML.
+  late String _descShown;
 
   // Quick match
   late final TextEditingController _searchCtrl;
@@ -105,7 +108,8 @@ class _EditAuthorContentState extends State<_EditAuthorContent>
     _tabCtrl = TabController(length: 2, vsync: this);
     _nameCtrl = TextEditingController(text: widget.currentName);
     _asinCtrl = TextEditingController(text: widget.currentAsin ?? '');
-    _descCtrl = TextEditingController(text: widget.currentDescription ?? '');
+    _descShown = htmlToPlainText(widget.currentDescription ?? '');
+    _descCtrl = TextEditingController(text: _descShown);
     _imageUrlCtrl = TextEditingController();
     _searchCtrl = TextEditingController(text: widget.currentName);
   }
@@ -152,7 +156,10 @@ class _EditAuthorContentState extends State<_EditAuthorContent>
         final matchedDesc = result['description'] as String?;
         if (matchedName != null) _nameCtrl.text = matchedName;
         if (matchedAsin != null) _asinCtrl.text = matchedAsin;
-        if (matchedDesc != null) _descCtrl.text = matchedDesc;
+        if (matchedDesc != null) {
+          _descShown = htmlToPlainText(matchedDesc);
+          _descCtrl.text = _descShown;
+        }
       }
     });
 
@@ -187,7 +194,7 @@ class _EditAuthorContentState extends State<_EditAuthorContent>
       widget.authorId,
       name: name,
       asin: asin,
-      description: desc,
+      description: desc == _descShown ? null : desc,
     );
 
     if (!mounted) return;
@@ -383,7 +390,7 @@ class _EditAuthorContentState extends State<_EditAuthorContent>
   Widget _matchResultCard(Map<String, dynamic> result, ColorScheme cs, TextTheme tt, AppLocalizations l) {
     final name = result['name'] as String? ?? '';
     final asin = result['asin'] as String? ?? '';
-    final desc = (result['description'] as String? ?? '').replaceAll(RegExp(r'<[^>]*>'), '').trim();
+    final desc = htmlToPlainText(result['description'] as String? ?? '');
     // ABS saves the matched image server-side and returns the author with an
     // imagePath. Build the URL through the API service (with the auth token)
     // and cache-bust with updatedAt so we don't show the previous cached image.

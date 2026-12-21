@@ -655,8 +655,8 @@ class ProgressSyncService {
       await _removePendingEbook(itemId);
       return;
     }
-    if (_isOnline && api.lastEbookProgressStatus == 404) {
-      debugPrint('[Sync] Not queueing the ebook position for $itemId: the server has no such book');
+    if (_isOnline && api.lastEbookProgressRefused) {
+      debugPrint('[Sync] Not queueing the ebook position for $itemId: the server has no such book or this account cannot open it');
       await DownloadService().saveOtherAccountReadingSpot(itemId, location, progress);
       await _removePendingEbook(itemId);
       return;
@@ -710,10 +710,10 @@ class ProgressSyncService {
       if (ok) {
         await _removePendingEbook(entry.key);
         _consecutiveFailures = 0;
-      } else if (api.lastEbookProgressStatus == 404) {
-        // Another server's download read here, or a book since deleted: this
-        // server will never take it, and retrying held up the rest.
-        debugPrint('[Sync] Dropping the queued ebook position for ${entry.key}: the server has no such book');
+      } else if (api.lastEbookProgressRefused) {
+        // Another server's download read here, a book since deleted, or one this
+        // account lost access to: the server will never take it, and retrying held up the rest.
+        debugPrint('[Sync] Dropping the queued ebook position for ${entry.key}: the server has no such book or this account cannot open it');
         await DownloadService().saveOtherAccountReadingSpot(entry.key, loc, prog);
         await _removePendingEbook(entry.key);
       } else {

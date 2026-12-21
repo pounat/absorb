@@ -1421,10 +1421,21 @@ class _PodcastDetailScreenState extends State<_PodcastDetailScreen> with SingleT
     setState(() => _selectedDownloadedIds.clear());
     int deleted = 0;
     bool forbidden = false;
-    for (final id in ids) {
-      final status = await api.deletePodcastEpisode(_podcastId, id, hard: choice.hardDelete);
-      if (status == 200) deleted++;
-      else if (status == 403) { forbidden = true; break; }
+    final useBatch = api.hasBatchEpisodeDelete;
+    var batchStatus = 0;
+    if (useBatch) {
+      final batch = await api.deletePodcastEpisodes(_podcastId, ids.toList(), hard: choice.hardDelete);
+      batchStatus = batch.status;
+      if (batch.status == 200) deleted = batch.removed;
+      else if (batch.status == 403) forbidden = true;
+    }
+    // A 404 can be an older server under a stale cached version, so try one at a time.
+    if (!useBatch || batchStatus == 404) {
+      for (final id in ids) {
+        final status = await api.deletePodcastEpisode(_podcastId, id, hard: choice.hardDelete);
+        if (status == 200) deleted++;
+        else if (status == 403) { forbidden = true; break; }
+      }
     }
     if (mounted) {
       final l2 = AppLocalizations.of(context)!;

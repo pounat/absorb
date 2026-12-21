@@ -1380,6 +1380,15 @@ class ApiService {
     return serverVersionAtLeast(_serverVersions[origin], 2, 22);
   }
 
+  /// Whether this is an Audiobookshelf server with the batch episode delete
+  /// route (added in v2.39.0). False while the version is unknown.
+  bool get hasBatchEpisodeDelete {
+    if (isBookOrbit) return false;
+    final origin = _originOf(_cleanBaseUrl);
+    if (origin == null) return false;
+    return serverVersionAtLeast(_serverVersions[origin], 2, 39);
+  }
+
   /// Get all libraries.
   Future<List<dynamic>> getLibraries() async {
     try {
@@ -2964,12 +2973,18 @@ class ApiService {
   /// answer. A 404 means the server has no such book, so retrying is pointless.
   int? lastEbookProgressStatus;
 
+  /// True when the last [updateEbookProgress] was refused for good: no such
+  /// book (404), or this account can't open it (403 with the server's own
+  /// no-access text, so a 403 from a proxy in front still gets retried).
+  bool lastEbookProgressRefused = false;
+
   Future<bool> updateEbookProgress(
     String itemId, {
     required String ebookLocation,
     required double ebookProgress,
   }) async {
     lastEbookProgressStatus = null;
+    lastEbookProgressRefused = false;
     try {
       final body = jsonEncode({
         'ebookLocation': ebookLocation,
@@ -2991,6 +3006,8 @@ class ApiService {
       ).timeout(const Duration(seconds: 10));
       debugPrint('[API] updateEbookProgress response: ${resp.statusCode} ${resp.body}');
       lastEbookProgressStatus = resp.statusCode;
+      lastEbookProgressRefused = resp.statusCode == 404 ||
+          (resp.statusCode == 403 && resp.body.contains('does not have access'));
       return resp.statusCode >= 200 && resp.statusCode < 300;
     } catch (e) {
       debugPrint('[API] updateEbookProgress error: $e');
@@ -5126,6 +5143,34 @@ class ApiService {
       return r.statusCode;
     } catch (e) { debugPrint('deletePodcastEpisode error: $e'); }
     return 0;
+  }
+
+  /// Delete several episodes of one podcast in a single request. Only call
+  /// when [hasBatchEpisodeDelete]. [status] follows [deletePodcastEpisode];
+  /// 404 means none of the episodes were found (or the route is missing).
+  /// [removed] is the server's count on a 200, else 0.
+  Future<({int status, int removed})> deletePodcastEpisodes(
+    String podcastId,
+    List<String> episodeIds, {
+    bool hard = false,
+  }) async {
+    if (isBookOrbit || episodeIds.isEmpty) return (status: 0, removed: 0);
+    try {
+      final r = await _authPost(
+        Uri.parse('$_cleanBaseUrl/api/podcasts/episodes/batch/delete?hard=${hard ? 1 : 0}'),
+        body: jsonEncode({
+          'episodes': [
+            for (final id in episodeIds.toSet()) {'libraryItemId': podcastId, 'episodeId': id},
+          ],
+        }),
+        timeout: const Duration(seconds: 60),
+      );
+      if (r.statusCode != 200) return (status: r.statusCode, removed: 0);
+      final data = jsonDecode(r.body);
+      final removed = data is Map ? (data['removed'] as num?)?.toInt() ?? 0 : 0;
+      return (status: 200, removed: removed);
+    } catch (e) { debugPrint('deletePodcastEpisodes error: $e'); }
+    return (status: 0, removed: 0);
   }
 
   /// Delete a library item (e.g. remove a podcast show). See [deletePodcastEpisode] for status semantics.

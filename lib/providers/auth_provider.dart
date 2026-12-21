@@ -850,6 +850,11 @@ class AuthProvider extends ChangeNotifier {
           'This account still has its default password. Change it in BookOrbit, then sign in again.';
       return false;
     }
+    if (result == null && statusCode == 429) {
+      _errorMessage = l?.authTooManyTries ??
+          'Too many sign-in tries. Wait a few minutes and try again.';
+      return false;
+    }
     if (result == null) {
       _errorMessage = statusCode == 401
           ? (l?.authInvalidUsernameOrPassword ?? 'Invalid username or password')

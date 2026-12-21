@@ -5419,12 +5419,14 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
   @override
   Future<bool> updateEbookProgress(String itemId, {required String ebookLocation, required double ebookProgress}) async {
     lastEbookProgressStatus = null;
+    lastEbookProgressRefused = false;
     try {
       await _saveEbookProgress(itemId, ebookLocation, ebookProgress);
       lastEbookProgressStatus = 200;
       return true;
     } on _BoHttpError catch (e) {
       lastEbookProgressStatus = e.status;
+      lastEbookProgressRefused = e.status == 404;
       debugPrint('[BookOrbit] updateEbookProgress error: $e');
       return false;
     } catch (e) {
