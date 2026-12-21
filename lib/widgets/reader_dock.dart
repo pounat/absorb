@@ -12,6 +12,7 @@ import '../utils/phone_sideways.dart';
 import '../utils/reader_frame_stub.dart' if (dart.library.js_interop) '../utils/reader_frame_web.dart';
 import '../utils/haptics.dart';
 import 'tints.dart';
+import 'reduce_motion.dart';
 
 /// A panel floating over the book, in the page's own colors a step off the
 /// page, like the app's floating tabs. E-ink gets a plain outlined box.
@@ -148,7 +149,7 @@ class _ReaderDockState extends State<ReaderDock> {
   @override
   Widget build(BuildContext context) {
     final still = PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context);
-    final time = still ? Duration.zero : const Duration(milliseconds: 280);
+    final time = still ? Duration.zero : paced(const Duration(milliseconds: 280));
     final hidden = widget.mode == ReaderDockMode.hidden;
     final sideways = _shown == ReaderDockMode.pill;
     // The panel gives a little under the finger without going along with it.
@@ -185,7 +186,7 @@ class _ReaderDockState extends State<ReaderDock> {
             excluding: hidden,
             child: AnimatedOpacity(
               opacity: hidden ? 0 : 1,
-              duration: still ? Duration.zero : const Duration(milliseconds: 200),
+              duration: still ? Duration.zero : paced(const Duration(milliseconds: 200)),
               child: AnimatedAlign(
                 duration: time,
                 curve: Curves.easeOutCubic,
@@ -290,7 +291,7 @@ class ReaderPill extends StatelessWidget {
     final backWidth = maxWidth - playWidth - _edge * 2 - 4;
     return TweenAnimationBuilder<double>(
       tween: Tween(end: away ? 1 : 0),
-      duration: still ? Duration.zero : const Duration(milliseconds: 420),
+      duration: still ? Duration.zero : paced(const Duration(milliseconds: 420)),
       curve: Curves.easeInOutCubic,
       builder: (context, t, _) {
         // The old buttons are out of the way before the new one shows.
@@ -491,7 +492,7 @@ class ReaderPopIn extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedSwitcher(
         duration: PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
-            : const Duration(milliseconds: 220),
+            : paced(const Duration(milliseconds: 220)),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
         transitionBuilder: (w, animation) => FadeTransition(
@@ -532,7 +533,7 @@ class ReaderEdgeBar extends StatelessWidget {
     final line = BorderSide(color: fg.withValues(alpha: 0.8));
     return AnimatedOpacity(
       opacity: shown ? 1 : 0,
-      duration: eink || MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 200),
+      duration: eink || MediaQuery.disableAnimationsOf(context) ? Duration.zero : paced(const Duration(milliseconds: 200)),
       child: IgnorePointer(
         ignoring: !shown,
         child: DecoratedBox(
@@ -671,7 +672,7 @@ class ReaderTopBar extends StatelessWidget {
     );
     return AnimatedOpacity(
       opacity: shown ? 1 : 0,
-      duration: eink || MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 200),
+      duration: eink || MediaQuery.disableAnimationsOf(context) ? Duration.zero : paced(const Duration(milliseconds: 200)),
       child: IgnorePointer(
         ignoring: !shown,
         child: ExcludeFocus(
@@ -794,7 +795,7 @@ class ReaderControls extends StatelessWidget {
         child: IgnorePointer(
           child: AnimatedOpacity(
             opacity: backed ? 1 : 0,
-            duration: eink || MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 200),
+            duration: eink || MediaQuery.disableAnimationsOf(context) ? Duration.zero : paced(const Duration(milliseconds: 200)),
             child: DecoratedBox(
               decoration: eink
                   ? BoxDecoration(color: bg)

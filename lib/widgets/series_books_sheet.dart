@@ -44,6 +44,7 @@ import '../utils/app_platform.dart';
 import '../utils/series_number_match.dart';
 import '../utils/local_path.dart';
 import '../utils/haptics.dart';
+import 'reduce_motion.dart';
 
 /// Show a bottom sheet with all books in a series, sorted by sequence.
 /// Can be called from any screen.
@@ -365,7 +366,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     final id = _jumpTargetId;
     if (id == null) return;
     Haptics.selection();
-    final instant = PlayerSettings.einkMode;
+    final instant = PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context);
 
     // Grouped list: the book is inside a folded sub-series until it is opened.
     if (_collapseSeries && !_gridView) {
@@ -400,7 +401,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     await Scrollable.ensureVisible(
       target,
       alignment: 0.05,
-      duration: instant ? Duration.zero : const Duration(milliseconds: 300),
+      duration: instant ? Duration.zero : paced(const Duration(milliseconds: 300)),
       curve: Curves.easeOutCubic,
     );
   }

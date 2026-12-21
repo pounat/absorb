@@ -580,7 +580,7 @@ class _ComicReaderViewState extends State<ComicReaderView> with WidgetsBindingOb
     if (c == null || pages == null) return;
     final target = (_page - 1 + delta).clamp(0, pages.count - 1);
     if (target == _page - 1) return;
-    if (PlayerSettings.einkMode) return c.jumpToPage(target);
+    if (PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context)) return c.jumpToPage(target);
     c.animateToPage(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
   }
 

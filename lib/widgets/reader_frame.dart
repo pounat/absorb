@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../services/player_settings.dart';
 import 'expressive.dart';
+import 'reduce_motion.dart';
 
 /// Hides the phone's status and navigation bars for a reader and brings them
 /// back after it. They go and come while the reader slides, so the app behind
@@ -170,7 +171,7 @@ class _ReaderFrameState extends State<ReaderFrame> {
               ignoring: _shown,
               child: AnimatedOpacity(
                 opacity: _shown ? 0 : 1,
-                duration: Duration(milliseconds: still ? 0 : 280),
+                duration: paced(Duration(milliseconds: still ? 0 : 280)),
                 curve: Curves.easeOut,
                 onEnd: () => setState(() => _gone = true),
                 child: _opening(context, paper, top, still),
@@ -207,7 +208,7 @@ class _ReaderFrameState extends State<ReaderFrame> {
                 // A book that opens right away never shows it is waiting.
                 TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: 1),
-                  duration: Duration(milliseconds: still ? 0 : 1500),
+                  duration: paced(Duration(milliseconds: still ? 0 : 1500)),
                   curve: const Interval(0.7, 1),
                   builder: (_, v, child) => Opacity(opacity: v, child: child),
                   child: SizedBox(

@@ -7,6 +7,7 @@ import 'narrated_books.dart';
 import 'scoped_prefs.dart';
 import '../utils/app_platform.dart';
 import '../widgets/card_button_config.dart';
+import '../widgets/reduce_motion.dart';
 
 typedef QueueModeSnapshot = ({
   String bookMode,
@@ -471,24 +472,16 @@ class PlayerSettings {
   static Future<void> setMaterialExpressive(bool value) =>
       _set('materialExpressive', value, notify: true);
 
-  /// The look is one of four: Classic (glow pages), Expressive (Tonal pages),
-  /// Flat, and E-ink over any of them. The page style is kept in step with
-  /// the Expressive switch here, so settings saved before there was one
-  /// choice, or brought over from another device, land on one of them.
+  /// The button style and the background (Glow, Tonal or Plain) are picked
+  /// apart, so any pair is kept. Settings saved with both Plain and Tonal on,
+  /// or brought over from another device, land on Plain, which is what shows.
   static Future<void> settleLook() async {
     if (AppPlatform.isTv) return;
-    final expressive = await getMaterialExpressive();
     final tonal = await getTonalBackground();
     final flat = await getFlatBackground();
-    if (expressive && (!tonal || flat)) {
-      await setTonalBackground(true);
-      await setFlatBackground(false);
-    }
-    // Tonal strength stands in for Soft and True cover in the Expressive look.
-    if (expressive && !await getTrueCoverColors()) await setTrueCoverColors(true);
-    if (!expressive && tonal) {
-      await setTonalBackground(false);
-    }
+    if (tonal && flat) await setTonalBackground(false);
+    // Tonal strength stands in for Soft and True cover on the Tonal background.
+    if (tonal && !flat && !await getTrueCoverColors()) await setTrueCoverColors(true);
   }
 
   // Background new-episode notification checks, in minutes (0 = off).
@@ -1562,10 +1555,18 @@ class PlayerSettings {
     await _set('haptics', value);
   }
 
-  static Future<bool> getSnappyTransitions() =>
-      _get('snappyTransitions', false);
-  static Future<void> setSnappyTransitions(bool value) =>
-      _set('snappyTransitions', value);
+  /// The Animations setting. Older builds kept an on/off switch under
+  /// 'snappyTransitions', which still gets written so they read Off right.
+  static Future<MotionLevel> getMotionLevel() async {
+    final saved = await _get('motionLevel', '');
+    if (saved.isNotEmpty) return MotionLevel.fromName(saved);
+    return await _get('snappyTransitions', false) ? MotionLevel.off : MotionLevel.normal;
+  }
+
+  static Future<void> setMotionLevel(MotionLevel level) async {
+    await _set('motionLevel', level.name);
+    await _set('snappyTransitions', level == MotionLevel.off);
+  }
 
   static Future<bool> getClassicWording() => _get('classicWording', false);
   static Future<void> setClassicWording(bool value) =>

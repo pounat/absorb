@@ -1,6 +1,7 @@
 import '../utils/app_platform.dart';
 import '../utils/wallpaper_color.dart';
 import '../widgets/expressive.dart';
+import '../widgets/reduce_motion.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -11,6 +12,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../main.dart';
+import '../services/player_settings.dart';
 import '../providers/library_provider.dart';
 import '../services/backup_service.dart';
 import '../services/settings_sync_service.dart';
@@ -353,6 +355,10 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
       if (settings?['gradientIntensity'] is num) applyGradientIntensity((settings!['gradientIntensity'] as num).toDouble());
       if (settings?['useColorEverywhere'] is bool) applyUseColorEverywhere(settings!['useColorEverywhere'] as bool);
       if (settings?['trueCoverColors'] is bool) applyTrueCoverColors(settings!['trueCoverColors'] as bool);
+      if (settings?['materialExpressive'] is bool) {
+        setExpressiveLook(AppPlatform.isTv || settings!['materialExpressive'] as bool);
+      }
+      motionLevelNotifier.value = await PlayerSettings.getMotionLevel();
       await applyOrientationLock();
 
       // The provider caches these lists in memory at account load, so without

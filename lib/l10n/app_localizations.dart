@@ -3108,23 +3108,47 @@ abstract class AppLocalizations {
   /// **'Stats'**
   String get startScreenStats;
 
-  /// No description provided for @disablePageFade.
+  /// No description provided for @animationsLabel.
   ///
   /// In en, this message translates to:
-  /// **'Disable page slide'**
-  String get disablePageFade;
+  /// **'Animations'**
+  String get animationsLabel;
 
-  /// No description provided for @disablePageFadeOnSubtitle.
+  /// No description provided for @animationsDefault.
   ///
   /// In en, this message translates to:
-  /// **'Pages switch instantly'**
-  String get disablePageFadeOnSubtitle;
+  /// **'Default'**
+  String get animationsDefault;
 
-  /// No description provided for @disablePageFadeOffSubtitle.
+  /// No description provided for @animationsFaster.
   ///
   /// In en, this message translates to:
-  /// **'Pages slide over when switching tabs'**
-  String get disablePageFadeOffSubtitle;
+  /// **'Faster'**
+  String get animationsFaster;
+
+  /// No description provided for @animationsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get animationsOff;
+
+  /// No description provided for @animationsDefaultSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages slide and cards grow and flip'**
+  String get animationsDefaultSubtitle;
+
+  /// No description provided for @animationsFasterSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The same moves in about half the time'**
+  String get animationsFasterSubtitle;
+
+  /// No description provided for @animationsOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything opens and switches instantly'**
+  String get animationsOffSubtitle;
 
   /// No description provided for @hapticFeedback.
   ///
@@ -15758,7 +15782,7 @@ abstract class AppLocalizations {
   /// No description provided for @tipsSheetAppLookDesc.
   ///
   /// In en, this message translates to:
-  /// **'In Settings under Appearance, let the app take its color from the book you\'re playing. The Expressive look carries that color through every page.'**
+  /// **'In Settings under Appearance, let the app take its color from the book you\'re playing. The Tonal background carries that color through every page.'**
   String get tipsSheetAppLookDesc;
 
   /// No description provided for @tipsSectionListening.
@@ -16012,6 +16036,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invalid username or password'**
   String get authInvalidUsernameOrPassword;
+
+  /// No description provided for @authTooManyTries.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many sign-in tries. Wait a few minutes and try again.'**
+  String get authTooManyTries;
 
   /// No description provided for @authInvalidApiKey.
   ///
@@ -27395,47 +27425,35 @@ abstract class AppLocalizations {
   /// **'Turn on series downloads yourself from the series menu'**
   String get settingsAutoDownloadSeriesOffSubtitle;
 
-  /// No description provided for @lookLabel.
+  /// No description provided for @backgroundLabel.
   ///
   /// In en, this message translates to:
-  /// **'Look'**
-  String get lookLabel;
+  /// **'Background'**
+  String get backgroundLabel;
 
-  /// No description provided for @lookClassic.
+  /// No description provided for @expressiveShapesLabel.
   ///
   /// In en, this message translates to:
-  /// **'Classic'**
-  String get lookClassic;
+  /// **'Expressive shapes'**
+  String get expressiveShapesLabel;
 
-  /// No description provided for @lookExpressive.
+  /// No description provided for @expressiveShapesOnSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Expressive'**
-  String get lookExpressive;
+  /// **'Rounder shapes that squish when pressed'**
+  String get expressiveShapesOnSubtitle;
 
-  /// No description provided for @lookFlat.
+  /// No description provided for @expressiveShapesOffSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Flat'**
-  String get lookFlat;
+  /// **'Standard buttons and shapes'**
+  String get expressiveShapesOffSubtitle;
 
-  /// No description provided for @lookEink.
+  /// No description provided for @backgroundPlain.
   ///
   /// In en, this message translates to:
-  /// **'E-ink'**
-  String get lookEink;
-
-  /// No description provided for @lookClassicDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Gray pages with a soft glow of color at the top, and the card background you pick'**
-  String get lookClassicDescription;
-
-  /// No description provided for @lookExpressiveDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Rounder shapes that squish when pressed, with pages and cards in the color of the book or the app'**
-  String get lookExpressiveDescription;
+  /// **'Plain'**
+  String get backgroundPlain;
 
   /// No description provided for @glowStrengthLabel.
   ///

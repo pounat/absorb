@@ -49,6 +49,7 @@ import 'services/read_listen_sync.dart';
 import 'services/window_backdrop.dart';
 import 'widgets/edge_swipe_guard.dart';
 import 'widgets/reader_frame.dart';
+import 'widgets/reduce_motion.dart';
 import 'widgets/tap_spot.dart';
 import 'widgets/mini_player_view.dart';
 import 'widgets/click_cursor_host.dart';
@@ -126,6 +127,14 @@ ColorScheme manualColorScheme(Color seed, Brightness brightness) {
       : Colors.black;
   return base.copyWith(primary: seed, onPrimary: onSeed);
 }
+/// The usual page slide in half the time, for the Faster animations setting.
+class _FasterPageTransitionsBuilder extends CupertinoPageTransitionsBuilder {
+  const _FasterPageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => super.transitionDuration * 0.5;
+}
+
 /// Route transition that just shows the page - e-ink panels smear animations
 /// into a mess of ghosting, so pages should simply appear.
 class _InstantPageTransitionsBuilder extends PageTransitionsBuilder {
@@ -142,8 +151,10 @@ class _InstantPageTransitionsBuilder extends PageTransitionsBuilder {
       child;
 }
 
-/// Whether to disable the fade animation when switching bottom nav tabs.
-final ValueNotifier<bool> snappyTransitionsNotifier = ValueNotifier(false);
+TransitionBuilder _reduceMotion(TransitionBuilder? inner) => (context, child) => ReduceMotion(
+      level: motionLevelNotifier,
+      child: inner == null ? child! : inner(context, child),
+    );
 
 /// User-selected language override. null means follow the system language.
 final ValueNotifier<Locale?> localeNotifier = ValueNotifier(null);
@@ -282,6 +293,7 @@ Future<void> applyAppearanceFromPrefs() async {
   applyTonalStrength(await PlayerSettings.getTonalStrength());
   applyUseColorEverywhere(await PlayerSettings.getUseColorEverywhere());
   applyTrueCoverColors(await PlayerSettings.getTrueCoverColors());
+  motionLevelNotifier.value = await PlayerSettings.getMotionLevel();
   await applyOrientationLock();
 }
 
@@ -380,7 +392,7 @@ void main(List<String> args) async {
     trueCoverColorsNotifier.value = await PlayerSettings.getTrueCoverColors();
     final savedLang = await PlayerSettings.getLanguage();
     if (savedLang.isNotEmpty) localeNotifier.value = Locale(savedLang);
-    snappyTransitionsNotifier.value = await PlayerSettings.getSnappyTransitions();
+    motionLevelNotifier.value = await PlayerSettings.getMotionLevel();
     classicWordingNotifier.value = await PlayerSettings.getClassicWording();
     PlayerSettings.showExplicitBadge = await PlayerSettings.getShowExplicitBadge();
     PlayerSettings.showEbookBadge = await PlayerSettings.getShowEbookBadge();
@@ -463,6 +475,7 @@ class AbsorbApp extends StatelessWidget {
         gradientIntensityNotifier,
         useColorEverywhereNotifier,
         einkModeNotifier,
+        motionLevelNotifier,
       ]),
       builder: (context, _) {
         final isEink = einkModeNotifier.value;
@@ -597,13 +610,20 @@ class AbsorbApp extends StatelessWidget {
           );
         }
 
-            final pageTransition = isEink
+            final pageTransition = isEink || motionLevelNotifier.value == MotionLevel.off
                 ? const PageTransitionsTheme(
                     builders: {
                       TargetPlatform.android: _InstantPageTransitionsBuilder(),
                       TargetPlatform.iOS: _InstantPageTransitionsBuilder(),
                     },
                   )
+                : motionLevelNotifier.value == MotionLevel.faster
+                    ? const PageTransitionsTheme(
+                        builders: {
+                          TargetPlatform.android: _FasterPageTransitionsBuilder(),
+                          TargetPlatform.iOS: _FasterPageTransitionsBuilder(),
+                        },
+                      )
                 : const PageTransitionsTheme(
                     builders: {
                       TargetPlatform.android: CupertinoPageTransitionsBuilder(),
@@ -622,7 +642,7 @@ class AbsorbApp extends StatelessWidget {
               // them after OK, instead of keeping every arrow once reached.
               // Material's focus highlight is a faint wash, invisible from
               // the couch; a TV gets a strong one.
-              builder: AppPlatform.isTv
+              builder: _reduceMotion(AppPlatform.isTv
                   ? (context, child) {
                       final theme = Theme.of(context);
                       return MediaQuery(
@@ -652,7 +672,7 @@ class AbsorbApp extends StatelessWidget {
                           ? (context, child) => WebMiniHost(child: ClickCursorHost(child: child!))
                           : AppPlatform.isAndroid
                               ? (context, child) => EdgeSwipeGuard(child: child!)
-                              : null,
+                              : null),
               locale: overrideLocale,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
@@ -1009,7 +1029,7 @@ class _AuthGateState extends State<AuthGate> {
     applyTonalStrength(await PlayerSettings.getTonalStrength());
     useColorEverywhereNotifier.value = await PlayerSettings.getUseColorEverywhere();
     trueCoverColorsNotifier.value = await PlayerSettings.getTrueCoverColors();
-    snappyTransitionsNotifier.value = await PlayerSettings.getSnappyTransitions();
+    motionLevelNotifier.value = await PlayerSettings.getMotionLevel();
     classicWordingNotifier.value = await PlayerSettings.getClassicWording();
     PlayerSettings.showExplicitBadge = await PlayerSettings.getShowExplicitBadge();
     PlayerSettings.showEbookBadge = await PlayerSettings.getShowEbookBadge();

@@ -87,6 +87,7 @@ import '../utils/share_origin.dart';
 import '../utils/local_path.dart';
 import '../utils/haptics.dart';
 import 'card_backdrop.dart';
+import 'reduce_motion.dart';
 
 // ─── BOOK DETAIL BOTTOM SHEET ───────────────────────────────
 
@@ -1710,9 +1711,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             }
             // Accordion open and close; instant on e-ink, where animation
             // only smears.
-            final anim = PlayerSettings.einkMode
+            final anim = PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
-                : const Duration(milliseconds: 250);
+                : paced(const Duration(milliseconds: 250));
             return Column(children: [
               if (done > 0) ...[
                 InkWell(
@@ -4418,7 +4419,12 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
 
 /// The cover on its own, as large as the server has it, to zoom, save or share.
 void showFullCover(BuildContext context, String url, Map<String, String> headers, String title) {
+  final fade = PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : paced(const Duration(milliseconds: 300));
   Navigator.of(context).push(PageRouteBuilder(
+    transitionDuration: fade,
+    reverseTransitionDuration: fade,
     opaque: false,
     barrierColor: Colors.black87,
     pageBuilder: (_, __, ___) => _FullCoverViewer(url: url, headers: headers, title: title),

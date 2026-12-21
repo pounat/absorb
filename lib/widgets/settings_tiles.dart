@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../services/frame_watch.dart';
 import '../utils/after_slide_in.dart';
 import 'expressive.dart';
+import 'grow_in.dart';
 import 'tints.dart';
 
 /// A settings section's row on the main settings list: the section's icon on
@@ -145,7 +146,8 @@ class _PinnedHeader extends SliverPersistentHeaderDelegate {
 
 /// Related settings kept together under a small label. Each row is its own
 /// card, joined to its neighbours: the outside corners round off, the ones
-/// between rows stay tight.
+/// between rows stay tight. A row given as a [GrowIn] grows in and out with
+/// its card and the gap above it.
 class SettingsGroup extends StatelessWidget {
   final String? label;
   final List<Widget> children;
@@ -161,6 +163,9 @@ class SettingsGroup extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     final n = children.length;
     if (n == 0) return const SizedBox.shrink();
+    final shown = [for (final c in children) c is! GrowIn || c.show];
+    final first = shown.indexOf(true);
+    final last = shown.lastIndexOf(true);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
       child: Column(
@@ -175,26 +180,34 @@ class SettingsGroup extends StatelessWidget {
               ),
             ),
           for (var i = 0; i < n; i++)
-            Padding(
-              padding: EdgeInsets.only(top: i == 0 ? 0 : 2),
-              child: Material(
-                color: cs.surfaceContainerHigh,
-                clipBehavior: Clip.antiAlias,
-                borderRadius: BorderRadius.vertical(
-                  top: i == 0 ? _outer : _inner,
-                  bottom: i == n - 1 ? _outer : _inner,
-                ),
-                child: AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.topCenter,
-                  child: children[i],
-                ),
-              ),
-            ),
+            _row(cs, children[i], first: i == first, last: i == last),
         ],
       ),
     );
+  }
+
+  Widget _row(ColorScheme cs, Widget child, {required bool first, required bool last}) {
+    final row = Padding(
+      padding: EdgeInsets.only(top: first ? 0 : 2),
+      child: Material(
+        color: cs.surfaceContainerHigh,
+        clipBehavior: Clip.antiAlias,
+        borderRadius: BorderRadius.vertical(
+          top: first ? _outer : _inner,
+          bottom: last ? _outer : _inner,
+        ),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: child is GrowIn ? child.child : child,
+        ),
+      ),
+    );
+    // A row that grows in is laid out loose, so it is held to the group's width.
+    return child is GrowIn
+        ? GrowIn(key: child.key, show: child.show, child: SizedBox(width: double.infinity, child: row))
+        : row;
   }
 }
 

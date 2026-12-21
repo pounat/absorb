@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:palette_generator/palette_generator.dart';
 
 import '../main.dart' show colorSourceNotifier, tonalStrengthNotifier, trueCoverColorsNotifier, useColorEverywhereNotifier;
-import '../widgets/expressive.dart' show expressiveNotifier;
+import '../widgets/tonal_book_theme.dart' show tonalLook;
 import '../services/scoped_prefs.dart';
 import 'tonal_scheme.dart' show readableColor;
 
@@ -61,13 +61,34 @@ ColorScheme _readableContainer(ColorScheme cs, Color seed) {
   );
 }
 
+/// The colors a card draws its grays from: its own cover's [seed] built the
+/// way the app builds its color, or plain grays when the cover has none yet.
+ColorScheme cardInkScheme(Color? seed, Brightness brightness, DynamicSchemeVariant variant) => seed == null
+    ? ColorScheme.fromSeed(
+        seedColor: Colors.grey,
+        brightness: brightness,
+        dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+      )
+    : ColorScheme.fromSeed(seedColor: seed, brightness: brightness, dynamicSchemeVariant: variant);
+
+/// [theme] with its gray inks taken from [ink] and everything else, surfaces
+/// included, left as the app has it.
+ThemeData withCardInk(ThemeData theme, ColorScheme ink) => theme.copyWith(
+  colorScheme: theme.colorScheme.copyWith(
+    onSurface: ink.onSurface,
+    onSurfaceVariant: ink.onSurfaceVariant,
+    outline: ink.outline,
+    outlineVariant: ink.outlineVariant,
+  ),
+);
+
 /// A cover color as the glow and card backgrounds show it: the cover's own
 /// color with True cover colors on, a calmer version of the same hue otherwise.
 Color shownCoverColor(Color raw) {
   final hsl = HSLColor.fromColor(raw);
-  // In the Expressive look Tonal strength says how much of the cover's own
+  // On the Tonal background Tonal strength says how much of the cover's own
   // color is kept: toned down at the bottom, all of it at the top.
-  final keep = expressiveNotifier.value
+  final keep = tonalLook
       ? 0.55 + 0.45 * tonalStrengthNotifier.value
       : (trueCoverColorsNotifier.value ? 0.8 : 0.55);
   return hsl.withSaturation(hsl.saturation * keep).toColor();
@@ -103,94 +124,206 @@ ColorScheme vividInDark(ColorScheme scheme, Color seed) {
 class CoverAccents {
   CoverAccents._();
 
-  // v3: browns and tans are no longer thrown out before the pick, so v2's
-  // picks are redone.
-  static const _prefsKey = 'cover_accent_seeds_v3';
+  // v4: one pick per book whatever size, route or revision asked for it, so
+  // v3's split picks are dropped.
+  static const _prefsKey = 'cover_accent_seeds_v4';
   static const _keep = 400;
-  static final Map<String, Color?> _known = {};
-  static final Map<String, Future<Color?>> _inFlight = {};
-  static Map<String, int>? _saved;
+  static final Map<String, _Pick> _known = {};
+  static final Map<String, ({String? rev, Future<Color?> future})> _inFlight = {};
+  static Map<String, _Pick>? _saved;
+  static final ValueNotifier<int> _changes = ValueNotifier(0);
+
+  /// Ticks when a cover already picked gets a new pick because it changed,
+  /// so whoever colored something from the old pick can ask again.
+  static Listenable get changes => _changes;
 
   /// The accent of the cover at [url] when it is already known, else null.
-  static Color? known(String url) => _known[_keyOf(url)];
+  static Color? known(String url) {
+    final (:base, :rev) = coverKeyOf(url);
+    final pick = _known[base] ?? _saved?[base];
+    if (pick == null || _needsNewPick(rev, pick)) return null;
+    return pick.color;
+  }
 
   /// The accent of the cover at [url], read through [provider] when it is
   /// not known yet. Null when the cover has no usable color.
   static Future<Color?> seed(String url, ImageProvider provider) {
-    final key = _keyOf(url);
-    if (_known.containsKey(key)) return Future.value(_known[key]);
-    final running = _inFlight[key];
-    if (running != null) return running;
+    final (:base, :rev) = coverKeyOf(url);
+    final have = _known[base];
+    if (have != null && !_needsNewPick(rev, have)) {
+      _stamp(base, have, rev);
+      return Future.value(have.color);
+    }
+    final running = _inFlight[base];
+    if (running != null && !_isAfter(rev, running.rev)) return running.future;
     // A block, not an arrow: whenComplete waits on a future its callback
     // returns, and remove would hand back this very future.
-    final found = _find(key, provider).whenComplete(() {
-      _inFlight.remove(key);
+    late final Future<Color?> found;
+    found = _find(base, rev, provider).whenComplete(() {
+      if (identical(_inFlight[base]?.future, found)) _inFlight.remove(base);
     });
-    _inFlight[key] = found;
+    _inFlight[base] = (rev: rev, future: found);
     return found;
   }
 
-  /// The same cover asked for at another size, with another sign-in token, or
-  /// through another proxy prefix, is the same cover. The app color and the
-  /// cards once kept apart picks for one cover, so a cover with two strong
-  /// colors could tint the app in one and the card in the other.
-  static String _keyOf(String url) {
+  /// A cover as the book and the picture it shows, apart from how it was
+  /// asked for. Size, sign-in token, proxy prefix and the small or large
+  /// route all fetch the same picture; [rev] is the cover's revision. The app
+  /// color and the cards once kept apart picks for one cover, so a cover with
+  /// two strong colors could tint the app in one and the card in the other.
+  static ({String base, String? rev}) coverKeyOf(String url) {
     var key = url;
     final api = key.indexOf('/api/');
     if (api > 0) key = key.substring(api);
     final at = key.indexOf('?');
-    if (at < 0) return key;
-    final kept = key
-        .substring(at + 1)
-        .split('&')
-        .where((p) => p.isNotEmpty && !p.startsWith('width=') && !p.startsWith('token='))
-        .join('&');
-    return kept.isEmpty ? key.substring(0, at) : '${key.substring(0, at)}?$kept';
+    var path = at < 0 ? key : key.substring(0, at);
+    if (path.startsWith('/api/v1/books/') && path.endsWith('/thumbnail')) {
+      path = '${path.substring(0, path.length - 'thumbnail'.length)}cover';
+    }
+    if (at < 0) return (base: path, rev: null);
+    String? rev;
+    final kept = <String>[];
+    for (final part in key.substring(at + 1).split('&')) {
+      if (part.isEmpty) continue;
+      final eq = part.indexOf('=');
+      final name = eq < 0 ? part : part.substring(0, eq);
+      if (name == 'width' || name == 'token') continue;
+      if (name == 'ts' || name == 't') {
+        final value = eq < 0 ? '' : part.substring(eq + 1);
+        try {
+          rev = Uri.decodeQueryComponent(value);
+        } catch (_) {
+          rev = value;
+        }
+        if (rev.isEmpty) rev = null;
+        continue;
+      }
+      kept.add(part);
+    }
+    kept.sort();
+    return (base: kept.isEmpty ? path : '$path?${kept.join('&')}', rev: rev);
   }
 
   @visibleForTesting
-  static String keyOf(String url) => _keyOf(url);
+  static String keyOf(String url) => coverKeyOf(url).base;
 
-  static Future<Map<String, int>> _loadSaved() async {
+  static final _revisionDate = RegExp(r'\d{4}-\d{2}-\d{2}T[0-9:.]+Z?');
+
+  /// A revision as a time to put two in order: a number as it is, else the
+  /// newest date written in it. Null when it holds neither.
+  static int? _rank(String rev) {
+    final n = int.tryParse(rev);
+    if (n != null) return n;
+    int? newest;
+    for (final m in _revisionDate.allMatches(rev)) {
+      final at = DateTime.tryParse(m.group(0)!)?.millisecondsSinceEpoch;
+      if (at != null && (newest == null || at > newest)) newest = at;
+    }
+    return newest;
+  }
+
+  static bool _isAfter(String? a, String? b) {
+    if (a == null || b == null || a == b) return false;
+    final ra = _rank(a);
+    final rb = _rank(b);
+    return ra != null && rb != null && ra > rb;
+  }
+
+  /// Whether a cover asked for at revision [asked] has to be read again
+  /// rather than use [pick]. One side may know a newer revision than the
+  /// other; a pick made this run stands for revisions that can't be put in
+  /// order, and one from an earlier run is redone when the revision moved.
+  static bool _needsNewPick(String? asked, _Pick pick) {
+    if (asked == null || asked == pick.rev) return false;
+    final had = pick.rev;
+    if (had != null) {
+      final a = _rank(asked);
+      final b = _rank(had);
+      if (a != null && b != null) return a > b;
+    }
+    return !pick.fresh;
+  }
+
+  /// A pick read this run without knowing its revision takes the first one
+  /// asked for, so it is kept across runs as that revision.
+  static void _stamp(String base, _Pick pick, String? rev) {
+    if (rev == null || pick.rev != null || !pick.fresh) return;
+    final stamped = _Pick(pick.color, rev, fresh: true);
+    _known[base] = stamped;
+    if (stamped.color != null) _save(base, stamped);
+  }
+
+  static Future<Map<String, _Pick>> _loadSaved() async {
     final have = _saved;
     if (have != null) return have;
-    final out = <String, int>{};
+    final out = <String, _Pick>{};
     try {
       final raw = await ScopedPrefs.getString(_prefsKey);
       if (raw != null && raw.isNotEmpty) {
         (jsonDecode(raw) as Map<String, dynamic>).forEach((k, v) {
-          if (v is int) out[k] = v;
+          if (v is int) {
+            out[k] = _Pick(Color(v), null, fresh: false);
+          } else if (v is List && v.isNotEmpty && v.first is int) {
+            out[k] = _Pick(Color(v.first as int), v.length > 1 && v[1] is String ? v[1] as String : null, fresh: false);
+          }
         });
       }
     } catch (_) {}
     return _saved ??= out;
   }
 
-  static Future<Color?> _find(String key, ImageProvider provider) async {
+  static void _save(String base, _Pick pick) {
+    final saved = _saved;
+    final color = pick.color;
+    if (saved == null || color == null) return;
+    saved.remove(base);
+    saved[base] = pick;
+    while (saved.length > _keep) {
+      saved.remove(saved.keys.first);
+    }
+    final out = <String, Object>{
+      for (final e in saved.entries)
+        if (e.value.color != null)
+          e.key: e.value.rev == null ? e.value.color!.toARGB32() : [e.value.color!.toARGB32(), e.value.rev!],
+    };
+    unawaited(ScopedPrefs.setString(_prefsKey, jsonEncode(out)));
+  }
+
+  static Future<Color?> _find(String base, String? rev, ImageProvider provider) async {
     final saved = await _loadSaved();
-    final argb = saved[key];
-    if (argb != null) {
-      final color = Color(argb);
-      _known[key] = color;
-      return color;
+    final kept = saved[base];
+    if (kept != null && !_needsNewPick(rev, kept)) {
+      final before = _known[base];
+      _known[base] = kept;
+      if (before != null && before.color != kept.color) _changes.value++;
+      return kept.color;
     }
     final t0 = DateTime.now();
     final palette = await _coverPalette(provider);
     final color = accentFromCoverPalette(palette);
     debugPrint(
       '[CoverAccent] ${color == null ? 'no accent' : 'accent found'} '
-      'in ${DateTime.now().difference(t0).inMilliseconds}ms for $key',
+      'in ${DateTime.now().difference(t0).inMilliseconds}ms for $base${rev == null ? '' : ' at $rev'}',
     );
-    _known[key] = color;
-    if (color != null) {
-      saved[key] = color.toARGB32();
-      while (saved.length > _keep) {
-        saved.remove(saved.keys.first);
-      }
-      unawaited(ScopedPrefs.setString(_prefsKey, jsonEncode(saved)));
-    }
+    final before = _known[base];
+    // A newer revision may have landed while this one was read.
+    if (before != null && before.fresh && _isAfter(before.rev, rev)) return before.color;
+    final pick = _Pick(color, rev, fresh: true);
+    _known[base] = pick;
+    _save(base, pick);
+    if (before != null && before.color != color) _changes.value++;
     return color;
   }
+}
+
+class _Pick {
+  final Color? color;
+  final String? rev;
+
+  /// Read this run, rather than kept from an earlier one.
+  final bool fresh;
+
+  const _Pick(this.color, this.rev, {required this.fresh});
 }
 
 /// The few colors that fill most of a cover, for backgrounds built from more
@@ -205,7 +338,8 @@ class CoverPalettes {
   /// The cover's main colors, most common first. Empty when the cover has
   /// none to offer; the future fails when the image can't be read.
   static Future<List<Color>> dominant(String url, ImageProvider provider) {
-    final key = CoverAccents._keyOf(url);
+    final (:base, :rev) = CoverAccents.coverKeyOf(url);
+    final key = rev == null ? base : '$base#$rev';
     final have = _known[key];
     if (have != null) return Future.value(have);
     final running = _inFlight[key];

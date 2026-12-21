@@ -23,6 +23,7 @@ import 'desktop_wheel_scroll_region.dart';
 import 'grow_from_origin.dart';
 import 'tap_spot.dart';
 import 'reader_frame.dart';
+import 'reduce_motion.dart';
 
 /// Where the player cards sit on screen, so a book's details opened anywhere
 /// can take the same size and place.
@@ -816,9 +817,9 @@ class BookDetailsCardRoute<T> extends PopupRoute<T> {
   @override
   String? get barrierLabel => 'Dismiss';
   @override
-  Duration get transitionDuration => still ? Duration.zero : Duration(milliseconds: front != null ? 560 : 480);
+  Duration get transitionDuration => still ? Duration.zero : paced(Duration(milliseconds: front != null ? 560 : 480));
   @override
-  Duration get reverseTransitionDuration => still ? Duration.zero : Duration(milliseconds: front != null ? 480 : 320);
+  Duration get reverseTransitionDuration => still ? Duration.zero : paced(Duration(milliseconds: front != null ? 480 : 320));
 
   // Off gently, then slowing for a long way as it settles.
   static const _growCurve = Cubic(0.35, 0, 0.1, 1);

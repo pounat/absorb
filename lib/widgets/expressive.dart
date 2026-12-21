@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/rendering.dart';
 import '../services/player_settings.dart';
+import 'reduce_motion.dart';
 
 /// Material 3 Expressive look (Android): shaped highlights that roll, squash
 /// and morph. Off by default; driven by the setting of the same name.
@@ -34,6 +35,7 @@ class WavyShape {
   static const cookie6 = WavyShape(6, 0.1);
   static const sunny = WavyShape(12, 0.05);
   static const softSquare = WavyShape(4, 0.045);
+  static const playCookie = WavyShape(8, 0.055);
 
   /// The shapes the nav highlight cycles through, one per tab change.
   static const rolling = [cookie9, clover, cookie6, sunny];
@@ -126,6 +128,7 @@ class _ExpressiveNavHighlightState extends State<ExpressiveNavHighlight>
     }
     _from = old.selectedIndex;
     _shape = WavyShape.rolling[_shapeAt++ % WavyShape.rolling.length];
+    _controller.duration = paced(const Duration(milliseconds: 640));
     _controller.forward(from: 0);
   }
 
@@ -326,7 +329,7 @@ class ExpressivePlayShape extends StatelessWidget {
     final still = MediaQuery.disableAnimationsOf(context);
     return TweenAnimationBuilder<double>(
       tween: Tween(end: playing ? 1 : 0),
-      duration: still ? Duration.zero : const Duration(milliseconds: 520),
+      duration: still ? Duration.zero : paced(const Duration(milliseconds: 520)),
       curve: Curves.easeOutBack,
       builder: (context, t, child) => CustomPaint(
         painter: _PlayShapePainter(t: t, color: color),
@@ -349,7 +352,7 @@ class _PlayShapePainter extends CustomPainter {
     // easeOutBack overshoots past 1, which gives the morph its little bounce
     // in size and turn; the outline itself stays between the two shapes.
     final morph = t.clamp(0.0, 1.0);
-    final path = wavyPath(WavyShape.cookie9, WavyShape.softSquare, morph);
+    final path = wavyPath(WavyShape.playCookie, WavyShape.softSquare, morph);
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
     canvas.rotate(t * math.pi / 4);

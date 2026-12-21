@@ -14,47 +14,52 @@ class SettingSearchEntry {
   const SettingSearchEntry(this.sectionId, this.sectionTitle, this.title, this.extras);
 }
 
-/// [look] is the look that is on: 'classic', 'expressive', 'flat' or 'eink'.
-/// Each look has rows the others don't, and only the ones on the page now
-/// are listed. [ownColor] is whether the app color is one the user picked.
+/// [expressive] is whether Expressive shapes is on, [background] is 'glow',
+/// 'tonal' or 'flat', and [eink] whether E-ink is on. Each has rows the others
+/// don't, and only the ones on the page now are listed. [ownColor] is whether
+/// the app color is one the user picked.
 List<SettingSearchEntry> settingsSearchEntries(
   BuildContext context, {
-  String look = 'classic',
+  bool expressive = false,
+  String background = 'glow',
+  bool eink = false,
   bool ownColor = false,
 }) {
   final l = AppLocalizations.of(context)!;
   final w = Wording.of(context);
   final desktop = isDesktopWorkspace(context);
-  final cardLook = look == 'classic' || look == 'flat';
-  final einkOffered = !AppPlatform.lacksPhonePlugins || look == 'eink';
+  final tonal = !eink && background == 'tonal';
+  final einkOffered = !AppPlatform.lacksPhonePlugins || eink;
   return [
     // ── Appearance ──
     SettingSearchEntry('General', l.sectionGeneral, l.languageLabel, [l.languageSystemDefault]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.themeLabel, [l.themeDark, l.themeLight, l.themeAuto]),
     if (AppPlatform.isWindows)
       SettingSearchEntry('Appearance', l.sectionAppearance, l.windowBackground, [l.windowBackgroundSubtitle, l.windowBackgroundMica, l.windowBackgroundFrosted]),
-    SettingSearchEntry('Appearance', l.sectionAppearance, l.settingsGroupLook, [l.lookClassic, l.lookExpressive, l.lookFlat, l.lookClassicDescription, l.lookExpressiveDescription, l.flatBackgroundSubtitle, l.materialExpressiveLabel]),
-    // E-ink is one of the looks, so its result lands on its name in the picker.
+    if (!eink && !AppPlatform.isTv)
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.expressiveShapesLabel, [l.expressiveShapesOnSubtitle, l.expressiveShapesOffSubtitle, l.materialExpressiveLabel]),
     if (einkOffered)
-      SettingSearchEntry('Appearance', l.sectionAppearance, l.lookEink, [l.einkModeSubtitle, l.einkModeLabel]),
-    if (look == 'expressive')
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.einkModeLabel, [l.einkModeSubtitle]),
+    if (!eink)
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.backgroundLabel, [l.appStyleGlow, l.appStyleTonal, l.backgroundPlain, l.appStyleGlowDescription, l.appStyleTonalDescription, l.flatBackgroundSubtitle]),
+    if (tonal)
       SettingSearchEntry('Appearance', l.sectionAppearance, l.tonalStrengthLabel, const []),
-    if (!desktop && cardLook)
+    if (!desktop && !eink && (!tonal || AppPlatform.isTv))
       SettingSearchEntry('Appearance', l.sectionAppearance, l.bookCardsBackground, [l.bookCardsBackgroundSubtitle, l.cardBackground, l.cardBackgroundBlurred, l.cardBackgroundGradient, l.cardBackgroundHydroDip, l.cardBackgroundSoak, l.cardBackgroundSoakIn, l.cardBackgroundTonal, l.cardBackgroundSolid, l.off]),
-    if (look == 'classic')
+    if (!eink && background == 'glow')
       SettingSearchEntry('Appearance', l.sectionAppearance, l.glowStrengthLabel, const []),
-    SettingSearchEntry('Appearance', l.sectionAppearance, l.appColorLabel, [if (look == 'expressive') ...[l.appColorCover, l.appColorCoverDescription] else ...[l.appColorSoftCover, l.appColorTrueCover, l.appColorSoftCoverDescription, l.appColorTrueCoverDescription], l.appColorMine, l.appColorMineDescription, l.colorSourceCustom, if (WallpaperColor.known != null) l.colorSourceWallpaper]),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.appColorLabel, [if (tonal) ...[l.appColorCover, l.appColorCoverDescription] else ...[l.appColorSoftCover, l.appColorTrueCover, l.appColorSoftCoverDescription, l.appColorTrueCoverDescription], l.appColorMine, l.appColorMineDescription, l.colorSourceCustom, if (WallpaperColor.known != null) l.colorSourceWallpaper]),
     if (ownColor)
       SettingSearchEntry('Appearance', l.sectionAppearance, l.useColorEverywhereLabel, [l.useColorEverywhereSubtitle]),
     SettingSearchEntry('General', l.sectionGeneral, l.startScreenLabel, [l.startScreenSubtitle, l.startScreenHome, l.startScreenLibrary, w.startScreenAbsorb, l.startScreenStats]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.progressTextSize, const []),
-    SettingSearchEntry('General', l.sectionGeneral, l.disablePageFade, [l.disablePageFadeOnSubtitle, l.disablePageFadeOffSubtitle]),
+    SettingSearchEntry('General', l.sectionGeneral, l.animationsLabel, [l.animationsDefault, l.animationsFaster, l.animationsOff, l.animationsDefaultSubtitle, l.animationsFasterSubtitle, l.animationsOffSubtitle]),
     if (!AppPlatform.lacksPhonePlugins)
       SettingSearchEntry('General', l.sectionGeneral, l.hapticFeedback, [l.hapticFeedbackOnSubtitle, l.hapticFeedbackOffSubtitle]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.showSubtitles, [l.showSubtitlesOnSubtitle, l.showSubtitlesOffSubtitle]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.rectangleBookCovers, [l.rectangleBookCoversOnSubtitle, l.rectangleBookCoversOffSubtitle]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.coverSize, [l.coverSizeSubtitle, l.coverSizeSmall, l.coverSizeMedium, l.coverSizeLarge]),
-    if (look != 'eink')
+    if (!eink)
       SettingSearchEntry('Appearance', l.sectionAppearance, l.cardButtonFill, [l.cardButtonFillSubtitle, l.cardButtonFillClear, l.cardButtonFillSubtle, l.cardButtonFillSolid]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.cardButtonShape, [l.cardButtonShapeSubtitle, l.cardButtonShapePills, l.cardButtonShapeRound, l.cardButtonShapeBar]),
     SettingSearchEntry('General', l.sectionGeneral, l.settingsClassicWording, [l.settingsClassicWordingOnSubtitle, l.settingsClassicWordingOffSubtitle]),
@@ -80,7 +85,7 @@ List<SettingSearchEntry> settingsSearchEntries(
     SettingSearchEntry('Appearance', l.sectionAppearance, l.bookBarChapterMarks, [l.bookBarChapterMarksSubtitle]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.chapterButtonsOnBar, [l.chapterButtonsOnBarSubtitle]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.cardTitleUnderCover, [l.cardTitleUnderCoverSubtitle]),
-    if (look == 'expressive' || desktop)
+    if (expressive || desktop)
       SettingSearchEntry('Appearance', l.sectionAppearance, l.cardControlShapes, [l.cardControlShapesSubtitle]),
     SettingSearchEntry('Playback', l.sectionPlayback, l.speedAdjustedTime, [l.speedAdjustedTimeOnSubtitle, l.speedAdjustedTimeOffSubtitle]),
     if (!AppPlatform.lacksPhonePlugins)

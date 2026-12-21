@@ -26,12 +26,13 @@ import 'package:cached_network_image_platform_interface/cached_network_image_pla
 import '../utils/screen_corner.dart';
 import '../utils/cover_accent.dart';
 import '../main.dart'
-    show snappyTransitionsNotifier, einkModeNotifier, coverSeedNotifier, colorSourceNotifier, rootNavigatorKey, applyOrientationLock, applyEinkModeTheme;
+    show einkModeNotifier, coverSeedNotifier, colorSourceNotifier, rootNavigatorKey, applyOrientationLock, applyEinkModeTheme;
 import '../services/frame_watch.dart';
 import '../services/full_screen.dart';
 import '../services/scoped_prefs.dart';
 import '../services/native_tab_bar.dart';
 import '../widgets/flip_to_player.dart';
+import '../widgets/reduce_motion.dart';
 import '../widgets/expressive.dart';
 import '../widgets/expressive_floating_nav.dart';
 import 'dart:convert';
@@ -474,7 +475,7 @@ class _AppShellState extends State<AppShell>
     _ensurePageBuilt(index);
     _syncNavBarListener(index);
     _flyPlayerCover(index);
-    if (snappyTransitionsNotifier.value || einkModeNotifier.value) {
+    if (motionLevelNotifier.value == MotionLevel.off || einkModeNotifier.value) {
       setState(() => _currentIndex = index);
       _syncPlayerOnScreen();
     } else {
@@ -482,6 +483,7 @@ class _AppShellState extends State<AppShell>
       // in from the side of the tab that was picked.
       final ahead = index > _currentIndex ? 1.0 : -1.0;
       _slideSide = -ahead;
+      _fadeController.duration = paced(const Duration(milliseconds: 200));
       _fadeController.reverse().then((_) {
         if (!mounted) return;
         _slideSide = ahead;
@@ -735,6 +737,7 @@ class _AppShellState extends State<AppShell>
     _instance = this;
     WindowBackdrop.style.addListener(_onWindowBackdropChanged);
     colorSourceNotifier.addListener(_onColorSourceChanged);
+    CoverAccents.changes.addListener(_onColorSourceChanged);
     WindowBackdrop.frost.addListener(_onWindowBackdropChanged);
     _incomingNotifications =
         BookOrbitNotificationSocket.instance.incoming.listen(showIncomingNotificationToast);
@@ -797,6 +800,7 @@ class _AppShellState extends State<AppShell>
     NativeTabBar.onHold = _onGlassTabHeld;
     _loadPodcastTabPrefs();
     PlayerSettings.settingsChanged.addListener(_loadPodcastTabPrefs);
+    PlayerSettings.settingsChanged.addListener(_deriveCoverScheme);
     if (!AppPlatform.lacksPhonePlugins) _showLaunchPrompts();
     _checkForUpdate();
   }
@@ -1068,6 +1072,7 @@ class _AppShellState extends State<AppShell>
   void dispose() {
     WindowBackdrop.style.removeListener(_onWindowBackdropChanged);
     colorSourceNotifier.removeListener(_onColorSourceChanged);
+    CoverAccents.changes.removeListener(_onColorSourceChanged);
     WindowBackdrop.frost.removeListener(_onWindowBackdropChanged);
     WebAddress.instance.detach(this);
     if (AppPlatform.lacksPhonePlugins) {
@@ -1088,6 +1093,7 @@ class _AppShellState extends State<AppShell>
       _serverUpdateController.removeListener(_onServerUpdateChanged);
     }
     PlayerSettings.settingsChanged.removeListener(_loadPodcastTabPrefs);
+    PlayerSettings.settingsChanged.removeListener(_deriveCoverScheme);
     expressiveNotifier.removeListener(_onExpressiveChanged);
     NativeTabBar.onSelect = null;
     NativeTabBar.onHold = null;
@@ -1138,7 +1144,6 @@ class _AppShellState extends State<AppShell>
     if (itemId == null) {
       return false;
     }
-    if (itemId == _lastCoverItemId) return true;
     // The app takes its color from the cover only when no color is picked.
     if (colorSourceNotifier.value == 'manual') return false;
 
@@ -1147,7 +1152,11 @@ class _AppShellState extends State<AppShell>
     if (coverUrl == null) {
       return false;
     }
-    _lastCoverItemId = itemId;
+    // By picture as well as book: BookOrbit shows another cover for the
+    // other cover shape, and the cards take their color from the one shown.
+    final shown = '$itemId|${CoverAccents.coverKeyOf(coverUrl).base}';
+    if (shown == _lastCoverItemId) return true;
+    _lastCoverItemId = shown;
 
     final ImageProvider provider;
     if (isLocalFilePath(coverUrl)) {
@@ -1268,9 +1277,10 @@ class _AppShellState extends State<AppShell>
     _expandedIsOpen = true;
     _syncPlayerOnScreen();
     final nav = Navigator.of(context, rootNavigator: true);
+    final still = PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context);
     await nav.push(
       AbsorbingCard.routeFromCard(itemId, _player.currentEpisodeId) ??
-          AbsorbingCard.fullScreenRoute(item, _player),
+          AbsorbingCard.fullScreenRoute(item, _player, still: still),
     );
     // Route was popped — expanded view closed
     _expandedIsOpen = false;
@@ -2015,7 +2025,7 @@ class _AppShellState extends State<AppShell>
                 builder: (context, on, _) => AnimatedSize(
                   duration: PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero
-                      : const Duration(milliseconds: 220),
+                      : paced(const Duration(milliseconds: 220)),
                   curve: Curves.easeOutCubic,
                   alignment: Alignment.topCenter,
                   child: !on
@@ -2385,7 +2395,7 @@ class _AppShellState extends State<AppShell>
                 valueListenable: _playerOpen,
                 builder: (context, open, child) => AnimatedSlide(
                   offset: Offset(open ? (PhoneSideways.tabsOnLeft ? -2 : 2) : 0, 0),
-                  duration: still ? Duration.zero : const Duration(milliseconds: 320),
+                  duration: still ? Duration.zero : paced(const Duration(milliseconds: 320)),
                   curve: open ? Curves.easeInCubic : Curves.easeOutCubic,
                   child: child,
                 ),

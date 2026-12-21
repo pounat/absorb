@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../utils/episode_key.dart';
+import '../widgets/reduce_motion.dart';
 import '../widgets/nav_hold_options.dart'
     show navHoldTabs, navHoldPrefKey, navHoldMenuPrefKey;
 import 'audio_player_service.dart';
@@ -80,7 +81,8 @@ class BackupService {
       'gradientIntensity': await PlayerSettings.getGradientIntensity(),
       'useColorEverywhere': await PlayerSettings.getUseColorEverywhere(),
       'trueCoverColors': await PlayerSettings.getTrueCoverColors(),
-      'snappyTransitions': await PlayerSettings.getSnappyTransitions(),
+      'motionLevel': (await PlayerSettings.getMotionLevel()).name,
+      'snappyTransitions': await PlayerSettings.getMotionLevel() == MotionLevel.off,
       'haptics': await PlayerSettings.getHaptics(),
       'bookmarkSort': await PlayerSettings.getBookmarkSort(),
       'autoDownloadOnStream': await PlayerSettings.getAutoDownloadOnStream(),
@@ -154,7 +156,6 @@ class BackupService {
       'statsHiddenSections': await PlayerSettings.getStatsHiddenSections(),
       'materialExpressive': await PlayerSettings.getMaterialExpressive(),
       'liquidGlassNav': await PlayerSettings.getLiquidGlassNav(),
-      'einkMode': await PlayerSettings.getEinkMode(),
       'cardSwipeStyle': await PlayerSettings.getCardSwipeStyle(),
       'bookshelfCoverSize': await PlayerSettings.getBookshelfCoverSize(),
       'showAudibleRating': await PlayerSettings.getShowAudibleRating(),
@@ -675,7 +676,11 @@ class BackupService {
     if (s['gradientIntensity'] != null) PlayerSettings.setGradientIntensity((s['gradientIntensity'] as num).toDouble());
     if (s['useColorEverywhere'] != null) PlayerSettings.setUseColorEverywhere(s['useColorEverywhere'] as bool);
     if (s['trueCoverColors'] is bool) PlayerSettings.setTrueCoverColors(s['trueCoverColors'] as bool);
-    if (s['snappyTransitions'] != null) PlayerSettings.setSnappyTransitions(s['snappyTransitions'] as bool);
+    if (s['motionLevel'] is String) {
+      await PlayerSettings.setMotionLevel(MotionLevel.fromName(s['motionLevel'] as String));
+    } else if (s['snappyTransitions'] is bool) {
+      await PlayerSettings.setMotionLevel(s['snappyTransitions'] as bool ? MotionLevel.off : MotionLevel.normal);
+    }
     if (s['haptics'] is bool) PlayerSettings.setHaptics(s['haptics'] as bool);
     if (s['bookmarkSort'] != null) PlayerSettings.setBookmarkSort(s['bookmarkSort'] as String);
     if (s['autoDownloadOnStream'] != null) PlayerSettings.setAutoDownloadOnStream(s['autoDownloadOnStream'] as bool);
@@ -743,7 +748,6 @@ class BackupService {
     if (s['lockPortrait'] != null) await PlayerSettings.setLockPortrait(s['lockPortrait'] as bool);
     if (s['materialExpressive'] is bool) await PlayerSettings.setMaterialExpressive(s['materialExpressive'] as bool);
     if (s['liquidGlassNav'] is bool) await PlayerSettings.setLiquidGlassNav(s['liquidGlassNav'] as bool);
-    if (s['einkMode'] is bool) await PlayerSettings.setEinkMode(s['einkMode'] as bool);
     if (s['cardSwipeStyle'] is String) await PlayerSettings.setCardSwipeStyle(s['cardSwipeStyle'] as String);
     if (s['bookshelfCoverSize'] is int) await PlayerSettings.setBookshelfCoverSize(s['bookshelfCoverSize'] as int);
     if (s['showAudibleRating'] is bool) await PlayerSettings.setShowAudibleRating(s['showAudibleRating'] as bool);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/player_settings.dart';
+import 'reduce_motion.dart';
 
 /// Opens [child] by growing it into its place and fading it up, and closes
 /// it the same way, so a part of a page that comes and goes never pops in.
@@ -18,7 +19,7 @@ class GrowIn extends StatelessWidget {
   Widget build(BuildContext context) {
     final still = PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context);
     return AnimatedSwitcher(
-      duration: still ? Duration.zero : const Duration(milliseconds: 240),
+      duration: still ? Duration.zero : paced(const Duration(milliseconds: 240)),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       transitionBuilder: (child, animation) => FadeTransition(

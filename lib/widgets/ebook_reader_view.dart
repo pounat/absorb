@@ -83,6 +83,7 @@ import 'sleep_timer_sheet.dart';
 import 'remote_text_field.dart';
 import '../utils/haptics.dart';
 import '../services/transcript_chunker.dart';
+import 'reduce_motion.dart';
 
 typedef _ReaderAction = ({
   IconData icon,
@@ -1378,6 +1379,8 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
 
   // E-ink screens smear anything that moves, so pages turn at once there.
   String get _turnNow => PlayerSettings.einkMode ? 'none' : _turnStyle;
+  // The reader's own motion, apart from the turn and read along styles picked in its settings.
+  bool get _stillNow => PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context);
   // "Curl" in names here covers every turn drawn over pictures of the page.
   bool get _curlOn => kDrawnTurnStyles.contains(_turnNow) && !_scroll && !_autoScroll;
 
@@ -4260,7 +4263,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
 
   /// The chosen tab's settings sliding in from the side the swipe came from.
   Widget _settingsTabSwitcher(Widget child) {
-    if (PlayerSettings.einkMode) return child;
+    if (_stillNow) return child;
     final dir = _settingsTabDir.toDouble();
     final current = child.key;
     return AnimatedSwitcher(
@@ -9118,7 +9121,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
             child: AnimatedOpacity(
               key: const ValueKey('reader-controls-backing'),
               opacity: full && !isDesktopWorkspace(context) ? 1 : 0,
-              duration: eink ? Duration.zero : const Duration(milliseconds: 200),
+              duration: eink ? Duration.zero : paced(const Duration(milliseconds: 200)),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -9338,7 +9341,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
           accent,
           beside: Row(children: [
             AnimatedSwitcher(
-              duration: still ? Duration.zero : const Duration(milliseconds: 320),
+              duration: still ? Duration.zero : paced(const Duration(milliseconds: 320)),
               switchInCurve: Curves.easeOutCubic,
               switchOutCurve: Curves.easeInCubic,
               transitionBuilder: (w, animation) => FadeTransition(
@@ -9374,7 +9377,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
             padding: const EdgeInsets.only(bottom: 6),
             child: Center(
               child: AnimatedSwitcher(
-                duration: still ? Duration.zero : const Duration(milliseconds: 320),
+                duration: still ? Duration.zero : paced(const Duration(milliseconds: 320)),
                 switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeInCubic,
                 transitionBuilder: (w, animation) => FadeTransition(
@@ -9818,7 +9821,7 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
           if (!_pinTop)
             AnimatedOpacity(
               opacity: _showControls ? 1.0 : 0.0,
-              duration: PlayerSettings.einkMode ? Duration.zero : const Duration(milliseconds: 200),
+              duration: _stillNow ? Duration.zero : paced(const Duration(milliseconds: 200)),
               child: IgnorePointer(
                 ignoring: !_showControls,
                 child: ExcludeFocus(

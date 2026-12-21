@@ -29,6 +29,7 @@ import '../widgets/review_span_picker.dart';
 import '../widgets/settings_tiles.dart';
 import '../widgets/year_review_card.dart';
 import '../utils/haptics.dart';
+import '../widgets/reduce_motion.dart';
 
 /// A week, month or year of listening and reading as a picture to share, with
 /// the reader's pick of layout, shape, color and what counts.
@@ -358,7 +359,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
           // The picture and its options fade in once they are loaded.
           Expanded(
             child: AnimatedSwitcher(
-              duration: _still ? Duration.zero : const Duration(milliseconds: 220),
+              duration: _still ? Duration.zero : paced(const Duration(milliseconds: 220)),
               switchInCurve: Curves.easeOutCubic,
               layoutBuilder: (current, previous) =>
                   Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
@@ -396,7 +397,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
 
   /// A group grows and shrinks as rows in it come and go.
   Widget _grows(Widget child) => AnimatedSize(
-        duration: _still ? Duration.zero : const Duration(milliseconds: 260),
+        duration: _still ? Duration.zero : paced(const Duration(milliseconds: 260)),
         curve: Curves.easeOutCubic,
         alignment: Alignment.topCenter,
         child: child,

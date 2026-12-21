@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import '../services/audio_player_service.dart';
 import 'absorbing_card.dart';
 import 'book_details_card.dart';
+import 'reduce_motion.dart';
 
 /// The workspace cover growing from the playing bar into the player and back.
 abstract final class PlayerCoverFlight {
@@ -205,7 +206,7 @@ class _Flight {
       t = 0;
     } else {
       final moved = _movedAt ??= elapsed;
-      final length = grow ? PlayerCoverFlight._grow : PlayerCoverFlight._shrink;
+      final length = paced(grow ? PlayerCoverFlight._grow : PlayerCoverFlight._shrink);
       t = ((elapsed - moved).inMicroseconds / length.inMicroseconds).clamp(0.0, 1.0);
       if (t < 1) _waitFrom = null;
     }

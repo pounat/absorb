@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../services/player_settings.dart';
 import 'tints.dart';
+import 'reduce_motion.dart';
 
 /// One column of a [LibraryListRow]. A narrow pane drops the ones that need
 /// more room than it has.
@@ -131,7 +132,7 @@ class _LibraryListRowState extends State<LibraryListRow> {
                     ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: fit * _markWidth),
                       child: AnimatedSize(
-                        duration: still ? Duration.zero : const Duration(milliseconds: 220),
+                        duration: still ? Duration.zero : paced(const Duration(milliseconds: 220)),
                         curve: Curves.easeOutCubic,
                         alignment: Alignment.centerLeft,
                         child: Row(mainAxisSize: MainAxisSize.min, children: [

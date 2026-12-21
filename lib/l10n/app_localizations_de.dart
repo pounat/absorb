@@ -1684,14 +1684,26 @@ class AppLocalizationsDe extends AppLocalizations {
   String get startScreenStats => 'Statistiken';
 
   @override
-  String get disablePageFade => 'Seiten-Überblendung deaktivieren';
+  String get animationsLabel => 'Animations';
 
   @override
-  String get disablePageFadeOnSubtitle => 'Seiten wechseln sofort';
+  String get animationsDefault => 'Default';
 
   @override
-  String get disablePageFadeOffSubtitle =>
-      'Seiten blenden beim Tab-Wechsel über';
+  String get animationsFaster => 'Faster';
+
+  @override
+  String get animationsOff => 'Off';
+
+  @override
+  String get animationsDefaultSubtitle => 'Pages slide and cards grow and flip';
+
+  @override
+  String get animationsFasterSubtitle =>
+      'The same moves in about half the time';
+
+  @override
+  String get animationsOffSubtitle => 'Everything opens and switches instantly';
 
   @override
   String get hapticFeedback => 'Haptic feedback';
@@ -9277,7 +9289,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tipsSheetAppLookDesc =>
-      'In Settings under Appearance, let the app take its color from the book you\'re playing. The Expressive look carries that color through every page.';
+      'In Settings under Appearance, let the app take its color from the book you\'re playing. The Tonal background carries that color through every page.';
 
   @override
   String get tipsSectionListening => 'Listening';
@@ -9442,6 +9454,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get authInvalidUsernameOrPassword =>
       'Ungültiger Benutzername oder Passwort';
+
+  @override
+  String get authTooManyTries =>
+      'Too many sign-in tries. Wait a few minutes and try again.';
 
   @override
   String get authInvalidApiKey => 'Ungültiger API-Schlüssel';
@@ -16393,27 +16409,20 @@ class AppLocalizationsDe extends AppLocalizations {
       'Turn on series downloads yourself from the series menu';
 
   @override
-  String get lookLabel => 'Look';
+  String get backgroundLabel => 'Background';
 
   @override
-  String get lookClassic => 'Classic';
+  String get expressiveShapesLabel => 'Expressive shapes';
 
   @override
-  String get lookExpressive => 'Expressive';
+  String get expressiveShapesOnSubtitle =>
+      'Rounder shapes that squish when pressed';
 
   @override
-  String get lookFlat => 'Flat';
+  String get expressiveShapesOffSubtitle => 'Standard buttons and shapes';
 
   @override
-  String get lookEink => 'E-ink';
-
-  @override
-  String get lookClassicDescription =>
-      'Gray pages with a soft glow of color at the top, and the card background you pick';
-
-  @override
-  String get lookExpressiveDescription =>
-      'Rounder shapes that squish when pressed, with pages and cards in the color of the book or the app';
+  String get backgroundPlain => 'Plain';
 
   @override
   String get glowStrengthLabel => 'Glow-Stärke';
