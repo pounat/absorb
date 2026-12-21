@@ -729,7 +729,6 @@
   "startScreenLibrary": "Bibliothèque",
   "startScreenAbsorb": "Absorb",
   "startScreenStats": "Stats",
-  "disablePageFadeOnSubtitle": "Le changement de page est instantané",
   "rectangleBookCovers": "Couvertures de livres rectangulaires",
   "progressTextSize": "Taille du texte de la progression",
   "rectangleBookCoversOnSubtitle": "Les couvertures s'affichent au format 2:3",
