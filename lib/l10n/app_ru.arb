@@ -783,7 +783,6 @@
   "startScreenLibrary": "Библиотека",
   "startScreenAbsorb": "Absorb",
   "startScreenStats": "Статистика",
-  "disablePageFadeOnSubtitle": "Страницы переключаются мгновенно",
   "rectangleBookCovers": "Прямоугольные обложки для книг",
   "progressTextSize": "Размер текста прогресса",
   "rectangleBookCoversOnSubtitle": "Обложки отображаются в книжной пропорции 2:3",
