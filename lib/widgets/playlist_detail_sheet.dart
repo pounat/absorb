@@ -28,6 +28,7 @@ import 'episode_list_sheet.dart';
 import 'stackable_sheet.dart';
 import 'swipe_action.dart';
 import '../utils/local_path.dart';
+import '../utils/app_platform.dart';
 import '../utils/haptics.dart';
 import 'book_details_card.dart';
 
@@ -561,6 +562,7 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
   Widget _buildEditList(ColorScheme cs, TextTheme tt, LibraryProvider lib, AppLocalizations l) {
     final items = _editItems!;
     return ReorderableListView.builder(
+      buildDefaultDragHandles: AppPlatform.reorderByHold,
       padding: const EdgeInsets.only(top: 8, bottom: 8),
       onReorderStart: (_) => Haptics.medium(),
       onReorder: (oldIndex, newIndex) {

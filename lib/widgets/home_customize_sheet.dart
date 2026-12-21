@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
 import 'adaptive_modal.dart';
 import 'section_labels.dart';
+import '../utils/app_platform.dart';
 import '../utils/haptics.dart';
 
 class HomeCustomizeSheet extends StatefulWidget {
@@ -260,6 +261,7 @@ class _HomeCustomizeSheetState extends State<HomeCustomizeSheet> {
       // Reorderable list
       Expanded(
         child: ReorderableListView.builder(
+          buildDefaultDragHandles: AppPlatform.reorderByHold,
           scrollController: widget.scrollController,
           padding: EdgeInsets.only(top: 8, bottom: MediaQuery.of(context).padding.bottom + 8),
           itemCount: _sections.length,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/app_platform.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
@@ -126,6 +127,7 @@ class _AdminLibrariesScreenState extends State<AdminLibrariesScreen> {
                         style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant.withValues(alpha: 0.6))),
                   )
                 : ReorderableListView.builder(
+                    buildDefaultDragHandles: AppPlatform.reorderByHold,
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
                     itemCount: _libraries.length,
                     onReorder: _reorder,

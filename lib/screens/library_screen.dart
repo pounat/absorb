@@ -3328,13 +3328,9 @@ class LibraryScreenState extends State<LibraryScreen>
     // the page color kept since nothing lighter shows through from behind.
     final frostedHeader = clearPage || DesktopWorkspaceScope.frostOf(context);
     final headerBackground = frostedHeader
-        ? ClipRect(
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: ColoredBox(
-                color: scaffoldBg.withValues(alpha: clearPage ? 0.3 : 0.5),
-              ),
-            ),
+        ? _FrostedHeaderTint(
+            color: scaffoldBg.withValues(alpha: clearPage ? 0.3 : 0.5),
+            comesInOnScroll: clearPage,
           )
         : flatNotifier.value
         ? ColoredBox(color: scaffoldBg)
@@ -5065,6 +5061,36 @@ class LibraryScreenState extends State<LibraryScreen>
 
 /// The Library header on a phone on its side: the search box, the tab pill
 /// and the buttons on one line. The box gives way first, then the pill.
+/// The tint behind a frosted header. Over a clear page it comes in as the
+/// list scrolls under, so a header with nothing beneath it matches the page.
+class _FrostedHeaderTint extends StatelessWidget {
+  const _FrostedHeaderTint({required this.color, required this.comesInOnScroll});
+
+  final Color color;
+  final bool comesInOnScroll;
+
+  Widget _frost(double strength) => ClipRect(
+    child: BackdropFilter(
+      filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+      child: ColoredBox(color: color.withValues(alpha: color.a * strength)),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final position = comesInOnScroll
+        ? Scrollable.maybeOf(context)?.position
+        : null;
+    if (position == null) return _frost(1);
+    return ListenableBuilder(
+      listenable: position,
+      builder: (context, _) => _frost(
+        position.hasPixels ? (position.pixels / 40).clamp(0.0, 1.0) : 0,
+      ),
+    );
+  }
+}
+
 class _HeaderLine extends MultiChildLayoutDelegate {
   static const search = 0, pill = 1, actions = 2;
   static const _gap = 8.0;
