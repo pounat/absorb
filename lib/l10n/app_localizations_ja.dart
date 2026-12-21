@@ -118,7 +118,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get betaLoggingContent =>
-      'これはベータ版であるため、Absorbは問題の追跡に役立つログを保持します。共有しない限り、ログはこのデバイスに保存されます。\n\n設定の「不具合とサポート」からログを送信したりオフにしたりできます。オフにした場合、以降のベータ版でもオフのままになります。';
+      'これはベータ版であるため、Absorbは問題の追跡に役立つログを保持します。共有しない限り、ログはこのデバイスに保存されます。\n\n設定の「問題とサポート」からログを送信したりオフにしたりできます。オフにした場合、以降のベータ版でもオフのままになります。';
 
   @override
   String get preview => 'プレビュー';
@@ -148,7 +148,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get homeTitle => 'ホーム';
 
   @override
-  String get continueListening => '聴き続ける';
+  String get continueListening => '再生を再開';
 
   @override
   String get continueReading => '読み続ける';
@@ -445,7 +445,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get libraryNoBooks => 'ブックが見つかりません';
 
   @override
-  String get libraryNoUnfinishedBooks => '未完了のブックはありません';
+  String get libraryNoUnfinishedBooks => '未再生のブックはありません';
 
   @override
   String get libraryNoBooksInProgress => '再生途中のブックはありません';
@@ -1847,7 +1847,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get queueModeInfoManualDesc =>
-      'Absorbing内の項目が手動再生キューになります。1つ終わると、次の未完了の項目が再生されます。ブックまたはエピソードで「Absorbingに追加」を使い、再生キューパネルで並べ替えられます。';
+      'Absorbing内の項目が手動再生キューになります。1つ終わると、次の未再生の項目が再生されます。ブックまたはエピソードで「Absorbingに追加」を使い、再生キューパネルで並べ替えられます。';
 
   @override
   String get queueModeOff => 'オフ';
@@ -3798,11 +3798,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get homeCardsOpenDetailsOnSubtitle =>
-      '「聴き続ける」または「読み続ける」カードをタップすると詳細を開きます';
+      '「再生を続ける」または「読書を続ける」カードをタップすると詳細を開きます';
 
   @override
   String get homeCardsOpenDetailsOffSubtitle =>
-      '「聴き続ける」または「読み続ける」カードをタップすると前回の続きから再開します';
+      '「再生を続ける」または「読書を続ける」カードをタップすると前回の続きから再開します';
 
   @override
   String get showGoodreadsButton => 'Goodreadsボタンを表示';
@@ -4939,7 +4939,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get markedFinishedWillSync => '再生済みにしました - オンラインに戻ると同期されます';
 
   @override
-  String get markAsNotFinishedQuestion => '未完了にしますか？';
+  String get markAsNotFinishedQuestion => '未再生にしますか？';
 
   @override
   String get markAsNotFinishedContent => '再生済みステータスがクリアされ、再生位置が最初に戻ります。';
@@ -4948,7 +4948,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get unmark => '解除';
 
   @override
-  String get markedAsNotFinishedBackAtIt => '未完了にしました - 引き続きお楽しみください！';
+  String get markedAsNotFinishedBackAtIt => '未再生にしました - 引き続きお楽しみください！';
 
   @override
   String get resetProgressQuestion => '進捗をリセットしますか？';
@@ -5085,13 +5085,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get downloadAll => 'すべてダウンロード';
 
   @override
-  String get markAllNotFinished => 'すべて未完了にする';
+  String get markAllNotFinished => 'すべて未再生にする';
 
   @override
   String get markAllFinished => 'すべて再生済みにする';
 
   @override
-  String get markAllNotFinishedQuestion => 'すべて未完了にしますか？';
+  String get markAllNotFinishedQuestion => 'すべて未再生にしますか？';
 
   @override
   String get fullyAbsorbSeries => 'シリーズをすべてAbsorb完了にしますか？';
@@ -5121,7 +5121,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get markFinished => '再生済みにする';
 
   @override
-  String get markUnfinished => '未完了にする';
+  String get markUnfinished => '未再生にする';
 
   @override
   String get allEpisodes => 'すべてのエピソード';
@@ -5494,7 +5494,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get welcomeGettingAroundBody =>
-      'カバーをタップすると詳細が開きます。「聴き続ける」カードは異なり、タップですぐに再生し、長押しで詳細を開きます。';
+      'カバーをタップすると詳細が開きます。「視聴を続ける」カードは異なり、タップですぐに再生し、長押しで詳細を開きます。';
 
   @override
   String get welcomeMakeItYoursTitle => '自分好みにカスタマイズ';
@@ -7065,8 +7065,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count件のエピソードを未完了にしました',
-      one: '1件のエピソードを未完了にしました',
+      other: '$count件のエピソードを未再生にしました',
+      one: '1件のエピソードを未再生にしました',
     );
     return '$_temp0';
   }
@@ -7121,8 +7121,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count件未完了',
-      one: '1件未完了',
+      other: '$count件未再生',
+      one: '1件未再生',
     );
     return '$_temp0';
   }
@@ -7172,7 +7172,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get episodeDetailEpisodeFallback => 'エピソード';
 
   @override
-  String get episodeDetailMarkedNotFinished => '未完了にしました';
+  String get episodeDetailMarkedNotFinished => '未再生にしました';
 
   @override
   String get episodeDetailMarkedFinishedNice => '再生済みにしました - いい調子です！';
@@ -7976,7 +7976,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get playlistDetailUnfinished => '未完了';
+  String get playlistDetailUnfinished => '未再生';
 
   @override
   String get playlistDetailRemoveFromPlaylist => 'プレイリストから削除';
@@ -7991,7 +7991,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String playlistDetailItemsMarkedUnfinished(int count) {
-    return '$count件を未完了にしました';
+    return '$count件を未再生にしました';
   }
 
   @override
@@ -13662,7 +13662,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get boLibraryVisibilityShelvesDesc =>
-      '「読み続ける」「聴き続ける」「シリーズの次巻」「新しい発見」に表示されます。';
+      '「続きを読む」「聴き続ける」「シリーズの次巻」「新しい発見」に表示されます。';
 
   @override
   String get boLibraryVisibilitySeries => 'シリーズ';
@@ -15446,7 +15446,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tvSignInStep1 => 'スマートフォンのカメラをこのコードに向けます';
 
   @override
-  String get tvSignInStep2 => '「Absorbで開く」をタップし、「TVにログイン」をタップします';
+  String get tvSignInStep2 => '「Absorbで開く」をタップし、「テレビにログイン」をタップします';
 
   @override
   String get tvSignInNeedsPhone =>
