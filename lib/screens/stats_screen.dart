@@ -602,7 +602,11 @@ class _StatsScreenState extends State<StatsScreen>
     ]));
   }
 
-  Widget _buildContent(ColorScheme cs, TextTheme tt, AppLocalizations l) {
+  Widget _buildContent(ColorScheme cs, TextTheme tt, AppLocalizations l) => LayoutBuilder(
+      builder: (context, box) => _buildPage(cs, tt, l, wide: box.maxWidth >= 900));
+
+  /// [wide] is a pane with room for two charts side by side.
+  Widget _buildPage(ColorScheme cs, TextTheme tt, AppLocalizations l, {required bool wide}) {
     final bo = _stats!['bookOrbit'] as Map<String, dynamic>?;
     final dailyMap = _countedDays(_stats!);
     // The split by day can reach back less far than the totals do.
@@ -625,7 +629,7 @@ class _StatsScreenState extends State<StatsScreen>
     final chartData = _lastNDays(dailyMap, _chartRange);
     final activeDays = _activeDayCount(dailyMap);
     final avgDaily = _averageDailySeconds(dailyMap);
-    final topItems = _topItems();
+    final topItems = _topItems(_topCount + 1);
     // With both kinds showing, the totals say how much of each there was.
     final listenDays = _kindDays(bo?['listenDays']);
     final readDays = _kindDays(bo?['readDays']);
@@ -769,14 +773,14 @@ class _StatsScreenState extends State<StatsScreen>
       'dayofweek': [
         _sectionTitle(tt, cs, l.statsDayOfWeek),
         const SizedBox(height: 10),
-        _dayOfWeekChart(cs, tt, l, dailyMap),
+        _dayOfWeekChart(cs, tt, l, dailyMap, tall: wide),
         const SizedBox(height: 28),
       ],
       'timeofday': [
         if (hourValues.any((v) => v > 0)) ...[
           _sectionTitle(tt, cs, l.statsTimeOfDay),
           const SizedBox(height: 10),
-          _timeOfDayChart(cs, tt, l, hourValues),
+          _timeOfDayChart(cs, tt, l, hourValues, tall: wide),
           const SizedBox(height: 28),
         ],
       ],
@@ -787,6 +791,7 @@ class _StatsScreenState extends State<StatsScreen>
           const SizedBox(height: 10),
           _responsiveTwoColumnList(
             topItems.map((item) => _topItemCard(tt, cs, l, item)).toList(),
+            alone: _topCount,
           ),
           SizedBox(height: genres.isEmpty ? 28 : 14),
         ],
@@ -889,8 +894,7 @@ class _StatsScreenState extends State<StatsScreen>
                         padding: const EdgeInsets.only(bottom: 16),
                         child: _zoneNote(cs, tt, l, _zoneMismatch!),
                       ),
-                    for (final id in order)
-                      if (!_statsHidden.contains(id)) ...sections[id]!,
+                    ..._laidOut(order, sections, isWide),
                     if (_sessions.isNotEmpty) ...[
                       _sectionTitle(tt, cs, l.statsRecentSessions),
                       const SizedBox(height: 10),
@@ -922,11 +926,48 @@ class _StatsScreenState extends State<StatsScreen>
     );
   }
 
+  /// The charts that sit two to a row in a wide pane, each with the next
+  /// one of them in the order.
+  static const _halfSections = {'chart', 'dayofweek', 'timeofday', 'finished', 'sources', 'habits'};
+
+  List<Widget> _laidOut(List<String> order, Map<String, List<Widget>> sections, bool wide) {
+    final shown = [
+      for (final id in order)
+        if (!_statsHidden.contains(id) && sections[id]!.isNotEmpty) id,
+    ];
+    if (!wide) return [for (final id in shown) ...sections[id]!];
+    final placed = <String>{};
+    final out = <Widget>[];
+    for (var i = 0; i < shown.length; i++) {
+      final id = shown[i];
+      if (!placed.add(id)) continue;
+      final beside = _halfSections.contains(id)
+          ? shown.skip(i + 1).where((o) => _halfSections.contains(o) && !placed.contains(o)).firstOrNull
+          : null;
+      if (beside == null) {
+        out.addAll(sections[id]!);
+        continue;
+      }
+      placed.add(beside);
+      out.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final half in [id, beside]) ...[
+          if (half == beside) const SizedBox(width: 16),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: sections[half]!),
+          ),
+        ],
+      ]));
+    }
+    return out;
+  }
+
   Widget _responsiveStatsGrid(List<Widget> cards) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final units = cards.fold(0, (n, card) => n + (card is _WideStat ? 2 : 1));
+        // With the most room every card is on one row, or two even rows.
         final columns = constraints.maxWidth >= 1080
-            ? 4
+            ? max(units <= 6 ? units : (units / 2).ceil(), 4)
             : constraints.maxWidth >= 900
                 ? 3
                 : 2;
@@ -1000,10 +1041,13 @@ class _StatsScreenState extends State<StatsScreen>
     return Column(children: rows);
   }
 
-  Widget _responsiveTwoColumnList(List<Widget> cards, {bool twoColumns = true}) {
+  /// [alone] is how many of [cards] show in one column; side by side they
+  /// all do, so one more than that fills the last row.
+  Widget _responsiveTwoColumnList(List<Widget> all, {bool twoColumns = true, int? alone}) {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (!twoColumns || constraints.maxWidth < 900) {
+          final cards = alone == null ? all : all.take(alone).toList();
           if (_expressive) {
             return Column(children: [
               for (var i = 0; i < cards.length; i++)
@@ -1015,15 +1059,17 @@ class _StatsScreenState extends State<StatsScreen>
           }
           return Column(children: cards);
         }
-        const spacing = 12.0;
-        final cardWidth = (constraints.maxWidth - spacing) / 2;
-        return Wrap(
-          spacing: spacing,
-          children: [
-            for (final card in cards)
-              SizedBox(width: cardWidth, child: card),
-          ],
-        );
+        // Each row as tall as its taller card, so the two line up.
+        return Column(children: [
+          for (var i = 0; i < all.length; i += 2)
+            IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(child: all[i]),
+                const SizedBox(width: 12),
+                Expanded(child: i + 1 < all.length ? all[i + 1] : const SizedBox.shrink()),
+              ]),
+            ),
+        ]);
       },
     );
   }
@@ -1073,7 +1119,7 @@ class _StatsScreenState extends State<StatsScreen>
   /// today's weekday highlighted. Averages instead of totals so a year of
   /// Saturdays doesn't read like one monster day.
   Widget _dayOfWeekChart(ColorScheme cs, TextTheme tt, AppLocalizations l,
-      Map<String, dynamic> dailyMap) {
+      Map<String, dynamic> dailyMap, {bool tall = false}) {
     final labels = [
       l.statsScreenDayMon,
       l.statsScreenDayTue,
@@ -1106,7 +1152,8 @@ class _StatsScreenState extends State<StatsScreen>
       decoration: _cardDeco(cs),
       child: Column(children: [
         SizedBox(
-          height: 110,
+          // As tall as the daily chart when the two sit side by side.
+          height: tall ? 120 : 110,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -1128,9 +1175,9 @@ class _StatsScreenState extends State<StatsScreen>
                                       fontWeight: FontWeight.w600))),
                         Container(
                           height: max(
-                              (values[i] / barMax * anim).clamp(0.0, 1.0) * 72,
+                              (values[i] / barMax * anim).clamp(0.0, 1.0) * (tall ? 80 : 72),
                               values[i] > 0 ? 4 : 2),
-                          constraints: const BoxConstraints(maxWidth: 72),
+                          constraints: const BoxConstraints(maxWidth: _barMaxWidth),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(5),
                             color: i == todayIdx
@@ -1315,7 +1362,10 @@ class _StatsScreenState extends State<StatsScreen>
     return values;
   }
 
-  Widget _timeOfDayChart(ColorScheme cs, TextTheme tt, AppLocalizations l, List<double> values) {
+  Widget _timeOfDayChart(ColorScheme cs, TextTheme tt, AppLocalizations l, List<double> values,
+      {bool tall = false}) {
+    // As tall as the finished chart when the two sit side by side.
+    final plot = tall ? 96.0 : 80.0;
     final maxVal = values.fold(0.0, max);
     final peak = values.indexOf(maxVal);
     final anim = _animValue.value;
@@ -1331,14 +1381,14 @@ class _StatsScreenState extends State<StatsScreen>
             style: tt.labelMedium?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
         const SizedBox(height: 12),
         SizedBox(
-          height: 80,
+          height: plot,
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             for (var i = 0; i < 24; i++)
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 1),
                   child: Container(
-                    height: max((values[i] / maxVal * anim).clamp(0.0, 1.0) * 80, values[i] > 0 ? 3 : 2),
+                    height: max((values[i] / maxVal * anim).clamp(0.0, 1.0) * plot, values[i] > 0 ? 3 : 2),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(2),
                       color: i == peak
@@ -1355,7 +1405,9 @@ class _StatsScreenState extends State<StatsScreen>
           for (final h in const [0, 6, 12, 18])
             Expanded(
               child: Text(hourLabel(h),
-                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 10)),
+                  maxLines: 1,
+                  overflow: TextOverflow.clip,
+                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: tall ? 9 : 10)),
             ),
         ]),
       ]),
@@ -2266,7 +2318,7 @@ class _StatsScreenState extends State<StatsScreen>
                                       fontWeight: FontWeight.w600))),
                         Container(
                           height: max(ratio * 80, d.seconds > 0 ? 4 : 2),
-                          constraints: const BoxConstraints(maxWidth: 72),
+                          constraints: const BoxConstraints(maxWidth: _barMaxWidth),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(dense ? 2 : 5),
                             color: isSelected
@@ -2305,7 +2357,29 @@ class _StatsScreenState extends State<StatsScreen>
 
   // --- TOP ITEMS ---
 
-  List<_TopItem> _topItems() {
+  /// How many of the most listened show in one column.
+  static const _topCount = 5;
+
+  /// Bars stop growing here, so a week in a wide card is not seven slabs.
+  static const _barMaxWidth = 112.0;
+
+  // Sessions made by the server carry the authors as a list.
+  static String _authorOf(Map? meta) {
+    final name = meta?['authorName'];
+    if (name is String && name.isNotEmpty) return name;
+    final authors = meta?['authors'];
+    if (authors is List) {
+      final names = [
+        for (final a in authors)
+          if ((a is Map ? a['name'] : a) case final String n when n.isNotEmpty) n,
+      ];
+      if (names.isNotEmpty) return names.join(', ');
+    }
+    final one = meta?['author'];
+    return one is String ? one : '';
+  }
+
+  List<_TopItem> _topItems(int count) {
     // Prefer the server's all-time per-item totals from /me/listening-stats,
     // which sum every session. The _sessions list below is only the paginated
     // recently-loaded page, so aggregating it under-counts older books and
@@ -2320,13 +2394,13 @@ class _StatsScreenState extends State<StatsScreen>
         if (title.isEmpty) continue;
         items.add(_TopItem(
           title: title,
-          author: meta?['authorName'] as String? ?? '',
+          author: _authorOf(meta),
           totalSeconds: _safeNum(v['timeListening']),
           sessionCount: 0, // server totals don't carry a session count
         ));
       }
       items.sort((a, b) => b.totalSeconds.compareTo(a.totalSeconds));
-      return items.take(5).toList();
+      return items.take(count).toList();
     }
 
     // Fallback (no stats loaded yet / offline): aggregate whatever sessions
@@ -2359,7 +2433,7 @@ class _StatsScreenState extends State<StatsScreen>
     }
     final items = byTitle.values.toList()
       ..sort((a, b) => b.totalSeconds.compareTo(a.totalSeconds));
-    return items.take(5).toList();
+    return items.take(count).toList();
   }
 
   Widget _topItemCard(TextTheme tt, ColorScheme cs, AppLocalizations l, _TopItem item) {
