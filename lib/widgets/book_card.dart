@@ -14,11 +14,13 @@ import '../services/audio_player_service.dart';
 import '../services/download_service.dart';
 import 'absorbing_shared.dart';
 import 'book_detail_sheet.dart';
+import 'book_details_card.dart';
 import 'episode_list_sheet.dart';
 import 'hover_cover_actions.dart';
 import '../utils/app_platform.dart';
 import '../utils/desktop_workspace.dart';
 import 'tints.dart';
+import '../utils/local_path.dart';
 
 class BookCard extends StatelessWidget {
   final Map<String, dynamic> item;
@@ -252,7 +254,11 @@ class BookCard extends StatelessWidget {
             SizedBox(
               width: 120,
               height: 120,
-              child: Stack(
+              child: CoverOrigin(
+                item: item,
+                radius: 0,
+                cover: _CoverImage(coverUrl: coverUrl, cs: cs, fit: BoxFit.contain, httpHeaders: headers, title: title, author: authorName),
+                child: Stack(
                 children: [
                   _CoverImage(coverUrl: coverUrl, cs: cs, fit: BoxFit.contain, httpHeaders: headers, title: title, author: authorName),
                   if (hasEbook && !selectionMode)
@@ -298,6 +304,7 @@ class BookCard extends StatelessWidget {
                       ),
                     ),
                 ],
+                ),
               ),
             ),
             // Info section
@@ -408,7 +415,10 @@ class BookCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               clipBehavior: Clip.antiAlias,
-              child: Stack(
+              child: CoverOrigin(
+                item: item,
+                cover: _CoverImage(coverUrl: coverUrl, cs: cs, httpHeaders: headers, coverAspectRatio: coverAspectRatio, title: title, author: authorName),
+                child: Stack(
                 fit: StackFit.expand,
                 children: [
                   _CoverImage(coverUrl: coverUrl, cs: cs, httpHeaders: headers, coverAspectRatio: coverAspectRatio, title: title, author: authorName),
@@ -492,6 +502,7 @@ class BookCard extends StatelessWidget {
                       ),
                     ),
                 ],
+                ),
               ),
             ),
           ),
@@ -561,12 +572,12 @@ class _CoverImage extends StatelessWidget {
     final effectiveFit = isSquare ? BoxFit.contain : fit;
 
     // Local file path (offline cached cover)
-    if (coverUrl!.startsWith('/')) {
+    if (isLocalFilePath(coverUrl!)) {
       final file = File(coverUrl!);
       if (file.existsSync()) {
         return EinkCoverTone(child: BlurPaddedCover(
           enabled: isSquare,
-          blurChild: Image.file(file, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+          blurChild: softCover(coverUrl!),
           child: Image.file(file, fit: effectiveFit, errorBuilder: (_, __, ___) => _placeholder()),
         ));
       }
@@ -575,12 +586,7 @@ class _CoverImage extends StatelessWidget {
 
     return EinkCoverTone(child: BlurPaddedCover(
       enabled: isSquare,
-      blurChild: CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
-        imageUrl: coverUrl!,
-        fit: BoxFit.cover,
-        httpHeaders: httpHeaders,
-        errorWidget: (_, __, ___) => const SizedBox.shrink(),
-      ),
+      blurChild: softCover(coverUrl!, headers: httpHeaders),
       child: CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
         imageUrl: coverUrl!,
         fit: effectiveFit,

@@ -9,6 +9,7 @@ import '../services/api_service.dart';
 import '../services/audio_player_service.dart';
 import '../services/bookorbit_admin.dart';
 import '../services/download_service.dart';
+import '../services/wording.dart';
 import 'delete_confirm_dialog.dart';
 import 'overlay_toast.dart';
 
@@ -66,14 +67,14 @@ Future<DesktopQuickMatchOptions?> showDesktopQuickMatchDialog(
               const SizedBox(height: 12),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Replace covers'),
+                title: Text(l.desktopReplaceCovers),
                 value: overrideCover,
                 onChanged: (value) =>
                     setLocalState(() => overrideCover = value ?? false),
               ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Replace details'),
+                title: Text(l.desktopReplaceDetails),
                 value: overrideDetails,
                 onChanged: (value) =>
                     setLocalState(() => overrideDetails = value ?? false),
@@ -478,7 +479,7 @@ class DesktopBatchActionBar extends StatelessWidget {
                 ),
               if (canMarkProgress) ...[
                 Tooltip(
-                  message: l.markFinished,
+                  message: Wording.of(context).fullyAbsorbAction,
                   child: IconButton(
                     onPressed: busy || !hasSelection ? null : onMarkFinished,
                     icon: const Icon(Icons.check_circle_outline_rounded),

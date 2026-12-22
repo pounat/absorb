@@ -1,9 +1,9 @@
 import 'dart:async';
+import 'adaptive_modal.dart';
 import 'expressive.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../services/player_settings.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'overlay_toast.dart';
 import 'absorb_placement.dart';
@@ -26,6 +26,10 @@ import 'stackable_sheet.dart';
 import 'swipe_action.dart';
 import '../screens/app_shell.dart';
 import '../screens/smart_scope_editor_screen.dart';
+import '../utils/local_path.dart';
+import '../utils/app_platform.dart';
+import '../utils/haptics.dart';
+import 'book_details_card.dart';
 
 class CollectionDetailSheet extends StatefulWidget {
   final String collectionId;
@@ -41,6 +45,7 @@ class CollectionDetailSheet extends StatefulWidget {
     showStackableSheet(
       context: context,
       useSafeArea: true,
+      card: true,
       showHandle: true,
       maxChildSize: 0.95,
       builder: (context, scrollController) => CollectionDetailSheet(
@@ -311,7 +316,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
 
     return Column(children: [
       const SizedBox(height: 4),
-      Padding(
+      SheetHeader(above: 4, child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(children: [
           if (_editing) ...[
@@ -371,7 +376,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
                 tooltip: l.edit),
           ],
         ]),
-      ),
+      )),
       if (!_editing && description.isNotEmpty) ...[
         const SizedBox(height: 4),
         Padding(
@@ -483,7 +488,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
         child: FilledButton.icon(
           onPressed: enabled
               ? () async {
-                  HapticFeedback.selectionClick();
+                  Haptics.selection();
                   final id = widget.collectionId;
                   Navigator.pop(context);
                   AppShell.goToAbsorbingGlobal();
@@ -510,8 +515,9 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
   Widget _buildEditList(ColorScheme cs, TextTheme tt, LibraryProvider lib, AppLocalizations l) {
     final items = _editItems!;
     return ReorderableListView.builder(
+      buildDefaultDragHandles: AppPlatform.reorderByHold,
       padding: const EdgeInsets.only(top: 8, bottom: 8),
-      onReorderStart: (_) => HapticFeedback.mediumImpact(),
+      onReorderStart: (_) => Haptics.medium(),
       onReorder: (oldIndex, newIndex) {
         setState(() {
           if (newIndex > oldIndex) newIndex--;
@@ -545,7 +551,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
           leading: ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: coverUrl != null
-                ? (coverUrl.startsWith('/')
+                ? (isLocalFilePath(coverUrl)
                     ? Image.file(File(coverUrl), fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => _placeholder(cs))
                     : Image.network(coverUrl, fit: BoxFit.cover,
@@ -607,8 +613,8 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
                     aspectRatio: 1,
                     child: Stack(children: [
                       Positioned.fill(
-                        child: coverUrl != null
-                            ? (coverUrl.startsWith('/')
+                        child: coverToGrowFrom(book, radius: 14, coverUrl != null
+                            ? (isLocalFilePath(coverUrl)
                                 ? Image.file(File(coverUrl), fit: BoxFit.cover,
                                     errorBuilder: (_, __, ___) => _placeholder(cs))
                                 : CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
@@ -617,7 +623,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
                                     placeholder: (_, __) => _placeholder(cs),
                                     errorWidget: (_, __, ___) => _placeholder(cs),
                                   ))
-                            : _placeholder(cs),
+                            : _placeholder(cs)),
                       ),
                       if (isExplicit)
                         Positioned(
@@ -744,8 +750,8 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
                   borderRadius: BorderRadius.circular(10),
                   child: Stack(children: [
                     Positioned.fill(
-                      child: coverUrl != null
-                          ? (coverUrl.startsWith('/')
+                      child: coverToGrowFrom(book, radius: 10, coverUrl != null
+                          ? (isLocalFilePath(coverUrl)
                               ? Image.file(File(coverUrl), fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => _placeholder(cs))
                               : CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
@@ -754,7 +760,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
                                   placeholder: (_, __) => _placeholder(cs),
                                   errorWidget: (_, __, ___) => _placeholder(cs),
                                 ))
-                          : _placeholder(cs),
+                          : _placeholder(cs)),
                     ),
                     if (isExplicit)
                       Positioned(

@@ -1,17 +1,20 @@
 import 'dart:io';
 import 'expressive.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
 import '../services/api_service.dart';
-import '../services/ebook_cache.dart';
 import '../services/progress_sync_service.dart';
 import '../services/volume_key_service.dart';
 import 'adaptive_modal.dart';
+import 'open_at_row.dart';
+import 'reader_dock.dart';
+import 'tints.dart';
+import '../services/narration_service.dart';
+import '../utils/app_platform.dart';
 
 /// Full-screen PDF reader. PDFs are fixed-layout, so this is deliberately
 /// simpler than the EPUB reader (no font/margin/theme reflow): page scrolling,
@@ -45,7 +48,7 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
   int _page = 1;
   int _pageCount = 0;
   List<PdfOutlineNode> _outline = [];
-  bool _showControls = true;
+  bool _showControls = AppPlatform.isTv;
 
   // Progress sync throttling - same gentle cadence as the EPUB reader.
   DateTime _lastSync = DateTime.fromMillisecondsSinceEpoch(0);
@@ -56,7 +59,6 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _setFullscreen(true);
     _api = context.read<AuthProvider>().apiService;
     _lib = context.read<LibraryProvider>();
     _lib?.setReaderQuiet(true);
@@ -87,20 +89,8 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
     _lib?.setReaderQuiet(false);
     WidgetsBinding.instance.removeObserver(this);
     _volumeNav.detach();
-    _setFullscreen(false);
     _flushProgress();
     super.dispose();
-  }
-
-  void _setFullscreen(bool fullscreen) {
-    if (fullscreen) {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    } else {
-      SystemChrome.setEnabledSystemUIMode(
-        SystemUiMode.manual,
-        overlays: SystemUiOverlay.values,
-      );
-    }
   }
 
   void _loadInitialPage() {
@@ -120,7 +110,7 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
         setState(() { _error = 'Not connected to server'; _loading = false; });
         return;
       }
-      final f = await fetchEbookToCache(api, widget.itemId, widget.ebookFile, widget.title);
+      final f = await NarrationService.instance.readerFile(api, widget.itemId, widget.ebookFile, widget.title);
       if (mounted) setState(() { _file = f; _loading = false; });
     } catch (e) {
       if (mounted) setState(() { _error = '$e'; _loading = false; });
@@ -175,6 +165,7 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
       ),
     );
 
+    final opening = OpenAtRow();
     showAdaptiveActionMenu<void>(
       context: context,
       backgroundColor: cs.surface,
@@ -184,6 +175,7 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
+        opening.place();
         if (!ModalSurface.isDesktopOf(ctx)) {
           return SafeArea(
             child: Column(
@@ -193,7 +185,7 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
                 Flexible(
                   child: ListView(
                     shrinkWrap: true,
-                    children: _outlineTiles(_outline, ctx, 0),
+                    children: _outlineTiles(ctx, opening.anchor),
                   ),
                 ),
               ],
@@ -209,7 +201,7 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
                 Expanded(
                   child: ListView(
                     controller: scrollController,
-                    children: _outlineTiles(_outline, ctx, 0),
+                    children: _outlineTiles(ctx, opening.anchor),
                   ),
                 ),
               ],
@@ -220,26 +212,43 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
     );
   }
 
-  List<Widget> _outlineTiles(List<PdfOutlineNode> nodes, BuildContext ctx, int depth) {
+  List<Widget> _outlineTiles(BuildContext ctx, GlobalKey anchor) {
     final cs = Theme.of(ctx).colorScheme;
-    final out = <Widget>[];
-    for (final n in nodes) {
-      final title = n.title.trim();
-      if (title.isNotEmpty) {
-        out.add(ListTile(
+    final rows = <({PdfOutlineNode node, int depth})>[];
+    void walk(List<PdfOutlineNode> nodes, int depth) {
+      for (final n in nodes) {
+        if (n.title.trim().isNotEmpty) rows.add((node: n, depth: depth));
+        walk(n.children, depth + 1);
+      }
+    }
+
+    walk(_outline, 0);
+    // The current chapter is the last one that starts on or before this page.
+    var current = -1;
+    for (var i = 0; i < rows.length; i++) {
+      final page = rows[i].node.dest?.pageNumber;
+      if (page != null && page <= _page) current = i;
+    }
+    final anchorAt = OpenAtRow.rowAbove(current);
+    return [
+      for (var i = 0; i < rows.length; i++)
+        ListTile(
+          key: i == anchorAt ? anchor : null,
           dense: true,
-          contentPadding: EdgeInsets.only(left: 16.0 + depth * 16, right: 16),
-          title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: cs.onSurface)),
+          selected: i == current,
+          selectedTileColor: cs.primary.withValues(alpha: Tints.soft),
+          contentPadding: EdgeInsets.only(left: 16.0 + rows[i].depth * 16, right: 16),
+          title: Text(rows[i].node.title.trim(), maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  color: cs.onSurface,
+                  fontWeight: i == current ? FontWeight.w600 : null)),
           onTap: () {
             Navigator.pop(ctx);
-            if (n.dest != null) _controller.goToDest(n.dest);
+            final dest = rows[i].node.dest;
+            if (dest != null) _controller.goToDest(dest);
           },
-        ));
-      }
-      if (n.children.isNotEmpty) out.addAll(_outlineTiles(n.children, ctx, depth + 1));
-    }
-    return out;
+        ),
+    ];
   }
 
   @override
@@ -288,82 +297,92 @@ class _PdfReaderViewState extends State<PdfReaderView> with WidgetsBindingObserv
             ),
           ),
 
-          // Top bar
+          if (!AppPlatform.isTv) ...[
+            Positioned(
+              top: 0, left: 0, right: 0,
+              child: ReaderTopBar(
+                shown: _showControls,
+                bg: cs.surface,
+                fg: cs.onSurface,
+                accent: cs.primary,
+                title: widget.title,
+                onClose: () => Navigator.pop(context),
+                progress: _pageCount > 0 ? _page / _pageCount : 0,
+                place: '$_page / ${_pageCount > 0 ? _pageCount : '-'}',
+                percent: '$pct%',
+              ),
+            ),
+            Positioned(
+              left: 0, right: 0, bottom: 0,
+              child: ReaderControls(
+                shown: _showControls,
+                bg: cs.surface,
+                fg: cs.onSurface,
+                onHide: () => setState(() => _showControls = false),
+                tools: [
+                  if (_outline.isNotEmpty)
+                    ReaderPanelTool(
+                      icon: Icons.list_rounded,
+                      label: l.readerChapters,
+                      onTap: _showOutline,
+                      fg: cs.onSurface,
+                      accent: cs.primary,
+                    ),
+                ],
+              ),
+            ),
+          ],
+
+          // On a TV the controls stay bars along the edges for the remote.
+          if (AppPlatform.isTv)
           Positioned(
             top: 0, left: 0, right: 0,
-            child: AnimatedOpacity(
-              opacity: _showControls ? 1 : 0,
-              duration: const Duration(milliseconds: 200),
-              child: IgnorePointer(
-                ignoring: !_showControls,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                      colors: [cs.surface, cs.surface.withValues(alpha: 0)],
-                    ),
-                  ),
-                  child: SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                      child: Row(children: [
-                        IconButton(
-                          icon: Icon(Icons.arrow_back_rounded, color: cs.onSurface),
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                        Expanded(
-                          child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: tt.titleSmall?.copyWith(color: cs.onSurface)),
-                        ),
-                        if (_outline.isNotEmpty)
-                          IconButton(
-                            icon: Icon(Icons.list_rounded, color: cs.onSurface),
-                            onPressed: _showOutline,
-                          ),
-                      ]),
-                    ),
-                  ),
+            child: ReaderEdgeBar(
+              top: true,
+              shown: _showControls,
+              bg: cs.surface,
+              fg: cs.onSurface,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: Row(children: [
+                IconButton(
+                  icon: Icon(Icons.arrow_back_rounded, color: cs.onSurface),
+                  onPressed: () => Navigator.pop(context),
                 ),
-              ),
+                Expanded(
+                  child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: tt.titleSmall?.copyWith(color: cs.onSurface)),
+                ),
+                if (_outline.isNotEmpty)
+                  IconButton(
+                    icon: Icon(Icons.list_rounded, color: cs.onSurface),
+                    onPressed: _showOutline,
+                  ),
+              ]),
             ),
           ),
 
-          // Bottom bar
+          if (AppPlatform.isTv)
           Positioned(
             left: 0, right: 0, bottom: 0,
-            child: AnimatedOpacity(
-              opacity: _showControls ? 1 : 0,
-              duration: const Duration(milliseconds: 200),
-              child: IgnorePointer(
-                ignoring: !_showControls,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter, end: Alignment.topCenter,
-                      colors: [cs.surface, cs.surface.withValues(alpha: 0)],
-                    ),
-                  ),
-                  child: SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                      child: Row(children: [
-                        Text('$_page / ${_pageCount > 0 ? _pageCount : '-'}',
-                            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        const Spacer(),
-                        Text('$pct%', style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      ]),
-                    ),
-                  ),
-                ),
-              ),
+            child: ReaderEdgeBar(
+              top: false,
+              shown: _showControls,
+              bg: cs.surface,
+              fg: cs.onSurface,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Row(children: [
+                Text('$_page / ${_pageCount > 0 ? _pageCount : '-'}',
+                    style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                const Spacer(),
+                Text('$pct%', style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+              ]),
             ),
           ),
         ],
       );
     }
 
-    return Scaffold(backgroundColor: cs.surface, body: body);
+    final page = Scaffold(backgroundColor: cs.surface, body: body);
+    return AppPlatform.isTv ? page : ReaderEscapeCloses(child: page);
   }
 }

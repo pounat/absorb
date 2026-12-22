@@ -18,6 +18,7 @@ import 'audio_player_service.dart';
 import 'download_service.dart';
 import 'remote_audio_slice.dart';
 import '../utils/whisper_language.dart';
+import '../utils/app_platform.dart';
 
 /// On-device bookmark transcription using Whisper (whisper.cpp via
 /// whisper_ggml_plus). Opt-in. Downloaded books decode from their files;
@@ -179,7 +180,7 @@ class TranscriptionService {
   }
 
   Future<String> _memoryNumbers() async {
-    if (Platform.isIOS) {
+    if (AppPlatform.isIOS) {
       final m = await AudioPlayerService.iosMemoryInfo();
       return 'footprint=${m.footprintMb}MB available=${m.availableMb}MB';
     }
@@ -207,6 +208,12 @@ class TranscriptionService {
 
   /// Which model the last run actually used, after [_modelFor] had its say.
   TranscriptionModelSize? lastModelUsed;
+
+  /// How long the last window took to fetch and decode, before Whisper.
+  double lastAudioSeconds = 0;
+
+  /// Streams that can't be fetched a stretch at a time.
+  final Set<String> _wholeOnly = {};
 
   // Detected language per book. 'auto' makes whisper run the encoder twice
   // (once to detect, once to transcribe), so pay that only on a book's first
@@ -247,7 +254,7 @@ class TranscriptionService {
 
   Future<File> _modelFile(TranscriptionModelInfo info) async {
     final dir = await _modelDir();
-    return File('$dir${Platform.pathSeparator}${info.fileName}');
+    return File('$dir${AppPlatform.pathSeparator}${info.fileName}');
   }
 
   Future<bool> isModelDownloaded(TranscriptionModelSize size) async {
@@ -319,9 +326,11 @@ class TranscriptionService {
 
   /// Can this book be transcribed right now? Downloaded books always can; a
   /// streamed one can while the server is reachable.
+  // Never in a browser: the speech model runs on the device and has no web
+  // version.
   bool canTranscribeBook(String itemId) =>
-      (DownloadService().getLocalPaths(itemId)?.isNotEmpty ?? false) ||
-      _streamingApi() != null;
+      !AppPlatform.isWeb &&
+      ((DownloadService().getLocalPaths(itemId)?.isNotEmpty ?? false) || _streamingApi() != null);
 
   /// The server to stream from, or null while offline.
   ApiService? _streamingApi() {
@@ -432,6 +441,12 @@ class TranscriptionService {
       );
     }
 
+    return _locateStream(itemId, gStart);
+  }
+
+  /// Where the window starting at book time [gStart] is on the server.
+  Future<({String source, double localOffset, double trackDuration, RemoteTrack? stream})>
+      _locateStream(String itemId, double gStart) async {
     final List<RemoteTrack>? tracks;
     try {
       tracks = await _streamTracksFor(itemId);
@@ -452,15 +467,52 @@ class TranscriptionService {
     );
   }
 
+  /// [_decodeWindow], except that a downloaded file the phone can't read is
+  /// left for the same stretch on the server, which is read another way.
+  Future<String?> _decodeOrStream(
+    String itemId,
+    double gStart,
+    ({String source, double localOffset, double trackDuration, RemoteTrack? stream}) at,
+    double window,
+  ) async {
+    try {
+      return await _decodeWindow(at, window);
+    } on TranscriptionException catch (e) {
+      if (at.stream != null || e.kind != TranscriptionError.extractFailed || _streamingApi() == null) rethrow;
+      debugPrint('[Transcribe] could not read the downloaded file (${e.detail}) - using the server copy');
+      final ({String source, double localOffset, double trackDuration, RemoteTrack? stream}) streamed;
+      try {
+        streamed = await _locateStream(itemId, gStart);
+      } catch (_) {
+        throw e;
+      }
+      return _decodeWindow(streamed, window);
+    }
+  }
+
   /// Decode [window] seconds at [at] to a 16kHz WAV. Android's decoder opens
-  /// a stream URL itself; Apple's only reads files, so on iOS the window's
-  /// bytes are pulled down and rewrapped first.
+  /// a stream URL itself, but looks through the whole file's index again for
+  /// every window, so there the window's bytes are pulled down first too when
+  /// the file allows it. Apple's only reads files, so on iOS it is the only way.
   Future<String?> _decodeWindow(
     ({String source, double localOffset, double trackDuration, RemoteTrack? stream}) at,
     double window,
   ) async {
     final remote = at.stream;
-    if (remote == null || !Platform.isIOS) {
+    if (remote != null && AppPlatform.isAndroid && !_wholeOnly.contains(remote.url)) {
+      try {
+        final wav = await _decodeSlice(remote, at.localOffset, window, mp4Only: true);
+        if (wav != null) return wav;
+      } catch (e) {
+        RemoteAudioSlicer.forget(remote.url);
+        // Not a file that can be cut up, rather than a fetch that failed.
+        if (e is UnsupportedError || e is StateError || e is TranscriptionException) {
+          _wholeOnly.add(remote.url);
+        }
+        debugPrint('[Transcribe] could not fetch just this stretch (${_withoutUrl(e)}) - opening the stream');
+      }
+    }
+    if (remote == null || !AppPlatform.isIOS) {
       return _extractWav(
         sourcePath: at.source,
         startSeconds: at.localOffset,
@@ -468,18 +520,29 @@ class TranscriptionService {
         headers: remote?.headers ?? const {},
       );
     }
-    AudioSlice? slice;
     try {
-      slice = await RemoteAudioSlicer.fetch(
-        remote,
-        at.localOffset,
-        window,
-        tmpDir: (await getTemporaryDirectory()).path,
-      );
+      return await _decodeSlice(remote, at.localOffset, window);
+    } on TranscriptionException {
+      rethrow;
     } catch (e) {
-      debugPrint('[Transcribe] slice failed: $e');
-      throw TranscriptionException(TranscriptionError.extractFailed, e);
+      debugPrint('[Transcribe] slice failed: ${_withoutUrl(e)}');
+      throw TranscriptionException(TranscriptionError.extractFailed, _withoutUrl(e));
     }
+  }
+
+  /// An error in words that can go in a log, without the address it was for.
+  static String _withoutUrl(Object e) => '$e'
+      .replaceAll(RegExp(r'https?://\S+'), '[stream]')
+      .replaceAll(RegExp(r'uri=\S+'), 'uri=[stream]');
+
+  Future<String?> _decodeSlice(RemoteTrack remote, double start, double window, {bool mp4Only = false}) async {
+    final slice = await RemoteAudioSlicer.fetch(
+      remote,
+      start,
+      window,
+      tmpDir: (await getTemporaryDirectory()).path,
+      mp4Only: mp4Only,
+    );
     try {
       return await _extractWav(
         sourcePath: slice.path,
@@ -573,10 +636,11 @@ class TranscriptionService {
     String? wavPath;
     final watch = Stopwatch()..start();
     try {
-      _markStep('decoding ${sourcePath.split('.').last} audio '
+      _markStep('decoding ${at.stream != null ? 'streamed' : sourcePath.split('.').last} audio '
           '(${localOffset.toStringAsFixed(0)}s +${window.toStringAsFixed(0)}s)');
-      wavPath = await _decodeWindow(at, window);
+      wavPath = await _decodeOrStream(itemId, gStart, at, window);
       final extractMs = watch.elapsedMilliseconds;
+      lastAudioSeconds = extractMs / 1000.0;
       if (wavPath == null || !File(wavPath).existsSync()) {
         throw TranscriptionException(TranscriptionError.extractFailed);
       }
@@ -669,10 +733,11 @@ class TranscriptionService {
     String? wavPath;
     final watch = Stopwatch()..start();
     try {
-      _markStep('decoding ${sourcePath.split('.').last} audio '
+      _markStep('decoding ${at.stream != null ? 'streamed' : sourcePath.split('.').last} audio '
           '(${localOffset.toStringAsFixed(0)}s +${window.toStringAsFixed(0)}s)');
-      wavPath = await _decodeWindow(at, window);
+      wavPath = await _decodeOrStream(itemId, gStart, at, window);
       final extractMs = watch.elapsedMilliseconds;
+      lastAudioSeconds = extractMs / 1000.0;
       if (wavPath == null || !File(wavPath).existsSync()) {
         throw TranscriptionException(TranscriptionError.extractFailed);
       }
@@ -960,7 +1025,7 @@ class TranscriptionService {
   }) async {
     final tmpDir = await getTemporaryDirectory();
     final outPath =
-        '${tmpDir.path}${Platform.pathSeparator}absorb_transcribe_${DateTime.now().microsecondsSinceEpoch}.wav';
+        '${tmpDir.path}${AppPlatform.pathSeparator}absorb_transcribe_${DateTime.now().microsecondsSinceEpoch}.wav';
     try {
       final ok = await _channel.invokeMethod<bool>('extractWav', {
         'sourcePath': sourcePath,

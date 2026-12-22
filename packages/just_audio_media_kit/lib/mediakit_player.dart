@@ -44,6 +44,9 @@ class MediaKitPlayer extends AudioPlayerPlatform {
   /// [LoadRequest.initialPosition] or [seek] request before [Player.play] was called and/or finished loading.
   Duration? _setPosition;
 
+  /// Where a [seek] into another file should start it, read as that file loads.
+  ({int index, Duration position})? _jumpTarget;
+
   Media? get _currentMedia {
     var medias = _player.state.playlist.medias;
     if (medias.isEmpty) return null;
@@ -64,6 +67,7 @@ class MediaKitPlayer extends AudioPlayerPlatform {
     if (JustAudioMediaKit.prefetchPlaylist) {
       setProperty(_player, 'prefetch-playlist', 'yes');
     }
+    addLoadHook(_player, _applyJumpTarget);
 
     _streamSubscriptions = [
       _player.stream.duration.listen((duration) {
@@ -153,6 +157,7 @@ class MediaKitPlayer extends AudioPlayerPlatform {
       }),
       _player.stream.playlist.listen((playlist) {
         if (_currentIndex != playlist.index) {
+          if (_currentIndex == _jumpTarget?.index) _jumpTarget = null;
           _bufferedPosition = _position = Duration.zero;
           _currentIndex = playlist.index;
         }
@@ -174,6 +179,15 @@ class MediaKitPlayer extends AudioPlayerPlatform {
         print("MPV: [${event.level}] ${event.prefix}: ${event.text}");
       }),
     ];
+  }
+
+  // Kept after use: quick jumps load the same file twice, and the first load
+  // must not use up the spot.
+  Future<void> _applyJumpTarget(int index) async {
+    final target = _jumpTarget;
+    final position = target?.index == index ? target!.position : null;
+    await setProperty(_player, 'start',
+        position == null ? 'none' : '${position.inMilliseconds / 1000}');
   }
 
   void _updateDuration(Duration duration) {
@@ -229,6 +243,7 @@ class MediaKitPlayer extends AudioPlayerPlatform {
     _logger.finest('load(${request.toMap()})');
     _mediaOpened = false;
     _loadCompleter = Completer();
+    _jumpTarget = null;
     _currentIndex = request.initialIndex ?? 0;
     _bufferedPosition = Duration.zero;
     _position = Duration.zero;
@@ -323,20 +338,33 @@ class MediaKitPlayer extends AudioPlayerPlatform {
     final moving = index != null && index != _player.state.playlist.index;
     final position = request.position;
     var nativePosition = position;
+    var clipped = false;
     if (position != null) {
       final target = index != null && index >= 0 && index < medias.length
           ? medias[index]
           : _currentMedia;
       final start = target?.start;
-      if (start != null) nativePosition = position + start;
+      if (start != null) {
+        nativePosition = position + start;
+        clipped = true;
+      }
     }
 
-    // Absorb patch: the position used to be applied straight after the jump,
-    // while the old file was still open, so it was lost and playback began
-    // at the top of the new file. Moving to another file now leaves it for
-    // the duration listener, which fires once that file has loaded.
-    if (moving && nativePosition != null && nativePosition > Duration.zero) {
-      _setPosition = nativePosition;
+    // Absorb patch: a position applied straight after the jump is lost, the
+    // old file is still open. Waiting for the new duration fails too, it is
+    // never announced when both files are equally long. So the new file opens
+    // at the position, with nothing heard from its top first. A clip has its
+    // own start applied on load and still waits for the duration.
+    if (moving) {
+      _setPosition = null;
+      _jumpTarget = null;
+      if (nativePosition != null && nativePosition > Duration.zero) {
+        if (clipped) {
+          _setPosition = nativePosition;
+        } else {
+          _jumpTarget = (index: index, position: nativePosition);
+        }
+      }
     }
     if (index != null) {
       await _player.jump(index);

@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -62,6 +63,7 @@ class NowPlayingWidgetTiny : AppWidgetProvider() {
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        WidgetButtons.forget(context, appWidgetIds)
         WidgetClock.syncTicker(context)
     }
 
@@ -162,47 +164,65 @@ class NowPlayingWidgetTiny : AppWidgetProvider() {
 
         private const val SCRIM_BRIGHTNESS_THRESHOLD = 88.0
 
-        // Decode the cover no larger than the widget needs, then mask rounded
-        // corners. targetPx keeps a big cover crisp without decoding a huge
-        // bitmap that RemoteViews would refuse to serialise.
-        private fun loadCover(path: String, targetPx: Int, radiusDp: Float, density: Float): Bitmap? {
+        // Decode the cover no larger than the widget needs, cut it to the
+        // widget's own shape, then mask rounded corners. A tall widget shows a
+        // 2:3 cover nearly whole this way; cutting a square first lost its
+        // top and bottom. widthDp and heightDp are the tile inside its padding.
+        private fun loadCover(path: String, widthDp: Int, heightDp: Int, radiusDp: Float, density: Float): Bitmap? {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(path, bounds)
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
 
-            val srcEdge = minOf(bounds.outWidth, bounds.outHeight)
+            val tileW = widthDp.coerceAtLeast(30)
+            val tileH = heightDp.coerceAtLeast(30)
+            val aspect = (tileW.toFloat() / tileH).coerceIn(0.4f, 2.5f)
+            // Sized so even a 1x1 gets a cover worth looking at.
+            val grow = maxOf(1f, 80f / maxOf(tileW, tileH))
+            val targetW = tileW * grow * density
+            val targetH = tileH * grow * density
+
+            // The part of the source with the tile's shape, from its middle.
+            fun cut(width: Int, height: Int): Rect {
+                var cutW = width
+                var cutH = height
+                if (width.toFloat() / height > aspect) {
+                    cutW = (height * aspect).toInt().coerceIn(1, width)
+                } else {
+                    cutH = (width / aspect).toInt().coerceIn(1, height)
+                }
+                val left = (width - cutW) / 2
+                val top = (height - cutH) / 2
+                return Rect(left, top, left + cutW, top + cutH)
+            }
+
+            val whole = cut(bounds.outWidth, bounds.outHeight)
             var sample = 1
-            while (srcEdge / (sample * 2) >= targetPx) sample *= 2
+            while (whole.width() / (sample * 2) >= targetW && whole.height() / (sample * 2) >= targetH) sample *= 2
 
             val opts = BitmapFactory.Options().apply { inSampleSize = sample }
             val bitmap = BitmapFactory.decodeFile(path, opts) ?: return null
+            val src = cut(bitmap.width, bitmap.height)
 
-            // Scale the corner radius to the decoded bitmap so it looks right
-            // after the ImageView's centerCrop maps it onto the tile.
-            val displayPx = targetPx.toFloat().coerceAtLeast(1f)
-            val scale = minOf(bitmap.width, bitmap.height).toFloat() / displayPx
-            val radiusPx = radiusDp * density * scale
             // Hard ceiling on what gets handed to RemoteViews. inSampleSize only
             // halves, so a 1000px source against a 1050px target stays at full
             // size - 1000x1000 in ARGB_8888 is 4MB, and an oversized bitmap does
             // not degrade, it makes the widget update fail silently. Scale to a
             // known-safe edge instead of hoping.
-            val edge = minOf(bitmap.width, bitmap.height)
-            val outEdge = minOf(edge, MAX_COVER_PX)
-            val output = Bitmap.createBitmap(outEdge, outEdge, Bitmap.Config.ARGB_8888)
+            val shrink = minOf(1f, MAX_COVER_PX.toFloat() / maxOf(src.width(), src.height()))
+            val outW = (src.width() * shrink).toInt().coerceAtLeast(1)
+            val outH = (src.height() * shrink).toInt().coerceAtLeast(1)
+            val output = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(output)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-            val outRadius = radiusPx * outEdge / edge.toFloat()
-            canvas.drawRoundRect(RectF(0f, 0f, outEdge.toFloat(), outEdge.toFloat()), outRadius, outRadius, paint)
+            // The corner radius in the bitmap's own pixels, so it comes out
+            // right once the ImageView maps the bitmap onto the tile.
+            val outRadius = radiusDp * outW / tileW.toFloat()
+            canvas.drawRoundRect(RectF(0f, 0f, outW.toFloat(), outH.toFloat()), outRadius, outRadius, paint)
             paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-            // Centre-crop the source square into the output, matching what the
-            // ImageView would have done anyway.
-            val srcLeft = (bitmap.width - edge) / 2
-            val srcTop = (bitmap.height - edge) / 2
             canvas.drawBitmap(
                 bitmap,
-                Rect(srcLeft, srcTop, srcLeft + edge, srcTop + edge),
-                RectF(0f, 0f, outEdge.toFloat(), outEdge.toFloat()),
+                src,
+                RectF(0f, 0f, outW.toFloat(), outH.toFloat()),
                 paint,
             )
             // Recycle only the source: RemoteViews serialises `output` later in
@@ -221,9 +241,12 @@ class NowPlayingWidgetTiny : AppWidgetProvider() {
 
             // OnePlus and Nothing launchers add their own generous widget
             // padding, so zero ours out to avoid double-padding.
-            if (Build.MANUFACTURER.lowercase() in setOf("oneplus", "nothing")) {
+            val bare = Build.MANUFACTURER.lowercase() in setOf("oneplus", "nothing")
+            if (bare) {
                 views.setViewPadding(R.id.widget_outer, 0, 0, 0, 0)
             }
+            // What the layout's own padding takes off each way.
+            val padDp = if (bare) 0 else 10
 
             val hasBook = widgetData.getBoolean("widget_has_book", false)
             val isPlaying = widgetData.getBoolean("widget_is_playing", false)
@@ -240,7 +263,7 @@ class NowPlayingWidgetTiny : AppWidgetProvider() {
             // too little height for title + progress + transport at once.
             val shortRow = heightDp < WidgetClock.SHORT_ROW_MAX_HEIGHT_DP
             val density = context.resources.displayMetrics.density
-            val targetPx = (maxOf(widthDp, heightDp, 80) * density).toInt()
+            val densityDpi = context.resources.displayMetrics.densityDpi
 
             // Wide enough (2+ cells) for the transport row, and a session to control.
             val showPanel = canControl && WidgetClock.cellsFor(widthDp) >= 2
@@ -256,7 +279,7 @@ class NowPlayingWidgetTiny : AppWidgetProvider() {
             if (coverPath != null) {
                 val file = File(coverPath)
                 if (file.exists()) {
-                    cover = loadCover(file.absolutePath, targetPx, 16f, density)
+                    cover = loadCover(file.absolutePath, widthDp - padDp, heightDp - padDp, 16f, density)
                 }
             }
             if (cover != null) {
@@ -278,10 +301,44 @@ class NowPlayingWidgetTiny : AppWidgetProvider() {
                 else R.drawable.widget_controls_scrim,
             )
 
-            val playPauseIcon = if (isPlaying) R.drawable.ic_widget_pause_dark else R.drawable.ic_widget_play_dark
             // Tap registered, audio not started yet (cold start can take
             // seconds) - spin instead of looking dead.
             val pendingPlay = WidgetClock.pendingPlay(widgetData, isPlaying)
+
+            // The play button is drawn here: the playing cover's colors when
+            // the app has them, a pill while paused and a rounded rectangle
+            // while playing. The panel's buttons shrink when only the button
+            // row fits, which older Android cannot do.
+            val colors = WidgetButtons.colors(widgetData)
+            val icon = when {
+                pendingPlay -> WidgetButtons.Icon.NONE
+                isPlaying -> WidgetButtons.Icon.PAUSE
+                else -> WidgetButtons.Icon.PLAY
+            }
+            val tightRow = showPanel && !showInfo && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            val playWDp = if (!showPanel) 48 else if (!tightRow) 84 else if (shortRow) 48 else 56
+            val playHDp = if (!showPanel) 40 else if (!tightRow) 52 else if (shortRow) 32 else 40
+            val playView = if (showPanel) R.id.widget_pp else R.id.widget_play_pause
+            val playW = (playWDp * density).toInt()
+            val playH = (playHDp * density).toInt()
+            val app = context.applicationContext
+            val shape = WidgetButtons.playShape(
+                app, appWidgetId, isPlaying, widgetData,
+                frame = { morph ->
+                    val step = RemoteViews(app.packageName, R.layout.now_playing_widget_tiny)
+                    step.setImageViewBitmap(playView, WidgetButtons.drawPlay(playW, playH, morph, icon, colors, densityDpi))
+                    appWidgetManager.partiallyUpdateAppWidget(appWidgetId, step)
+                },
+                settled = { updateWidget(app, appWidgetManager, appWidgetId) },
+            )
+            views.setInt(playView, "setBackgroundResource", 0)
+            views.setViewPadding(playView, 0, 0, 0, 0)
+            views.setImageViewBitmap(playView, WidgetButtons.drawPlay(playW, playH, shape.morph, icon, colors, densityDpi))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val ink = ColorStateList.valueOf(colors.playInk)
+                views.setColorStateList(R.id.widget_play_pending, "setIndeterminateTintList", ink)
+                views.setColorStateList(R.id.widget_play_pending_tile, "setIndeterminateTintList", ink)
+            }
 
             if (showPanel) {
                 // Larger size: hide the centered dot, show the player panel.
@@ -299,10 +356,10 @@ class NowPlayingWidgetTiny : AppWidgetProvider() {
                 // shrink it to the same 40dp the compact widget uses, which is
                 // also exactly what the pill drawable's corner radius is tuned
                 // for.
-                if (!showInfo && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val h = if (shortRow) 32f else 40f
+                if (tightRow && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val h = playHDp.toFloat()
                     views.setViewLayoutHeight(R.id.widget_pp, h, TypedValue.COMPLEX_UNIT_DIP)
-                    views.setViewLayoutWidth(R.id.widget_pp, if (shortRow) 48f else 56f, TypedValue.COMPLEX_UNIT_DIP)
+                    views.setViewLayoutWidth(R.id.widget_pp, playWDp.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
                     views.setViewLayoutHeight(R.id.widget_skip_back, h, TypedValue.COMPLEX_UNIT_DIP)
                     views.setViewLayoutHeight(R.id.widget_skip_forward, h, TypedValue.COMPLEX_UNIT_DIP)
                     if (shortRow) {
@@ -315,14 +372,28 @@ class NowPlayingWidgetTiny : AppWidgetProvider() {
                 // compact notification).
                 views.setTextViewText(R.id.widget_skip_back_text, widgetData.getInt("widget_skip_back", 10).toString())
                 views.setTextViewText(R.id.widget_skip_forward_text, widgetData.getInt("widget_skip_forward", 30).toString())
-                if (pendingPlay) {
-                    views.setImageViewResource(R.id.widget_pp, android.R.color.transparent)
-                    views.setViewVisibility(R.id.widget_play_pending, View.VISIBLE)
-                } else {
-                    views.setViewVisibility(R.id.widget_play_pending, View.GONE)
-                    views.setImageViewResource(R.id.widget_pp, playPauseIcon)
-                }
+                views.setViewVisibility(R.id.widget_play_pending, if (pendingPlay) View.VISIBLE else View.GONE)
                 views.setViewVisibility(R.id.widget_play_pending_tile, View.GONE)
+
+                // A box behind each skip in the cover's color, when the row is
+                // full height and the column is wide enough to hold one.
+                val columnDp = (widthDp - padDp - 24 - playWDp) / 2
+                val boxed = !tightRow && columnDp >= 44
+                val skipInk = if (boxed) colors.skipInk else 0xFFFFFFFF.toInt()
+                if (boxed) {
+                    val boxHDp = playHDp * 0.9f
+                    val boxWDp = minOf(boxHDp, columnDp - 4f)
+                    val box = WidgetButtons.drawSkipBox((boxWDp * density).toInt(), (boxHDp * density).toInt(), colors, densityDpi)
+                    views.setImageViewBitmap(R.id.widget_skip_back_box, box)
+                    views.setImageViewBitmap(R.id.widget_skip_forward_box, box)
+                }
+                val boxShown = if (boxed) View.VISIBLE else View.GONE
+                views.setViewVisibility(R.id.widget_skip_back_box, boxShown)
+                views.setViewVisibility(R.id.widget_skip_forward_box, boxShown)
+                views.setInt(R.id.widget_skip_back_icon, "setColorFilter", skipInk)
+                views.setInt(R.id.widget_skip_forward_icon, "setColorFilter", skipInk)
+                views.setTextColor(R.id.widget_skip_back_text, skipInk)
+                views.setTextColor(R.id.widget_skip_forward_text, skipInk)
 
                 val times = WidgetClock.computeTimes(widgetData)
                 val fraction = times?.fraction ?: (widgetData.getInt("widget_progress", 0) / 1000f)
@@ -390,13 +461,7 @@ class NowPlayingWidgetTiny : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_panel, View.GONE)
                 if (canControl) {
                     views.setViewVisibility(R.id.widget_play_pause, View.VISIBLE)
-                    if (pendingPlay) {
-                        views.setImageViewResource(R.id.widget_play_pause, android.R.color.transparent)
-                        views.setViewVisibility(R.id.widget_play_pending_tile, View.VISIBLE)
-                    } else {
-                        views.setViewVisibility(R.id.widget_play_pending_tile, View.GONE)
-                        views.setImageViewResource(R.id.widget_play_pause, playPauseIcon)
-                    }
+                    views.setViewVisibility(R.id.widget_play_pending_tile, if (pendingPlay) View.VISIBLE else View.GONE)
                 } else {
                     views.setViewVisibility(R.id.widget_play_pause, View.GONE)
                     views.setViewVisibility(R.id.widget_play_pending_tile, View.GONE)
@@ -414,7 +479,13 @@ class NowPlayingWidgetTiny : AppWidgetProvider() {
                 views.setOnClickPendingIntent(R.id.widget_root, tapIntent)
             }
 
-            appWidgetManager.updateAppWidget(appWidgetId, views)
+            // While the play shape is changing these views are one step of it,
+            // and the full update comes when it settles.
+            if (shape.moving) {
+                appWidgetManager.partiallyUpdateAppWidget(appWidgetId, views)
+            } else {
+                appWidgetManager.updateAppWidget(appWidgetId, views)
+            }
             WidgetClock.syncTicker(context)
         }
     }

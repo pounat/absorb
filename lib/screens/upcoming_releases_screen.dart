@@ -26,6 +26,8 @@ import '../widgets/series_books_sheet.dart';
 import '../widgets/stackable_sheet.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/tints.dart';
+import '../widgets/adaptive_modal.dart';
+import '../services/web_address.dart';
 
 class UpcomingReleasesScreen extends StatefulWidget {
   /// Opens the Scan series chooser as soon as the screen is up, for entry
@@ -53,6 +55,13 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
   void initState() {
     super.initState();
     _service.addListener(_onServiceChanged);
+    // Its own address in a browser, however it was opened.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final route = ModalRoute.of(context);
+      if (!mounted || route == null) return;
+      _route = route;
+      WebAddress.instance.opened(route, WebLocation.seriesScanPopup);
+    });
     _initAndStart();
     _loadRmabConfigured();
     _loadServerRequests();
@@ -165,15 +174,19 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
   @override
   void dispose() {
     _service.removeListener(_onServiceChanged);
+    final route = _route;
+    if (route != null) WebAddress.instance.closed(route);
     super.dispose();
   }
+
+  Route<dynamic>? _route;
 
   Future<void> _showScanSettingsSheet() async {
     final l = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     const options = [1, 2, 3, 0];
-    await showModalBottomSheet(
+    await showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
@@ -336,7 +349,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final report = _service.lastReport;
-    await showModalBottomSheet(
+    await showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
@@ -438,7 +451,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
         : age == 1
             ? l.upcomingReleasesScannedYesterday
             : l.upcomingReleasesScannedDaysAgo(age);
-    await showModalBottomSheet(
+    await showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
@@ -558,7 +571,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
       book: book,
       seriesName: seriesName,
       region: _region,
-      extraActions: [
+      extraActions: (menu) => [
         if (seriesContext != null && seriesContext.seriesId.isNotEmpty)
           ListTile(
             leading: Icon(Icons.collections_bookmark_rounded, color: cs.onSurfaceVariant, size: 22),
@@ -566,7 +579,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
             dense: true, visualDensity: VisualDensity.compact,
             onTap: () {
-              Navigator.pop(context);
+              Navigator.pop(menu);
               final auth = context.read<AuthProvider>();
               final lib = context.read<LibraryProvider>();
               showSeriesBooksSheet(context,
@@ -583,7 +596,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
           title: Text(l.upcomingReleasesRescanReleaseDate, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
           dense: true, visualDensity: VisualDensity.compact,
           onTap: () {
-            Navigator.pop(context);
+            Navigator.pop(menu);
             _rescanBook(book['asin'] as String? ?? '');
           },
         ),
@@ -596,7 +609,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
             dense: true,
             visualDensity: VisualDensity.compact,
             onTap: () {
-              Navigator.pop(context);
+              Navigator.pop(menu);
               final api = context.read<AuthProvider>().apiService;
               if (_serverRequests && api != null) {
                 requestAudibleBooks(context, api, [(book: book, seriesName: seriesName)]);
@@ -617,7 +630,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
           title: Text(l.upcomingReleasesRemoveFromList, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
           dense: true, visualDensity: VisualDensity.compact,
           onTap: () {
-            Navigator.pop(context);
+            Navigator.pop(menu);
             _removeBook(book['asin'] as String? ?? '');
           },
         ),
@@ -641,7 +654,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
     final l = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    return showModalBottomSheet<bool>(
+    return showAppSheet<bool>(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
@@ -1690,6 +1703,7 @@ class _RemovedBooksSheetState extends State<_RemovedBooksSheet> {
 
     return ClipRect(child: Column(
       children: [
+        if (ModalSurface.isDesktopOf(context)) const SizedBox(height: 16),
         Icon(Icons.playlist_remove_rounded, size: 20, color: cs.onSurfaceVariant),
         const SizedBox(height: 4),
         Text(l.upcomingReleasesRemovedBooksTitle,
@@ -2007,7 +2021,7 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
     final cs = Theme.of(context).colorScheme;
     final isAlways = _alwaysScan.contains(s.seriesId);
     final isNever = _neverScan.contains(s.seriesId);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
@@ -2095,6 +2109,7 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
 
     return ClipRect(child: Column(
       children: [
+        if (ModalSurface.isDesktopOf(context)) const SizedBox(height: 16),
         Icon(Icons.visibility_off_rounded, size: 20, color: cs.onSurfaceVariant),
         const SizedBox(height: 4),
         Text(l.upcomingReleasesSkippedTitle,

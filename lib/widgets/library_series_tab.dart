@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../screens/library_screen.dart';
 import '../utils/desktop_workspace.dart';
 import 'library_grid_tiles.dart';
+import 'library_list_row.dart';
 
 class LibrarySeriesTab extends StatelessWidget {
   final List<Map<String, dynamic>> seriesItems;
@@ -17,8 +18,12 @@ class LibrarySeriesTab extends StatelessWidget {
   final Widget? headerSliver;
   final ScrollController? scrollController;
 
+  /// Rows in place of cover tiles.
+  final bool listView;
+
   const LibrarySeriesTab({
     super.key,
+    this.listView = false,
     required this.seriesItems,
     required this.isLoadingSeriesPage,
     required this.hasMoreSeries,
@@ -81,6 +86,23 @@ class LibrarySeriesTab extends StatelessWidget {
         ],
       );
     } else {
+      Widget tile(BuildContext context, int index) {
+                if (index >= seriesItems.length) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: AdaptiveSpinner(strokeWidth: 2),
+                    ),
+                  );
+                }
+                return GridSeriesTileDirect(
+                  row: listView,
+                  series: seriesItems[index],
+                  coverAspectRatio: coverAspectRatio,
+                );
+              }
+
+      final tileCount = seriesItems.length + (hasMoreSeries ? 1 : 0);
       body = CustomScrollView(
         controller: scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
@@ -93,7 +115,9 @@ class LibrarySeriesTab extends StatelessWidget {
               16,
               libraryGridBottomPadding(context),
             ),
-            sliver: SliverGrid(
+            sliver: listView
+                ? LibraryListSliver(count: tileCount, itemBuilder: tile)
+                : SliverGrid(
               gridDelegate: isDesktopWorkspace(context)
                   ? CoverTileGridDelegate(
                       maxCrossAxisExtent: desktopMaxCrossAxisExtent,
@@ -106,20 +130,7 @@ class LibrarySeriesTab extends StatelessWidget {
                       childAspectRatio: rectangleCovers ? 0.48 : 0.68,
                       desktopMaxCrossAxisExtent: desktopMaxCrossAxisExtent,
                     ),
-              delegate: SliverChildBuilderDelegate((context, index) {
-                if (index >= seriesItems.length) {
-                  return const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: AdaptiveSpinner(strokeWidth: 2),
-                    ),
-                  );
-                }
-                return GridSeriesTileDirect(
-                  series: seriesItems[index],
-                  coverAspectRatio: coverAspectRatio,
-                );
-              }, childCount: seriesItems.length + (hasMoreSeries ? 1 : 0)),
+              delegate: SliverChildBuilderDelegate(tile, childCount: tileCount),
             ),
           ),
         ],

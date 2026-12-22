@@ -2,10 +2,40 @@ class UpdateReleaseAsset {
   final String name;
   final String downloadUrl;
 
+  /// What GitHub lists for the file, when it says: its size in bytes and its
+  /// SHA-256 as lowercase hex.
+  final int? size;
+  final String? sha256;
+
   const UpdateReleaseAsset({
     required this.name,
     required this.downloadUrl,
+    this.size,
+    this.sha256,
   });
+}
+
+/// The Windows installer among a release's files.
+UpdateReleaseAsset? selectWindowsUpdateAsset(List<UpdateReleaseAsset> assets) {
+  for (final asset in assets) {
+    if (asset.name.toLowerCase().endsWith('-windows-setup.exe')) return asset;
+  }
+  return null;
+}
+
+/// Whether [url] is a file of one of [repo]'s own releases on GitHub. The
+/// Windows app runs what it downloads, so nothing else is accepted.
+bool isReleaseDownloadUrl(String url, String repo) {
+  final uri = Uri.tryParse(url);
+  if (uri == null || uri.scheme != 'https' || uri.host != 'github.com') return false;
+  return uri.path.startsWith('/$repo/releases/download/');
+}
+
+/// The hex out of GitHub's "sha256:<hex>" asset digest, null for anything else.
+String? sha256FromAssetDigest(Object? digest) {
+  if (digest is! String) return null;
+  final m = RegExp(r'^sha256:([0-9a-f]{64})$', caseSensitive: false).firstMatch(digest.trim());
+  return m?.group(1)!.toLowerCase();
 }
 
 const supportedAndroidUpdateAbis = <String>{

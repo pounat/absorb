@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n/app_localizations.dart';
 import '../services/notes_service.dart';
 import 'adaptive_modal.dart';
+import 'tonal_book_theme.dart';
 import '../utils/share_origin.dart';
 
 /// Bottom sheet displaying notes for a library item.
@@ -53,6 +54,10 @@ class NotesSheet extends StatefulWidget {
 }
 
 class _NotesSheetState extends State<NotesSheet> {
+  // Under the Tonal background the accent is the one made to read on
+  // the pop-up's color.
+  Color get _accent => popupAccent(context, widget.accent);
+
   List<Note> _notes = [];
   bool _isLoading = true;
 
@@ -173,7 +178,7 @@ class _NotesSheetState extends State<NotesSheet> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _NoteEditor(title: title, body: body, accent: widget.accent),
+      builder: (_) => _NoteEditor(title: title, body: body, accent: _accent),
     );
   }
 
@@ -186,22 +191,22 @@ class _NotesSheetState extends State<NotesSheet> {
     return Container(
       decoration: BoxDecoration(
         color: cs.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: sheetCorners(context),
       ),
       child: Column(
         children: [
-          // Handle
-          const SizedBox(height: 8),
-          Center(child: Container(
-            width: 32, height: 4,
-            decoration: BoxDecoration(
-              color: cs.onSurface.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(2),
-            ),
+          SheetHandle(child: Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 12),
+            child: Center(child: Container(
+              width: 32, height: 4,
+              decoration: BoxDecoration(
+                color: cs.onSurface.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            )),
           )),
-          // Header
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+          SheetHeader(child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
             child: Row(children: [
               Icon(Icons.note_rounded, color: cs.onSurfaceVariant, size: 22),
               const SizedBox(width: 10),
@@ -225,7 +230,8 @@ class _NotesSheetState extends State<NotesSheet> {
                 onPressed: _addNote,
               ),
             ]),
-          ),
+          )),
+          const SizedBox(height: 8),
           const Divider(height: 1),
           // Notes list
           Expanded(
@@ -283,7 +289,7 @@ class _NotesSheetState extends State<NotesSheet> {
                             },
                             child: _NoteCard(
                               note: note,
-                              accent: widget.accent,
+                              accent: _accent,
                               untitledLabel: l.untitled,
                               justNowLabel: l.justNow,
                               minutesAgoFn: l.minutesAgo,

@@ -7,6 +7,7 @@ import '../services/api_service.dart';
 import '../services/server_backend.dart';
 import '../utils/server_url.dart';
 import 'tv_focusable.dart';
+import 'tv_settings_controls.dart';
 import 'tv_text_field.dart';
 
 /// Signing in on the TV itself, for when no phone is handy: the server,
@@ -142,6 +143,10 @@ class _TvLoginScreenState extends State<TvLoginScreen> {
                     onSelect: _busy ? null : _signIn,
                   ),
                 ]),
+                const SizedBox(height: 24),
+                // Below Sign in: the keyboard's Done steps down from the
+                // password, and the next OK should sign in.
+                const TvTrustCertificates(),
               ],
             ),
           ),

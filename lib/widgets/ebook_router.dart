@@ -1,20 +1,24 @@
 import 'dart:io';
-import 'expressive.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'adaptive_modal.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../services/ebook_cache.dart';
 import '../services/image_epub.dart';
 import '../services/narration_service.dart';
+import '../services/read_along_files.dart';
+import '../services/scoped_prefs.dart';
 import '../services/server_backend.dart';
+import '../services/web_address.dart';
 import 'comic_reader_view.dart';
 import 'ebook_reader_view.dart';
 import 'pdf_reader_view.dart';
 import 'foliate_reader_view.dart';
 import 'overlay_toast.dart';
+import 'reader_frame.dart';
 
 /// Lower-cased ebook format (no dot) for an ABS ebookFile. Shares the cache's
 /// format-first derivation so the router, cache and readers can never disagree
@@ -39,6 +43,19 @@ Future<void> openHighlightInReader(
   BuildContext context, {
   required String itemId,
   required String cfi,
+  String? title,
+  bool playNarration = false,
+}) =>
+    _openReaderById(context, itemId: itemId, cfi: cfi, title: title, playNarration: playNarration);
+
+/// Opens a book's ebook where reading left off, knowing only its id.
+Future<void> openReaderForItem(BuildContext context, String itemId) =>
+    _openReaderById(context, itemId: itemId);
+
+Future<void> _openReaderById(
+  BuildContext context, {
+  required String itemId,
+  String? cfi,
   String? title,
   bool playNarration = false,
 }) async {
@@ -93,7 +110,11 @@ Future<void> openEbookReader(
 }) async {
   final ext = ebookExt(ebookFile);
   final Widget viewer;
+  ({Color bg, Color fg})? paper;
   if (ext == 'epub') {
+    final themeId = await ScopedPrefs.getString(EbookReaderView.themeKey) ?? '';
+    if (!context.mounted) return;
+    paper = readerPaper(context, themeId);
     viewer = _EpubGate(
       itemId: itemId,
       title: title,
@@ -102,7 +123,7 @@ Future<void> openEbookReader(
           itemId: itemId, title: title, ebookFile: file, openAtCfi: openAtCfi,
           findText: findText, findChapterHint: findChapterHint,
           findPositionSeconds: findPositionSeconds, openAtAudioSeconds: openAtAudioSeconds,
-          startReadAlong: startReadAlong, playFromOpenCfi: playFromOpenCfi),
+          startReadAlong: startReadAlong, playFromOpenCfi: playFromOpenCfi, themeId: themeId),
     );
   } else if (comicEbookFormats.contains(ext)) {
     viewer = ComicReaderView(itemId: itemId, title: title, ebookFile: ebookFile);
@@ -115,9 +136,17 @@ Future<void> openEbookReader(
         icon: Icons.menu_book_outlined);
     return;
   }
-  await Navigator.of(context, rootNavigator: true).push(
-    MaterialPageRoute(builder: (_) => viewer),
-  );
+  final route = MaterialPageRoute<void>(
+      builder: (_) => SolidPopups(child: ReaderFrame(title: title, paper: paper, child: viewer)));
+  WebAddress.instance.opened(route, WebLocation.readerPopup(itemId));
+  try {
+    final closed = Navigator.of(context, rootNavigator: true).push(route);
+    ReaderBars.instance.opened(route);
+    await closed;
+  } finally {
+    ReaderBars.instance.closed(route);
+    WebAddress.instance.closed(route);
+  }
 }
 
 /// Gets an EPUB onto the phone, then opens it in the EPUB reader, or in the
@@ -164,6 +193,27 @@ class _EpubGateState extends State<_EpubGate> {
               'instead of ${widget.ebookFile['ino']}');
           _ebookFile = readAlong;
         }
+      } else if (api != null) {
+        // A book opened before its details ever were: its EPUBs get their
+        // look here. A slow look keeps going and counts from the next open.
+        if (!ReadAlongFiles.looked(widget.itemId)) {
+          try {
+            final item = await api.getLibraryItem(widget.itemId).timeout(const Duration(seconds: 5));
+            if (item != null && NarrationService.instance.hasReadAlongToLookFor(api, item)) {
+              await NarrationService.instance.findReadAlong(api, item).timeout(const Duration(seconds: 8));
+            }
+          } catch (e) {
+            debugPrint('[EbookRouter] ${widget.itemId}: read along look not finished before opening: $e');
+          }
+        }
+        // An Audiobookshelf read along found beside the primary EPUB, for a
+        // book opened from somewhere that only knew the primary.
+        final readAlong = ReadAlongFiles.fileFor(widget.itemId);
+        if (readAlong != null && readAlong['ino'] != widget.ebookFile['ino']) {
+          debugPrint('[EbookRouter] ${widget.itemId}: opening the read along EPUB ${readAlong['ino']} '
+              'instead of ${widget.ebookFile['ino']}');
+          _ebookFile = readAlong;
+        }
       }
       if (api != null) {
         final file = await NarrationService.instance
@@ -177,17 +227,14 @@ class _EpubGateState extends State<_EpubGate> {
     } catch (e) {
       debugPrint('[EbookRouter] image check skipped for ${widget.itemId}: $e');
     }
-    if (mounted) setState(() { _imageEpub = imageEpub; _decided = true; });
+    if (!mounted) return;
+    setState(() { _imageEpub = imageEpub; _decided = true; });
+    if (imageEpub != null) ReaderFrame.ready(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_decided) {
-      return Scaffold(
-        appBar: AppBar(title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
-        body: const Center(child: AdaptiveSpinner(strokeWidth: 2)),
-      );
-    }
+    if (!_decided) return const SizedBox.expand();
     final imageEpub = _imageEpub;
     if (imageEpub != null) {
       return ComicReaderView(

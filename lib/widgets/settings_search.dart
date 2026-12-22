@@ -178,6 +178,12 @@ Future<void> highlightSettingInSection({
 
   final overlay = Overlay.maybeOf(sectionContext);
   if (overlay == null) return;
+  // The overlay can start away from the window's corner, as the desktop
+  // layout's does beside its side menu: place the pulse in its own terms.
+  final overlayBox = overlay.context.findRenderObject();
+  if (overlayBox is RenderBox && overlayBox.attached) {
+    rect = rect.shift(-overlayBox.localToGlobal(Offset.zero));
+  }
   final accent = Theme.of(sectionContext).colorScheme.primary;
   late OverlayEntry entry;
   entry = OverlayEntry(

@@ -461,6 +461,10 @@ let flutterEngine = FlutterEngine(name: "SharedEngine", project: nil, allowHeadl
     AbsorbAudioBridge.shared.register(with: messenger)
     SiriBridge.shared.register(with: messenger)
     NativeTabBar.shared.register(with: messenger)
+    if let registrar = flutterEngine.registrar(forPlugin: "AbsorbGlassPlayButton") {
+      registrar.register(
+        GlassPlayButtonFactory(messenger: messenger), withId: "com.absorb/glass_play_button")
+    }
 
     // CarPlay Now Playing custom buttons (chapter nav, speed, bookmark). These
     // decorate CPNowPlayingTemplate only — the lock screen is untouched.

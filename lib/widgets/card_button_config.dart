@@ -44,7 +44,7 @@ String localizedCardButtonLabel(AppLocalizations l, CardButtonDef def) {
     case 'download':
       return l.download;
     case 'ebook':
-      return 'Read';
+      return l.readEbook;
     case 'findinebook':
       return l.findInEbook;
     case 'lyrics':
@@ -66,10 +66,10 @@ final Set<String> _hiddenButtons = {
   if (AppPlatform.lacksPhonePlugins || !AppPlatform.isIOS) 'airplay',
   if (AppPlatform.lacksPhonePlugins) ...{
     'car',
-    'download',
     'equalizer',
+    'wake',
   },
-  if (AppPlatform.isWeb) 'ebook',
+  if (AppPlatform.lacksDownloads) 'download',
   if (!AppPlatform.isTv) 'night',
   // On a TV: no casting from it, no car, nothing to type or read, nowhere
   // to keep downloads, and night mode stands in for keep screen on.

@@ -11,6 +11,7 @@ import '../services/api_service.dart';
 import '../services/book_requests.dart';
 import '../widgets/absorb_page_header.dart';
 import '../widgets/overlay_toast.dart';
+import '../widgets/adaptive_modal.dart';
 
 /// Picks a release by hand for a book request: BookOrbit asks its indexers,
 /// the releases come back ranked by its release profile, and the one picked
@@ -505,7 +506,7 @@ class _BookRequestReleaseScreenState extends State<BookRequestReleaseScreen> {
 /// The import BookOrbit held back, and the choice to file it anyway or
 /// throw it away. Pops with the action picked, or null.
 Future<BookRequestAction?> showBookRequestReview(BuildContext context, ApiService api, BookRequest request) {
-  return showModalBottomSheet<BookRequestAction>(
+  return showAppSheet<BookRequestAction>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

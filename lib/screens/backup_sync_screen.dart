@@ -1,5 +1,7 @@
 import '../utils/app_platform.dart';
+import '../utils/wallpaper_color.dart';
 import '../widgets/expressive.dart';
+import '../widgets/reduce_motion.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -10,6 +12,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../main.dart';
+import '../services/player_settings.dart';
 import '../providers/library_provider.dart';
 import '../services/backup_service.dart';
 import '../services/settings_sync_service.dart';
@@ -33,6 +36,7 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
   bool _loading = true;
   bool _busy = false;
   bool _syncRmab = false;
+  bool _syncLook = true;
   DateTime? _lastSynced;
   String _connectionSummary = '';
 
@@ -51,11 +55,13 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
     final url = await _sync.getUrl();
     final user = await _sync.getUsername();
     final rmab = await _sync.getSyncRmab();
+    final look = await _sync.getSyncLook();
     final last = await _sync.getLastSyncTime();
     if (!mounted) return;
     setState(() {
       _enabled = enabled;
       _syncRmab = rmab;
+      _syncLook = look;
       _lastSynced = last;
       _connectionSummary = _summarise(url, user);
       _loading = false;
@@ -242,11 +248,20 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
   Future<void> _restoreSettings(BuildContext context) async {
     final l = AppLocalizations.of(context)!;
     try {
-      final result = await FilePicker.platform.pickFiles(type: FileType.any);
-      if (result == null || result.files.single.path == null) return;
-
-      final file = File(result.files.single.path!);
-      final jsonStr = await file.readAsString();
+      // A browser hands over the file's contents, never a path.
+      final result = await FilePicker.platform.pickFiles(type: FileType.any, withData: AppPlatform.isWeb);
+      if (result == null) return;
+      final picked = result.files.single;
+      final String jsonStr;
+      if (AppPlatform.isWeb) {
+        final bytes = picked.bytes;
+        if (bytes == null) return;
+        jsonStr = utf8.decode(bytes);
+      } else {
+        final path = picked.path;
+        if (path == null) return;
+        jsonStr = await File(path).readAsString();
+      }
       final data = jsonDecode(jsonStr) as Map<String, dynamic>;
 
       if (data['version'] == null) {
@@ -329,11 +344,21 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
         applyThemeMode(theme);
       }
       if (settings?['flatBackground'] is bool) applyFlatBackground(settings!['flatBackground'] as bool);
+      if (settings?['tonalBackground'] is bool) applyTonalBackground(settings!['tonalBackground'] as bool);
+      if (settings?['tonalStrength'] is num) applyTonalStrength((settings!['tonalStrength'] as num).toDouble());
       if (settings?['colorSource'] is String) applyColorSource(settings!['colorSource'] as String);
       if (settings?['manualSeedColor'] is int) applyManualSeed(settings!['manualSeedColor'] as int);
+      if (settings?['manualSeedWallpaper'] == true) {
+        final wallpaper = await WallpaperColor.read();
+        if (wallpaper != null) applyManualSeed(wallpaper.toARGB32());
+      }
       if (settings?['gradientIntensity'] is num) applyGradientIntensity((settings!['gradientIntensity'] as num).toDouble());
       if (settings?['useColorEverywhere'] is bool) applyUseColorEverywhere(settings!['useColorEverywhere'] as bool);
       if (settings?['trueCoverColors'] is bool) applyTrueCoverColors(settings!['trueCoverColors'] as bool);
+      if (settings?['materialExpressive'] is bool) {
+        setExpressiveLook(AppPlatform.isTv || settings!['materialExpressive'] as bool);
+      }
+      motionLevelNotifier.value = await PlayerSettings.getMotionLevel();
       await applyOrientationLock();
 
       // The provider caches these lists in memory at account load, so without
@@ -509,41 +534,6 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
                         },
                 ),
 
-                // Shown whether sync is on or off: someone deciding whether to
-                // turn it on is exactly who needs to read it.
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: cs.outlineVariant),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.science_outlined,
-                          size: 18, color: cs.onSurfaceVariant),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(l.syncSettingsExperimental,
-                                style: tt.bodySmall?.copyWith(
-                                    fontWeight: FontWeight.w600)),
-                            const SizedBox(height: 2),
-                            Text(
-                              l.syncSettingsExperimentalBody,
-                              style: tt.bodySmall
-                                  ?.copyWith(color: cs.onSurfaceVariant),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
                 if (_enabled) ...[
                   const SizedBox(height: 12),
                   Card(
@@ -574,6 +564,21 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
                         await _load();
                       },
                     ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l.syncSettingsIncludeLook),
+                    subtitle: Text(
+                      l.syncSettingsIncludeLookSub,
+                      style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                    ),
+                    value: _syncLook,
+                    onChanged: _busy
+                        ? null
+                        : (v) async {
+                            setState(() => _syncLook = v);
+                            await _sync.setSyncLook(v);
+                          },
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,

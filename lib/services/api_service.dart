@@ -23,15 +23,19 @@ import 'bookorbit_media_proxy_stub.dart'
 import 'player_settings.dart';
 import 'bookorbit_chapters.dart';
 import 'read_along_jobs.dart';
+import 'read_along_time.dart';
+import 'reader_font_service.dart';
 import 'scoped_prefs.dart';
 import 'server_notifications.dart';
 import 'server_backend.dart';
 import 'socket_service.dart';
+import 'user_account_service.dart';
 import '../models/auth_session.dart';
 import '../utils/app_platform.dart';
 import 'android_auto_service.dart';
 import '../utils/server_url.dart';
 import '../utils/percent_escapes.dart';
+import 'year_review.dart';
 
 part 'bookorbit_api_service.dart';
 part 'bookorbit_admin_api.dart';
@@ -578,6 +582,14 @@ class ApiService {
   Future<AchievementCatalogue?> achievements({bool fresh = false}) async => null;
   Future<List<AchievementHint>> achievementHints() async => const [];
 
+  /// The reader fonts the server hands out: the ones shared with everyone,
+  /// less any the account hid, then the account's own. Null where the server
+  /// has none to offer or they could not be listed. Only BookOrbit has them.
+  Future<List<ReaderFontFile>?> readerFontFiles() async => null;
+
+  /// One of those files, null when it could not be fetched.
+  Future<Uint8List?> readerFontFile(ReaderFontFile file) async => null;
+
   /// One page of the account's own requests, or everyone's with [all].
   Future<({List<BookRequest> items, int total})?> bookRequests({
     bool all = false,
@@ -634,6 +646,14 @@ class ApiService {
 
   /// Whether this server can hold a picked release for a check.
   Future<bool> canHoldBookRequestForReview() async => false;
+
+  /// Library books that [query] finds, for closing a request with one the
+  /// library already has.
+  Future<List<Map<String, dynamic>>> bookRequestLibraryMatches(String query) async => const [];
+
+  /// Closes a request with a book the library already has.
+  Future<({bool ok, BookRequest? request, String? error})> closeBookRequestWithBook(int id, String bookId) async =>
+      (ok: false, request: null, error: null);
 
   /// Why a downloaded request is waiting for a manual check.
   Future<({BookRequestReview? review, String? error})> bookRequestReview(int id) async =>
@@ -1201,6 +1221,21 @@ class ApiService {
     }
   }
 
+  /// Whether [serverUrl] answers the way only Audiobookshelf does. Stricter
+  /// than [pingServer]: another server's web app can answer any path with
+  /// its own page and a 200.
+  static Future<bool> looksLikeAudiobookshelf(String serverUrl) async {
+    final url = serverUrl.endsWith('/') ? '${serverUrl}ping' : '$serverUrl/ping';
+    try {
+      final response = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) return false;
+      final data = jsonDecode(response.body);
+      return data is Map && data['success'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Ping the server and report why it failed, for the login screen. The
   /// plain [pingServer] collapses every failure into a single false, which
   /// leaves users (and us) blind when a server reachable in a browser won't
@@ -1343,6 +1378,15 @@ class ApiService {
     final origin = _originOf(_cleanBaseUrl);
     if (origin == null) return false;
     return serverVersionAtLeast(_serverVersions[origin], 2, 22);
+  }
+
+  /// Whether this is an Audiobookshelf server with the batch episode delete
+  /// route (added in v2.39.0). False while the version is unknown.
+  bool get hasBatchEpisodeDelete {
+    if (isBookOrbit) return false;
+    final origin = _originOf(_cleanBaseUrl);
+    if (origin == null) return false;
+    return serverVersionAtLeast(_serverVersions[origin], 2, 39);
   }
 
   /// Get all libraries.
@@ -2245,11 +2289,16 @@ class ApiService {
   /// one played.
   static String get clientName {
     if (AppPlatform.isTv) return 'Absorb TV';
+    if (AppPlatform.isWeb) return 'Absorb Web';
     if (AppPlatform.isWindows) return 'Absorb Windows';
     if (AppPlatform.isMacOS) return 'Absorb Mac';
     if (AppPlatform.isLinux) return 'Absorb Linux';
     return 'Absorb';
   }
+
+  /// The player sessions are marked with on the server. Only a label there:
+  /// a browser says what Audiobookshelf's own web player says.
+  static String get mediaPlayerName => AppPlatform.isWeb ? 'html5' : 'exo-player';
 
   /// The device descriptor ABS attaches to playback sessions. Shared by the
   /// /play session calls and the client-owned local-session calls.
@@ -2286,9 +2335,7 @@ class ApiService {
         'deviceInfo': _deviceInfo,
         'forceDirectPlay': !forceTranscode,
         'forceTranscode': forceTranscode,
-        // Match what the native ABS Android app sends so the server treats us
-        // as a known ExoPlayer client and picks direct-play correctly.
-        'mediaPlayer': 'exo-player',
+        'mediaPlayer': mediaPlayerName,
         'supportedMimeTypes': [
           'audio/flac',
           'audio/mpeg',
@@ -2421,8 +2468,24 @@ class ApiService {
       ) ==
       200;
 
-  /// The sync's status code, or null when the request itself failed. A 404
-  /// means the server no longer has the session; anything else is transient.
+  /// How many seconds of listening an open session has counted, or null when
+  /// the server can't say.
+  Future<int?> openSessionListening(String sessionId) async {
+    try {
+      final response = await _authGet(
+        Uri.parse('$_cleanBaseUrl/api/session/$sessionId'),
+        timeout: const Duration(seconds: 5));
+      if (response.statusCode != 200) return null;
+      final session = jsonDecode(response.body) as Map<String, dynamic>;
+      return (session['timeListening'] as num?)?.round();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The sync's status code, null when the server couldn't be reached, or 0
+  /// when it may have been but gave no answer in time. A 404 means the server
+  /// no longer has the session; anything else is transient.
   Future<int?> syncPlaybackSessionStatus(
     String sessionId, {
     required double currentTime,
@@ -2442,6 +2505,8 @@ class ApiService {
         }),
         timeout: const Duration(seconds: 10));
       return response.statusCode;
+    } on TimeoutException {
+      return 0;
     } catch (_) {
       return null;
     }
@@ -2457,6 +2522,12 @@ class ApiService {
     } catch (_) {}
   }
 
+  /// A reverse proxy answers 404 for every route while the server behind it
+  /// restarts, so only the server's own "Cannot POST" page counts.
+  static bool _lacksRoute(http.Response resp) =>
+      resp.statusCode == 501 ||
+      (resp.statusCode == 404 && resp.body.contains('Cannot POST'));
+
   /// Upsert a client-owned local playback session (downloaded/offline plays).
   /// POST /api/session/local — preserves our playMethod (LOCAL) and the
   /// client-supplied date/timestamps, unlike /play which forces Direct Play.
@@ -2471,7 +2542,7 @@ class ApiService {
       final body = {
         ...session,
         'deviceInfo': reading ? _readingDeviceInfo : _deviceInfo,
-        'mediaPlayer': reading ? readingMediaPlayer : 'exo-player',
+        'mediaPlayer': reading ? readingMediaPlayer : mediaPlayerName,
         'playMethod': session['playMethod'] ?? 3, // LOCAL unless streamed
       };
       final resp = await _authPost(
@@ -2480,7 +2551,7 @@ class ApiService {
         timeout: const Duration(seconds: 10));
       return LocalSessionResult(
         ok: resp.statusCode == 200,
-        serverTooOld: resp.statusCode == 404 || resp.statusCode == 501,
+        serverTooOld: _lacksRoute(resp),
       );
     } catch (_) {
       return const LocalSessionResult(ok: false, serverTooOld: false);
@@ -2506,7 +2577,7 @@ class ApiService {
     try {
       final body = {
         'sessions': sessions
-            .map((s) => {...s, 'mediaPlayer': 'exo-player', 'playMethod': s['playMethod'] ?? 3})
+            .map((s) => {...s, 'mediaPlayer': mediaPlayerName, 'playMethod': s['playMethod'] ?? 3})
             .toList(),
         'deviceInfo': _deviceInfo,
       };
@@ -2516,7 +2587,7 @@ class ApiService {
         timeout: const Duration(seconds: 20));
       return LocalSessionResult(
         ok: resp.statusCode == 200 && readingOk,
-        serverTooOld: resp.statusCode == 404 || resp.statusCode == 501,
+        serverTooOld: _lacksRoute(resp),
       );
     } catch (_) {
       return const LocalSessionResult(ok: false, serverTooOld: false);
@@ -2535,7 +2606,9 @@ class ApiService {
     final out = Map<String, dynamic>.from(session)..remove('keepProgress');
     final id = session['libraryItemId'];
     final narration = id is String ? NarratedBooks.duration(id) : null;
-    if (isBookOrbit || id is! String || (!reading && narration == null)) return out;
+    if (isBookOrbit) return out;
+    out.removeWhere((k, _) => const {'readSeconds', 'readAdvance', 'readStartedAt'}.contains(k));
+    if (id is! String || (!reading && narration == null)) return out;
     var row = await getItemProgress(id);
     if (row == null && reading) debugPrint('[Session] $id: no progress row yet - reading time waits');
     if (row == null && narration != null) {
@@ -2841,6 +2914,10 @@ class ApiService {
     }
   }
 
+  /// Start a finished book over as a re-read, on a server that keeps a
+  /// re-reading status of its own. False when it has none or did not take it.
+  Future<bool> startReread(String itemId) async => false;
+
   /// Update media progress directly (for offline sync).
   /// PATCH /api/me/progress/:id
   /// [isFinished] null = leave the finished flag out of the body. The server
@@ -2896,12 +2973,18 @@ class ApiService {
   /// answer. A 404 means the server has no such book, so retrying is pointless.
   int? lastEbookProgressStatus;
 
+  /// True when the last [updateEbookProgress] was refused for good: no such
+  /// book (404), or this account can't open it (403 with the server's own
+  /// no-access text, so a 403 from a proxy in front still gets retried).
+  bool lastEbookProgressRefused = false;
+
   Future<bool> updateEbookProgress(
     String itemId, {
     required String ebookLocation,
     required double ebookProgress,
   }) async {
     lastEbookProgressStatus = null;
+    lastEbookProgressRefused = false;
     try {
       final body = jsonEncode({
         'ebookLocation': ebookLocation,
@@ -2923,6 +3006,8 @@ class ApiService {
       ).timeout(const Duration(seconds: 10));
       debugPrint('[API] updateEbookProgress response: ${resp.statusCode} ${resp.body}');
       lastEbookProgressStatus = resp.statusCode;
+      lastEbookProgressRefused = resp.statusCode == 404 ||
+          (resp.statusCode == 403 && resp.body.contains('does not have access'));
       return resp.statusCode >= 200 && resp.statusCode < 300;
     } catch (e) {
       debugPrint('[API] updateEbookProgress error: $e');
@@ -3045,7 +3130,7 @@ class ApiService {
           'deviceInfo': _deviceInfo,
           'forceDirectPlay': !forceTranscode,
           'forceTranscode': forceTranscode,
-          'mediaPlayer': 'exo-player',
+          'mediaPlayer': mediaPlayerName,
           'supportedMimeTypes': [
             'audio/flac',
             'audio/mpeg',
@@ -4395,6 +4480,114 @@ class ApiService {
     return null;
   }
 
+  /// What a shareable review of [span] is built from. Null where the server
+  /// can't supply it or the fetch failed.
+  Future<YearReviewSource?> yearReviewSource(ReviewSpan span) async {
+    try {
+      // Sessions come newest first, so paging stops at the first one from
+      // before the span. Two days of slack cover a server in another time
+      // zone.
+      const slack = Duration(days: 2);
+      final from = span.from.subtract(slack).millisecondsSinceEpoch;
+      final to = span.to.add(slack).millisecondsSinceEpoch;
+      final perPage = span.period == ReviewPeriod.year ? 500 : 100;
+      final sessions = <Map<String, dynamic>>[];
+      var complete = true;
+      for (var page = 0;; page++) {
+        Map<String, dynamic>? body;
+        try {
+          final r = await _authGet(
+              Uri.parse('$_cleanBaseUrl/api/me/listening-sessions?itemsPerPage=$perPage&page=$page'),
+              timeout: const Duration(seconds: 45));
+          if (r.statusCode == 200) {
+            body = jsonDecode(r.body) as Map<String, dynamic>;
+          } else {
+            debugPrint('[API] Review: sessions page $page gave ${r.statusCode}');
+          }
+        } catch (e) {
+          debugPrint('[API] Review: sessions page $page failed: $e');
+        }
+        if (body == null) {
+          if (page == 0) return null;
+          complete = false;
+          break;
+        }
+        final list = (body['sessions'] as List<dynamic>?) ?? const [];
+        var reachedOlder = false;
+        for (final s in list) {
+          if (s is! Map) continue;
+          if (((s['updatedAt'] as num?)?.toInt() ?? 0) < from) {
+            reachedOlder = true;
+            break;
+          }
+          if (((s['startedAt'] as num?)?.toInt() ?? 0) > to) continue;
+          sessions.add(Map<String, dynamic>.from(s));
+        }
+        final pages = (body['numPages'] as num?)?.toInt() ?? 0;
+        if (reachedOlder || list.isEmpty || page + 1 >= pages) break;
+      }
+
+      final progress = ((await getMe())?['mediaProgress'] as List<dynamic>?)
+          ?.whereType<Map>()
+          .map((p) => Map<String, dynamic>.from(p))
+          .toList();
+      int? finishedCount;
+      if (progress == null) {
+        final year = span.wholeYear;
+        if (year != null) finishedCount = ((await getMyYearStats(year))?['numBooksFinished'] as num?)?.toInt();
+        if (finishedCount == null && sessions.isEmpty) return null;
+      }
+      var source = audiobookshelfYearSource(
+        span: span,
+        sessions: sessions,
+        progress: progress,
+        finishedCount: finishedCount,
+        complete: complete,
+      );
+
+      // A book marked finished without being played in the year has no
+      // session to name it.
+      final unnamed = [
+        for (final r in source.reads)
+          if (r.title.isEmpty && r.bookId != null) r.bookId!,
+      ].take(40).toList();
+      if (unnamed.isEmpty) return source;
+      final items = <String, ({String title, List<String> authors})>{};
+      for (var i = 0; i < unnamed.length; i += 8) {
+        await Future.wait(unnamed.skip(i).take(8).map((id) async {
+          try {
+            final meta = ((await getLibraryItem(id))?['media'] as Map?)?['metadata'] as Map?;
+            final title = meta?['title'];
+            if (title is! String || title.trim().isEmpty) return;
+            final single = meta?['authorName'];
+            items[id] = (
+              title: title.trim(),
+              authors: [
+                for (final a in (meta?['authors'] as List<dynamic>? ?? const []))
+                  if (a is Map && a['name'] is String) a['name'] as String,
+                if (meta?['authors'] is! List && single is String && single.trim().isNotEmpty) single.trim(),
+              ],
+            );
+          } catch (e) {
+            debugPrint('[API] Review: naming $id failed: $e');
+          }
+        }));
+      }
+      if (items.isEmpty) return source;
+      return audiobookshelfYearSource(
+        span: span,
+        sessions: sessions,
+        progress: progress,
+        items: items,
+        finishedCount: finishedCount,
+        complete: complete,
+      );
+    } catch (e) {
+      debugPrint('[API] Review failed: $e');
+      return null;
+    }
+  }
+
   /// GET /api/me/stats/year/:year — the signed-in user's year-in-review stats.
   Future<Map<String, dynamic>?> getMyYearStats(int year) async {
     try {
@@ -4950,6 +5143,34 @@ class ApiService {
       return r.statusCode;
     } catch (e) { debugPrint('deletePodcastEpisode error: $e'); }
     return 0;
+  }
+
+  /// Delete several episodes of one podcast in a single request. Only call
+  /// when [hasBatchEpisodeDelete]. [status] follows [deletePodcastEpisode];
+  /// 404 means none of the episodes were found (or the route is missing).
+  /// [removed] is the server's count on a 200, else 0.
+  Future<({int status, int removed})> deletePodcastEpisodes(
+    String podcastId,
+    List<String> episodeIds, {
+    bool hard = false,
+  }) async {
+    if (isBookOrbit || episodeIds.isEmpty) return (status: 0, removed: 0);
+    try {
+      final r = await _authPost(
+        Uri.parse('$_cleanBaseUrl/api/podcasts/episodes/batch/delete?hard=${hard ? 1 : 0}'),
+        body: jsonEncode({
+          'episodes': [
+            for (final id in episodeIds.toSet()) {'libraryItemId': podcastId, 'episodeId': id},
+          ],
+        }),
+        timeout: const Duration(seconds: 60),
+      );
+      if (r.statusCode != 200) return (status: r.statusCode, removed: 0);
+      final data = jsonDecode(r.body);
+      final removed = data is Map ? (data['removed'] as num?)?.toInt() ?? 0 : 0;
+      return (status: 200, removed: removed);
+    } catch (e) { debugPrint('deletePodcastEpisodes error: $e'); }
+    return (status: 0, removed: 0);
   }
 
   /// Delete a library item (e.g. remove a podcast show). See [deletePodcastEpisode] for status semantics.

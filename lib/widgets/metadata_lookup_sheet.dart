@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'adaptive_modal.dart';
 import 'expressive.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -388,22 +389,21 @@ class _MetadataLookupSheetState extends State<MetadataLookupSheet>
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).bottomSheetTheme.backgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: sheetCorners(context),
       ),
       child: Column(children: [
-        // Drag handle
-        Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(top: 12, bottom: 8),
-          decoration: BoxDecoration(color: cs.onSurfaceVariant.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(2)))),
+        SheetHandle(child: Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(top: 12, bottom: 8),
+          decoration: BoxDecoration(color: cs.onSurfaceVariant.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(2))))),
 
         // Header
-        Padding(
+        SheetHeader(child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
           child: Row(children: [
             Icon(Icons.manage_search_rounded, size: 22, color: cs.primary),
             const SizedBox(width: 8),
             Text(l.localMetadata, style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.onSurface)),
           ]),
-        ),
+        )),
 
         // Tabs
         TabBar(

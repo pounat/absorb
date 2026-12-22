@@ -101,7 +101,13 @@ class EqualizerService extends ChangeNotifier {
         } else {
           debugPrint('[EQ] Platform EQ available: ${_bandFrequencies.length} bands');
         }
-        if (_enabled) _applyCurrentSettings();
+        // Loudness, bass and mono work with the equalizer off, and iOS has no
+        // audio session to attach to later, so they are sent here either way.
+        if (_enabled) {
+          _applyCurrentSettings();
+        } else {
+          _resetPlatform();
+        }
       }
     } on MissingPluginException {
       debugPrint('[EQ] Platform channel not available — using software presets');

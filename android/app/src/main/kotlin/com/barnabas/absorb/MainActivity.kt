@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.util.Rational
+import android.hardware.display.DisplayManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.Uri
@@ -23,6 +24,8 @@ import android.os.StatFs
 
 import android.util.Log
 import android.view.KeyEvent
+import android.view.RoundedCorner
+import android.view.Surface
 import android.view.WindowManager
 import com.ryanheise.audioservice.AudioService
 import com.ryanheise.audioservice.AudioServiceActivity
@@ -91,6 +94,62 @@ class MainActivity : AudioServiceActivity() {
         return super.provideFlutterEngine(context)
     }
 
+    // Which side of the screen the charger end of the phone is on, so the tabs
+    // can stay at that end. Turning a phone from one side straight onto the
+    // other changes nothing in its configuration, so the display is watched.
+    private var turnChannel: MethodChannel? = null
+    private var turnWatch: DisplayManager.DisplayListener? = null
+
+    @Suppress("DEPRECATION")
+    private fun chargerSide(): String? = when (windowManager.defaultDisplay.rotation) {
+        Surface.ROTATION_90 -> "right"
+        Surface.ROTATION_270 -> "left"
+        else -> null
+    }
+
+    // The screen's corner radius in pixels, or 0 when the window doesn't
+    // reach all four corners.
+    private fun screenCorner(): Double {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 0.0
+        val insets = window?.decorView?.rootWindowInsets ?: windowManager.currentWindowMetrics.windowInsets
+        val corners = listOf(
+            RoundedCorner.POSITION_TOP_LEFT,
+            RoundedCorner.POSITION_TOP_RIGHT,
+            RoundedCorner.POSITION_BOTTOM_LEFT,
+            RoundedCorner.POSITION_BOTTOM_RIGHT,
+        ).map { insets.getRoundedCorner(it)?.radius ?: return 0.0 }
+        return corners.minOrNull()?.toDouble() ?: 0.0
+    }
+
+    private fun watchTurns(flutterEngine: FlutterEngine) {
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.barnabas.absorb/turn")
+        channel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "chargerSide" -> result.success(chargerSide())
+                "screenCorner" -> result.success(screenCorner())
+                else -> result.notImplemented()
+            }
+        }
+        turnChannel = channel
+        val displays = getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        turnWatch?.let { displays.unregisterDisplayListener(it) }
+        var last = chargerSide()
+        val watch = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) {}
+            override fun onDisplayRemoved(displayId: Int) {}
+            override fun onDisplayChanged(displayId: Int) {
+                val side = chargerSide()
+                if (side == last) return
+                last = side
+                turnChannel?.invokeMethod("turned", side)
+            }
+        }
+        turnWatch = watch
+        displays.registerDisplayListener(watch, Handler(Looper.getMainLooper()))
+        // The engine can outlive the activity, with the last one's answer.
+        channel.invokeMethod("turned", last)
+    }
+
     // TV picture-in-picture: Home while a book plays shrinks the app into
     // the corner window showing the cover. Never on phones.
     private var autoPip = false
@@ -123,6 +182,8 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        watchTurns(flutterEngine)
 
         pipChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.barnabas.absorb/tv_pip").also {
             it.setMethodCallHandler { call, result ->
@@ -302,13 +363,15 @@ class MainActivity : AudioServiceActivity() {
                             result.error("ARGS", "sourcePath and outPath are required", null)
                         } else {
                             Thread {
-                                val ok = try {
+                                val problem = try {
                                     AudioWindowExtractor.extractWav(applicationContext, sourcePath, startSeconds, durationSeconds, outPath, headers)
                                 } catch (e: Exception) {
                                     Log.e(TAG, "extractWav crashed: ${e.message}")
-                                    false
+                                    e.javaClass.simpleName
                                 }
-                                Handler(Looper.getMainLooper()).post { result.success(ok) }
+                                Handler(Looper.getMainLooper()).post {
+                                    if (problem == null) result.success(true) else result.error("EXTRACT", problem, null)
+                                }
                             }.start()
                         }
                     }
@@ -649,6 +712,9 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun onDestroy() {
+        turnWatch?.let { (getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).unregisterDisplayListener(it) }
+        turnWatch = null
+        turnChannel = null
         releaseEffects()
         super.onDestroy()
     }

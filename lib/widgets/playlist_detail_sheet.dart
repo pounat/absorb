@@ -1,10 +1,10 @@
 import 'dart:async';
+import 'adaptive_modal.dart';
 import 'expressive.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../services/player_settings.dart';
 import '../services/progress_sync_service.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'overlay_toast.dart';
 import 'absorb_placement.dart';
@@ -27,6 +27,10 @@ import 'editable_sheet_item.dart';
 import 'episode_list_sheet.dart';
 import 'stackable_sheet.dart';
 import 'swipe_action.dart';
+import '../utils/local_path.dart';
+import '../utils/app_platform.dart';
+import '../utils/haptics.dart';
+import 'book_details_card.dart';
 
 class PlaylistDetailSheet extends StatefulWidget {
   final String playlistId;
@@ -42,6 +46,7 @@ class PlaylistDetailSheet extends StatefulWidget {
     showStackableSheet(
       context: context,
       useSafeArea: true,
+      card: true,
       showHandle: true,
       maxChildSize: 0.95,
       builder: (context, scrollController) => PlaylistDetailSheet(
@@ -400,7 +405,7 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
 
     return Column(children: [
       const SizedBox(height: 4),
-      Padding(
+      SheetHeader(above: 4, child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(children: [
           if (_editing) ...[
@@ -452,7 +457,7 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
               tooltip: l.edit),
           ],
         ]),
-      ),
+      )),
       const SizedBox(height: 12),
       Divider(height: 1, color: cs.outlineVariant.withValues(alpha: 0.3),
         indent: 20, endIndent: 20),
@@ -528,7 +533,7 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
         child: FilledButton.icon(
           onPressed: enabled
               ? () async {
-                  HapticFeedback.selectionClick();
+                  Haptics.selection();
                   // Pop the sheet first; otherwise auto-expand pushes the
                   // expanded player on top of us and our pop closes it.
                   final playlistId = widget.playlistId;
@@ -557,8 +562,9 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
   Widget _buildEditList(ColorScheme cs, TextTheme tt, LibraryProvider lib, AppLocalizations l) {
     final items = _editItems!;
     return ReorderableListView.builder(
+      buildDefaultDragHandles: AppPlatform.reorderByHold,
       padding: const EdgeInsets.only(top: 8, bottom: 8),
-      onReorderStart: (_) => HapticFeedback.mediumImpact(),
+      onReorderStart: (_) => Haptics.medium(),
       onReorder: (oldIndex, newIndex) {
         setState(() {
           if (newIndex > oldIndex) newIndex--;
@@ -605,7 +611,7 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: coverUrl != null
-                  ? (coverUrl.startsWith('/')
+                  ? (isLocalFilePath(coverUrl)
                       ? Image.file(File(coverUrl), fit: BoxFit.cover,
                           width: 36, height: 36,
                           errorBuilder: (_, __, ___) => _placeholder(cs))
@@ -695,8 +701,8 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
                       aspectRatio: 1,
                       child: Stack(children: [
                         Positioned.fill(
-                          child: coverUrl != null
-                              ? (coverUrl.startsWith('/')
+                          child: coverToGrowFrom(libraryItem, radius: 14, coverUrl != null
+                              ? (isLocalFilePath(coverUrl)
                                   ? Image.file(File(coverUrl), fit: BoxFit.cover,
                                       errorBuilder: (_, __, ___) => _placeholder(cs))
                                   : CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
@@ -705,7 +711,7 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
                                       placeholder: (_, __) => _placeholder(cs),
                                       errorWidget: (_, __, ___) => _placeholder(cs),
                                     ))
-                              : _placeholder(cs),
+                              : _placeholder(cs)),
                         ),
                         if (progress > 0 && !isFinished)
                           Positioned(
@@ -799,8 +805,8 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
                   borderRadius: BorderRadius.circular(10),
                   child: Stack(children: [
                     Positioned.fill(
-                      child: coverUrl != null
-                          ? (coverUrl.startsWith('/')
+                      child: coverToGrowFrom(libraryItem, radius: 10, coverUrl != null
+                          ? (isLocalFilePath(coverUrl)
                               ? Image.file(File(coverUrl), fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => _placeholder(cs))
                               : CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
@@ -809,7 +815,7 @@ class _PlaylistDetailSheetState extends State<PlaylistDetailSheet> {
                                   placeholder: (_, __) => _placeholder(cs),
                                   errorWidget: (_, __, ___) => _placeholder(cs),
                                 ))
-                          : _placeholder(cs),
+                          : _placeholder(cs)),
                     ),
                     if (isExplicit)
                       Positioned(

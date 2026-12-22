@@ -1,7 +1,7 @@
 name: absorb
 description: An Audiobookshelf Client
 publish_to: 'none'
-version: 1.15.1+313
+version: 1.15.1+320
 
 environment:
   sdk: '>=3.10.0 <4.0.0'
@@ -67,6 +67,8 @@ dependencies:
 
   # Downloads & offline
   path_provider: ^2.1.1
+  # Files kept in memory, for the reader in a browser.
+  file: ^7.0.0
   connectivity_plus: ^6.0.3
   # Native background downloads (iOS background URLSession, Android foreground service)
   background_downloader: ^9.0.0
@@ -110,6 +112,7 @@ dependencies:
   # Log sharing
   share_plus: ^10.0.0
   web: ^1.1.1
+  just_audio_web: any
   app_links: ^7.2.1
   qr_flutter: ^4.1.0
 
@@ -142,6 +145,7 @@ dependencies:
   # viewer; pinned direct so the bridge API is a declared dependency)
   flutter_inappwebview: ^6.0.0
   flutter_svg: ^2.3.0
+  dynamic_color: ^1.8.1
 
 dev_dependencies:
   flutter_test:
@@ -161,6 +165,22 @@ dependency_overrides:
   # crashed the Windows app whenever the reader loaded a book.
   flutter_inappwebview_windows:
     path: packages/flutter_inappwebview_windows
+  # Vendored to add what the reader needs in a browser: the stock web version
+  # cannot take calls from the page or wait on a script.
+  flutter_inappwebview_web:
+    path: packages/flutter_inappwebview_web
+  # Vendored so a narration track can be pulled out of its EPUB just before
+  # the browser plays it.
+  just_audio_web:
+    path: packages/just_audio_web
+  # Vendored so covers in a browser come straight from the server: the stock
+  # loader could get stuck on a cover after scrolling until the page reloaded.
+  cached_network_image_web:
+    path: packages/cached_network_image_web
+  # Vendored so a cover scrolling back into view is shown as it was instead of
+  # being decoded again, which failed in Chrome and left the placeholder.
+  cached_network_image:
+    path: packages/cached_network_image
 
 flutter:
   generate: true

@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
     show ImageRenderMethodForWeb;
 import '../l10n/app_localizations.dart';
+import 'adaptive_modal.dart';
 import 'cover_badges.dart';
 import '../services/wording.dart';
 import '../providers/library_provider.dart';
@@ -16,6 +17,8 @@ import 'episode_detail_sheet.dart';
 import 'absorb_placement.dart';
 import 'swipe_action.dart';
 import 'stackable_sheet.dart';
+import '../utils/local_path.dart';
+import 'book_details_card.dart';
 
 /// Open the right detail sheet for a section entity: episode detail for
 /// podcast entries (which carry a `recentEpisode`), book detail otherwise.
@@ -59,6 +62,7 @@ class SectionDetailSheet extends StatefulWidget {
     showStackableSheet(
       context: context,
       useSafeArea: true,
+      card: true,
       showHandle: true,
       maxChildSize: 0.95,
       builder: (context, scrollController) => SectionDetailSheet(
@@ -99,8 +103,7 @@ class _SectionDetailSheetState extends State<SectionDetailSheet> {
     final l = AppLocalizations.of(context)!;
 
     return Column(children: [
-      // Header
-      Padding(
+      SheetHeader(child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: Row(children: [
           Icon(widget.icon, size: 20, color: cs.onSurfaceVariant),
@@ -121,7 +124,7 @@ class _SectionDetailSheetState extends State<SectionDetailSheet> {
             ),
           ),
         ]),
-      ),
+      )),
       const SizedBox(height: 4),
       Expanded(
         child: _gridView
@@ -183,7 +186,7 @@ class _SectionDetailSheetState extends State<SectionDetailSheet> {
                   AspectRatio(
                     aspectRatio: widget.coverAspectRatio,
                     child: Stack(children: [
-                      Positioned.fill(child: _cover(coverUrl, lib, cs)),
+                      Positioned.fill(child: coverToGrowFrom(item, radius: 14, _cover(coverUrl, lib, cs))),
                       if (isExplicit) _explicitBadge(l),
                       if (progress > 0 && !isFinished) _progressBar(cs, progress),
                       if (isFinished || isDownloaded)
@@ -294,7 +297,7 @@ class _SectionDetailSheetState extends State<SectionDetailSheet> {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: Stack(children: [
-                    Positioned.fill(child: _cover(coverUrl, lib, cs)),
+                    Positioned.fill(child: coverToGrowFrom(item, radius: 10, _cover(coverUrl, lib, cs))),
                     if (isExplicit) _explicitBadge(l),
                     if (progress > 0 && !isFinished)
                       _progressBar(cs, progress),
@@ -329,7 +332,7 @@ class _SectionDetailSheetState extends State<SectionDetailSheet> {
 
   Widget _cover(String? coverUrl, LibraryProvider lib, ColorScheme cs) {
     if (coverUrl == null) return _placeholder(cs);
-    if (coverUrl.startsWith('/')) {
+    if (isLocalFilePath(coverUrl)) {
       return Image.file(File(coverUrl), fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => _placeholder(cs));
     }

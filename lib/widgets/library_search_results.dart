@@ -11,6 +11,8 @@ import '../services/audio_player_service.dart';
 import '../services/download_service.dart';
 import 'author_books_sheet.dart';
 import 'book_detail_sheet.dart';
+import 'absorbing_shared.dart' show BlurPaddedCover, softCover;
+import 'book_details_card.dart';
 import 'episode_list_sheet.dart';
 import 'narrator_books_sheet.dart';
 import 'series_books_sheet.dart';
@@ -61,6 +63,16 @@ class BookResultTile extends StatelessWidget {
       if (ts != null) coverUrl = '$coverUrl&ts=${ts.toInt()}';
     }
 
+    final picture = coverUrl != null
+        ? CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
+            imageUrl: coverUrl,
+            fit: BoxFit.cover,
+            httpHeaders: lib.mediaHeaders,
+            placeholder: (_, __) => _ph(cs),
+            errorWidget: (_, __, ___) => _ph(cs),
+          )
+        : _ph(cs);
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Card(
@@ -86,18 +98,14 @@ class BookResultTile extends StatelessWidget {
               SizedBox(
                 width: 56,
                 height: 56,
-                child: Stack(
+                child: CoverOrigin(
+                  item: item,
+                  radius: 0,
+                  cover: BlurPaddedCover(blurChild: coverUrl == null ? picture : softCover(coverUrl), child: picture),
+                  child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    coverUrl != null
-                        ? CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
-                            imageUrl: coverUrl,
-                            fit: BoxFit.cover,
-                            httpHeaders: lib.mediaHeaders,
-                            placeholder: (_, __) => _ph(cs),
-                            errorWidget: (_, __, ___) => _ph(cs),
-                          )
-                        : _ph(cs),
+                    picture,
                     if (sequenceBadge != null)
                       Positioned(
                         top: 3, left: 3,
@@ -135,6 +143,7 @@ class BookResultTile extends StatelessWidget {
                         ),
                       ),
                   ],
+                  ),
                 ),
               ),
               Expanded(

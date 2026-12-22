@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'read_along_files.dart';
+
 /// Audiobookshelf books whose EPUB reads itself aloud, as found on this
 /// phone (the server only sees an ebook), and the EPUBs looked into that
 /// don't. Held in memory so the quick "is this ebook only" checks can count
@@ -17,7 +19,7 @@ bool hasReadAlongEbook(Map<String, dynamic>? item) {
   if (bookOrbit is Map && bookOrbit['readAlong'] == true) return true;
   if ((item['media'] as Map?)?['narration'] != null) return true;
   final id = item['id'];
-  return id is String && NarratedBooks.contains(id);
+  return id is String && (NarratedBooks.contains(id) || ReadAlongFiles.fileFor(id) != null);
 }
 
 class NarratedBooks {

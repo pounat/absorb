@@ -57,6 +57,7 @@ class SignedOutPlayback {
     debugPrint('[SignedOut] Signing in to another account, stopping signed-out playback first');
     try {
       final player = AudioPlayerService();
+      player.clearShownPaused();
       if (player.hasBook) {
         await player.pause();
         await player.stop();

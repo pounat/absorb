@@ -2,6 +2,7 @@ import 'dart:convert';
 import '../widgets/expressive.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -26,6 +27,7 @@ import '../widgets/absorb_page_header.dart';
 import '../widgets/library_picker_sheet.dart';
 import '../widgets/shimmer.dart';
 import '../widgets/book_detail_sheet.dart';
+import '../widgets/book_details_card.dart';
 import '../widgets/card_buttons.dart';
 import '../widgets/episode_list_sheet.dart';
 import '../main.dart' show flatNotifier;
@@ -43,12 +45,14 @@ import '../widgets/section_labels.dart';
 import 'app_shell.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/desktop_workspace.dart';
+import '../utils/phone_sideways.dart';
 import '../utils/duration_format.dart';
 import '../services/native_tab_bar.dart';
 import '../utils/app_platform.dart';
 import '../utils/media_card_gesture_policy.dart';
 import '../widgets/cover_glow.dart';
 import '../widgets/tints.dart';
+import '../utils/local_path.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -370,6 +374,12 @@ class HomeScreenState extends State<HomeScreen>
 
   /// A heading that opens the whole shelf, over a row of big cover cards.
   /// Reading cards open the reader instead of playing.
+  /// On a phone on its side the rows run on under the camera and the tabs,
+  /// and start and end clear of them.
+  EdgeInsets _clear(BuildContext context) => PhoneSideways.of(context)
+      ? MediaQuery.paddingOf(context).copyWith(top: 0, bottom: 0)
+      : EdgeInsets.zero;
+
   List<Widget> _heroShelf({
     required LibraryProvider lib,
     required String title,
@@ -382,7 +392,8 @@ class HomeScreenState extends State<HomeScreen>
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final desktop = isDesktopWorkspace(context);
-    final desktopCardWidth = 180 * (_bookshelfCoverSize / 120);
+    final desktopCardWidth = 290 * (_bookshelfCoverSize / 120);
+    final clear = _clear(context);
     Widget card(Map<String, dynamic> item) => RepaintBoundary(
       child: _ContinueListeningCard(
         item: item,
@@ -416,7 +427,7 @@ class HomeScreenState extends State<HomeScreen>
                 ),
           behavior: HitTestBehavior.opaque,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+            padding: EdgeInsets.fromLTRB(20 + clear.left, 24, 20 + clear.right, 0),
             child: Row(
               children: [
                 Icon(icon, size: 16, color: cs.onSurfaceVariant),
@@ -448,10 +459,13 @@ class HomeScreenState extends State<HomeScreen>
         ),
       ),
       if (!reading && !_cardsOpenDetails && !desktop && !AppPlatform.lacksPhonePlugins)
-        const SliverToBoxAdapter(
-          child: FeatureHint(
-            prefKey: 'hint_continue_listening_gestures',
-            message: 'Tap a card to resume. Press and hold to see details.',
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: clear,
+            child: const FeatureHint(
+              prefKey: 'hint_continue_listening_gestures',
+              message: 'Tap a card to resume. Press and hold to see details.',
+            ),
           ),
         ),
       SliverToBoxAdapter(
@@ -460,9 +474,9 @@ class HomeScreenState extends State<HomeScreen>
           child: SizedBox(
             // Taller row when 2:3 covers are on; the card's
             // cover alone is ~225 with rectangle covers.
-            height:
-                (_rectangleCovers ? 320 : 250) *
-                (desktop ? _desktopShelfScale : 1.0),
+            height: desktop
+                ? _ContinueListeningCard.workspaceHeight(context, desktopCardWidth)
+                : (_rectangleCovers ? 320 : 250),
             child: desktop
                 ? SnapScrollList(
                     cardWidth: desktopCardWidth,
@@ -473,7 +487,7 @@ class HomeScreenState extends State<HomeScreen>
                   )
                 : ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: EdgeInsets.only(left: 20 + clear.left, right: 20 + clear.right),
                     physics: const BouncingScrollPhysics(),
                     itemCount: items.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 10),
@@ -558,7 +572,7 @@ class HomeScreenState extends State<HomeScreen>
     }
 
     return Scaffold(
-      backgroundColor: scaffoldBg,
+      backgroundColor: DesktopWorkspaceScope.pageColorOf(context) ?? scaffoldBg,
       body: Stack(
         children: [
           if (!flatNotifier.value)
@@ -571,6 +585,8 @@ class HomeScreenState extends State<HomeScreen>
               ),
             ),
           SafeArea(
+          left: !PhoneSideways.of(context),
+          right: !PhoneSideways.of(context),
           // Under the glass tab bar the shelves scroll beneath it.
           bottom: !glassNav,
           child: NotificationListener<ScrollNotification>(
@@ -584,11 +600,11 @@ class HomeScreenState extends State<HomeScreen>
               child: CustomScrollView(
                 controller: _scrollController,
                 slivers: [
-                  // ── Top bar: ABSORB title + page name ──
+                  // ── Top bar: page name ──
                   SliverToBoxAdapter(
                     child: AbsorbPageHeader(
                       title: l.homeTitle,
-                      showBranding: !desktop,
+                      padding: EdgeInsets.fromLTRB(20 + _clear(context).left, 12, 20 + _clear(context).right, 0),
                       trailing: OfflineStatusIcon(
                         onTapWhenOnline: () {
                           lib.setManualOffline(true);
@@ -744,12 +760,17 @@ class HomeScreenState extends State<HomeScreen>
 
                   // ── Loading shimmer ──
                   if (lib.isLoading) ...[
-                    const SliverToBoxAdapter(child: SizedBox(height: 16)),
-                    const SliverToBoxAdapter(child: ShimmerHeroCard()),
-                    const SliverToBoxAdapter(child: SizedBox(height: 20)),
-                    const SliverToBoxAdapter(child: ShimmerBookRow()),
-                    const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                    const SliverToBoxAdapter(child: ShimmerBookRow()),
+                    SliverPadding(
+                      padding: _clear(context),
+                      sliver: SliverList.list(children: const [
+                        SizedBox(height: 16),
+                        ShimmerHeroCard(),
+                        SizedBox(height: 20),
+                        ShimmerBookRow(),
+                        SizedBox(height: 8),
+                        ShimmerBookRow(),
+                      ]),
+                    ),
                   ],
 
                   // ── Error ──
@@ -974,7 +995,7 @@ class HomeScreenState extends State<HomeScreen>
                           lib.selectedLibraryId != ApiService.bookDockLibraryId)),
               canMarkProgress: !lib.isPodcastLibrary,
               canDelete: auth.canDelete && !lib.isOffline,
-              canDownload: !AppPlatform.lacksPhonePlugins && !lib.isPodcastLibrary,
+              canDownload: !AppPlatform.lacksDownloads && !lib.isPodcastLibrary,
               onSelectAll: _toggleSelectAll,
               onClear: _clearSelection,
               onDownload: () => _runBatchAction(
@@ -1062,6 +1083,16 @@ class _ContinueListeningCard extends StatefulWidget {
     this.onSelectionToggle,
   });
 
+  static const double _workspaceCoverShare = 0.62;
+
+  /// The room the workspace card keeps under its cover for the words, the
+  /// progress and the play button.
+  static double _workspaceTextHeight(BuildContext context) =>
+      54 + MediaQuery.textScalerOf(context).scale(74);
+
+  static double workspaceHeight(BuildContext context, double width) =>
+      width * _workspaceCoverShare + _workspaceTextHeight(context);
+
   @override
   State<_ContinueListeningCard> createState() => _ContinueListeningCardState();
 }
@@ -1092,7 +1123,7 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
     );
     if (coverUrl == null) return fallback;
 
-    final isLocal = coverUrl.startsWith('/');
+    final isLocal = isLocalFilePath(coverUrl);
     Widget image({required BoxFit fit}) {
       if (isLocal) {
         return Image.file(
@@ -1120,7 +1151,7 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
     // copy of the cover (matches the absorbing card aesthetic). Both image()
     // calls share the same cached bytes by URL.
     return BlurPaddedCover(
-      blurChild: image(fit: BoxFit.cover),
+      blurChild: softCover(coverUrl, headers: headers),
       child: image(fit: BoxFit.contain),
     );
   }
@@ -1132,10 +1163,12 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
   /// hue intact. Results are memoized in `_accentCache` so the same cover
   /// never runs the extraction twice in a session.
   void _deriveScheme(String? coverUrl) {
-    final key = coverUrl;
+    final picked = pickedColorEverywhere();
+    final key = '$picked|$coverUrl';
     if (key == _derivedCoverKey) return;
     _derivedCoverKey = key;
-    if (coverUrl == null) {
+    // A color picked for everywhere is this card's color too.
+    if (coverUrl == null || picked) {
       if (_accent != null) setState(() => _accent = null);
       return;
     }
@@ -1145,7 +1178,7 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
       return;
     }
     final ImageProvider provider;
-    if (coverUrl.startsWith('/')) {
+    if (isLocalFilePath(coverUrl)) {
       provider = FileImage(File(coverUrl));
     } else {
       provider = CachedNetworkImageProvider(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
@@ -1314,6 +1347,14 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
       }
     }
 
+    final workspace = isDesktopWorkspace(context);
+    final narrator = recentEpisode == null
+        ? (metadata['narratorName'] as String? ?? '')
+        : '';
+    final series = recentEpisode == null
+        ? (metadata['seriesName'] as String? ?? '')
+        : '';
+
     final canEdit =
         !lib.isPodcastLibrary &&
         !lib.isOffline &&
@@ -1342,8 +1383,7 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
           child: InkWell(
             onTap: widget.selectionMode && widget.onSelectionToggle != null
                 ? widget.onSelectionToggle
-                : gesturePolicy.continueListeningTapOpensDetails ||
-                      widget.tapOpensDetails
+                : widget.tapOpensDetails
                 ? openDetails
                 : resume,
             onLongPress:
@@ -1351,8 +1391,26 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
                 ? openQuickActions
                 : null,
             borderRadius: BorderRadius.circular(14),
-            child: SizedBox(
-              width: isDesktopWorkspace(context) ? widget.desktopWidth : 150,
+            child: workspace
+                ? _workspaceBody(
+                    context,
+                    cover: _buildCoverImage(coverUrl, cs, lib.mediaHeaders),
+                    rowAccent: rowAccent,
+                    current: isCurrentItem,
+                    title: title,
+                    author: author,
+                    series: series,
+                    narrator: widget.reading ? '' : narrator,
+                    progress: progressValue,
+                    remaining: remaining,
+                    downloaded: DownloadService().isDownloaded(
+                      playbackDownloadKey(itemId, episodeId),
+                    ),
+                    playing: isCurrentItem && player.isPlaying,
+                    onPlay: widget.selectionMode ? null : resume,
+                  )
+                : SizedBox(
+              width: 150,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1377,7 +1435,11 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
                         borderRadius: BorderRadius.circular(10),
                         child: AspectRatio(
                           aspectRatio: widget.rectangleCovers ? 2 / 3 : 1,
-                          child: Stack(
+                          child: CoverOrigin(
+                            item: item,
+                            radius: 10,
+                            cover: _buildCoverImage(coverUrl, cs, lib.mediaHeaders),
+                            child: Stack(
                             children: [
                               Positioned.fill(
                                 child: _buildCoverImage(
@@ -1434,6 +1496,7 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
                                   ),
                                 ),
                             ],
+                            ),
                           ),
                         ),
                       ),
@@ -1521,6 +1584,224 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _workspaceBody(
+    BuildContext context, {
+    required Widget cover,
+    required bool current,
+    required Color rowAccent,
+    required String title,
+    required String author,
+    required String series,
+    required String narrator,
+    required double progress,
+    required double remaining,
+    required bool downloaded,
+    required bool playing,
+    required VoidCallback? onPlay,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final l = AppLocalizations.of(context)!;
+    final width = widget.desktopWidth;
+    final coverHeight = width * _ContinueListeningCard._workspaceCoverShare - 28;
+    final quiet = tt.bodySmall?.copyWith(color: cs.onSurfaceVariant);
+    // Only the book that is on gets the filled button; the rest stay quiet.
+    final onAccent = !current
+        ? rowAccent
+        : ThemeData.estimateBrightnessForColor(rowAccent) == Brightness.dark
+        ? Colors.white
+        : Colors.black87;
+    Widget line(String text, TextStyle? style) =>
+        Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+    return SizedBox(
+      width: width,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (!PlayerSettings.einkMode)
+                  ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (bounds) => const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x8C000000), Color(0x66000000), Color(0x00000000)],
+                      stops: [0, 0.6, 1],
+                    ).createShader(bounds),
+                    child: ClipRect(
+                      child: ImageFiltered(
+                        imageFilter: ui.ImageFilter.blur(
+                          sigmaX: 22,
+                          sigmaY: 22,
+                          tileMode: TileMode.mirror,
+                        ),
+                        child: cover,
+                      ),
+                    ),
+                  ),
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: Container(
+                      height: coverHeight,
+                      width: widget.rectangleCovers
+                          ? coverHeight * 2 / 3
+                          : coverHeight,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.35),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: CoverOrigin(
+                        item: widget.item,
+                        radius: 10,
+                        cover: cover,
+                        child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          cover,
+                          if (downloaded)
+                            const Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              child: CoverStateBadges(
+                                isDownloaded: true,
+                                isFinished: false,
+                              ),
+                            ),
+                        ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: _ContinueListeningCard._workspaceTextHeight(context),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  line(
+                    title,
+                    tt.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  line(
+                    [
+                      if (author.isNotEmpty) author,
+                      if (series.isNotEmpty) series,
+                    ].join('  \u00b7  '),
+                    quiet,
+                  ),
+                  const Spacer(),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (narrator.isNotEmpty) ...[
+                              line(
+                                l.narratedBy(narrator),
+                                tt.labelSmall?.copyWith(
+                                  color: cs.onSurfaceVariant.withValues(alpha: 0.8),
+                                ),
+                              ),
+                              const SizedBox(height: 7),
+                            ],
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(2),
+                              child: LinearProgressIndicator(
+                                value: progress,
+                                minHeight: 4,
+                                backgroundColor: rowAccent.withValues(alpha: 0.22),
+                                valueColor: AlwaysStoppedAnimation(rowAccent),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text.rich(
+                              TextSpan(
+                                text: '${(progress * 100).round()}%',
+                                style: tt.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: rowAccent,
+                                ),
+                                children: [
+                                  if (remaining > 0)
+                                    TextSpan(
+                                      text: '   ${_fmtRemaining(remaining)}',
+                                      style: tt.labelMedium?.copyWith(
+                                        color: cs.onSurfaceVariant,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Material(
+                        color: current
+                            ? rowAccent
+                            : rowAccent.withValues(alpha: Tints.strong),
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: onPlay,
+                          child: SizedBox.square(
+                            dimension: 42,
+                            child: _isLoading
+                                ? Padding(
+                                    padding: const EdgeInsets.all(12),
+                                    child: AdaptiveSpinner(
+                                      strokeWidth: 2,
+                                      color: onAccent,
+                                    ),
+                                  )
+                                : Icon(
+                                    widget.reading
+                                        ? Icons.menu_book_rounded
+                                        : playing
+                                        ? Icons.pause_rounded
+                                        : Icons.play_arrow_rounded,
+                                    size: widget.reading ? 20 : 26,
+                                    color: onAccent,
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

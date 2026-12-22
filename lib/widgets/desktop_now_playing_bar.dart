@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'expressive.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -9,21 +10,31 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
+import '../services/jump_undo.dart';
 import '../services/sleep_timer_service.dart';
+import '../services/window_backdrop.dart';
+import '../utils/local_path.dart';
 import 'adaptive_modal.dart';
-import 'card_buttons.dart' show SimpleBookmarkSheet;
+import 'card_buttons.dart' show SimpleBookmarkSheet, sleepTimerIcon, sleepTimerRunningLabel;
 import 'sleep_timer_sheet.dart';
+import 'stable_cached_network_image.dart';
+import 'jump_undo_slot.dart';
+import 'player_cover_flight.dart';
 
 class DesktopNowPlayingBar extends StatefulWidget {
   final AudioPlayerService player;
   final LibraryProvider library;
   final VoidCallback onOpenNowPlaying;
 
+  /// On the cover, for it to be found when it moves to and from the player.
+  final GlobalKey? coverKey;
+
   const DesktopNowPlayingBar({
     super.key,
     required this.player,
     required this.library,
     required this.onOpenNowPlaying,
+    this.coverKey,
   });
 
   @override
@@ -43,6 +54,8 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
   double? _dragPositionSeconds;
   double _volume = 1;
   double _volumeBeforeMute = 1;
+  ImageProvider? _cover;
+  String? _coverKey;
 
   @override
   void initState() {
@@ -118,24 +131,26 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
     final title = player.currentTitle?.trim();
     final author = player.currentAuthor?.trim();
     final displayTitle = title == null || title.isEmpty
-        ? 'Unknown title'
+        ? l.bookCardUnknownTitle
         : title;
     final displayAuthor = author == null || author.isEmpty
-        ? 'Unknown author'
+        ? l.desktopUnknownAuthor
         : author;
     final totalSeconds = _safeTotalSeconds(player.totalDuration);
     final hasChapters = player.chapters.isNotEmpty;
     final chapterTitle = player.currentChapter?['title'] as String?;
 
     return Material(
-      color: cs.surfaceContainerLow,
+      color: WindowBackdrop.active
+          ? Colors.transparent
+          : cs.surfaceContainerLow,
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(
             top: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.4)),
           ),
         ),
-        child: SizedBox(
+        child: _withUndo(SizedBox(
           height: 94,
           child: Column(
             children: [
@@ -180,9 +195,9 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
                       onChangeEnd: (value) async {
                         final seekSeconds = absolutePosition(value);
                         setState(() => _dragPositionSeconds = seekSeconds);
-                        await player.seekTo(
-                          Duration(milliseconds: (seekSeconds * 1000).round()),
-                        );
+                        await JumpUndo.around(() => player.seekTo(
+                              Duration(milliseconds: (seekSeconds * 1000).round()),
+                            ));
                         if (mounted) {
                           setState(() => _dragPositionSeconds = null);
                         }
@@ -199,12 +214,12 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
                       Expanded(
                         flex: 4,
                         child: _NowPlayingIdentity(
-                          coverUrl: _coverUrl(),
-                          mediaHeaders: widget.library.mediaHeaders,
+                          cover: _coverImage(),
                           title: displayTitle,
                           author: displayAuthor,
                           chapter: chapterTitle,
                           onTap: widget.onOpenNowPlaying,
+                          coverKey: widget.coverKey,
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -219,7 +234,7 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
                                 message: l.previousChapterTooltip,
                                 child: IconButton(
                                   onPressed: player.hasActiveSession
-                                      ? player.skipToPreviousChapter
+                                      ? () => JumpUndo.around(player.skipToPreviousChapter)
                                       : null,
                                   icon: const Icon(Icons.skip_previous_rounded),
                                 ),
@@ -233,7 +248,7 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
                             ),
                             const SizedBox(width: 8),
                             Tooltip(
-                              message: player.isPlaying ? 'Pause' : 'Play',
+                              message: player.isPlaying ? l.readAlongPause : l.tvPlay,
                               child: IconButton.filled(
                                 onPressed:
                                     player.isLoadingOrBuffering &&
@@ -276,7 +291,7 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
                                 message: l.nextChapterTooltip,
                                 child: IconButton(
                                   onPressed: player.hasActiveSession
-                                      ? player.skipToNextChapter
+                                      ? () => JumpUndo.around(player.skipToNextChapter)
                                       : null,
                                   icon: const Icon(Icons.skip_next_rounded),
                                 ),
@@ -315,7 +330,7 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
                             ),
                             const SizedBox(width: 12),
                             Tooltip(
-                              message: _volume <= 0 ? 'Unmute' : 'Mute',
+                              message: _volume <= 0 ? l.desktopUnmute : l.desktopMute,
                               child: IconButton(
                                 onPressed: _toggleMute,
                                 icon: Icon(
@@ -345,7 +360,7 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
                                     value: _volume,
                                     onChanged: _setVolume,
                                     semanticFormatterCallback: (value) =>
-                                        'Volume ${(value * 100).round()} percent',
+                                        l.desktopVolumePercent((value * 100).round()),
                                   ),
                                 ),
                               ),
@@ -359,10 +374,23 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
               ),
             ],
           ),
-        ),
+        )),
       ),
     );
   }
+
+  Widget _withUndo(Widget bar) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.player.currentItemId case final id?)
+            JumpUndoSlot(
+              itemId: id,
+              episodeId: widget.player.currentEpisodeId,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+            ),
+          bar,
+        ],
+      );
 
   void _openBookmarks() {
     final itemId = widget.player.currentItemId;
@@ -392,6 +420,30 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
     if (providerUrl != null && providerUrl.isNotEmpty) return providerUrl;
     final playerUrl = widget.player.currentCoverUrl;
     return playerUrl == null || playerUrl.isEmpty ? null : playerUrl;
+  }
+
+  // The bar rebuilds many times a second while playing, and a new sign-in
+  // token changes the cover address, so the picture is kept per cover.
+  ImageProvider? _coverImage() {
+    final url = _coverUrl();
+    if (url == null) {
+      _cover = null;
+      _coverKey = null;
+      return null;
+    }
+    final key = isLocalFilePath(url) ? url : stableCoverCacheKey(url);
+    if (key != _coverKey || _cover == null) {
+      _coverKey = key;
+      _cover = isLocalFilePath(url)
+          ? FileImage(File(url))
+          : CachedNetworkImageProvider(
+              url,
+              headers: widget.library.mediaHeaders,
+              cacheKey: key,
+              imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
+            );
+    }
+    return _cover;
   }
 
   double _effectivePosition(double streamSeconds, double totalSeconds) {
@@ -562,20 +614,20 @@ class _PositionControl extends StatelessWidget {
 }
 
 class _NowPlayingIdentity extends StatelessWidget {
-  final String? coverUrl;
-  final Map<String, String> mediaHeaders;
+  final ImageProvider? cover;
   final String title;
   final String author;
   final String? chapter;
   final VoidCallback onTap;
+  final GlobalKey? coverKey;
 
   const _NowPlayingIdentity({
-    required this.coverUrl,
-    required this.mediaHeaders,
+    required this.cover,
     required this.title,
     required this.author,
     this.chapter,
     required this.onTap,
+    this.coverKey,
   });
 
   @override
@@ -606,19 +658,33 @@ class _NowPlayingIdentity extends StatelessWidget {
             padding: const EdgeInsets.only(right: 8),
             child: Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: SizedBox.square(
-                    dimension: 54,
-                    child: coverUrl == null
-                        ? placeholder
-                        : CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
-                            imageUrl: coverUrl!,
-                            httpHeaders: mediaHeaders,
-                            fit: BoxFit.cover,
-                            placeholder: (_, __) => placeholder,
-                            errorWidget: (_, __, ___) => placeholder,
-                          ),
+                ValueListenableBuilder<bool>(
+                  valueListenable: PlayerCoverFlight.barCoverAway,
+                  builder: (context, away, child) =>
+                      Opacity(opacity: away ? 0 : 1, child: child),
+                  child: ClipRRect(
+                    borderRadius:
+                        BorderRadius.circular(PlayerCoverFlight.barRadius),
+                    child: KeyedSubtree(
+                      key: coverKey,
+                      child: SizedBox.square(
+                        dimension: 54,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            placeholder,
+                            if (cover != null)
+                              Image(
+                                image: cover!,
+                                fit: BoxFit.cover,
+                                gaplessPlayback: true,
+                                errorBuilder: (_, __, ___) =>
+                                    const SizedBox.shrink(),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -669,9 +735,9 @@ class _SkipButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final direction = forward ? 'forward' : 'back';
+    final l = AppLocalizations.of(context)!;
     return Tooltip(
-      message: 'Skip $direction $seconds seconds',
+      message: forward ? l.tvSkipForward(seconds) : l.tvSkipBack(seconds),
       child: IconButton(onPressed: onPressed, icon: _icon(context)),
     );
   }
@@ -724,12 +790,13 @@ class _SpeedControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
     final label = '${_formatSpeed(speed)}x';
     return Semantics(
       button: true,
-      label: 'Playback speed, $label',
+      label: '${l.playbackSpeed}, $label',
       child: PopupMenuButton<double>(
-        tooltip: 'Playback speed',
+        tooltip: l.playbackSpeed,
         onSelected: onSelected,
         itemBuilder: (context) => [
           for (final preset in presets)
@@ -787,9 +854,9 @@ class _SleepTimerButton extends StatelessWidget {
           child: active
               ? TextButton.icon(
                   onPressed: onPressed,
-                  icon: Icon(Icons.bedtime_rounded, size: 18, color: cs.primary),
+                  icon: Icon(sleepTimerIcon, size: 18, color: cs.primary),
                   label: Text(
-                    service.displayLabel,
+                    sleepTimerRunningLabel(l, service),
                     style: TextStyle(
                       color: cs.primary,
                       fontSize: 12,
@@ -800,7 +867,7 @@ class _SleepTimerButton extends StatelessWidget {
               : IconButton(
                   onPressed: onPressed,
                   icon: Icon(
-                    Icons.bedtime_outlined,
+                    sleepTimerIcon,
                     size: 20,
                     color: cs.onSurfaceVariant,
                   ),

@@ -9,6 +9,7 @@ import 'books_sheet_shared.dart';
 import 'library_grid_tiles.dart';
 import 'library_search_results.dart';
 import 'stackable_sheet.dart';
+import 'book_details_card.dart';
 
 /// Show a stackable sheet listing books narrated by [narratorName].
 void showNarratorBooksSheet(BuildContext context, {
@@ -18,6 +19,7 @@ void showNarratorBooksSheet(BuildContext context, {
   final lib = context.read<LibraryProvider>();
   showStackableSheet(
     context: context,
+    card: true,
     showHandle: true,
     builder: (ctx, scrollController) => NarratorBooksSheet(
       libraryId: lib.selectedLibraryId ?? '',
@@ -75,6 +77,7 @@ class _NarratorBooksSheetState extends State<NarratorBooksSheet> {
     }
 
     final raw = await api.getBooksByNarrator(widget.libraryId, widget.narratorName, limit: 200);
+    if (mounted) await cardSettled(context);
     if (!mounted) return;
 
     final books = raw.whereType<Map<String, dynamic>>().toList();
@@ -124,22 +127,24 @@ class _NarratorBooksSheetState extends State<NarratorBooksSheet> {
     }
 
     if (!_gridView) {
-      return ListView.builder(
+      return CustomScrollView(
         controller: widget.scrollController,
-        padding: EdgeInsets.fromLTRB(0, 0, 0, bottomPad),
-        itemCount: _books.length + headerWidgets.length,
-        itemBuilder: (context, index) {
-          if (index < headerWidgets.length) return headerWidgets[index];
-          final book = _books[index - headerWidgets.length];
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: BookResultTile(
-              item: book,
-              serverUrl: widget.serverUrl,
-              token: widget.token,
+        slivers: [
+          SliverList(delegate: SliverChildListDelegate(headerWidgets)),
+          SliverArrival(
+            sliver: SliverPadding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPad),
+              sliver: SliverList.builder(
+                itemCount: _books.length,
+                itemBuilder: (context, index) => BookResultTile(
+                  item: _books[index],
+                  serverUrl: widget.serverUrl,
+                  token: widget.token,
+                ),
+              ),
             ),
-          );
-        },
+          ),
+        ],
       );
     }
 
@@ -147,7 +152,7 @@ class _NarratorBooksSheetState extends State<NarratorBooksSheet> {
       controller: widget.scrollController,
       slivers: [
         SliverList(delegate: SliverChildListDelegate(headerWidgets)),
-        SliverPadding(
+        SliverArrival(sliver: SliverPadding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPad),
           sliver: SliverGrid(
             gridDelegate: sheetBookGridDelegate(context),
@@ -156,7 +161,7 @@ class _NarratorBooksSheetState extends State<NarratorBooksSheet> {
               childCount: _books.length,
             ),
           ),
-        ),
+        )),
       ],
     );
   }

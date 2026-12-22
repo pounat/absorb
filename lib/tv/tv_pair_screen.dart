@@ -12,6 +12,7 @@ import '../main.dart' show rootNavigatorKey;
 import '../services/api_service.dart';
 import '../services/scoped_prefs.dart';
 import 'tv_login_screen.dart';
+import 'tv_settings_controls.dart';
 import '../services/server_backend.dart';
 import '../services/tv_pairing.dart';
 
@@ -213,31 +214,35 @@ class _TvPairScreenState extends State<TvPairScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Flexible(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Absorb', style: tt.titleLarge?.copyWith(color: cs.primary, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 12),
-                      Text(l.tvSignInTitle, style: tt.displaySmall?.copyWith(fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 28),
-                      _Step(number: 1, text: l.tvSignInStep1),
-                      const SizedBox(height: 14),
-                      _Step(number: 2, text: l.tvSignInStep2),
-                      const SizedBox(height: 24),
-                      Text(l.tvSignInNeedsPhone, style: tt.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
-                      const SizedBox(height: 32),
-                      OutlinedButton.icon(
-                        autofocus: true,
-                        icon: const Icon(Icons.keyboard_rounded),
-                        label: Text(l.tvSignInHere),
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(builder: (_) => const TvLoginScreen()),
+                child: SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Absorb', style: tt.titleLarge?.copyWith(color: cs.primary, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 12),
+                        Text(l.tvSignInTitle, style: tt.displaySmall?.copyWith(fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 28),
+                        _Step(number: 1, text: l.tvSignInStep1),
+                        const SizedBox(height: 14),
+                        _Step(number: 2, text: l.tvSignInStep2),
+                        const SizedBox(height: 24),
+                        Text(l.tvSignInNeedsPhone, style: tt.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
+                        const SizedBox(height: 32),
+                        OutlinedButton.icon(
+                          autofocus: true,
+                          icon: const Icon(Icons.keyboard_rounded),
+                          label: Text(l.tvSignInHere),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(builder: (_) => const TvLoginScreen()),
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 14),
+                        const TvTrustCertificates(showHint: false),
+                      ],
+                    ),
                   ),
                 ),
               ),

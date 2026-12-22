@@ -14,6 +14,80 @@ enum LibraryTab { library, series, authors, narrators, lists }
 // ═══════════════════════════════════════════════════════════════
 // Sort & Filter bottom sheet with tabs
 // ═══════════════════════════════════════════════════════════════
+/// The sorts a library tab offers, with their names. Sorting by place in the
+/// series only makes sense while one series is picked in the filter.
+List<(LibrarySort, String, IconData)> librarySortOptions(
+  AppLocalizations l, {
+  required LibraryTab tab,
+  required bool isPodcastLibrary,
+  bool inSeriesFilter = false,
+}) {
+  switch (tab) {
+    case LibraryTab.series:
+      return [
+        (LibrarySort.alphabetical, l.name, Icons.sort_by_alpha_rounded),
+        (LibrarySort.recentlyAdded, l.dateAdded, Icons.schedule_rounded),
+        (LibrarySort.totalDuration, l.numberOfBooks, Icons.auto_stories_rounded),
+        (LibrarySort.seriesTotalDuration, l.sortTotalDuration, Icons.timer_outlined),
+        (LibrarySort.lastBookAdded, l.sortLastBookAdded, Icons.library_add_rounded),
+        (LibrarySort.lastBookUpdated, l.sortLastBookUpdated, Icons.update_rounded),
+      ];
+    case LibraryTab.authors:
+      return [
+        (LibrarySort.alphabetical, l.name, Icons.sort_by_alpha_rounded),
+        (LibrarySort.recentlyAdded, l.dateAdded, Icons.schedule_rounded),
+        (LibrarySort.totalDuration, l.numberOfBooks, Icons.auto_stories_rounded),
+      ];
+    case LibraryTab.narrators:
+      return [
+        (LibrarySort.alphabetical, l.name, Icons.sort_by_alpha_rounded),
+        (LibrarySort.totalDuration, l.numberOfBooks, Icons.auto_stories_rounded),
+      ];
+    case LibraryTab.lists:
+      return [
+        (LibrarySort.alphabetical, l.name, Icons.sort_by_alpha_rounded),
+        (LibrarySort.recentlyAdded, l.dateAdded, Icons.schedule_rounded),
+        (LibrarySort.totalDuration, l.numberOfBooks, Icons.format_list_numbered_rounded),
+      ];
+    case LibraryTab.library:
+      if (isPodcastLibrary) {
+        return [
+          (LibrarySort.recentlyAdded, l.dateAdded, Icons.schedule_rounded),
+          (LibrarySort.alphabetical, l.title, Icons.sort_by_alpha_rounded),
+          (LibrarySort.authorName, l.author, Icons.person_rounded),
+          (LibrarySort.episodeCount, l.episodeCount, Icons.podcasts_rounded),
+          (LibrarySort.fileSize, l.fileSize, Icons.storage_rounded),
+          (LibrarySort.fileCreated, l.fileCreated, Icons.event_rounded),
+          (LibrarySort.lastModified, l.lastModified, Icons.update_rounded),
+          (LibrarySort.random, l.random, Icons.shuffle_rounded),
+        ];
+      }
+      final options = <(LibrarySort, String, IconData)>[
+        (LibrarySort.recentlyAdded, l.dateAdded, Icons.schedule_rounded),
+        (LibrarySort.alphabetical, l.title, Icons.sort_by_alpha_rounded),
+        (LibrarySort.authorFirstLast, l.authorFirstLast, Icons.person_rounded),
+        (LibrarySort.authorName, l.authorLastFirst, Icons.person_outline_rounded),
+        (LibrarySort.publishedYear, l.publishedYear, Icons.calendar_today_rounded),
+        (LibrarySort.duration, l.duration, Icons.timelapse_rounded),
+        (LibrarySort.fileSize, l.fileSize, Icons.storage_rounded),
+        (LibrarySort.lastUpdated, l.lastUpdated, Icons.sync_rounded),
+        (LibrarySort.fileCreated, l.fileCreated, Icons.event_rounded),
+        (LibrarySort.lastModified, l.lastModified, Icons.update_rounded),
+        (LibrarySort.progress, l.progressSort, Icons.percent_rounded),
+        (LibrarySort.dateStarted, l.dateStarted, Icons.play_arrow_rounded),
+        (LibrarySort.dateFinished, l.dateFinished, Icons.done_all_rounded),
+        (LibrarySort.random, l.random, Icons.shuffle_rounded),
+      ]..removeWhere((o) => librarySortForServer(o.$1) != o.$1);
+      if (inSeriesFilter) {
+        options.insert(
+          options.length - 1,
+          (LibrarySort.sequence, l.sequence, Icons.format_list_numbered_rounded),
+        );
+      }
+      return options;
+  }
+}
+
 class SortFilterSheet extends StatefulWidget {
   final LibrarySort currentSort;
   final bool sortAsc;
@@ -63,8 +137,13 @@ class SortFilterSheet extends StatefulWidget {
   final SeriesFilter currentSeriesFilter;
   final void Function(SeriesFilter)? onSeriesFilterChanged;
 
+  /// Opened from a Sort or a Filter button of its own: 0 shows only the
+  /// sorts, 1 only the filters, null both with tabs.
+  final int? only;
+
   const SortFilterSheet({
     super.key,
+    this.only,
     required this.currentSort, required this.sortAsc,
     required this.currentFilter, this.genreFilter, this.tagFilter,
     this.filterValue,
@@ -116,6 +195,9 @@ class _SortFilterSheetState extends State<SortFilterSheet> with SingleTickerProv
       (widget.libraryTab == LibraryTab.series &&
           widget.onSeriesFilterChanged != null);
 
+  /// 0 while the sorts show, 1 while the filters do.
+  int get _shown => widget.only ?? _tabCtrl.index;
+
   bool get _anyFilterActive =>
       widget.currentFilter != LibraryFilter.none ||
       widget.currentSeriesFilter != SeriesFilter.none;
@@ -124,7 +206,7 @@ class _SortFilterSheetState extends State<SortFilterSheet> with SingleTickerProv
   void initState() {
     super.initState();
     _collapseSeries = widget.collapseSeries;
-    final tabCount = 1 + (_showFilterTab ? 1 : 0);
+    final tabCount = widget.only != null ? 1 : 1 + (_showFilterTab ? 1 : 0);
     _tabCtrl = TabController(
       length: tabCount, vsync: this,
       initialIndex: widget.initialTab.clamp(0, tabCount - 1),
@@ -165,18 +247,30 @@ class _SortFilterSheetState extends State<SortFilterSheet> with SingleTickerProv
   Widget build(BuildContext context) {
     final cs = widget.cs;
     final l = AppLocalizations.of(context)!;
+    // On a computer this is a small menu beside the mouse: the menu draws
+    // the corners, and there is nothing to drag.
+    final menu = ModalSurface.isDesktopOf(context);
+    final views = _tabCtrl.length > 1
+        ? TabBarView(controller: _tabCtrl, children: _buildViews(cs, l))
+        : _shown == 1 && _showFilterTab
+            ? _buildFilterTab(cs, l)
+            : _buildSortTab(cs, l);
     return Container(
       decoration: BoxDecoration(
         color: cs.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: menu ? null : const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(height: 12),
-          Center(child: Container(width: 40, height: 4,
-            decoration: BoxDecoration(color: cs.onSurfaceVariant.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)))),
-          const SizedBox(height: 16),
+          if (menu)
+            const SizedBox(height: 8)
+          else ...[
+            const SizedBox(height: 12),
+            Center(child: Container(width: 40, height: 4,
+              decoration: BoxDecoration(color: cs.onSurfaceVariant.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 16),
+          ],
           if (_tabCtrl.length > 1)
             TabBar(
               controller: _tabCtrl,
@@ -188,23 +282,12 @@ class _SortFilterSheetState extends State<SortFilterSheet> with SingleTickerProv
           else
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text(l.sort, style: TextStyle(
+              child: Text(_shown == 1 ? l.filter : l.sort, style: TextStyle(
                 fontSize: 16, fontWeight: FontWeight.w600, color: cs.onSurface)),
             ),
-          if (ModalSurface.isDesktopOf(context))
-            Flexible(
-              child: _tabCtrl.length > 1
-                  ? TabBarView(controller: _tabCtrl, children: _buildViews(cs, l))
-                  : _buildSortTab(cs, l),
-            )
-          else
-            SizedBox(
-              height: _calcHeight(),
-              child: _tabCtrl.length > 1
-                  ? TabBarView(controller: _tabCtrl, children: _buildViews(cs, l))
-                  : _buildSortTab(cs, l),
-            ),
-          SizedBox(height: MediaQuery.of(context).viewPadding.bottom + 8),
+          // As tall as its rows want, less when the screen or window is short.
+          Flexible(child: SizedBox(height: _calcHeight(l), child: views)),
+          SizedBox(height: (menu ? 0 : MediaQuery.of(context).viewPadding.bottom) + 8),
         ],
       ),
     );
@@ -224,11 +307,18 @@ class _SortFilterSheetState extends State<SortFilterSheet> with SingleTickerProv
     if (_showFilterTab) _buildFilterTab(cs, l),
   ];
 
-  double _calcHeight() {
+  double _calcHeight(AppLocalizations l) {
+    // Every sort row, and what sits under them, shows without scrolling at
+    // any text size.
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final rows = _getSortOptions(l).length * (24 + 20 * scale) + 30;
     if (widget.libraryTab == LibraryTab.series) {
       // Need extra room when the filter tab is showing on series.
-      if (_showFilterTab && _tabCtrl.index == 1) return 280;
-      return widget.onUpcomingReleases != null ? 330 : 230;
+      if (_showFilterTab && _shown == 1) return 280;
+      return widget.onUpcomingReleases != null ? rows + 50 + 36 * scale : rows;
+    }
+    if (widget.libraryTab == LibraryTab.library && _shown == 0) {
+      return widget.isPodcastLibrary ? rows : rows + 56;
     }
     if (widget.libraryTab == LibraryTab.authors) {
       return widget.onMatchAllAuthors != null ? 330 : 230;
@@ -428,74 +518,15 @@ class _SortFilterSheetState extends State<SortFilterSheet> with SingleTickerProv
     );
   }
 
-  List<(LibrarySort, String, IconData)> _getSortOptions(AppLocalizations l) {
-    switch (widget.libraryTab) {
-      case LibraryTab.series:
-        return [
-          (LibrarySort.alphabetical, l.name, Icons.sort_by_alpha_rounded),
-          (LibrarySort.recentlyAdded, l.dateAdded, Icons.schedule_rounded),
-          (LibrarySort.totalDuration, l.numberOfBooks, Icons.auto_stories_rounded),
-          (LibrarySort.seriesTotalDuration, l.sortTotalDuration, Icons.timer_outlined),
-          (LibrarySort.lastBookAdded, l.sortLastBookAdded, Icons.library_add_rounded),
-          (LibrarySort.lastBookUpdated, l.sortLastBookUpdated, Icons.update_rounded),
-        ];
-      case LibraryTab.authors:
-        return [
-          (LibrarySort.alphabetical, l.name, Icons.sort_by_alpha_rounded),
-          (LibrarySort.recentlyAdded, l.dateAdded, Icons.schedule_rounded),
-          (LibrarySort.totalDuration, l.numberOfBooks, Icons.auto_stories_rounded),
-        ];
-      case LibraryTab.narrators:
-        return [
-          (LibrarySort.alphabetical, l.name, Icons.sort_by_alpha_rounded),
-          (LibrarySort.totalDuration, l.numberOfBooks, Icons.auto_stories_rounded),
-        ];
-      case LibraryTab.lists:
-        return [
-          (LibrarySort.alphabetical, l.name, Icons.sort_by_alpha_rounded),
-          (LibrarySort.recentlyAdded, l.dateAdded, Icons.schedule_rounded),
-          (LibrarySort.totalDuration, l.numberOfBooks, Icons.format_list_numbered_rounded),
-        ];
-      case LibraryTab.library:
-        if (widget.isPodcastLibrary) {
-          return [
-            (LibrarySort.recentlyAdded, l.dateAdded, Icons.schedule_rounded),
-            (LibrarySort.alphabetical, l.title, Icons.sort_by_alpha_rounded),
-            (LibrarySort.authorName, l.author, Icons.person_rounded),
-            (LibrarySort.episodeCount, l.episodeCount, Icons.podcasts_rounded),
-            (LibrarySort.fileSize, l.fileSize, Icons.storage_rounded),
-            (LibrarySort.fileCreated, l.fileCreated, Icons.event_rounded),
-            (LibrarySort.lastModified, l.lastModified, Icons.update_rounded),
-            (LibrarySort.random, l.random, Icons.shuffle_rounded),
-          ];
-        }
-        final options = <(LibrarySort, String, IconData)>[
-          (LibrarySort.recentlyAdded, l.dateAdded, Icons.schedule_rounded),
-          (LibrarySort.alphabetical, l.title, Icons.sort_by_alpha_rounded),
-          (LibrarySort.authorFirstLast, l.authorFirstLast, Icons.person_rounded),
-          (LibrarySort.authorName, l.authorLastFirst, Icons.person_outline_rounded),
-          (LibrarySort.publishedYear, l.publishedYear, Icons.calendar_today_rounded),
-          (LibrarySort.duration, l.duration, Icons.timelapse_rounded),
-          (LibrarySort.fileSize, l.fileSize, Icons.storage_rounded),
-          (LibrarySort.lastUpdated, l.lastUpdated, Icons.sync_rounded),
-          (LibrarySort.fileCreated, l.fileCreated, Icons.event_rounded),
-          (LibrarySort.lastModified, l.lastModified, Icons.update_rounded),
-          (LibrarySort.progress, l.progressSort, Icons.percent_rounded),
-          (LibrarySort.dateStarted, l.dateStarted, Icons.play_arrow_rounded),
-          (LibrarySort.dateFinished, l.dateFinished, Icons.done_all_rounded),
-          (LibrarySort.random, l.random, Icons.shuffle_rounded),
-        ]..removeWhere((o) => librarySortForServer(o.$1) != o.$1);
-        if (widget.currentFilter == LibraryFilter.series &&
+  List<(LibrarySort, String, IconData)> _getSortOptions(AppLocalizations l) =>
+      librarySortOptions(
+        l,
+        tab: widget.libraryTab,
+        isPodcastLibrary: widget.isPodcastLibrary,
+        inSeriesFilter: widget.currentFilter == LibraryFilter.series &&
             widget.filterValue != null &&
-            widget.filterValue != 'no-series') {
-          options.insert(
-            options.length - 1,
-            (LibrarySort.sequence, l.sequence, Icons.format_list_numbered_rounded),
-          );
-        }
-        return options;
-    }
-  }
+            widget.filterValue != 'no-series',
+      );
 
   Widget _buildFilterTab(ColorScheme cs, AppLocalizations l) {
     if (widget.libraryTab == LibraryTab.series) {
@@ -509,7 +540,7 @@ class _SortFilterSheetState extends State<SortFilterSheet> with SingleTickerProv
       (LibraryFilter.inProgress, l.inProgress, Icons.play_circle_outline_rounded),
       (LibraryFilter.finished, l.filterFinished, Icons.check_circle_outline_rounded),
       (LibraryFilter.notStarted, l.notStarted, Icons.circle_outlined),
-      if (!AppPlatform.lacksPhonePlugins)
+      if (!AppPlatform.lacksDownloads)
         (LibraryFilter.downloaded, l.downloaded, Icons.download_done_rounded),
       (LibraryFilter.hasEbook, l.hasEbook, Icons.menu_book_rounded),
       (LibraryFilter.noEbook, l.noEbook, Icons.menu_book_outlined),

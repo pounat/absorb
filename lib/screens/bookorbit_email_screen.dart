@@ -13,6 +13,7 @@ import '../widgets/overlay_toast.dart';
 import 'bookorbit_admin_screen.dart';
 import 'bookorbit_email_editors.dart';
 import 'server_notifications_screen.dart';
+import '../widgets/adaptive_modal.dart';
 
 enum BoEmailTab { devices, servers, templates, history }
 
@@ -521,7 +522,7 @@ class _BookOrbitEmailScreenState extends State<BookOrbitEmailScreen> with Single
     final l = AppLocalizations.of(context)!;
     final api = boAdminApi(context);
     if (api == null) return;
-    final action = await showModalBottomSheet<String>(
+    final action = await showAppSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(

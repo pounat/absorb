@@ -67,3 +67,12 @@ Name: "{autodesktop}\Absorb"; Filename: "{app}\absorb.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\absorb.exe"; Description: "{cm:LaunchProgram,Absorb}"; Flags: nowait postinstall skipifsilent
+; The app updating itself runs this installer silently with /relaunch=1,
+; and wants to be opened again once the new files are in place.
+Filename: "{app}\absorb.exe"; Flags: nowait; Check: RelaunchAsked
+
+[Code]
+function RelaunchAsked: Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;

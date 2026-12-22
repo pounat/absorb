@@ -56,14 +56,24 @@ class NativeTabBar {
 
   /// Whether a page's lists run on underneath the tabs: under the glass bar,
   /// or under the floating pill.
-  static bool get overPage => active.value || floatingPill;
+  static bool get overPage => active.value || floatingPill || sideways;
+
+  /// The tabs are standing at the side, as on a phone turned on its side.
+  /// Set by the app shell.
+  static bool sideways = false;
 
   /// The tab page whose native chrome is on screen right now, or null while
   /// the bar is off, covered by another page, or scrolled away.
   static final ValueNotifier<int?> shownPage = ValueNotifier(null);
 
+  /// Stands in for the answer from iOS in tests.
+  @visibleForTesting
+  static bool? debugSupported;
+
   /// True on iOS 26 and later. Asked once, then remembered.
   static Future<bool> isSupported() async {
+    final pretend = debugSupported;
+    if (pretend != null) return pretend;
     if (!AppPlatform.isIOS) return false;
     final known = _supported;
     if (known != null) return known;
@@ -112,7 +122,7 @@ class NativeTabBar {
   }
 
   /// Shows or updates the bar. Returns its height in logical pixels, or null
-  /// when the bar could not be shown.
+  /// when it could not be shown.
   static Future<double?> show({
     required List<NativeTab> tabs,
     required String selected,
@@ -137,6 +147,9 @@ class NativeTabBar {
 
   static Future<void> setHidden(bool hidden) =>
       _send('setHidden', {'hidden': hidden});
+
+  /// Slides the bar down out of sight while a page scrolls down, and back.
+  static Future<void> setAway(bool away) => _send('setAway', {'away': away});
 
   static Future<void> remove() => _send('remove');
 
@@ -213,7 +226,7 @@ class NativeTabBar {
   static Future<void> dismissToast(int id) => _send('toastDismiss', {'id': id});
 
   static Future<void> _send(String method, [Map<String, Object?>? args]) async {
-    if (!AppPlatform.isIOS) return;
+    if (!AppPlatform.isIOS && debugSupported == null) return;
     try {
       await _channel.invokeMethod<void>(method, args);
     } on MissingPluginException {

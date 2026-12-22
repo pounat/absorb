@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -123,6 +124,7 @@ class SettingsSyncService {
     'metadataOverrides',
     'ebookAnnotations',
     'podcastBookmarks',
+    'savedWords',
     'absorbingOrder',
     'navHold',
     'podcastPrefs',
@@ -163,6 +165,7 @@ class SettingsSyncService {
     'autoSeriesDownloadDefault',
     'rollingDownloadCount',
     'rollingDownloadDeleteFinished',
+    'deleteFinishedElsewhere',
     'coverSeedColor',
     'queuePlaylistId',
     'queueCollectionId',
@@ -184,6 +187,7 @@ class SettingsSyncService {
     'bookmarkSort',
     'upcomingReleasesSortByDate',
     'sheetGridView',
+    'libraryListView',
     'sectionGridView',
     'sleepTimerTab',
     'sleepTimerMinutes',
@@ -208,6 +212,23 @@ class SettingsSyncService {
     // Counted up by this device's own listening.
     'statsTimeSaved',
     'statsTimeSavedSince',
+  };
+
+  /// How the app looks: what [getSyncLook] keeps on this device when it is off.
+  static const _lookSettings = <String>{
+    'themeMode',
+    'colorSource',
+    'flatBackground',
+    'tonalBackground',
+    'tonalStrength',
+    'manualSeedColor',
+    'manualSeedWallpaper',
+    'gradientIntensity',
+    'useColorEverywhere',
+    'trueCoverColors',
+    'cardBackground',
+    'materialExpressive',
+    'liquidGlassNav',
   };
 
   /// Entries that only repeat another one, kept for older versions of the
@@ -350,6 +371,50 @@ class SettingsSyncService {
       await ScopedPrefs.getBool('settingsSyncIncludeRmab') ?? false;
   Future<void> setSyncRmab(bool v) =>
       ScopedPrefs.setBool('settingsSyncIncludeRmab', v);
+
+  /// Whether this device's look syncs. Off, it keeps its own, and its uploads
+  /// carry the look the other devices share so theirs is not lost.
+  Future<bool> getSyncLook() async =>
+      await ScopedPrefs.getBool('settingsSyncIncludeLook') ?? true;
+
+  Future<void> setSyncLook(bool v) async {
+    if (v == await getSyncLook()) return;
+    if (!v) {
+      if (await _base() != null) {
+        await _setSharedLook(_lookIn(await buildPayload()));
+      }
+      await ScopedPrefs.setBool('settingsSyncIncludeLook', false);
+      return;
+    }
+    // Joining back in takes the shared look. Sending this device's instead
+    // would change every other one.
+    final shared = await _sharedLook();
+    await ScopedPrefs.setBool('settingsSyncIncludeLook', true);
+    if (shared.isEmpty) return;
+    _suppressPushUntil = DateTime.now().add(_suppressAfterImport);
+    await BackupService.importSettings({'version': 3, 'settings': shared});
+    await _applyToRunningApp();
+  }
+
+  static Map<String, dynamic> _lookIn(Map<String, dynamic> payload) => {
+        for (final e in (payload['settings'] as Map? ?? const {}).entries)
+          if (_lookSettings.contains(e.key)) '${e.key}': e.value,
+      };
+
+  /// The look the other devices share, as last seen, while this one keeps
+  /// its own.
+  Future<Map<String, dynamic>> _sharedLook() async {
+    final raw = await ScopedPrefs.getString('settingsSyncSharedLook');
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      return _lookIn({'settings': jsonDecode(raw)});
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> _setSharedLook(Map<String, dynamic> look) =>
+      ScopedPrefs.setString('settingsSyncSharedLook', jsonEncode(look));
 
   /// Top-level keys allowed right now, base set plus whatever the user opted
   /// into. Resolved fresh on both push and pull, and it is deliberately THIS
@@ -806,7 +871,12 @@ class SettingsSyncService {
     for (final key in allowed) {
       if (full.containsKey(key) && full[key] != null) out[key] = full[key];
     }
-    out['settings'] = _stripSettings(out['settings']);
+    final settings = _stripSettings(out['settings']);
+    if (!await getSyncLook()) {
+      settings.removeWhere((k, _) => _lookSettings.contains(k));
+      settings.addAll(await _sharedLook());
+    }
+    out['settings'] = settings;
     return out;
   }
 
@@ -854,8 +924,10 @@ class SettingsSyncService {
   /// exception type is the useful half - a name that does not resolve, a
   /// refused connection and a rejected certificate all read the same once
   /// they have been flattened to a sentence.
-  static String _err(Object e, Uri uri, String method) =>
-      '$method $uri\n${e.runtimeType}: $e';
+  static String _err(Object e, Uri uri, String method) => '$method $uri\n${e.runtimeType}: $e'
+      '${kIsWeb ? '\nIn a browser the request goes out from this page, not from the Absorb container. '
+          'The browser has to reach that address, and the WebDAV server has to allow requests '
+          'from this site (CORS), or the browser blocks them.' : ''}';
 
   Future<Map<String, String>?> _authHeaders() async {
     final user = await getUsername();
@@ -1029,6 +1101,14 @@ class SettingsSyncService {
           }
         }
         debugPrint('[SettingsSync] keeping ${mine.length} unsent local change(s) through the pull');
+      }
+
+      if (!await getSyncLook()) {
+        final look = _lookIn(safe);
+        if (look.isNotEmpty) {
+          await _setSharedLook({...await _sharedLook(), ...look});
+        }
+        (safe['settings'] as Map).removeWhere((k, _) => _lookSettings.contains(k));
       }
 
       // Measure against what this device holds right now, before the import

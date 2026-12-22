@@ -6,6 +6,7 @@ import 'adaptive_modal.dart';
 import 'remote_slider.dart';
 import 'remote_tap.dart';
 import 'tints.dart';
+import 'tonal_book_theme.dart';
 
 /// Show the equalizer & audio enhancements bottom sheet.
 ///
@@ -290,10 +291,11 @@ class _EqualizerSheetContentState extends State<_EqualizerSheetContent> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: cs.onSurfaceVariant.withValues(alpha: 0.08),
+        decoration: popupControl(
+          context,
+          fill: cs.onSurfaceVariant.withValues(alpha: 0.08),
+          outline: cs.onSurfaceVariant.withValues(alpha: 0.2),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: cs.onSurfaceVariant.withValues(alpha: 0.2)),
         ),
         child: Row(children: [
           Icon(Icons.edit_note_rounded, size: 16, color: cs.onSurfaceVariant),
@@ -312,26 +314,25 @@ class _EqualizerSheetContentState extends State<_EqualizerSheetContent> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
-    final accent = widget.accent;
+    final accent = popupAccent(context, widget.accent);
 
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).bottomSheetTheme.backgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: sheetCorners(context),
         border: Border(top: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.2), width: 1)),
       ),
       child: Column(
         children: [
-          // Drag handle
-          Padding(
+          SheetHandle(child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Container(
               width: 40, height: 4,
               decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)),
             ),
-          ),
+          )),
           // Header with toggle
-          Padding(
+          SheetHeader(child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
@@ -350,7 +351,7 @@ class _EqualizerSheetContentState extends State<_EqualizerSheetContent> {
                 ),
               ],
             ),
-          ),
+          )),
           // Per-book EQ toggle - lives up top so users can tell at a glance
           // whether EQ is per-book or global, and flip it without scrolling.
           Padding(
@@ -359,10 +360,12 @@ class _EqualizerSheetContentState extends State<_EqualizerSheetContent> {
               onTap: () => _eq.setPerItem(!_eq.perItem),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: _eq.perItem ? accent.withValues(alpha: Tints.faint) : cs.onSurface.withValues(alpha: 0.04),
+                decoration: popupControl(
+                  context,
+                  fill: _eq.perItem ? accent.withValues(alpha: Tints.faint) : cs.onSurface.withValues(alpha: 0.04),
+                  outline: _eq.perItem ? accent.withValues(alpha: 0.3) : cs.onSurface.withValues(alpha: 0.08),
+                  on: _eq.perItem,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: _eq.perItem ? accent.withValues(alpha: 0.3) : cs.onSurface.withValues(alpha: 0.08)),
                 ),
                 child: Row(children: [
                   Icon(Icons.library_music_rounded, size: 16,
@@ -408,12 +411,12 @@ class _EqualizerSheetContentState extends State<_EqualizerSheetContent> {
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 150),
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: isActive ? accent.withValues(alpha: Tints.strong) : cs.onSurface.withValues(alpha: 0.06),
+                        decoration: popupControl(
+                          context,
+                          fill: isActive ? accent.withValues(alpha: Tints.strong) : cs.onSurface.withValues(alpha: 0.06),
+                          outline: isActive ? accent.withValues(alpha: 0.5) : cs.onSurface.withValues(alpha: 0.1),
+                          on: isActive,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: isActive ? accent.withValues(alpha: 0.5) : cs.onSurface.withValues(alpha: 0.1),
-                          ),
                         ),
                         child: Text(
                           _presetLabel(l, name),
@@ -442,10 +445,12 @@ class _EqualizerSheetContentState extends State<_EqualizerSheetContent> {
                       onTap: _vEnabled ? () => _applyPreset('flat') : null,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: Tints.strong),
+                        decoration: popupControl(
+                          context,
+                          fill: accent.withValues(alpha: Tints.strong),
+                          outline: accent.withValues(alpha: 0.5),
+                          on: true,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: accent.withValues(alpha: 0.5)),
                         ),
                         child: Text(l.custom, style: TextStyle(
                           color: accent, fontSize: 12, fontWeight: FontWeight.w700)),

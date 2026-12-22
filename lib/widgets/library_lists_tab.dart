@@ -5,6 +5,7 @@ import '../screens/library_screen.dart';
 import '../services/server_backend.dart';
 import '../utils/desktop_workspace.dart';
 import 'library_grid_tiles.dart';
+import 'library_list_row.dart';
 
 /// Library "Lists" tab: a stacked-cover grid of all collections and playlists
 /// together (sorted by the screen). Each [entry] carries an injected
@@ -24,8 +25,12 @@ class LibraryListsTab extends StatelessWidget {
   final Widget? headerSliver;
   final ScrollController? scrollController;
 
+  /// Rows in place of cover tiles.
+  final bool listView;
+
   const LibraryListsTab({
     super.key,
+    this.listView = false,
     required this.entries,
     required this.coverAspectRatio,
     this.desktopMaxCrossAxisExtent = kDesktopLibraryTileMaxExtent,
@@ -131,25 +136,7 @@ class LibraryListsTab extends StatelessWidget {
         ],
       );
     } else {
-      body = CustomScrollView(
-        controller: scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          ...headers,
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              8,
-              16,
-              libraryGridBottomPadding(context),
-            ),
-            sliver: SliverGrid(
-              gridDelegate: libraryGridDelegate(
-                context,
-                childAspectRatio: coverAspectRatio < 1 ? 0.48 : 0.68,
-                desktopMaxCrossAxisExtent: desktopMaxCrossAxisExtent,
-              ),
-              delegate: SliverChildBuilderDelegate((context, index) {
+      Widget tile(BuildContext context, int index) {
                 final entry = entries[index];
                 final isPlaylist = entry['_isPlaylist'] == true;
                 final name = entry['name'] as String? ?? '';
@@ -162,6 +149,7 @@ class LibraryListsTab extends StatelessWidget {
                         (entry['books'] as List<dynamic>?)?.length ??
                         ids.length;
                 return GridListTile(
+                  row: listView,
                   name: name,
                   bookIds: ids,
                   count: count,
@@ -172,7 +160,30 @@ class LibraryListsTab extends StatelessWidget {
                       ? onOpenPlaylist(entry)
                       : onOpenCollection(entry),
                 );
-              }, childCount: entries.length),
+              }
+
+      final tileCount = entries.length;
+      body = CustomScrollView(
+        controller: scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          ...headers,
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              8,
+              16,
+              libraryGridBottomPadding(context),
+            ),
+            sliver: listView
+                ? LibraryListSliver(count: tileCount, itemBuilder: tile)
+                : SliverGrid(
+              gridDelegate: libraryGridDelegate(
+                context,
+                childAspectRatio: coverAspectRatio < 1 ? 0.48 : 0.68,
+                desktopMaxCrossAxisExtent: desktopMaxCrossAxisExtent,
+              ),
+              delegate: SliverChildBuilderDelegate(tile, childCount: tileCount),
             ),
           ),
         ],

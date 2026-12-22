@@ -522,6 +522,7 @@ class AuthProvider extends ChangeNotifier {
     _userJson = null;
     _signedOut = true;
     AudioPlayerService().useApi(SignedOutPlayback.api());
+    AudioPlayerService().clearShownPaused();
     SignedOutPlayback.started();
     if (!AppPlatform.lacksPhonePlugins) {
       AndroidAutoService().clearCache();
@@ -847,6 +848,11 @@ class AuthProvider extends ChangeNotifier {
       _needsNewBookOrbitPassword = true;
       _errorMessage = l?.authBookOrbitDefaultPassword ??
           'This account still has its default password. Change it in BookOrbit, then sign in again.';
+      return false;
+    }
+    if (result == null && statusCode == 429) {
+      _errorMessage = l?.authTooManyTries ??
+          'Too many sign-in tries. Wait a few minutes and try again.';
       return false;
     }
     if (result == null) {
@@ -1346,7 +1352,20 @@ class AuthProvider extends ChangeNotifier {
     _serverReachable = true;
     debugPrint('[Auth] Local server answered late - switching to local');
     SocketService().switchServer(activeServerUrl!);
+    _movePlayerToActiveAddress();
     notifyListeners();
+  }
+
+  /// The library passes an address change on to the player when the screen
+  /// next redraws, which never happens while the app is in the background.
+  /// A book started from the car then kept saving to the home address for
+  /// the whole drive, so the player is told here as well.
+  void _movePlayerToActiveAddress() {
+    final api = apiService;
+    if (api == null) return;
+    final player = AudioPlayerService();
+    player.useApi(api);
+    player.resetServerSyncBackoff();
   }
 
   /// Check if the configured local server is reachable.
@@ -1369,6 +1388,7 @@ class AuthProvider extends ChangeNotifier {
     if (_useLocalServer != wasLocal) {
       debugPrint('[Auth] Local server switch: useLocal=$_useLocalServer');
       SocketService().switchServer(activeServerUrl!);
+      _movePlayerToActiveAddress();
       final ctx = rootNavigatorKey.currentContext;
       final l = ctx != null ? AppLocalizations.of(ctx) : null;
       _showServerToast(
@@ -1388,6 +1408,7 @@ class AuthProvider extends ChangeNotifier {
     if (_serverUrl != null) {
       SocketService().switchServer(_serverUrl!);
     }
+    _movePlayerToActiveAddress();
     final ctx = rootNavigatorKey.currentContext;
     final l = ctx != null ? AppLocalizations.of(ctx) : null;
     _showServerToast(
@@ -1448,6 +1469,7 @@ class AuthProvider extends ChangeNotifier {
     // Stop any active playback
     try {
       final player = AudioPlayerService();
+      player.clearShownPaused();
       if (player.hasBook) {
         await player.pause();
         await player.stop();
@@ -1544,6 +1566,7 @@ class AuthProvider extends ChangeNotifier {
     // Stop current playback
     try {
       final player = AudioPlayerService();
+      player.clearShownPaused();
       if (player.hasBook) {
         await player.pause();
         await player.stop();
@@ -1579,6 +1602,8 @@ class AuthProvider extends ChangeNotifier {
     PlayerSettings.mp3IndexSeeking = await PlayerSettings.getMp3IndexSeeking();
     PlayerSettings.coverSize = await PlayerSettings.getCoverSize();
     PlayerSettings.cardButtonFill = await PlayerSettings.getCardButtonFill();
+    PlayerSettings.cardControlShapes = await PlayerSettings.getCardControlShapes();
+    PlayerSettings.haptics = await PlayerSettings.getHaptics();
 
     // The look of the app is kept per account too, and was only read at
     // startup: the theme, colors and Material 3 Expressive shapes stayed the

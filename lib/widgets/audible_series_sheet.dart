@@ -33,6 +33,7 @@ void showAudibleSeriesSheet(BuildContext context, {
 }) {
   showStackableSheet(
     context: context,
+    card: true,
     showHandle: true,
     builder: (ctx, scrollController) => AudibleSeriesSheet(
       seriesName: seriesName,
@@ -199,7 +200,7 @@ class _AudibleSeriesSheetState extends State<AudibleSeriesSheet> {
       book: book,
       seriesName: widget.seriesName,
       region: _region,
-      extraActions: [
+      extraActions: (menu) => [
         if (canAddToUpcoming)
           ListTile(
             leading: Icon(Icons.event_available_rounded,
@@ -210,7 +211,7 @@ class _AudibleSeriesSheetState extends State<AudibleSeriesSheet> {
             dense: true,
             visualDensity: VisualDensity.compact,
             onTap: () {
-              Navigator.pop(context);
+              Navigator.pop(menu);
               _addToUpcoming(book, owned: owned);
             },
           ),
@@ -224,7 +225,7 @@ class _AudibleSeriesSheetState extends State<AudibleSeriesSheet> {
             dense: true,
             visualDensity: VisualDensity.compact,
             onTap: () {
-              Navigator.pop(context);
+              Navigator.pop(menu);
               final api = context.read<AuthProvider>().apiService;
               if (_serverRequests && api != null) {
                 requestAudibleBooks(context, api, [(book: book, seriesName: widget.seriesName)]);
@@ -420,6 +421,7 @@ class _AudibleSeriesSheetState extends State<AudibleSeriesSheet> {
 
     return ClipRect(child: Column(
       children: [
+        if (ModalSurface.isDesktopOf(context)) const SizedBox(height: 16),
         // Header
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -751,7 +753,8 @@ void showAudibleBookMenu(BuildContext context, {
   required Map<String, dynamic> book,
   required String seriesName,
   required String region,
-  List<Widget> extraActions = const [],
+  // Built inside the menu with its context, so each one can close it.
+  List<Widget> Function(BuildContext menu)? extraActions,
 }) {
   final cs = Theme.of(context).colorScheme;
   final tt = Theme.of(context).textTheme;
@@ -806,7 +809,7 @@ void showAudibleBookMenu(BuildContext context, {
               _addToCalendar(context, title, seriesName, releaseDate);
             },
           ),
-        ...extraActions,
+        ...?extraActions?.call(ctx),
         const SizedBox(height: 8),
       ]),
     ),
