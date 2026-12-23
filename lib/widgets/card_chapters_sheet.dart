@@ -516,6 +516,79 @@ class _SponsorBlockStatusBarState extends State<_SponsorBlockStatusBar> {
     ctrl.dispose();
   }
 
+  void _showSegmentsDialog(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final segs = widget.player.sponsorSegments;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            Icon(Icons.fast_forward_rounded, size: 20, color: widget.accent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '${segs.length} skip${segs.length == 1 ? '' : 's'} (${fmtDur(widget.player.totalSponsorSavedSeconds)} saved)',
+                style: tt.titleMedium,
+              ),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: segs.isEmpty
+              ? Text(
+                  AppLocalizations.of(ctx)!.podcastSponsorBlockEmptyHint,
+                  style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                )
+              : ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: segs.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (_, i) {
+                    final seg = segs[i];
+                    return ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(seg.label, style: tt.bodyMedium),
+                      subtitle: Text(
+                        '${fmtDur(seg.start)} → ${fmtDur(seg.end)} (${fmtDur(seg.duration)})',
+                        style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
+                      ),
+                      trailing: Icon(
+                        Icons.play_arrow_rounded,
+                        size: 18,
+                        color: widget.accent,
+                      ),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        widget.player.seekTo(
+                          Duration(milliseconds: (seg.end * 1000).round()),
+                          logDetail: 'Jump past ${seg.label}',
+                        );
+                      },
+                    );
+                  },
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(MaterialLocalizations.of(ctx).closeButtonLabel),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatOffsetLabel(SponsorAlignment alignment) {
+    final sec = alignment.preRollOffsetSeconds.round();
+    final sign = sec > 0 ? '+' : '';
+    final mode = alignment.isManualOverride ? 'Manual' : 'Auto';
+    return 'Sync $sign${sec}s ($mode)';
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -524,67 +597,174 @@ class _SponsorBlockStatusBarState extends State<_SponsorBlockStatusBar> {
     return ListenableBuilder(
       listenable: widget.player,
       builder: (context, _) {
+        final enabled = widget.player.isSponsorSkipEnabled;
         final ytId = widget.player.currentEpisodeYouTubeId;
         final segCount = widget.player.sponsorSegments.length;
-        final statusText = (!widget.player.isSponsorSkipEnabled &&
-                !widget.player.isYouTubeChaptersEnabled)
-            ? l.podcastSponsorBlockDisabledForShow
-            : ytId != null
-                ? l.podcastSponsorBlockLinkedStatus(ytId, segCount)
-                : l.podcastSponsorBlockNotLinkedStatus(segCount);
+        final savedSec = widget.player.totalSponsorSavedSeconds;
+        final alignment = widget.player.sponsorAlignment;
+
+        final String statusText;
+        if (!enabled) {
+          statusText = 'Sponsor skip off';
+        } else if (segCount > 0) {
+          statusText =
+              '$segCount skip${segCount == 1 ? '' : 's'} · ${fmtDur(savedSec)} saved';
+        } else if (ytId != null) {
+          statusText = 'Linked ($ytId) · 0 skips';
+        } else {
+          statusText = l.podcastSponsorBlockNotLinkedStatus(segCount);
+        }
+
         return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 12, 0),
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: cs.surfaceContainerHighest.withValues(alpha: 0.45),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  ytId != null
-                      ? Icons.fast_forward_rounded
-                      : Icons.link_off_rounded,
-                  size: 16,
-                  color: ytId != null ? widget.accent : cs.onSurfaceVariant,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    statusText,
-                    style: tt.labelMedium?.copyWith(color: cs.onSurfaceVariant),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (_refreshing)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8),
-                    child: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                Row(
+                  children: [
+                    Icon(
+                      enabled && (ytId != null || segCount > 0)
+                          ? Icons.fast_forward_rounded
+                          : Icons.link_off_rounded,
+                      size: 16,
+                      color: enabled && (ytId != null || segCount > 0)
+                          ? widget.accent
+                          : cs.onSurfaceVariant,
                     ),
-                  )
-                else
-                  IconButton(
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    tooltip: l.podcastChaptersRefreshTooltip,
-                    visualDensity: VisualDensity.compact,
-                    onPressed: _refreshChapters,
-                  ),
-                TextButton(
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                  ),
-                  onPressed: () => _showLinkDialog(context),
-                  child: Text(
-                    ytId != null
-                        ? l.podcastSponsorBlockChangeButton
-                        : l.podcastSponsorBlockLinkButton,
-                  ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: segCount > 0
+                            ? () => _showSegmentsDialog(context)
+                            : null,
+                        child: Text(
+                          statusText,
+                          style: tt.labelMedium?.copyWith(
+                            color: enabled
+                                ? cs.onSurface
+                                : cs.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    if (_refreshing)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    else
+                      IconButton(
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        tooltip: l.podcastChaptersRefreshTooltip,
+                        visualDensity: VisualDensity.compact,
+                        onPressed: _refreshChapters,
+                      ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      onPressed: () => _showLinkDialog(context),
+                      child: Text(
+                        ytId != null
+                            ? l.podcastSponsorBlockChangeButton
+                            : l.podcastSponsorBlockLinkButton,
+                      ),
+                    ),
+                    SizedBox(
+                      height: 28,
+                      child: Switch.adaptive(
+                        value: enabled,
+                        onChanged: (_) => widget.player.toggleSponsorSkip(),
+                      ),
+                    ),
+                  ],
                 ),
+                if (enabled && (ytId != null || segCount > 0)) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.tune_rounded,
+                        size: 14,
+                        color: cs.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          _formatOffsetLabel(alignment),
+                          style: tt.labelSmall?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (segCount > 0)
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            minimumSize: Size.zero,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                          ),
+                          onPressed: () => _showSegmentsDialog(context),
+                          child: Text('Skips', style: tt.labelSmall),
+                        ),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          minimumSize: Size.zero,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 4,
+                          ),
+                        ),
+                        onPressed: () => widget.player.nudgeSponsorOffset(-5),
+                        child: Text('-5s', style: tt.labelSmall),
+                      ),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          minimumSize: Size.zero,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 4,
+                          ),
+                        ),
+                        onPressed: () => widget.player.nudgeSponsorOffset(5),
+                        child: Text('+5s', style: tt.labelSmall),
+                      ),
+                      if (alignment.isManualOverride)
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            minimumSize: Size.zero,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 4,
+                            ),
+                          ),
+                          onPressed: () =>
+                              widget.player.setSponsorOffsetSeconds(null),
+                          child: Text('Auto', style: tt.labelSmall),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

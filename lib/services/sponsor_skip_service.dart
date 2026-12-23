@@ -8,6 +8,26 @@ import 'player_settings.dart';
 
 enum SponsorSegmentKind { sponsor, introOutro, custom }
 
+/// Describes how YouTube SponsorBlock and chapter timestamps align to a
+/// podcast RSS audio file (accounting for dynamic pre-roll and post-roll ads).
+class SponsorAlignment {
+  final double preRollOffsetSeconds;
+  final double postRollDurationSeconds;
+  final bool isManualOverride;
+  final double rawDeltaSeconds;
+
+  const SponsorAlignment({
+    this.preRollOffsetSeconds = 0.0,
+    this.postRollDurationSeconds = 0.0,
+    this.isManualOverride = false,
+    this.rawDeltaSeconds = 0.0,
+  });
+
+  static const SponsorAlignment zero = SponsorAlignment();
+
+  bool get hasShift => preRollOffsetSeconds.abs() >= 0.5;
+}
+
 class SponsorSegment {
   final double start;
   final double end;
@@ -573,40 +593,161 @@ class SponsorSkipService {
     return null;
   }
 
-  /// Aligns YouTube SponsorBlock segments to a podcast RSS audio file when
-  /// dynamic ad insertion (e.g. Megaphone) prepends a pre-roll ad (10s–180s)
-  /// to the podcast audio. Shifts all YouTube timestamps by `+delta` and adds
-  /// a `0..delta` pre-roll ad segment so the injected ad is skipped too.
+  /// Returns the cached YouTube video duration (in seconds) from a prior
+  /// SponsorBlock lookup for [videoId], or `null` if unknown.
+  static double? getCachedVideoDuration(String videoId) =>
+      _sponsorBlockDurationCache[videoId];
+
+  /// Computes the pre-roll shift and post-roll duration needed to align
+  /// YouTube timestamps to a podcast RSS audio file.
+  ///
+  /// Dynamic ad insertion (DAI, e.g. Megaphone/Libsyn/Acast) commonly injects:
+  /// - 0s when `delta < 8s` (no DAI)
+  /// - A single pre-roll ad when `8s <= delta <= 42s`
+  /// - A symmetric ~30s pre-roll + ~20-45s post-roll pod when `42s < delta <= 75s`
+  /// - A split pre/post pod (`delta / 2` each) when `75s < delta <= 240s`
+  ///
+  /// When [manualOffsetSeconds] is provided, it overrides the auto pre-roll
+  /// shift directly while preserving any remaining post-roll duration.
+  static SponsorAlignment computeAlignment({
+    required double episodeDurationSeconds,
+    required double? ytVideoDurationSeconds,
+    double? manualOffsetSeconds,
+  }) {
+    final hasValidDurs = episodeDurationSeconds > 60 &&
+        ytVideoDurationSeconds != null &&
+        ytVideoDurationSeconds > 60;
+    final rawDelta =
+        hasValidDurs ? (episodeDurationSeconds - ytVideoDurationSeconds) : 0.0;
+
+    if (manualOffsetSeconds != null) {
+      final postRoll = (hasValidDurs &&
+              rawDelta > manualOffsetSeconds + 8.0 &&
+              rawDelta <= 240.0)
+          ? (rawDelta - manualOffsetSeconds).clamp(0.0, 120.0)
+          : 0.0;
+      return SponsorAlignment(
+        preRollOffsetSeconds: manualOffsetSeconds,
+        postRollDurationSeconds: postRoll,
+        isManualOverride: true,
+        rawDeltaSeconds: rawDelta,
+      );
+    }
+
+    if (!hasValidDurs || rawDelta < 8.0 || rawDelta > 240.0) {
+      return SponsorAlignment(rawDeltaSeconds: rawDelta);
+    }
+
+    if (rawDelta <= 42.0) {
+      return SponsorAlignment(
+        preRollOffsetSeconds: rawDelta,
+        postRollDurationSeconds: 0.0,
+        rawDeltaSeconds: rawDelta,
+      );
+    }
+
+    if (rawDelta <= 75.0) {
+      // Standard podcast DAI (e.g. Megaphone) injects a 30s pre-roll ad plus
+      // a 20-45s post-roll ad (total delta ~50-75s).
+      final preRoll = rawDelta >= 50.0 ? 30.0 : rawDelta / 2.0;
+      final postRoll = (rawDelta - preRoll).clamp(0.0, 60.0);
+      return SponsorAlignment(
+        preRollOffsetSeconds: preRoll,
+        postRollDurationSeconds: postRoll,
+        rawDeltaSeconds: rawDelta,
+      );
+    }
+
+    final half = rawDelta / 2.0;
+    return SponsorAlignment(
+      preRollOffsetSeconds: half,
+      postRollDurationSeconds: half,
+      rawDeltaSeconds: rawDelta,
+    );
+  }
+
+  /// Aligns YouTube SponsorBlock segments to a podcast RSS audio file using
+  /// [computeAlignment], shifting all YouTube timestamps by `+preRoll` and
+  /// adding pre-roll / post-roll ad skip segments when DAI is detected.
   static List<SponsorSegment> alignSponsorBlockSegments(
     List<SponsorSegment> segments, {
     required double episodeDurationSeconds,
     required double? ytVideoDurationSeconds,
+    double? manualOffsetSeconds,
   }) {
-    if (segments.isEmpty ||
-        episodeDurationSeconds <= 60 ||
-        ytVideoDurationSeconds == null ||
-        ytVideoDurationSeconds <= 60) {
+    if (segments.isEmpty) return segments;
+    final alignment = computeAlignment(
+      episodeDurationSeconds: episodeDurationSeconds,
+      ytVideoDurationSeconds: ytVideoDurationSeconds,
+      manualOffsetSeconds: manualOffsetSeconds,
+    );
+
+    final preRoll = alignment.preRollOffsetSeconds;
+    final postRoll = alignment.postRollDurationSeconds;
+    if (preRoll.abs() < 0.5 && postRoll < 5.0) {
       return segments;
     }
-    final delta = episodeDurationSeconds - ytVideoDurationSeconds;
-    if (delta < 10.0 || delta > 180.0) return segments;
 
-    final shifted = <SponsorSegment>[
-      SponsorSegment(
-        start: 0.0,
-        end: delta,
-        label: 'Pre-roll ad',
-        kind: SponsorSegmentKind.sponsor,
-      ),
-      for (final s in segments)
+    final maxDur = episodeDurationSeconds > 0
+        ? episodeDurationSeconds
+        : double.infinity;
+
+    final aligned = <SponsorSegment>[
+      if (preRoll >= 5.0)
         SponsorSegment(
-          start: (s.start + delta).clamp(0.0, episodeDurationSeconds),
-          end: (s.end + delta).clamp(0.0, episodeDurationSeconds),
-          label: s.label,
-          kind: s.kind,
+          start: 0.0,
+          end: preRoll.clamp(0.0, maxDur),
+          label: 'Pre-roll ad',
+          kind: SponsorSegmentKind.sponsor,
+        ),
+      for (final s in segments)
+        if ((s.end + preRoll).clamp(0.0, maxDur) >
+            (s.start + preRoll).clamp(0.0, maxDur) + 0.5)
+          SponsorSegment(
+            start: (s.start + preRoll).clamp(0.0, maxDur),
+            end: (s.end + preRoll).clamp(0.0, maxDur),
+            label: s.label,
+            kind: s.kind,
+          ),
+      if (postRoll >= 5.0 &&
+          episodeDurationSeconds > postRoll + 10.0)
+        SponsorSegment(
+          start: (episodeDurationSeconds - postRoll)
+              .clamp(0.0, episodeDurationSeconds),
+          end: episodeDurationSeconds,
+          label: 'Post-roll ad',
+          kind: SponsorSegmentKind.sponsor,
         ),
     ];
-    return mergeSegments(shifted);
+    return mergeSegments(aligned);
+  }
+
+  /// Shifts YouTube-sourced chapters by [offsetSeconds] so chapter timestamps
+  /// stay in sync with aligned SponsorBlock segments on DAI podcasts.
+  static List<Map<String, dynamic>> shiftChapters(
+    List<Map<String, dynamic>> chapters, {
+    required double offsetSeconds,
+    double totalDuration = 0,
+  }) {
+    if (chapters.isEmpty || offsetSeconds.abs() < 0.5) {
+      return chapters.map((c) => Map<String, dynamic>.from(c)).toList();
+    }
+    final maxDur = totalDuration > 0 ? totalDuration : double.infinity;
+    final shifted = <Map<String, dynamic>>[];
+    for (int i = 0; i < chapters.length; i++) {
+      final c = chapters[i];
+      final rawStart = (c['start'] as num?)?.toDouble() ?? 0.0;
+      final rawEnd = (c['end'] as num?)?.toDouble() ?? (rawStart + 60.0);
+      final start = (rawStart + offsetSeconds).clamp(0.0, maxDur);
+      final end = (rawEnd + offsetSeconds).clamp(start + 1.0, maxDur > start + 1.0 ? maxDur : start + 1.0);
+      shifted.add({
+        ...c,
+        'id': i,
+        'start': start,
+        'end': end,
+      });
+    }
+    return shifted;
   }
 
   /// Queries SponsorBlock's privacy-preserving hash-prefix API for [videoId].
@@ -616,6 +757,8 @@ class SponsorSkipService {
     List<String> categories = PlayerSettings.defaultSponsorBlockCategories,
     bool includeIntroOutro = false,
     double episodeDurationSeconds = 0,
+    double? manualOffsetSeconds,
+    bool applyAlignment = true,
     http.Client? client,
   }) async {
     final effectiveCats = <String>{
@@ -628,10 +771,13 @@ class SponsorSkipService {
 
     final cacheKey = '$videoId|${effectiveCats.join(',')}';
     if (client == null && _sponsorBlockCache.containsKey(cacheKey)) {
+      final raw = _sponsorBlockCache[cacheKey]!;
+      if (!applyAlignment) return raw;
       return alignSponsorBlockSegments(
-        _sponsorBlockCache[cacheKey]!,
+        raw,
         episodeDurationSeconds: episodeDurationSeconds,
         ytVideoDurationSeconds: _sponsorBlockDurationCache[videoId],
+        manualOffsetSeconds: manualOffsetSeconds,
       );
     }
 
@@ -671,10 +817,12 @@ class SponsorSkipService {
           _sponsorBlockDurationCache[videoId] = ytDuration;
         }
       }
+      if (!applyAlignment) return segments;
       return alignSponsorBlockSegments(
         segments,
         episodeDurationSeconds: episodeDurationSeconds,
         ytVideoDurationSeconds: ytDuration,
+        manualOffsetSeconds: manualOffsetSeconds,
       );
     } catch (e) {
       debugPrint('[SponsorBlock] Failed to fetch segments for $videoId: $e');
@@ -713,10 +861,20 @@ class SponsorSkipService {
       return cached.isEmpty ? null : cached;
     }
 
+    // Avoid duplicating show title words that already appear in episodeTitle
+    // (e.g. show "The WAN Show" + episode "... - WAN Show December 18, 2026").
+    final epNorm = _normalizeForMatch(cleanEpisode);
+    final showTokens = _significantTokens(cleanShow);
+    final showAlreadyInEp = showTokens.isNotEmpty &&
+        showTokens.every((t) => epNorm.contains(t));
+
     final queries = <String>[
-      if (cleanShow.isNotEmpty) '$cleanShow $cleanEpisode',
-      if (cleanShow.isEmpty || _significantTokens(cleanEpisode).length >= 3)
+      if (cleanShow.isNotEmpty && !showAlreadyInEp) '$cleanShow $cleanEpisode',
+      if (showAlreadyInEp ||
+          cleanShow.isEmpty ||
+          _significantTokens(cleanEpisode).length >= 3)
         cleanEpisode,
+      if (cleanShow.isNotEmpty && showAlreadyInEp) '$cleanShow $cleanEpisode',
     ];
 
     final httpClient = client ?? http.Client();

@@ -2053,6 +2053,46 @@ class PlayerSettings {
     }
   }
 
+  /// Persisted auto-matched YouTube video ID for a podcast episode so repeat
+  /// plays skip YouTube search and fetch SponsorBlock immediately.
+  static Future<String?> getPodcastCachedYouTubeId(
+    String itemId,
+    String episodeId,
+  ) => ScopedPrefs.getString('podcastYtAutoId_${itemId}_$episodeId');
+
+  static Future<void> setPodcastCachedYouTubeId(
+    String itemId,
+    String episodeId,
+    String? videoId,
+  ) async {
+    final key = 'podcastYtAutoId_${itemId}_$episodeId';
+    if (videoId == null || videoId.trim().isEmpty) {
+      await ScopedPrefs.remove(key);
+    } else {
+      await ScopedPrefs.setString(key, videoId.trim());
+    }
+  }
+
+  /// Optional per-episode manual SponsorBlock/chapter sync offset (in seconds).
+  /// `null` means automatic DAI alignment.
+  static Future<double?> getPodcastSponsorOffset(
+    String itemId,
+    String episodeId,
+  ) => ScopedPrefs.getDouble('podcastSponsorOffset_${itemId}_$episodeId');
+
+  static Future<void> setPodcastSponsorOffset(
+    String itemId,
+    String episodeId,
+    double? offsetSeconds,
+  ) async {
+    final key = 'podcastSponsorOffset_${itemId}_$episodeId';
+    if (offsetSeconds == null) {
+      await ScopedPrefs.remove(key);
+    } else {
+      await ScopedPrefs.setDouble(key, offsetSeconds);
+    }
+  }
+
   static const List<String> defaultSponsorBlockCategories = [
     'sponsor',
     'selfpromo',
