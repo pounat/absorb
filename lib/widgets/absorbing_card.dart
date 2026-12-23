@@ -26,7 +26,6 @@ import 'overlay_toast.dart';
 import '../services/ebook_cache.dart';
 import '../services/find_in_ebook.dart';
 import '../services/book_words.dart';
-import '../services/narration_service.dart';
 import '../services/lyrics_service.dart';
 import '../services/transcript_line_store.dart';
 import 'card_words.dart';
@@ -1269,16 +1268,9 @@ class AbsorbingCardState extends State<AbsorbingCard>
     }
   }
 
-  /// The words of the narrated EPUB [item] comes with, from its details.
-  Future<List<TranscriptLine>?> _bookWords(Map<String, dynamic> item) async {
-    final api = context.read<AuthProvider>().apiService;
-    final id = _itemId, title = _title, inline = _ebookFile;
-    if (api != null && NarrationService.instance.hasReadAlongToLookFor(api, item)) {
-      await NarrationService.instance.findReadAlong(api, item);
-    }
-    final ebookFile = resolveEbookFile(item) ?? await cachedEbookFileFor(id) ?? inline;
-    return ebookFile == null ? null : BookWords.of(api, id, ebookFile, title);
-  }
+  Future<List<TranscriptLine>?> _bookWords(Map<String, dynamic> item) =>
+      BookWords.forItem(context.read<AuthProvider>().apiService, {...item, 'id': _itemId},
+          title: _title, inline: _ebookFile);
 
   /// The cover, or the words where it was. One leaves before the other comes:
   /// up and down on a tall card, and [across] one that is wider than tall.

@@ -17,6 +17,22 @@ class BookWords {
 
   static final Map<String, ({MediaOverlay timings, List<TranscriptLine> lines})> _kept = {};
 
+  /// The words of the narrated EPUB [item] comes with, from its details.
+  /// [inline] is the ebook file the caller already has, if nothing else says.
+  static Future<List<TranscriptLine>?> forItem(
+    ApiService? api,
+    Map<String, dynamic> item, {
+    required String title,
+    Map<String, dynamic>? inline,
+  }) async {
+    final itemId = item['id'] as String;
+    if (api != null && NarrationService.instance.hasReadAlongToLookFor(api, item)) {
+      await NarrationService.instance.findReadAlong(api, item);
+    }
+    final ebookFile = resolveEbookFile(item) ?? await cachedEbookFileFor(itemId) ?? inline;
+    return ebookFile == null ? null : of(api, itemId, ebookFile, title);
+  }
+
   /// Null when the book's audio has no timings or its EPUB can't be read.
   static Future<List<TranscriptLine>?> of(
     ApiService? api,

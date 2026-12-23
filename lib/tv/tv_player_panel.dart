@@ -9,7 +9,9 @@ import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
 import '../services/ebook_cache.dart';
 import '../services/equalizer_service.dart';
-import '../services/narrated_books.dart';
+import '../services/book_words.dart';
+import '../services/lyrics_service.dart';
+import '../services/narration_service.dart';
 import '../widgets/absorb_wave_icon.dart';
 import '../widgets/card_buttons.dart';
 import '../widgets/card_playback_controls.dart';
@@ -57,6 +59,8 @@ class _TvPlayerPanelState extends State<TvPlayerPanel> {
   void initState() {
     super.initState();
     _player.addListener(_changed);
+    LyricsService.instance.addListener(_onWords);
+    tvWordsWanted.addListener(_onWanted);
     _tick = Timer.periodic(const Duration(seconds: 1), (_) => _changed());
     PlayerSettings.settingsChanged.addListener(_loadOrder);
     _loadOrder();
@@ -72,6 +76,8 @@ class _TvPlayerPanelState extends State<TvPlayerPanel> {
     _tick?.cancel();
     PlayerSettings.settingsChanged.removeListener(_loadOrder);
     _player.removeListener(_changed);
+    LyricsService.instance.removeListener(_onWords);
+    tvWordsWanted.removeListener(_onWanted);
     _playFocus.dispose();
     super.dispose();
   }
@@ -87,14 +93,21 @@ class _TvPlayerPanelState extends State<TvPlayerPanel> {
   }
 
   void _changed() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    _follow();
   }
 
   // The shelf entry is lean; the full item says whether there's an ebook.
   Future<void> _loadFull() async {
     final api = context.read<AuthProvider>().apiService;
     final full = await api?.getLibraryItem(_itemId);
-    if (mounted && full != null) setState(() => _full = full);
+    if (!mounted || full == null) return;
+    setState(() => _full = full);
+    // An Audiobookshelf book only says it has an EPUB, not that it reads along.
+    if (api == null || _narrated || !NarrationService.instance.hasReadAlongToLookFor(api, full)) return;
+    await NarrationService.instance.findReadAlong(api, full);
+    if (mounted) setState(() {});
   }
 
   Map<String, dynamic>? get _ebookFile => _media['ebookFile'] as Map<String, dynamic>?;
@@ -104,7 +117,46 @@ class _TvPlayerPanelState extends State<TvPlayerPanel> {
     final file = _ebookFile;
     return file != null && ebookExtFromFile(file) == '.epub';
   }
-  bool get _narrated => _episodeId == null && (NarratedBooks.contains(_itemId) || _media['narration'] != null);
+  bool get _narrated =>
+      _episodeId == null && tvReadsAlong(context.read<AuthProvider>().apiService, _full ?? widget.item);
+
+  bool get _wordsOn => tvWordsWanted.value == _key || LyricsService.instance.coversArtFor(_key);
+  bool _wordsLit = false;
+
+  // The words tell of every line, and only on or off matters here.
+  void _onWords() {
+    if (mounted && _wordsOn != _wordsLit) setState(() {});
+  }
+
+  void _onWanted() {
+    _onWords();
+    _follow();
+  }
+
+  /// The words where the cover is, on and off. A book that isn't loaded yet
+  /// starts, and they come up with it.
+  void _readAlong() {
+    if (_wordsOn) {
+      tvWordsWanted.value = null;
+      if (LyricsService.instance.coversArtFor(_key)) LyricsService.instance.disable();
+      return;
+    }
+    tvWordsWanted.value = _key;
+    if (!_active) _play();
+  }
+
+  Future<void> _follow() async {
+    if (!mounted || tvWordsWanted.value != _key || !_active) return;
+    tvWordsWanted.value = null;
+    final l = AppLocalizations.of(context)!;
+    final api = context.read<AuthProvider>().apiService;
+    final title = tvItemNames(_full ?? widget.item).title;
+    final shown = await LyricsService.instance.followBook(() async {
+      final item = await NarrationService.instance.itemToFollow(api, _itemId);
+      return item == null ? null : BookWords.forItem(api, item, title: title, inline: _ebookFile);
+    });
+    if (!shown && mounted) showOverlayToast(context, l.lyricsNoWords, icon: Icons.auto_stories_rounded);
+  }
 
   Color get _accent => Theme.of(context).colorScheme.primary;
 
@@ -123,7 +175,9 @@ class _TvPlayerPanelState extends State<TvPlayerPanel> {
       _player.togglePlayPause(fromUi: true);
     } else {
       setState(() => _starting = true);
-      startTvPlayback(context, _full ?? widget.item, episode: _episode);
+      startTvPlayback(context, _full ?? widget.item, episode: _episode, onFailed: () {
+        if (mounted) setState(() => _starting = false);
+      });
     }
   }
 
@@ -175,6 +229,7 @@ class _TvPlayerPanelState extends State<TvPlayerPanel> {
 
     final active = _active;
     if (active) _starting = false;
+    final wordsOn = _wordsLit = _wordsOn;
     final total = active ? _player.totalDuration : (_media['duration'] as num?)?.toDouble() ?? 0;
     final saved = lib.getProgressData(_key);
     final pct = (saved?['progress'] as num?)?.toDouble() ?? 0;
@@ -197,12 +252,13 @@ class _TvPlayerPanelState extends State<TvPlayerPanel> {
     final libraryId = widget.item['libraryId'] as String?;
 
     // The card's own buttons, two to a row as on the phone.
-    Widget wide(IconData icon, String label, VoidCallback onTap) => CardWideButton(
+    Widget wide(IconData icon, String label, VoidCallback onTap, {bool on = false}) => CardWideButton(
           icon: icon,
           label: label,
           accent: accent,
           isActive: true,
           alwaysEnabled: true,
+          highlighted: on,
           onTap: onTap,
         );
     // All of them whether the book is loaded yet or not, under the names
@@ -214,8 +270,12 @@ class _TvPlayerPanelState extends State<TvPlayerPanel> {
       'bookmarks':
           CardBookmarkButtonInline(player: _player, accent: accent, isActive: active, itemId: _itemId, episodeId: _episodeId),
       'night': wide(Icons.bedtime_rounded, l.tvNightMode, TvNightMode.start),
-      if (_epub && _narrated) 'lyrics': wide(Icons.auto_stories_rounded, l.readAlong, () => _read(along: true)),
-      if (_epub) 'ebook': wide(Icons.menu_book_rounded, l.tvRead, _read),
+      if (_narrated) 'lyrics': wide(Icons.auto_stories_rounded, l.readAlong, _readAlong, on: wordsOn),
+      // Following along already, the reader carries on doing so.
+      if (_epub)
+        'ebook': _narrated
+            ? wide(Icons.menu_book_rounded, l.tvOpenInReader, () => _read(along: wordsOn || playing))
+            : wide(Icons.menu_book_rounded, l.tvRead, _read),
       'equalizer': ListenableBuilder(
         listenable: EqualizerService(),
         builder: (context, _) => CardWideButton(

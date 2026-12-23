@@ -7,11 +7,28 @@ import 'package:provider/provider.dart';
 import '../main.dart' show rootNavigatorKey;
 import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
+import '../services/api_service.dart';
 import '../services/audio_player_service.dart';
+import '../services/narrated_books.dart';
+import '../services/narration_service.dart';
 import '../utils/cover_accent.dart';
 import '../widgets/glass_look.dart' show solidCoverBackground;
 import '../widgets/overlay_toast.dart';
 import 'tv_cover_tile.dart';
+
+/// The Absorbing key of the book whose words were asked for before it was
+/// loaded in the player. They come up once it is.
+final tvWordsWanted = ValueNotifier<String?>(null);
+
+/// Whether [item] has an EPUB timed to the audio it plays, so Read along can
+/// follow it. A TV can't make a transcript for any other book.
+bool tvReadsAlong(ApiService? api, Map<String, dynamic> item) {
+  final id = item['id'];
+  return NarratedBooks.contains(id) ||
+      (item['media'] as Map?)?['narration'] != null ||
+      NarrationService.readAlongBesideAudio(item) ||
+      (id is String && api is BookOrbitApiService && api.knownNarrated(id));
+}
 
 /// Where [key]'s widget sits on screen, for growing the player out of it.
 Rect? tvRectOf(GlobalKey key) {
@@ -25,11 +42,13 @@ Map<String, dynamic>? tvEpisodeOf(Map<String, dynamic> item) => (item['recentEpi
 
 /// Starts [item], or [episode] of it, unless it is already the one loaded,
 /// in which case it just plays. Returns the map the player card shows.
+/// [onFailed] hears when it couldn't start, after the toast that says why.
 Future<Map<String, dynamic>> startTvPlayback(
   BuildContext context,
   Map<String, dynamic> item, {
   Map<String, dynamic>? episode,
   bool fromStart = false,
+  VoidCallback? onFailed,
 }) async {
   final api = context.read<AuthProvider>().apiService;
   final lib = context.read<LibraryProvider>();
@@ -75,6 +94,8 @@ Future<Map<String, dynamic>> startTvPlayback(
       forceStartTime: fromStart,
     );
     if (error != null) {
+      tvWordsWanted.value = null;
+      onFailed?.call();
       final ctx = rootNavigatorKey.currentContext;
       if (ctx != null) showOverlayToast(ctx, error, icon: Icons.error_outline_rounded);
       return;
