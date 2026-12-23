@@ -96,15 +96,34 @@ class _TvKeyboardState extends State<_TvKeyboard> {
     ['~', '`', '|', '<', '>', '[', ']', '{', '}', '.'],
   ];
 
+  // Tells the TV a text box is being typed in, without opening the TV's own
+  // keyboard. A phone used as the remote can only type into one.
+  late final _PhoneTyping _phone = _PhoneTyping(
+    value: () => widget.controller.value,
+    onTyped: _typedOnPhone,
+    onAction: () {
+      if (mounted) _leave(TvKeyboardResult.done);
+    },
+  );
+
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_redraw);
+    _phone.open(obscure: widget.obscure, multiline: widget.multiline, search: widget.search);
+  }
+
+  void _typedOnPhone(TextEditingValue value) {
+    if (!mounted) return;
+    final changed = value.text != widget.controller.text;
+    widget.controller.value = value;
+    if (changed) widget.onChanged?.call(value.text);
   }
 
   @override
   void dispose() {
     widget.controller.removeListener(_redraw);
+    _phone.close();
     for (final node in _nodes.values) {
       node.dispose();
     }
@@ -129,6 +148,7 @@ class _TvKeyboardState extends State<_TvKeyboard> {
   }
 
   void _redraw() {
+    _phone.show(widget.controller.value);
     if (mounted) setState(() {});
   }
 
@@ -294,6 +314,102 @@ class _TvKeyboardState extends State<_TvKeyboard> {
       ),
     );
   }
+}
+
+/// The link to the TV's text input while Absorb's keyboard is up. Text that
+/// arrives over it was typed on a phone, or spoken to it.
+class _PhoneTyping with TextInputClient {
+  final TextEditingValue Function() value;
+  final ValueChanged<TextEditingValue> onTyped;
+  final VoidCallback onAction;
+
+  _PhoneTyping({required this.value, required this.onTyped, required this.onAction});
+
+  static const _tv = MethodChannel('com.barnabas.absorb/tv_keyboard');
+
+  TextInputConnection? _link;
+  // What the TV was last told or last sent, so a change is not sent back.
+  TextEditingValue? _known;
+
+  void open({required bool obscure, required bool multiline, required bool search}) {
+    // Sent first, so the TV sees a text editor by the time the text box is
+    // attached below.
+    _tv.invokeMethod<void>('holdTextBox', true).catchError((_) {});
+    try {
+      final link = TextInput.attach(
+        this,
+        TextInputConfiguration(
+          inputType: multiline
+              ? TextInputType.multiline
+              : obscure
+                  ? TextInputType.visiblePassword
+                  : TextInputType.text,
+          obscureText: obscure,
+          autocorrect: false,
+          enableSuggestions: false,
+          inputAction: multiline
+              ? TextInputAction.newline
+              : search
+                  ? TextInputAction.search
+                  : TextInputAction.done,
+        ),
+      );
+      _link = link;
+      _known = value();
+      link.setEditingState(_known!);
+    } catch (e) {
+      debugPrint('[TvKeyboard] the TV would not take a text box: $e');
+    }
+  }
+
+  void show(TextEditingValue now) {
+    final link = _link;
+    if (link == null || !link.attached || now == _known) return;
+    _known = now;
+    link.setEditingState(now);
+  }
+
+  void close() {
+    final link = _link;
+    _link = null;
+    if (link != null && link.attached) link.close();
+    _release();
+  }
+
+  void _release() {
+    _tv.invokeMethod<void>('holdTextBox', false).catchError((_) {});
+  }
+
+  @override
+  TextEditingValue? get currentTextEditingValue => value();
+
+  @override
+  AutofillScope? get currentAutofillScope => null;
+
+  @override
+  void updateEditingValue(TextEditingValue value) {
+    if (_link == null) return;
+    _known = value;
+    onTyped(value);
+  }
+
+  @override
+  void performAction(TextInputAction action) {
+    if (_link == null || action == TextInputAction.newline) return;
+    onAction();
+  }
+
+  @override
+  void connectionClosed() => _link = null;
+
+  @override
+  void performPrivateCommand(String action, Map<String, dynamic> data) {}
+
+  @override
+  void showAutocorrectionPromptRect(int start, int end) {}
+
+  @override
+  void updateFloatingCursor(RawFloatingCursorPoint point) {}
 }
 
 class _Key extends StatefulWidget {

@@ -887,11 +887,9 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   void _queueSetupLink(Uri uri) {
-    if (TvPairLink.isTvLink(uri)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _openTvLink(uri));
-      return;
-    }
-    if (!SetupLinkService.isSetupLink(uri)) return;
+    // A TV's code waits its turn like a setup link: opened by the link, the
+    // app has not loaded its saved sign-in yet.
+    if (!TvPairLink.isTvLink(uri) && !SetupLinkService.isSetupLink(uri)) return;
     if (_pendingSetupLink == uri || _activeSetupLink == uri) return;
     _pendingSetupLink = uri;
     _tryHandleSetupLink();
@@ -920,6 +918,10 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   Future<void> _handleSetupLink(Uri link) async {
+    if (TvPairLink.isTvLink(link)) {
+      _openTvLink(link);
+      return;
+    }
     await handleSetupLinkLogin(context, link);
   }
 
