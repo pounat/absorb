@@ -1,7 +1,7 @@
 name: absorb
 description: An Audiobookshelf Client
 publish_to: 'none'
-version: 1.15.1+321
+version: 1.16.0+322
 
 environment:
   sdk: '>=3.10.0 <4.0.0'
