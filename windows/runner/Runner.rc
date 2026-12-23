@@ -52,7 +52,11 @@ END
 
 // Icon with lowest ID value placed first to ensure application icon
 // remains consistent on all systems.
+#ifdef ABSORB_DEV
+IDI_APP_ICON            ICON                    "resources\\app_icon_dev.ico"
+#else
 IDI_APP_ICON            ICON                    "resources\\app_icon.ico"
+#endif
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -70,6 +74,14 @@ IDI_APP_ICON            ICON                    "resources\\app_icon.ico"
 #define VERSION_AS_STRING FLUTTER_VERSION
 #else
 #define VERSION_AS_STRING "1.0.0"
+#endif
+
+// The product name is also where Windows keeps the app's settings, so a dev
+// build has its own.
+#ifdef ABSORB_DEV
+#define APP_TITLE "Absorb Dev"
+#else
+#define APP_TITLE "Absorb"
 #endif
 
 VS_VERSION_INFO VERSIONINFO
@@ -90,12 +102,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "Barnabas" "\0"
-            VALUE "FileDescription", "Absorb" "\0"
+            VALUE "FileDescription", APP_TITLE "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "absorb" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 Barnabas" "\0"
             VALUE "OriginalFilename", "absorb.exe" "\0"
-            VALUE "ProductName", "Absorb" "\0"
+            VALUE "ProductName", APP_TITLE "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

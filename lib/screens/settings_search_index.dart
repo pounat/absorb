@@ -24,6 +24,7 @@ List<SettingSearchEntry> settingsSearchEntries(
   String background = 'glow',
   bool eink = false,
   bool ownColor = false,
+  bool podcasts = false,
 }) {
   final l = AppLocalizations.of(context)!;
   final w = Wording.of(context);
@@ -62,6 +63,8 @@ List<SettingSearchEntry> settingsSearchEntries(
     if (!eink)
       SettingSearchEntry('Appearance', l.sectionAppearance, l.cardButtonFill, [l.cardButtonFillSubtitle, l.cardButtonFillClear, l.cardButtonFillSubtle, l.cardButtonFillSolid]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.cardButtonShape, [l.cardButtonShapeSubtitle, l.cardButtonShapePills, l.cardButtonShapeRound, l.cardButtonShapeBar]),
+    if (AppPlatform.isWindows)
+      SettingSearchEntry('General', l.sectionGeneral, l.startWithWindowsLabel, [l.startWithWindowsSubtitle]),
     SettingSearchEntry('General', l.sectionGeneral, l.settingsClassicWording, [l.settingsClassicWordingOnSubtitle, l.settingsClassicWordingOffSubtitle]),
     if (AppPlatform.lacksPhonePlugins)
       SettingSearchEntry('General', l.sectionGeneral, l.keyboardShortcuts, const []),
@@ -164,6 +167,8 @@ List<SettingSearchEntry> settingsSearchEntries(
       SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.downloadOverWifiOnly, [l.downloadOverWifiOnSubtitle, l.downloadOverWifiOffSubtitle]),
       SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.autoDownloadOnWifi, [l.autoDownloadOnWifiOnSubtitle, l.autoDownloadOnWifiOffSubtitle]),
       SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.settingsAutoDownloadSeries, [l.settingsAutoDownloadSeriesOnSubtitle, l.settingsAutoDownloadSeriesOffSubtitle]),
+      if (podcasts)
+        SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.settingsAutoDownloadShows, [l.settingsAutoDownloadShowsOnSubtitle, l.settingsAutoDownloadShowsOffSubtitle]),
       SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.concurrentDownloads, const []),
       SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.autoDownload, [l.autoDownloadSubtitle]),
       SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.keepNext, const []),
@@ -207,7 +212,8 @@ List<SettingSearchEntry> settingsSearchEntries(
     SettingSearchEntry('Issues & Support', l.sectionIssuesAndSupport, l.clearLogs, const []),
 
     // ── Advanced ──
-    SettingSearchEntry('Advanced', l.sectionAdvanced, l.navHoldSettingTitle, [l.navHoldSettingSubtitle]),
+    if (!desktop)
+      SettingSearchEntry('Advanced', l.sectionAdvanced, l.navHoldSettingTitle, [l.navHoldSettingSubtitle]),
     SettingSearchEntry('Advanced', l.sectionAdvanced, l.localServer, [l.localServerOnConnectedSubtitle, l.localServerOnRemoteSubtitle, l.localServerOffSubtitle, l.localServerUrlLabel]),
     SettingSearchEntry('Advanced', l.sectionAdvanced, l.trustAllCertificates, [l.trustAllCertificatesOnSubtitle, l.trustAllCertificatesOffSubtitle]),
     if (AppPlatform.isAndroid)

@@ -79,6 +79,8 @@ class UpdateCheckerService {
 
   static bool _updatesFromGitHub() {
     if (kIsWeb) return false;
+    // A dev build holds work that no release has yet.
+    if (const bool.fromEnvironment('DEV_BUILD')) return false;
     if (AppPlatform.isAndroid) return const bool.fromEnvironment('GITHUB_BUILD');
     if (!AppPlatform.isWindows) return false;
     try {

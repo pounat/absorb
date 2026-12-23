@@ -51,7 +51,11 @@ class LogService {
     }
 
     final dir = await getApplicationDocumentsDirectory();
-    _logFile = File('${dir.path}/absorb_logs.txt');
+    // On Windows this is the user's own Documents folder, shared with the
+    // released app when a dev build is installed beside it.
+    _logFile = File(_isDevBuild && AppPlatform.isWindows
+        ? '${dir.path}/absorb_dev_logs.txt'
+        : '${dir.path}/absorb_logs.txt');
 
     // Auto-clear if log is older than 24 hours.
     // Track creation time via a sidecar file since lastModified updates

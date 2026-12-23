@@ -22,6 +22,7 @@ import '../services/user_account_service.dart';
 import '../services/log_service.dart';
 import '../services/scoped_prefs.dart';
 import '../services/socket_service.dart';
+import '../services/start_at_login.dart';
 import '../screens/login_screen.dart';
 import '../screens/app_shell.dart';
 import '../build_info.dart';
@@ -378,10 +379,14 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _fullScreenPlayer = false;
   bool _lockPortrait = false;
   bool _autoSeriesDownloadDefault = false;
+  bool _autoShowDownloadDefault = false;
   // card button layout is now managed in the edit sheet (more menu)
   MotionLevel _motionLevel = MotionLevel.normal;
   bool _haptics = true;
   bool _classicWording = false;
+  bool _startAtLogin = false;
+  bool _startAtLoginBusy = false;
+  AppLifecycleListener? _startAtLoginWatch;
   bool _rectangleCovers = false;
   bool _showSubtitles = false;
   String _coverSize = 'medium';
@@ -504,6 +509,31 @@ class SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
+  Future<void> _readStartAtLogin() async {
+    if (_startAtLoginBusy) return;
+    final on = await StartAtLogin.isOn();
+    if (mounted && !_startAtLoginBusy && on != _startAtLogin) setState(() => _startAtLogin = on);
+  }
+
+  Future<void> _setStartAtLogin(bool on) async {
+    if (_startAtLoginBusy) return;
+    final before = _startAtLogin;
+    setState(() {
+      _startAtLoginBusy = true;
+      _startAtLogin = on;
+    });
+    final now = await StartAtLogin.set(on);
+    if (!mounted) return;
+    setState(() {
+      _startAtLoginBusy = false;
+      _startAtLogin = now ?? before;
+    });
+    if (now != on) {
+      showOverlayToast(context, AppLocalizations.of(context)!.startWithWindowsFailed,
+          icon: Icons.error_outline_rounded);
+    }
+  }
+
   Future<void> _setAchievementsOn(bool on) async {
     final api = context.read<AuthProvider>().apiService;
     if (api == null) return;
@@ -574,6 +604,8 @@ class SettingsScreenState extends State<SettingsScreen> {
   String _appVersion = '';
   // The section whose page is open, for the desktop sidebar's highlight.
   String? _expandedSection;
+  Route<void>? _sectionRoute;
+  NavigatorState? _sectionNavigator;
   final Map<String, GlobalKey> _sectionKeys = {};
   final TextEditingController _settingsSearchController = TextEditingController();
   String _settingsQuery = '';
@@ -627,6 +659,11 @@ class SettingsScreenState extends State<SettingsScreen> {
     AppIconService.load();
     _localServerController = TextEditingController();
     _loadSettings();
+    if (StartAtLogin.supported) {
+      _readStartAtLogin();
+      // It can also be switched off in Windows while the app is open.
+      _startAtLoginWatch = AppLifecycleListener(onResume: _readStartAtLogin);
+    }
     WhatsNewPrompt.isEnabled().then((on) {
       if (mounted) setState(() => _whatsNewOn = on);
     });
@@ -638,6 +675,8 @@ class SettingsScreenState extends State<SettingsScreen> {
     _refreshSyncStatus();
     SocketService().addItemsChangedListener(_onServerItemsChanged);
     PlayerSettings.settingsChanged.addListener(_onExternalSettingsChange);
+    // A sync or a restore changes the saved settings under this page.
+    _prefsReloaded = context.read<LibraryProvider>().prefsReloaded..addListener(_loadSettings);
     _lookNotifiers.addListener(_onLookNotifiers);
     expressiveNotifier.addListener(_onExpressiveNotifier);
   }
@@ -707,12 +746,23 @@ class SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
+    // A section's page is drawn from this screen, so it can't outlive it.
+    // The app builds a new shell when the account changes.
+    final route = _sectionRoute;
+    final navigator = _sectionNavigator;
+    if (route != null && navigator != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (route.isActive && navigator.mounted) navigator.removeRoute(route);
+      });
+    }
     SocketService().removeItemsChangedListener(_onServerItemsChanged);
     _issueBadgeDebounce?.cancel();
     PlayerSettings.settingsChanged.removeListener(_onExternalSettingsChange);
+    _prefsReloaded?.removeListener(_loadSettings);
     _lookNotifiers.removeListener(_onLookNotifiers);
     expressiveNotifier.removeListener(_onExpressiveNotifier);
     _localServerController.dispose();
+    _startAtLoginWatch?.dispose();
     _settingsSearchController.dispose();
     _settingsScrollController.dispose();
     _rev.dispose();
@@ -727,6 +777,8 @@ class SettingsScreenState extends State<SettingsScreen> {
     });
     _openSection(entry.sectionId, highlight: entry.title);
   }
+
+  Listenable? _prefsReloaded;
 
   void _onExternalSettingsChange() async {
     final bookMode = await PlayerSettings.getBookQueueMode();
@@ -1532,6 +1584,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final sleepRewind = await PlayerSettings.getSleepRewindSeconds();
     final lockPortrait = await PlayerSettings.getLockPortrait();
     final autoSeriesDownload = await PlayerSettings.getAutoSeriesDownloadDefault();
+    final autoShowDownload = await PlayerSettings.getAutoShowDownloadDefault();
     final longSkipButtons = await PlayerSettings.getLongSkipButtons();
     final longFwd = await PlayerSettings.getLongForwardSkip();
     final longBack = await PlayerSettings.getLongBackSkip();
@@ -1566,6 +1619,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       _sleepRewindSeconds = sleepRewind;
       _lockPortrait = lockPortrait;
       _autoSeriesDownloadDefault = autoSeriesDownload;
+      _autoShowDownloadDefault = autoShowDownload;
       _rmabBaseUrl = rmabBaseUrl;
       _rmabApiToken = rmabApiToken;
       _rewindSettings = s;
@@ -2757,7 +2811,7 @@ class SettingsScreenState extends State<SettingsScreen> {
             SliverToBoxAdapter(
               child: SettingsSearchResults(
                 results: filterSettingEntries(
-                    settingsSearchEntries(context, expressive: _materialExpressive, background: _background, eink: _einkMode, ownColor: _colorSource == 'manual'),
+                    settingsSearchEntries(context, expressive: _materialExpressive, background: _background, eink: _einkMode, ownColor: _colorSource == 'manual', podcasts: lib.hasPodcastLibrary),
                     _settingsQuery),
                 onOpen: _openSearchResult,
               ),
@@ -2938,30 +2992,35 @@ class SettingsScreenState extends State<SettingsScreen> {
     _expandedSection = id;
     FrameWatch.opening(id);
     final body = GlobalKey();
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(
-          builder: (_) => _switchTheme(
-            context,
-            SettingsPage(
-              title: title,
-              // The preview is the phone's card, which the desktop layout
-              // never shows.
-              pinned: switch (id) {
-                'Appearance' when !isDesktopWorkspace(context) =>
-                  const AbsorbingCardPreview(),
-                _ => null,
-              },
-              pinnedHeight: AbsorbingCardPreview.height,
-              child: ListenableBuilder(
-                listenable: _rev,
-                builder: (pageContext, _) => RestOnceOpen(key: body, children: groups(pageContext)),
+    final navigator = Navigator.of(context);
+    final route = MaterialPageRoute<void>(
+      builder: (_) => !mounted
+          ? const SizedBox.shrink()
+          : _switchTheme(
+              context,
+              SettingsPage(
+                title: title,
+                // The preview is the phone's card, which the desktop layout
+                // never shows.
+                pinned: switch (id) {
+                  'Appearance' when !isDesktopWorkspace(context) =>
+                    const AbsorbingCardPreview(),
+                  _ => null,
+                },
+                pinnedHeight: AbsorbingCardPreview.height,
+                child: ListenableBuilder(
+                  listenable: _rev,
+                  builder: (pageContext, _) => RestOnceOpen(key: body, children: groups(pageContext)),
+                ),
               ),
             ),
-          ),
-        ))
-        .then((_) {
-          if (_expandedSection == id) _expandedSection = null;
-        });
+    );
+    _sectionRoute = route;
+    _sectionNavigator = navigator;
+    navigator.push(route).then((_) {
+      if (_expandedSection == id) _expandedSection = null;
+      if (identical(_sectionRoute, route)) _sectionRoute = null;
+    });
     if (highlight == null) return;
     unawaited(() async {
       // The page builds its lower settings a group at a time once it has
@@ -3221,6 +3280,13 @@ class SettingsScreenState extends State<SettingsScreen> {
                 PlayerSettings.setHaptics(v);
                 if (v) Haptics.light();
               } : null,
+            ),
+          if (StartAtLogin.supported)
+            SettingsSwitchTile(
+              title: l.startWithWindowsLabel,
+              subtitle: l.startWithWindowsSubtitle,
+              value: _startAtLogin,
+              onChanged: _startAtLoginBusy ? null : _setStartAtLogin,
             ),
           SettingsSwitchTile(
             title: l.settingsClassicWording,
@@ -4950,6 +5016,18 @@ class SettingsScreenState extends State<SettingsScreen> {
               PlayerSettings.setAutoSeriesDownloadDefault(v);
             } : null,
           ),
+          if (lib.hasPodcastLibrary)
+            SettingsSwitchTile(
+              title: l.settingsAutoDownloadShows,
+              subtitle: _autoShowDownloadDefault
+                  ? l.settingsAutoDownloadShowsOnSubtitle
+                  : l.settingsAutoDownloadShowsOffSubtitle,
+              value: _autoShowDownloadDefault,
+              onChanged: _loaded ? (v) {
+                setState(() => _autoShowDownloadDefault = v);
+                PlayerSettings.setAutoShowDownloadDefault(v);
+              } : null,
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
@@ -5643,12 +5721,14 @@ class SettingsScreenState extends State<SettingsScreen> {
       SettingsGroup(
         label: l.settingsGroupApp,
         children: [
-          SettingsTile(
-            title: l.navHoldSettingTitle,
-            subtitle: l.navHoldSettingSubtitle,
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: _showNavHoldDialog,
-          ),
+          // The workspace has no bottom tabs to hold.
+          if (!isDesktopWorkspace(context))
+            SettingsTile(
+              title: l.navHoldSettingTitle,
+              subtitle: l.navHoldSettingSubtitle,
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: _showNavHoldDialog,
+            ),
           if (AppPlatform.isAndroid) ...[
             SettingsSwitchTile(
               title: l.mp3IndexSeeking,

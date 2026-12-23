@@ -2,7 +2,11 @@
 
 namespace {
 
+#ifdef ABSORB_DEV
+constexpr wchar_t kRegistryKey[] = L"Software\\Barnabas\\Absorb Dev";
+#else
 constexpr wchar_t kRegistryKey[] = L"Software\\Barnabas\\Absorb";
+#endif
 constexpr wchar_t kRegistryValue[] = L"WindowPlacement";
 
 bool holding = false;
