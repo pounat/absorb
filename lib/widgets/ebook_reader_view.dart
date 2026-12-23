@@ -1733,9 +1733,14 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
     super.dispose();
   }
 
-  /// How much of the bottom of the page the read along player stands in.
+  /// How much of the bottom of the page the read along player stands in. A
+  /// phone takes the room back when the player is tucked into the corner.
+  /// A wide window keeps it: resizing the page lays the chapter out again,
+  /// and with two columns the line being read lands somewhere else.
   double get _pillRoom =>
-      !AppPlatform.isTv && !_pillDown && (_readAlongOn || _readAlongResume || _readAlongReturning)
+      !AppPlatform.isTv &&
+              (!_pillDown || isDesktopWorkspace(context)) &&
+              (_readAlongOn || _readAlongResume || _readAlongReturning)
           ? ReaderDock.pillRoom
           : 0;
 
@@ -9826,14 +9831,15 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                 ignoring: !_showControls,
                 child: ExcludeFocus(
                 excluding: AppPlatform.isTv && !_showControls,
-                // Solid behind everything in the bar, so the page never shows
-                // through its text; the fade into the page comes after it.
+                // Solid behind the bar on a phone, with the fade into the
+                // page after it. A wide window keeps the page in view around
+                // the panel, as it does at the bottom.
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _controlsTouchGuard(Container(
-                      color: bg,
+                      color: isDesktopWorkspace(context) ? null : bg,
                       child: SafeArea(
                         bottom: false,
                         child: AppPlatform.isTv
@@ -9856,18 +9862,19 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                               ),
                       ),
                     )),
-                    IgnorePointer(
-                      child: Container(
-                        height: 14,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [bg, bg.withValues(alpha: 0.0)],
+                    if (!isDesktopWorkspace(context))
+                      IgnorePointer(
+                        child: Container(
+                          height: 14,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [bg, bg.withValues(alpha: 0.0)],
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 )),
               ),

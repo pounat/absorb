@@ -624,6 +624,8 @@ class ReaderTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A wide window keeps the page in view around the panel.
+    final wide = isDesktopWorkspace(context);
     final eink = PlayerSettings.einkMode;
     // Turned sideways the place in the book goes up beside the title.
     final oneLine = PhoneSideways.of(context);
@@ -684,7 +686,7 @@ class ReaderTopBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  color: bg,
+                  color: wide ? null : bg,
                   child: SafeArea(
                     bottom: false,
                     child: Padding(
@@ -706,7 +708,7 @@ class ReaderTopBar extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (!eink)
+                if (!eink && !wide)
                   IgnorePointer(
                     child: Container(
                       height: 14,
