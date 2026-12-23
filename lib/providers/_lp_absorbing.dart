@@ -86,6 +86,53 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
   static const _downloadSeenKey = 'download_seen_at';
   static const _finishedHereKey = 'downloads_finished_here';
 
+  /// Books marked finished from this device by a route that skips
+  /// [markFinishedLocally], so they aren't taken for a finish from elsewhere.
+  void rememberFinishedHere(Iterable<String> keys) => _finishedHere.addAll(keys);
+
+  /// A book finished on another device while it sat paused in this player
+  /// is let go: the player closes without saving its old spot over the
+  /// finish, and the card leaves Absorbing. [progress] is the server's word
+  /// when it has only just arrived.
+  Future<void> _letGoOfBookFinishedElsewhere({Map<String, dynamic>? progress}) async {
+    final player = AudioPlayerService();
+    final itemId = player.currentItemId;
+    if (itemId == null || !player.hasBook || player.isPlaying) return;
+    if (ChromecastService().isCasting) return;
+    final key = player.currentEpisodeId != null
+        ? '$itemId-${player.currentEpisodeId}'
+        : itemId;
+    if (_resetItems.contains(key) ||
+        _finishedManualAbsorbAdds.contains(key) ||
+        _finishedHere.contains(key)) {
+      return;
+    }
+    final sync = ProgressSyncService();
+    final savedAt = await sync.getSavedTimestamp(key);
+    // A spot that never reached the server is this device's to send first.
+    if (await sync.hasPendingSync(key)) return;
+    if (player.isPlaying || player.currentItemId != itemId) return;
+    if (!pausedBookFinishedElsewhere(
+      progress ?? _progressMap[key],
+      savedAt: savedAt,
+      movedAt: player.lastSeekAt?.millisecondsSinceEpoch ?? 0,
+      positionSeconds: player.position.inMilliseconds / 1000.0,
+      durationSeconds: player.totalDuration,
+    )) {
+      return;
+    }
+    debugPrint('[Absorbing] $key was finished on another device while paused here - closing the player');
+    await player.stopWithoutSaving();
+    _absorbingBookIds.remove(key);
+    _absorbingItemCache.remove(key);
+    _manualAbsorbAdds.remove(key);
+    unawaited(_saveManualAbsorbing());
+    notifyListeners();
+    _showRollingToast(
+        _l()?.lpFinishedOnAnotherDevice ?? 'Finished on another device',
+        icon: Icons.check_circle_outline_rounded);
+  }
+
   /// With both delete settings on, a download the server says was finished
   /// after it was downloaded goes, wherever the finish happened. A book that
   /// was finished before being downloaded again is a re-listen and stays, and
@@ -775,6 +822,7 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
     debugPrint('[Absorbing] Finished $itemId (remote=$fromRemote '
         'autoAdvance=${!skipAutoAdvance} playing=${AudioPlayerService().currentItemId})');
     _resetItems.remove(itemId);
+    if (!fromRemote) _finishedHere.add(itemId);
     final existing = _progressMap[itemId] ?? {};
     if (itemId.length > 36 && existing['isFinished'] != true) {
       nudgeUnfinishedEpisodeCount(itemId.substring(0, 36), -1);
@@ -876,7 +924,11 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
       final episodeId = itemId.substring(37);
       PlayerSettings.getPodcastQueueMode().then((queueMode) {
         if (queueMode == 'auto_next') {
-          _addNextPodcastEpisode(showId, episodeId, itemId).then((_) {
+          // As with books, only an episode that ran out here starts the next
+          // one. Marked finished by hand or on another device, the next one
+          // is lined up and left alone.
+          _addNextPodcastEpisode(showId, episodeId, itemId,
+              autoPlay: !skipAutoAdvance && !fromRemote).then((_) {
             if (_selectedLibraryId != null && !isOffline) {
               refreshProgressShelves(force: true, reason: 'podcast-finished');
             }
@@ -909,7 +961,8 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
   }
 
   Future<void> _addNextPodcastEpisode(
-      String showId, String finishedEpisodeId, String finishedKey) async {
+      String showId, String finishedEpisodeId, String finishedKey,
+      {bool autoPlay = true}) async {
     await Future.delayed(const Duration(milliseconds: 500));
     try {
       if (_api == null) return;
@@ -985,7 +1038,8 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
       await _saveManualAbsorbing();
       notifyListeners();
 
-      if ((await PlayerSettings.getPodcastQueueMode()) == 'auto_next' &&
+      if (autoPlay &&
+          (await PlayerSettings.getPodcastQueueMode()) == 'auto_next' &&
           _api != null &&
           !AudioPlayerService.wasNoisyPause &&
           !AudioPlayerService().isPlaying) {

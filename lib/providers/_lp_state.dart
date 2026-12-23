@@ -117,6 +117,10 @@ mixin _StateMixin on ChangeNotifier {
   final Map<String, double> _localProgressOverrides = {};
   final Set<String> _resetItems = {};
 
+  /// Marked finished on this device since the app started, by reaching the
+  /// end or by hand.
+  final Set<String> _finishedHere = {};
+
   Set<String> _manualAbsorbAdds = {};
   Set<String> _finishedManualAbsorbAdds = {};
   Set<String> _manualAbsorbRemoves = {};
@@ -186,6 +190,10 @@ mixin _StateMixin on ChangeNotifier {
       return null;
     }
   }
+
+  /// Whether this account can see any podcast library at all.
+  bool get hasPodcastLibrary => _libraries.any((l) =>
+      l is Map && (l['mediaType'] as String? ?? 'book') == 'podcast');
 
   bool get isPodcastLibrary {
     final lib = selectedLibrary;

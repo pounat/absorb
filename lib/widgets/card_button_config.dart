@@ -105,6 +105,9 @@ const _allCardButtons = [
   CardButtonDef('night', 'Night mode', Icons.bedtime_rounded),
 ];
 
+/// Every button there is, the ones this platform does not show included.
+final Set<String> everyCardButtonId = {for (final b in _allCardButtons) b.id};
+
 /// Card buttons filtered for the current platform.
 final List<CardButtonDef> allCardButtons =
     _allCardButtons.where((b) => !_hiddenButtons.contains(b.id)).toList();

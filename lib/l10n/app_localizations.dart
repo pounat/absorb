@@ -2538,6 +2538,18 @@ abstract class AppLocalizations {
   /// **'Library'**
   String get appShellLibraryTab;
 
+  /// No description provided for @appShellDockTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Dock'**
+  String get appShellDockTab;
+
+  /// No description provided for @lpFinishedOnAnotherDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished on another device'**
+  String get lpFinishedOnAnotherDevice;
+
   /// No description provided for @appShellAbsorbingTab.
   ///
   /// In en, this message translates to:
@@ -4223,6 +4235,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to library'**
   String get bookDockAddToLibrary;
+
+  /// No description provided for @bookDockBulkFiled.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Added 1 file to {library}} other{Added {count} files to {library}}}'**
+  String bookDockBulkFiled(int count, String library);
+
+  /// No description provided for @bookDockBulkFiledSome.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {added} of {total} to {library}'**
+  String bookDockBulkFiledSome(int added, int total, String library);
+
+  /// No description provided for @bookDockBulkUsedFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Used the found details on {used} of {total}'**
+  String bookDockBulkUsedFound(int used, int total);
+
+  /// No description provided for @bookDockBulkLookingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Looking up details for 1 file} other{Looking up details for {count} files}}'**
+  String bookDockBulkLookingUp(int count);
+
+  /// No description provided for @bookDockBulkRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This deletes 1 file from the server.} other{This deletes {count} files from the server.}}'**
+  String bookDockBulkRemoveBody(int count);
+
+  /// No description provided for @bookDockBulkRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Removed 1 file from Book Dock} other{Removed {count} files from Book Dock}}'**
+  String bookDockBulkRemoved(int count);
+
+  /// No description provided for @bookDockBulkRemovedSome.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {removed} of {total} from Book Dock'**
+  String bookDockBulkRemovedSome(int removed, int total);
 
   /// No description provided for @bookDockUseFound.
   ///
@@ -10199,6 +10253,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keyboard shortcuts'**
   String get keyboardShortcuts;
+
+  /// No description provided for @startWithWindowsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with Windows'**
+  String get startWithWindowsLabel;
+
+  /// No description provided for @startWithWindowsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app when you sign in to this computer'**
+  String get startWithWindowsSubtitle;
+
+  /// No description provided for @startWithWindowsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change this in Windows'**
+  String get startWithWindowsFailed;
 
   /// No description provided for @shortcutPlayPause.
   ///
@@ -20759,6 +20831,96 @@ abstract class AppLocalizations {
   /// **'Replace'**
   String get syncSettingsDownloadWarnConfirm;
 
+  /// No description provided for @syncFirstTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server already has settings'**
+  String get syncFirstTitle;
+
+  /// No description provided for @syncFirstBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device has synced settings for this account. Download them to this device, or replace them with the settings on this device? Replacing changes them on every synced device.'**
+  String get syncFirstBody;
+
+  /// No description provided for @syncFirstDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get syncFirstDownload;
+
+  /// No description provided for @syncFirstUseDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this device'**
+  String get syncFirstUseDevice;
+
+  /// No description provided for @syncHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier settings'**
+  String get syncHistoryTitle;
+
+  /// No description provided for @syncHistoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device keeps its settings from before a sync changed them, so you can go back. Lists, notes and highlights are not included.'**
+  String get syncHistoryBody;
+
+  /// No description provided for @syncHistoryKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies to keep'**
+  String get syncHistoryKeep;
+
+  /// No description provided for @syncHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing kept yet'**
+  String get syncHistoryEmpty;
+
+  /// No description provided for @syncHistoryBeforeSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Before a sync'**
+  String get syncHistoryBeforeSync;
+
+  /// No description provided for @syncHistoryBeforeDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Before a download'**
+  String get syncHistoryBeforeDownload;
+
+  /// No description provided for @syncHistoryBeforeGoBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Before going back'**
+  String get syncHistoryBeforeGoBack;
+
+  /// No description provided for @syncHistoryGoBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get syncHistoryGoBack;
+
+  /// No description provided for @syncHistoryGoBackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to these settings?'**
+  String get syncHistoryGoBackTitle;
+
+  /// No description provided for @syncHistoryGoBackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device goes back to its settings from {when}. Your other devices get them on their next sync.'**
+  String syncHistoryGoBackBody(String when);
+
+  /// No description provided for @syncHistoryRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings restored'**
+  String get syncHistoryRestored;
+
   /// No description provided for @readerCopied.
   ///
   /// In en, this message translates to:
@@ -26771,6 +26933,12 @@ abstract class AppLocalizations {
   /// **'Type your password to sign the TV in. It goes straight to the TV and isn\'t kept on this phone.'**
   String get signInTvPasswordNote;
 
+  /// No description provided for @signInTvSameKeyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The TV signs in with the same key as this phone.'**
+  String get signInTvSameKeyNote;
+
   /// No description provided for @signInTvButton.
   ///
   /// In en, this message translates to:
@@ -26986,6 +27154,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Read'**
   String get tvRead;
+
+  /// No description provided for @tvOpenInReader.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in reader'**
+  String get tvOpenInReader;
 
   /// No description provided for @tvRefreshed.
   ///
@@ -27424,6 +27598,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn on series downloads yourself from the series menu'**
   String get settingsAutoDownloadSeriesOffSubtitle;
+
+  /// No description provided for @settingsAutoDownloadShows.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-download podcasts'**
+  String get settingsAutoDownloadShows;
+
+  /// No description provided for @settingsAutoDownloadShowsOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting an episode keeps that podcast\'s next episodes downloaded'**
+  String get settingsAutoDownloadShowsOnSubtitle;
+
+  /// No description provided for @settingsAutoDownloadShowsOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on downloads yourself from each podcast\'s episode list'**
+  String get settingsAutoDownloadShowsOffSubtitle;
 
   /// No description provided for @backgroundLabel.
   ///

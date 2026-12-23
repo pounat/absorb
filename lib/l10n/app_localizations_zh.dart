@@ -1342,6 +1342,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appShellLibraryTab => '媒体库';
 
   @override
+  String get appShellDockTab => 'Dock';
+
+  @override
+  String get lpFinishedOnAnotherDevice => 'Finished on another device';
+
+  @override
   String get appShellAbsorbingTab => '正在收听';
 
   @override
@@ -2236,6 +2242,65 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get bookDockAddToLibrary => '添加到媒体库';
+
+  @override
+  String bookDockBulkFiled(int count, String library) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count files to $library',
+      one: 'Added 1 file to $library',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookDockBulkFiledSome(int added, int total, String library) {
+    return 'Added $added of $total to $library';
+  }
+
+  @override
+  String bookDockBulkUsedFound(int used, int total) {
+    return 'Used the found details on $used of $total';
+  }
+
+  @override
+  String bookDockBulkLookingUp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Looking up details for $count files',
+      one: 'Looking up details for 1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookDockBulkRemoveBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This deletes $count files from the server.',
+      one: 'This deletes 1 file from the server.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookDockBulkRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Removed $count files from Book Dock',
+      one: 'Removed 1 file from Book Dock',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookDockBulkRemovedSome(int removed, int total) {
+    return 'Removed $removed of $total from Book Dock';
+  }
 
   @override
   String get bookDockUseFound => '使用找到的详情';
@@ -5567,6 +5632,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get keyboardShortcuts => '键盘快捷键';
+
+  @override
+  String get startWithWindowsLabel => 'Start with Windows';
+
+  @override
+  String get startWithWindowsSubtitle =>
+      'Open the app when you sign in to this computer';
+
+  @override
+  String get startWithWindowsFailed => 'Could not change this in Windows';
 
   @override
   String get shortcutPlayPause => '播放或暂停';
@@ -11703,6 +11778,55 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSettingsDownloadWarnConfirm => '替换';
 
   @override
+  String get syncFirstTitle => 'Your server already has settings';
+
+  @override
+  String get syncFirstBody =>
+      'Another device has synced settings for this account. Download them to this device, or replace them with the settings on this device? Replacing changes them on every synced device.';
+
+  @override
+  String get syncFirstDownload => 'Download';
+
+  @override
+  String get syncFirstUseDevice => 'Use this device';
+
+  @override
+  String get syncHistoryTitle => 'Earlier settings';
+
+  @override
+  String get syncHistoryBody =>
+      'This device keeps its settings from before a sync changed them, so you can go back. Lists, notes and highlights are not included.';
+
+  @override
+  String get syncHistoryKeep => 'Copies to keep';
+
+  @override
+  String get syncHistoryEmpty => 'Nothing kept yet';
+
+  @override
+  String get syncHistoryBeforeSync => 'Before a sync';
+
+  @override
+  String get syncHistoryBeforeDownload => 'Before a download';
+
+  @override
+  String get syncHistoryBeforeGoBack => 'Before going back';
+
+  @override
+  String get syncHistoryGoBack => 'Go back';
+
+  @override
+  String get syncHistoryGoBackTitle => 'Go back to these settings?';
+
+  @override
+  String syncHistoryGoBackBody(String when) {
+    return 'This device goes back to its settings from $when. Your other devices get them on their next sync.';
+  }
+
+  @override
+  String get syncHistoryRestored => 'Settings restored';
+
+  @override
   String get readerCopied => '已复制到剪贴板';
 
   @override
@@ -15221,6 +15345,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInTvPasswordNote => '输入你的密码来登录电视。密码会直接发送给电视，不会保存在这部手机上。';
 
   @override
+  String get signInTvSameKeyNote =>
+      'The TV signs in with the same key as this phone.';
+
+  @override
   String get signInTvButton => '登录电视';
 
   @override
@@ -15340,6 +15468,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tvRead => '阅读';
+
+  @override
+  String get tvOpenInReader => 'Open in reader';
 
   @override
   String get tvRefreshed => '已与服务器同步到最新';
@@ -15593,6 +15724,17 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get settingsAutoDownloadSeriesOffSubtitle =>
       'Turn on series downloads yourself from the series menu';
+
+  @override
+  String get settingsAutoDownloadShows => 'Auto-download podcasts';
+
+  @override
+  String get settingsAutoDownloadShowsOnSubtitle =>
+      'Starting an episode keeps that podcast\'s next episodes downloaded';
+
+  @override
+  String get settingsAutoDownloadShowsOffSubtitle =>
+      'Turn on downloads yourself from each podcast\'s episode list';
 
   @override
   String get backgroundLabel => 'Background';

@@ -692,6 +692,8 @@
   "statsRecentSessions": "Recent Sessions",
   "appShellHomeTab": "Home",
   "appShellLibraryTab": "Library",
+  "appShellDockTab": "Dock",
+  "lpFinishedOnAnotherDevice": "Finished on another device",
   "appShellAbsorbingTab": "Absorbing",
   "appShellStatsTab": "Stats",
   "appShellSettingsTab": "Settings",
@@ -1070,6 +1072,77 @@
     }
   },
   "bookDockAddToLibrary": "Add to library",
+  "bookDockBulkFiled": "{count, plural, =1{Added 1 file to {library}} other{Added {count} files to {library}}}",
+  "@bookDockBulkFiled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "library": {
+        "type": "String"
+      }
+    }
+  },
+  "bookDockBulkFiledSome": "Added {added} of {total} to {library}",
+  "@bookDockBulkFiledSome": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "library": {
+        "type": "String"
+      }
+    }
+  },
+  "bookDockBulkUsedFound": "Used the found details on {used} of {total}",
+  "@bookDockBulkUsedFound": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bookDockBulkLookingUp": "{count, plural, =1{Looking up details for 1 file} other{Looking up details for {count} files}}",
+  "@bookDockBulkLookingUp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookDockBulkRemoveBody": "{count, plural, =1{This deletes 1 file from the server.} other{This deletes {count} files from the server.}}",
+  "@bookDockBulkRemoveBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookDockBulkRemoved": "{count, plural, =1{Removed 1 file from Book Dock} other{Removed {count} files from Book Dock}}",
+  "@bookDockBulkRemoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookDockBulkRemovedSome": "Removed {removed} of {total} from Book Dock",
+  "@bookDockBulkRemovedSome": {
+    "placeholders": {
+      "removed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "bookDockUseFound": "Use found details",
   "bookDockRemoveTitle": "Remove from Book Dock?",
   "bookDockRemoveFailed": "Couldn't remove this file",
@@ -2882,6 +2955,9 @@
   "cardBackgroundTonal": "Tonal",
   "watchVersionMismatchTitle": "Watch and phone don't match",
   "keyboardShortcuts": "Keyboard shortcuts",
+  "startWithWindowsLabel": "Start with Windows",
+  "startWithWindowsSubtitle": "Open the app when you sign in to this computer",
+  "startWithWindowsFailed": "Could not change this in Windows",
   "shortcutPlayPause": "Play or pause",
   "shortcutSkip": "Skip back or forward",
   "shortcutChapter": "Previous or next chapter",
@@ -6558,6 +6634,22 @@
   "syncSettingsDownloadWarnTitle": "Replace this device's settings?",
   "syncSettingsDownloadWarnBody": "The synced copy will overwrite the settings on this device.",
   "syncSettingsDownloadWarnConfirm": "Replace",
+  "syncFirstTitle": "Your server already has settings",
+  "syncFirstBody": "Another device has synced settings for this account. Download them to this device, or replace them with the settings on this device? Replacing changes them on every synced device.",
+  "syncFirstDownload": "Download",
+  "syncFirstUseDevice": "Use this device",
+  "syncHistoryTitle": "Earlier settings",
+  "syncHistoryBody": "This device keeps its settings from before a sync changed them, so you can go back. Lists, notes and highlights are not included.",
+  "syncHistoryKeep": "Copies to keep",
+  "syncHistoryEmpty": "Nothing kept yet",
+  "syncHistoryBeforeSync": "Before a sync",
+  "syncHistoryBeforeDownload": "Before a download",
+  "syncHistoryBeforeGoBack": "Before going back",
+  "syncHistoryGoBack": "Go back",
+  "syncHistoryGoBackTitle": "Go back to these settings?",
+  "syncHistoryGoBackBody": "This device goes back to its settings from {when}. Your other devices get them on their next sync.",
+  "@syncHistoryGoBackBody": {"placeholders": {"when": {"type": "String"}}},
+  "syncHistoryRestored": "Settings restored",
   "readerCopied": "Copied to clipboard",
   "dictionaryNotFound": "No definition found for this word.",
   "dictionaryError": "Couldn't reach the dictionary. Check your connection.",
@@ -8160,6 +8252,7 @@
   "signInTvTitle": "Sign in your TV",
   "signInTvKeyNote": "The TV gets its own API key named Absorb TV. You can remove it later under API Keys.",
   "signInTvPasswordNote": "Type your password to sign the TV in. It goes straight to the TV and isn't kept on this phone.",
+  "signInTvSameKeyNote": "The TV signs in with the same key as this phone.",
   "signInTvButton": "Sign in TV",
   "signInTvDone": "Your TV is signed in",
   "signInTvNotSignedIn": "Sign in on this phone first, then scan the code on the TV again.",
@@ -8200,6 +8293,7 @@
   "tvAccounts": "Accounts",
   "tvLayoutHint": "Hold OK to pick a button up, move it with up and down, then press OK to put it down",
   "tvRead": "Read",
+  "tvOpenInReader": "Open in reader",
   "tvRefreshed": "Up to date with the server",
   "tvStop": "Stop",
   "tvSignOutQuestion": "Sign {name} out on this TV?",
@@ -8284,6 +8378,9 @@
   "settingsAutoDownloadSeries": "Auto-download series",
   "settingsAutoDownloadSeriesOnSubtitle": "Starting a book in a series keeps the next books downloaded",
   "settingsAutoDownloadSeriesOffSubtitle": "Turn on series downloads yourself from the series menu",
+  "settingsAutoDownloadShows": "Auto-download podcasts",
+  "settingsAutoDownloadShowsOnSubtitle": "Starting an episode keeps that podcast's next episodes downloaded",
+  "settingsAutoDownloadShowsOffSubtitle": "Turn on downloads yourself from each podcast's episode list",
   "backgroundLabel": "Background",
   "expressiveShapesLabel": "Expressive shapes",
   "expressiveShapesOnSubtitle": "Rounder shapes that squish when pressed",

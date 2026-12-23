@@ -97,6 +97,7 @@ class LibraryProvider extends ChangeNotifier
             : '${player.currentItemId}-${player.currentEpisodeId}';
         if (!player.isPlaying || currentKey != key) return;
         _checkAutoDownloadOnStream(key);
+        unawaited(_seriesDownloadsOnFirstPlay(key));
       });
       Future.delayed(const Duration(seconds: 30), () {
         final player = AudioPlayerService();
@@ -691,6 +692,11 @@ class LibraryProvider extends ChangeNotifier
     await _loadSubscribedPodcasts();
     await _loadYearHidden();
     await _loadSectionPrefs();
+    prefsReloaded.value++;
     notifyListeners();
   }
+
+  /// Goes up each time [reloadPrefsBackedState] has run, for pages that keep
+  /// their own copy of something a sync or a restore can change.
+  final ValueNotifier<int> prefsReloaded = ValueNotifier(0);
 }
