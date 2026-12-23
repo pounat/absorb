@@ -477,27 +477,60 @@ final class AbsorbPlayerCore: NSObject, AbsorbPlayerCoreProtocol, @unchecked Sen
 
   // MARK: - MPNowPlayingInfoCenter
 
+  /// Publish Now Playing the way audio_service does, so the lock screen and
+  /// CarPlay match whichever side is driving: the user's text for the current
+  /// chapter, chapter progress mode, and times divided by the speed.
   private func updateNowPlayingInfo(rate: Double) {
     guard _currentItemId != nil else { return }
     let defaults = UserDefaults(suiteName: Self.appGroup)
-    let title = defaults?.string(forKey: "np_title")
+    var title = defaults?.string(forKey: "np_title")
       ?? defaults?.string(forKey: "widget_title")
       ?? ""
-    let author = defaults?.string(forKey: "np_author")
+    var author = defaults?.string(forKey: "np_author")
       ?? defaults?.string(forKey: "widget_author")
       ?? ""
+    let album = defaults?.string(forKey: "np_album") ?? ""
     let coverPath = defaults?.string(forKey: "np_cover_path")
       ?? defaults?.string(forKey: "widget_cover_path")
-    let duration = totalDuration()
-    let elapsed = globalPosition()
+    let chapterMode = defaults?.bool(forKey: "np_chapter_mode") ?? false
+    let total = totalDuration()
+    let pos = globalPosition()
+    let speed = Double(currentSpeed())
+    let playing = rate > 0
+
+    var duration = total
+    var elapsed = pos
+    var chapterEnd: Double?
+    let chapters = stashedChapterSpans(total: total)
+    if let idx = Self.chapterIndex(at: pos, in: chapters) {
+      let lines = stashedChapterLines()
+      if idx < lines.count, lines[idx].count >= 2, !lines[idx][0].isEmpty {
+        title = lines[idx][0]
+        author = lines[idx][1]
+      }
+      let span = chapters[idx]
+      chapterEnd = span.end
+      if chapterMode {
+        duration = span.end - span.start
+        elapsed = max(0, pos - span.start.rounded())
+      }
+    }
+    if speed > 0 && speed != 1.0 {
+      duration /= speed
+      elapsed /= speed
+    }
 
     var info: [String: Any] = [
       MPMediaItemPropertyTitle: title,
       MPMediaItemPropertyArtist: author,
       MPNowPlayingInfoPropertyElapsedPlaybackTime: elapsed,
-      MPNowPlayingInfoPropertyPlaybackRate: rate,
+      MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0,
+      MPNowPlayingInfoPropertyDefaultPlaybackRate: playing ? 1.0 : 0.0,
       MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
     ]
+    if !album.isEmpty {
+      info[MPMediaItemPropertyAlbumTitle] = album
+    }
     if duration > 0 {
       info[MPMediaItemPropertyPlaybackDuration] = duration
     }
@@ -506,6 +539,73 @@ final class AbsorbPlayerCore: NSObject, AbsorbPlayerCoreProtocol, @unchecked Sen
       info[MPMediaItemPropertyArtwork] = artwork
     }
     MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    scheduleChapterRestamp(playing: playing, position: pos, chapterEnd: chapterEnd, speed: speed)
+  }
+
+  // Re-publish when the playing chapter ends, so the text and (in chapter
+  // progress mode) the bar move on to the next chapter.
+  private var _chapterRestamp: DispatchWorkItem?
+
+  private func scheduleChapterRestamp(playing: Bool, position: Double, chapterEnd: Double?, speed: Double) {
+    _chapterRestamp?.cancel()
+    _chapterRestamp = nil
+    guard playing, let end = chapterEnd, end > position else { return }
+    let delay = (end - position) / (speed > 0 ? speed : 1.0) + 0.5
+    let work = DispatchWorkItem { [weak self] in
+      guard let self = self, !self.flutterIsAlive(), AbsorbAudioEngine.shared.isPlaying else { return }
+      self.updateNowPlayingInfo(rate: Double(self.currentSpeed()))
+    }
+    _chapterRestamp = work
+    queue.asyncAfter(deadline: .now() + delay, execute: work)
+  }
+
+  /// The chapter at [pos], keeping the last one for a short while past its
+  /// end (files a little longer than the chapter list), as Flutter's
+  /// ChapterLookup.indexAtWithGrace does.
+  private static let chapterGraceS = 120.0
+
+  private static func chapterIndex(at pos: Double, in chapters: [(start: Double, end: Double)]) -> Int? {
+    if let idx = chapters.firstIndex(where: { pos >= $0.start && pos < $0.end }) { return idx }
+    if let last = chapters.last, pos >= last.end, pos <= last.end + chapterGraceS {
+      return chapters.count - 1
+    }
+    return nil
+  }
+
+  /// A lock screen or CarPlay drag lands at a position on the bar as
+  /// published above: undo the speed division and, in chapter progress mode,
+  /// add the playing chapter's start - the same as AudioPlayerHandler.seek.
+  private func bookPosition(fromDisplayed displayed: Double) -> Double {
+    let speed = Double(currentSpeed())
+    var pos = speed > 0 && speed != 1.0 ? displayed * speed : displayed
+    let defaults = UserDefaults(suiteName: Self.appGroup)
+    if defaults?.bool(forKey: "np_chapter_mode") ?? false {
+      let chapters = stashedChapterSpans(total: totalDuration())
+      if let idx = Self.chapterIndex(at: globalPosition(), in: chapters) {
+        pos += chapters[idx].start.rounded()
+      }
+    }
+    return pos
+  }
+
+  private func stashedChapterSpans(total: Double) -> [(start: Double, end: Double)] {
+    guard let raw = UserDefaults(suiteName: Self.appGroup)?.string(forKey: "np_chapters_json"),
+          let data = raw.data(using: .utf8),
+          let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
+    else { return [] }
+    return list.map { ch in
+      let start = (ch["start"] as? NSNumber)?.doubleValue ?? 0
+      let end = (ch["end"] as? NSNumber)?.doubleValue ?? total
+      return (start: start, end: end)
+    }
+  }
+
+  private func stashedChapterLines() -> [[String]] {
+    guard let raw = UserDefaults(suiteName: Self.appGroup)?.string(forKey: "np_chapter_lines_json"),
+          let data = raw.data(using: .utf8),
+          let list = try? JSONSerialization.jsonObject(with: data) as? [[String]]
+    else { return [] }
+    return list
   }
 
   // MARK: - MPRemoteCommandCenter
@@ -619,7 +719,8 @@ final class AbsorbPlayerCore: NSObject, AbsorbPlayerCoreProtocol, @unchecked Sen
       }
       self?.queue.async {
         guard self?.ensureLoaded() == true else { return }
-        self?.seekToGlobal(event.positionTime)
+        guard let self = self else { return }
+        self.seekToGlobal(self.bookPosition(fromDisplayed: event.positionTime))
       }
       return .success
     }
