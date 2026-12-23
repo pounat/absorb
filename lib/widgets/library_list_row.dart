@@ -16,6 +16,9 @@ typedef LibraryRowMark = ({IconData icon, String? label});
 double libraryListRowHeight(BuildContext context) =>
     32 + MediaQuery.textScalerOf(context).scale(36);
 
+/// The room [LibraryListSliver] gives each row.
+double libraryListRowExtent(BuildContext context) => libraryListRowHeight(context) + 2;
+
 /// A library tile laid out as a row: cover, title and who it is by, then
 /// whatever columns fit. Only the workspace layout shows these.
 class LibraryListRow extends StatefulWidget {
@@ -219,13 +222,16 @@ class _LibraryListRowState extends State<LibraryListRow> {
 class LibraryListSliver extends StatelessWidget {
   final int count;
   final NullableIndexedWidgetBuilder itemBuilder;
-  const LibraryListSliver({super.key, required this.count, required this.itemBuilder});
+
+  /// Each row's height. Defaults to [libraryListRowExtent].
+  final double? itemExtent;
+  const LibraryListSliver({super.key, required this.count, required this.itemBuilder, this.itemExtent});
 
   static const twoColumnsFrom = 1100.0;
 
   @override
   Widget build(BuildContext context) {
-    final extent = libraryListRowHeight(context) + 2;
+    final extent = itemExtent ?? libraryListRowExtent(context);
     final delegate = SliverChildBuilderDelegate(itemBuilder, childCount: count);
     return SliverLayoutBuilder(
       builder: (context, constraints) => constraints.crossAxisExtent >= twoColumnsFrom

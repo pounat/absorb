@@ -4,13 +4,15 @@ import '../l10n/app_localizations.dart';
 import '../screens/library_screen.dart';
 import '../services/server_backend.dart';
 import '../utils/desktop_workspace.dart';
+import 'alphabet_jump_bar.dart';
 import 'library_grid_tiles.dart';
 import 'library_list_row.dart';
+import 'library_shelf_row.dart';
 
 /// Library "Lists" tab: a stacked-cover grid of all collections and playlists
 /// together (sorted by the screen). Each [entry] carries an injected
 /// `_isPlaylist` flag. Tapping a tile opens its detail sheet, like a series.
-class LibraryListsTab extends StatelessWidget {
+class LibraryListsTab extends StatefulWidget {
   final List<Map<String, dynamic>> entries;
   final bool isLoading;
   final double coverAspectRatio;
@@ -28,9 +30,20 @@ class LibraryListsTab extends StatelessWidget {
   /// Rows in place of cover tiles.
   final bool listView;
 
+  /// Each list as a row of its covers side by side. The workspace list view
+  /// ([listView]) wins over it.
+  final bool shelfRows;
+
+  /// The A to Z strip down the edge, while sorted by name.
+  final bool alphabetBar;
+  final bool alphabetDescending;
+
   const LibraryListsTab({
     super.key,
     this.listView = false,
+    this.shelfRows = false,
+    this.alphabetBar = false,
+    this.alphabetDescending = false,
     required this.entries,
     required this.coverAspectRatio,
     this.desktopMaxCrossAxisExtent = kDesktopLibraryTileMaxExtent,
@@ -65,14 +78,42 @@ class LibraryListsTab extends StatelessWidget {
     return ids;
   }
 
+  /// The books of a collection or playlist, for its shelf row.
+  static List<Map<String, dynamic>> _shelfBooks(Map<String, dynamic> entry) {
+    if (entry['_isPlaylist'] == true) {
+      return [
+        for (final it in (entry['items'] as List<dynamic>?) ?? const [])
+          if (it is Map<String, dynamic> && it['libraryItem'] is Map<String, dynamic>)
+            it['libraryItem'] as Map<String, dynamic>,
+      ];
+    }
+    return ((entry['books'] as List<dynamic>?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+  }
+
+  @override
+  State<LibraryListsTab> createState() => _LibraryListsTabState();
+}
+
+class _LibraryListsTabState extends State<LibraryListsTab> {
+  final _listKey = GlobalKey();
+
   @override
   Widget build(BuildContext context) {
+    final LibraryListsTab(
+      :entries, :isLoading, :coverAspectRatio, :desktopMaxCrossAxisExtent,
+      :onOpenCollection, :onOpenPlaylist, :onRefresh, :hasError, :onRetry,
+      :headerSliver, :scrollController, :listView,
+    ) = widget;
+    final shelves = widget.shelfRows && !listView;
+    final alphabet = widget.alphabetBar && entries.isNotEmpty;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
     // BookOrbit has collections and Smart Scopes, no playlists.
     final bookOrbit = ServerBackend.active.isBookOrbit;
-    final headers = <Widget>[if (headerSliver != null) headerSliver!];
+    final headers = <Widget>[if (headerSliver != null) headerSliver];
 
     Widget body;
     if (entries.isEmpty) {
@@ -125,7 +166,7 @@ class LibraryListsTab extends StatelessWidget {
                         if (hasError && onRetry != null) ...[
                           const SizedBox(height: 16),
                           FilledButton.tonal(
-                            onPressed: () => onRetry!(),
+                            onPressed: () => onRetry(),
                             child: Text(l.retry),
                           ),
                         ],
@@ -141,20 +182,46 @@ class LibraryListsTab extends StatelessWidget {
                 final isPlaylist = entry['_isPlaylist'] == true;
                 final name = entry['name'] as String? ?? '';
                 final ids = isPlaylist
-                    ? _playlistBookIds(entry)
-                    : _collectionBookIds(entry);
+                    ? LibraryListsTab._playlistBookIds(entry)
+                    : LibraryListsTab._collectionBookIds(entry);
                 final count = isPlaylist
                     ? (entry['items'] as List<dynamic>?)?.length ?? ids.length
                     : ((entry['bookOrbit'] as Map?)?['total'] as num?)?.toInt() ??
                         (entry['books'] as List<dynamic>?)?.length ??
                         ids.length;
+                final isSmartScope = (entry['bookOrbit'] as Map?)?['smartScope'] == true;
+                if (shelves) {
+                  final books = LibraryListsTab._shelfBooks(entry);
+                  final years = shelfYearRange(books);
+                  final countText = isPlaylist
+                      ? l.playlistDetailItemCount(count)
+                      : isSmartScope
+                          ? l.smartScopeBookCount(count)
+                          : l.collectionDetailBookCount(count);
+                  return LibraryShelfRow(
+                    title: name,
+                    icon: isPlaylist
+                        ? Icons.playlist_play_rounded
+                        : isSmartScope
+                            ? Icons.filter_alt_rounded
+                            : Icons.collections_bookmark_rounded,
+                    info: [countText, if (years.isNotEmpty) years].join(' · '),
+                    books: books.isNotEmpty
+                        ? books
+                        : [for (final id in ids) <String, dynamic>{'id': id}],
+                    coverAspectRatio: coverAspectRatio,
+                    onTap: () => isPlaylist
+                        ? onOpenPlaylist(entry)
+                        : onOpenCollection(entry),
+                  );
+                }
                 return GridListTile(
                   row: listView,
                   name: name,
                   bookIds: ids,
                   count: count,
                   isPlaylist: isPlaylist,
-                  isSmartScope: (entry['bookOrbit'] as Map?)?['smartScope'] == true,
+                  isSmartScope: isSmartScope,
                   coverAspectRatio: coverAspectRatio,
                   onTap: () => isPlaylist
                       ? onOpenPlaylist(entry)
@@ -169,13 +236,20 @@ class LibraryListsTab extends StatelessWidget {
         slivers: [
           ...headers,
           SliverPadding(
+            key: _listKey,
             padding: EdgeInsets.fromLTRB(
               16,
               8,
-              16,
+              alphabet ? AlphabetJumpBar.width + 4 : 16,
               libraryGridBottomPadding(context),
             ),
-            sliver: listView
+            sliver: shelves
+                ? LibraryListSliver(
+                    count: tileCount,
+                    itemBuilder: tile,
+                    itemExtent: libraryShelfRowHeight(context),
+                  )
+                : listView
                 ? LibraryListSliver(count: tileCount, itemBuilder: tile)
                 : SliverGrid(
               gridDelegate: libraryGridDelegate(
@@ -188,6 +262,18 @@ class LibraryListsTab extends StatelessWidget {
           ),
         ],
       );
+      if (alphabet) {
+        body = AlphabetJumpBar(
+          enabled: true,
+          controller: scrollController,
+          sliverKey: _listKey,
+          letters: [for (final e in entries) alphabetLetterOf(e['name'] as String?)],
+          descending: widget.alphabetDescending,
+          top: libraryAlphabetBarTop(context),
+          bottom: libraryAlphabetBarBottom(context),
+          child: body,
+        );
+      }
     }
 
     return isDesktopWorkspace(context)
