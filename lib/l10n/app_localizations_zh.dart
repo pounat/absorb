@@ -533,10 +533,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get filter => '筛选';
 
   @override
-  String get libraryViewGrid => 'Grid';
+  String get libraryViewGrid => '网格';
 
   @override
-  String get libraryViewList => 'List';
+  String get libraryViewList => '列表';
 
   @override
   String get filterActive => '筛选 ●';
@@ -710,10 +710,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get miniPlayer => '迷你播放器';
 
   @override
-  String get fullScreenWindow => 'Full screen';
+  String get fullScreenWindow => '全屏';
 
   @override
-  String get fullScreenLeave => 'Leave full screen';
+  String get fullScreenLeave => '退出全屏';
 
   @override
   String get miniPlayerBack => '返回 Absorb';
@@ -722,45 +722,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopAbsorbingQueueHint => '在书籍或单集上使用“添加到收听中”，即可放到这里。项目会按此顺序播放。';
 
   @override
-  String get desktopUnknownAuthor => 'Unknown author';
+  String get desktopUnknownAuthor => '未知作者';
 
   @override
-  String get desktopMute => 'Mute';
+  String get desktopMute => '静音';
 
   @override
-  String get desktopUnmute => 'Unmute';
+  String get desktopUnmute => '取消静音';
 
   @override
   String desktopVolumePercent(int percent) {
-    return 'Volume $percent percent';
+    return '音量 $percent%';
   }
 
   @override
-  String get desktopReplaceCovers => 'Replace covers';
+  String get desktopReplaceCovers => '替换封面';
 
   @override
-  String get desktopReplaceDetails => 'Replace details';
+  String get desktopReplaceDetails => '替换详情';
 
   @override
-  String get workspaceAccount => 'Account';
+  String get workspaceAccount => '账户';
 
   @override
-  String get workspaceDeselect => 'Deselect';
+  String get workspaceDeselect => '取消选择';
 
   @override
-  String get workspaceSmallerCovers => 'Smaller covers';
+  String get workspaceSmallerCovers => '缩小封面';
 
   @override
-  String get workspaceBiggerCovers => 'Bigger covers';
+  String get workspaceBiggerCovers => '放大封面';
 
   @override
-  String get workspaceKeepSidebarOpen => 'Keep sidebar expanded';
+  String get workspaceKeepSidebarOpen => '保持侧边栏展开';
 
   @override
-  String get workspaceUnpinSidebar => 'Unpin sidebar';
+  String get workspaceUnpinSidebar => '取消固定侧边栏';
 
   @override
-  String get workspaceSmartScope => 'Smart Scope';
+  String get workspaceSmartScope => '智能范围';
 
   @override
   String get absorbingDone => '完成';
@@ -846,16 +846,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get downloadsFreeUpSpace => 'Free up space';
+  String get downloadsFreeUpSpace => '释放空间';
 
   @override
-  String get downloadsPickFinished => 'Finished';
+  String get downloadsPickFinished => '已完成';
 
   @override
-  String get downloadsPickUnopened => 'Not opened in a month';
+  String get downloadsPickUnopened => '一个月内未打开';
 
   @override
-  String get downloadsPickLarge => 'Over 500 MB';
+  String get downloadsPickLarge => '超过 500 MB';
 
   @override
   String get downloadsDeleteContent => '已下载的文件将从本设备中移除。';
@@ -916,57 +916,57 @@ class AppLocalizationsZh extends AppLocalizations {
   String get highlightOpenInBook => '在书中打开';
 
   @override
-  String get bookmarksTabWords => 'Words';
+  String get bookmarksTabWords => '生词';
 
   @override
-  String get wordsEmpty => 'Words you look up while reading are kept here.';
+  String get wordsEmpty => '阅读时查询过的词会保存在这里。';
 
   @override
   String wordsReviewDue(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Review $count words',
-      one: 'Review 1 word',
+      other: '复习 $count 个词',
+      one: '复习 1 个词',
     );
     return '$_temp0';
   }
 
   @override
-  String get wordsReviewTitle => 'Review words';
+  String get wordsReviewTitle => '复习生词';
 
   @override
   String wordsReviewLeft(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count words left',
-      one: '1 word left',
+      other: '还剩 $count 个词',
+      one: '还剩 1 个词',
     );
     return '$_temp0';
   }
 
   @override
-  String get wordsReviewDone => 'All caught up';
+  String get wordsReviewDone => '全部复习完了';
 
   @override
-  String get wordsShowMeaning => 'Show meaning';
+  String get wordsShowMeaning => '显示释义';
 
   @override
-  String get wordsForgot => 'Forgot';
+  String get wordsForgot => '忘了';
 
   @override
-  String get wordsGotIt => 'Got it';
+  String get wordsGotIt => '记住了';
 
   @override
-  String get wordsSave => 'Save word';
+  String get wordsSave => '保存生词';
 
   @override
-  String get wordsRemoveFromSaved => 'Remove from saved words';
+  String get wordsRemoveFromSaved => '从已保存的生词中移除';
 
   @override
   String wordsRemoved(String word) {
-    return 'Removed \"$word\"';
+    return '已移除“$word”';
   }
 
   @override
@@ -1639,36 +1639,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get startScreenStats => '统计';
 
   @override
-  String get animationsLabel => 'Animations';
+  String get animationsLabel => '动画';
 
   @override
-  String get animationsDefault => 'Default';
+  String get animationsDefault => '默认';
 
   @override
-  String get animationsFaster => 'Faster';
+  String get animationsFaster => '更快';
 
   @override
-  String get animationsOff => 'Off';
+  String get animationsOff => '关闭';
 
   @override
-  String get animationsDefaultSubtitle => 'Pages slide and cards grow and flip';
+  String get animationsDefaultSubtitle => '页面滑动切换，卡片展开和翻转';
 
   @override
-  String get animationsFasterSubtitle =>
-      'The same moves in about half the time';
+  String get animationsFasterSubtitle => '同样的动画，用时约减半';
 
   @override
-  String get animationsOffSubtitle => 'Everything opens and switches instantly';
+  String get animationsOffSubtitle => '所有内容都立即打开和切换';
 
   @override
-  String get hapticFeedback => 'Haptic feedback';
+  String get hapticFeedback => '触感反馈';
 
   @override
-  String get hapticFeedbackOnSubtitle =>
-      'A light tap back when you press or drag';
+  String get hapticFeedbackOnSubtitle => '按下或拖动时轻微振动';
 
   @override
-  String get hapticFeedbackOffSubtitle => 'No vibration when you press or drag';
+  String get hapticFeedbackOffSubtitle => '按下或拖动时不振动';
 
   @override
   String get rectangleBookCovers => '矩形书籍封面';
@@ -2651,123 +2649,123 @@ class AppLocalizationsZh extends AppLocalizations {
   String get breqShowHidden => '显示已隐藏项';
 
   @override
-  String get yirShareWeek => 'Share your week';
+  String get yirShareWeek => '分享你的一周';
 
   @override
-  String get yirShareMonth => 'Share your month';
+  String get yirShareMonth => '分享你的一个月';
 
   @override
   String get yirShareYear => '分享你的年度回顾';
 
   @override
-  String get yirTotalTime => 'Total time';
+  String get yirTotalTime => '总时长';
 
   @override
-  String get yirDailyAverage => 'Daily average';
+  String get yirDailyAverage => '每日平均';
 
   @override
-  String get yirSessions => 'Sessions';
+  String get yirSessions => '次数';
 
   @override
-  String get yirParts => 'What\'s on it';
+  String get yirParts => '包含内容';
 
   @override
-  String get yirPartsHint => 'Drag to change the order';
+  String get yirPartsHint => '拖动以调整顺序';
 
   @override
-  String get yirNumbers => 'Numbers';
+  String get yirNumbers => '数字';
 
   @override
-  String get yirChart => 'Chart';
+  String get yirChart => '图表';
 
   @override
-  String get yirHowManyBooks => 'How many books';
+  String get yirHowManyBooks => '书籍数量';
 
   @override
-  String get yirBackground => 'Background';
+  String get yirBackground => '背景';
 
   @override
-  String get yirBackgroundColor => 'Color';
+  String get yirBackgroundColor => '颜色';
 
   @override
-  String get yirBackgroundCover => 'Book cover';
+  String get yirBackgroundCover => '书籍封面';
 
   @override
-  String get yirBackgroundPlain => 'Plain';
+  String get yirBackgroundPlain => '纯色';
 
   @override
-  String get yirOwnTitle => 'Your own title';
+  String get yirOwnTitle => '自定义标题';
 
   @override
-  String get yirBookOrder => 'Book order';
+  String get yirBookOrder => '书籍顺序';
 
   @override
-  String get yirOrderTime => 'Most time';
+  String get yirOrderTime => '时长最多';
 
   @override
-  String get yirOrderRating => 'Your rating';
+  String get yirOrderRating => '你的评分';
 
   @override
-  String get yirOrderMine => 'My order';
+  String get yirOrderMine => '我的顺序';
 
   @override
-  String get yirArrangeBooks => 'Arrange books';
+  String get yirArrangeBooks => '排列书籍';
 
   @override
-  String get yirArrangeHint => 'Drag your favorites to the top';
+  String get yirArrangeHint => '把你最喜欢的拖到最前面';
 
   @override
-  String get yirMoveToTop => 'Move to top';
+  String get yirMoveToTop => '移到最前';
 
   @override
-  String get yirShareStats => 'Share your stats';
+  String get yirShareStats => '分享你的统计';
 
   @override
-  String get yirWeek => 'Week';
+  String get yirWeek => '周';
 
   @override
-  String get yirMonth => 'Month';
+  String get yirMonth => '月';
 
   @override
-  String get yirYear => 'Year';
+  String get yirYear => '年';
 
   @override
-  String get yirPastWeek => 'Past 7 days';
+  String get yirPastWeek => '过去 7 天';
 
   @override
-  String get yirPastMonth => 'Past 30 days';
+  String get yirPastMonth => '过去 30 天';
 
   @override
-  String get yirPastYear => 'Past 12 months';
+  String get yirPastYear => '过去 12 个月';
 
   @override
-  String get yirWeekInReview => 'Week in Review';
+  String get yirWeekInReview => '每周回顾';
 
   @override
-  String get yirMonthInReview => 'Month in Review';
+  String get yirMonthInReview => '每月回顾';
 
   @override
-  String get yirLayoutDays => 'Days';
+  String get yirLayoutDays => '天';
 
   @override
-  String get yirTopDay => 'Busiest day';
+  String get yirTopDay => '最忙的一天';
 
   @override
-  String get yirBooks => 'Books';
+  String get yirBooks => '书籍';
 
   @override
-  String get yirLoadFailedHere => 'Couldn\'t load your stats';
+  String get yirLoadFailedHere => '无法加载你的统计';
 
   @override
-  String get yirNothingHere => 'Nothing in these dates yet';
+  String get yirNothingHere => '这段时间内还没有内容';
 
   @override
   String yirBooksCount(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n books',
-      one: '1 book',
+      other: '$n 本书',
+      one: '1 本书',
     );
     return '$_temp0';
   }
@@ -2777,8 +2775,8 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'minutes listened',
-      one: 'minute listened',
+      other: '分钟收听',
+      one: '分钟收听',
     );
     return '$_temp0';
   }
@@ -2788,8 +2786,8 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'minutes read',
-      one: 'minute read',
+      other: '分钟阅读',
+      one: '分钟阅读',
     );
     return '$_temp0';
   }
@@ -2799,8 +2797,8 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'minutes listening and reading',
-      one: 'minute listening and reading',
+      other: '分钟收听与阅读',
+      one: '分钟收听与阅读',
     );
     return '$_temp0';
   }
@@ -2902,13 +2900,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get yirTopBook => '最佳书籍';
 
   @override
-  String get yirBooksListened => 'Books listened';
+  String get yirBooksListened => '收听的书籍';
 
   @override
-  String get yirTopNarrator => 'Top narrator';
+  String get yirTopNarrator => '最常听的朗读者';
 
   @override
-  String get yirLongestFinished => 'Longest finished';
+  String get yirLongestFinished => '完成的最长书籍';
 
   @override
   String get yirShare => '分享';
@@ -3666,7 +3664,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String chaptersShortCount(int count) {
-    return '$count ch';
+    return '$count 章';
   }
 
   @override
@@ -4723,7 +4721,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fullyAbsorbAction => '标记为已完成';
 
   @override
-  String get fullyAbsorbAllAction => 'Fully Absorb All';
+  String get fullyAbsorbAllAction => '全部标记为已完成';
 
   @override
   String get removeFromAbsorbing => '从收听中移除';
@@ -5056,10 +5054,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get jumpUndoMessage => 'Moved your spot';
+  String get jumpUndoMessage => '已移动你的位置';
 
   @override
-  String get jumpUndoAction => 'Undo';
+  String get jumpUndoAction => '撤销';
 
   @override
   String booksInSeriesCount(int count) {
@@ -5609,11 +5607,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cardBackground => '卡片背景';
 
   @override
-  String get bookCardsBackground => 'Book cards';
+  String get bookCardsBackground => '书籍卡片';
 
   @override
-  String get bookCardsBackgroundSubtitle =>
-      'Behind the player card and book details';
+  String get bookCardsBackgroundSubtitle => '播放卡片和书籍详情的背景';
 
   @override
   String get cardBackgroundBlurred => '模糊';
@@ -6115,22 +6112,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cardLayoutHidden => '已隐藏';
 
   @override
-  String get roundNameWake => 'Screen on';
+  String get roundNameWake => '屏幕常亮';
 
   @override
-  String get roundNameFind => 'Find';
+  String get roundNameFind => '定位';
 
   @override
-  String get roundNameTranscript => 'Transcript';
+  String get roundNameTranscript => '文字稿';
 
   @override
   String cardLayoutLimit(int count) {
-    return 'Up to $count buttons on the card';
+    return '卡片上最多 $count 个按钮';
   }
 
   @override
   String cardLayoutLimitBar(int count) {
-    return 'Up to $count buttons in the bar, counting More';
+    return '栏中最多 $count 个按钮，包括“更多”';
   }
 
   @override
@@ -7085,7 +7082,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get episodeListHideFinishedEpisodes => '隐藏已听完的单集';
 
   @override
-  String get episodeListHideFinished => 'Hide finished';
+  String get episodeListHideFinished => '隐藏已完成';
 
   @override
   String get episodeListShowSettings => '播客设置';
@@ -8898,96 +8895,93 @@ class AppLocalizationsZh extends AppLocalizations {
       '按住“首页”标签，可在任何页面切换媒体库。按住“媒体库”标签，可直接进入搜索。';
 
   @override
-  String get tipsSheetReadAlongTitle => 'Read Along on the Card';
+  String get tipsSheetReadAlongTitle => '在卡片上跟读';
 
   @override
   String get tipsSheetReadAlongDesc =>
-      'Tap Read along on a card and the cover makes way for the words as they\'re read. A read aloud EPUB works right away, and other audiobooks need Transcription turned on. Size, color and where it opens are in Settings under Advanced.';
+      '点击卡片上的“跟读”，封面会让位给正在朗读的文字。朗读版 EPUB 可以直接使用，其他有声书需要开启转录。大小、颜色和打开位置可在设置的“高级”中调整。';
 
   @override
-  String get tipsSheetJumpUndoTitle => 'Undo a Jump';
+  String get tipsSheetJumpUndoTitle => '撤销跳转';
 
   @override
-  String get tipsSheetJumpUndoDesc =>
-      'Bumped the progress bar? Tap Undo on the card right after and you\'re back where you were.';
+  String get tipsSheetJumpUndoDesc => '不小心碰到了进度条？马上点击卡片上的“撤销”，就能回到原来的位置。';
 
   @override
-  String get tipsSheetReaderSwipeTitle => 'Swipe the Reader\'s Player';
+  String get tipsSheetReaderSwipeTitle => '滑动阅读器中的播放器';
 
   @override
   String get tipsSheetReaderSwipeDesc =>
-      'While a book plays in the reader, swipe the small player right or left to skip. Swipe it up for the rest of the controls.';
+      '在阅读器中播放书籍时，向右或向左滑动小播放器即可快进或快退。向上滑动可显示其余控件。';
 
   @override
-  String get tipsSheetSentenceModeTitle => 'Sentence Mode';
+  String get tipsSheetSentenceModeTitle => '逐句模式';
 
   @override
-  String get tipsSheetSentenceModeDesc =>
-      'Read one sentence at a time, with nothing else on the page. Turn it on in the reader\'s settings.';
+  String get tipsSheetSentenceModeDesc => '一次只读一句，页面上没有其他内容。可在阅读器设置中开启。';
 
   @override
-  String get tipsSheetTapZonesTitle => 'Your Own Tap Zones';
+  String get tipsSheetTapZonesTitle => '自定义点按区域';
 
   @override
   String get tipsSheetTapZonesDesc =>
-      'Choose what tapping each part of a page does, and drag the lines to resize the squares. Look for Tap zones in the reader\'s settings.';
+      '选择点按页面各部分时的操作，拖动分隔线可调整方块大小。请在阅读器设置中找到“点按区域”。';
 
   @override
-  String get tipsSheetAutoScrollTitle => 'Auto Scroll';
+  String get tipsSheetAutoScrollTitle => '自动滚动';
 
   @override
   String get tipsSheetAutoScrollDesc =>
-      'Tap Auto scroll in the reader and the pages move on their own. Drag the middle of the screen to change the speed and tap to stop. Hold the button to set a sleep timer for it.';
+      '在阅读器中点击“自动滚动”，页面会自动移动。拖动屏幕中间可调整速度，点击即可停止。长按该按钮可为它设置睡眠定时器。';
 
   @override
-  String get tipsSheetQuickMenuTitle => 'Hold a Book';
+  String get tipsSheetQuickMenuTitle => '长按书籍';
 
   @override
-  String get tipsSheetQuickMenuDesc =>
-      'Press and hold a book on Home or in the Library for quick actions, without opening its details.';
+  String get tipsSheetQuickMenuDesc => '在首页或媒体库中长按一本书，无需打开详情即可使用快捷操作。';
 
   @override
-  String get tipsSheetShareStatsTitle => 'Share Your Stats';
+  String get tipsSheetShareStatsTitle => '分享你的统计';
 
   @override
   String get tipsSheetShareStatsDesc =>
-      'Tap the share button on the Stats page to turn your week, month or year of listening and reading into pictures. You choose what goes in them.';
+      '在统计页面点击分享按钮，把你一周、一个月或一年的收听和阅读变成图片。图片里放什么由你决定。';
 
   @override
-  String get tipsSheetLibrarySpeedTitle => 'A Speed for Each Library';
+  String get tipsSheetLibrarySpeedTitle => '为每个媒体库设置速度';
 
   @override
   String get tipsSheetLibrarySpeedDesc =>
-      'Give each library its own default speed and skip times, so podcasts can start faster than audiobooks. It\'s in Settings under Library.';
+      '为每个媒体库设置各自的默认速度和快进快退时长，这样播客就能比有声书播放得更快。可在设置的“媒体库”中找到。';
 
   @override
-  String get tipsSheetEditLayoutTitle => 'Arrange the Card\'s Buttons';
+  String get tipsSheetEditLayoutTitle => '排列卡片按钮';
 
   @override
   String get tipsSheetEditLayoutDesc =>
-      'Open More on a card and tap the pencil to pick which buttons show on the card and in what order.';
+      '在卡片上打开“更多”并点击铅笔图标，即可选择卡片上显示哪些按钮以及它们的顺序。';
 
   @override
-  String get tipsSheetAppLookTitle => 'Color From the Cover';
+  String get tipsSheetAppLookTitle => '取自封面的颜色';
 
   @override
   String get tipsSheetAppLookDesc =>
-      'In Settings under Appearance, let the app take its color from the book you\'re playing. The Tonal background carries that color through every page.';
+      '在设置的“外观”中，可以让应用采用正在播放的书的颜色。“色调”背景会把这种颜色带到每个页面。';
 
   @override
-  String get tipsSectionListening => 'Listening';
+  String get tipsSectionListening => '收听';
 
   @override
-  String get tipsSectionReading => 'Reading';
+  String get tipsSectionReading => '阅读';
 
   @override
-  String get tipsSectionFinding => 'Finding books';
+  String get tipsSectionFinding => '查找书籍';
 
   @override
-  String get tipsSectionSaving => 'Bookmarks and sharing';
+  String get tipsSectionSaving => '书签和分享';
 
   @override
-  String get tipsSectionYours => 'Make it yours';
+  String get tipsSectionYours => '个性化';
 
   @override
   String get bookCardUnknownTitle => '未知标题';
@@ -9135,8 +9129,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get authInvalidUsernameOrPassword => '用户名或密码无效';
 
   @override
-  String get authTooManyTries =>
-      'Too many sign-in tries. Wait a few minutes and try again.';
+  String get authTooManyTries => '登录尝试次数过多。请等几分钟后再试。';
 
   @override
   String get authInvalidApiKey => 'API 密钥无效';
@@ -10716,7 +10709,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerChapters => '章节';
 
   @override
-  String get readerAudioChapters => 'Audio chapters';
+  String get readerAudioChapters => '音频章节';
 
   @override
   String get readerSettings => '阅读器设置';
@@ -10977,14 +10970,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerMoreControls => '更多控制';
 
   @override
-  String get readerTuckPlayer => 'Tuck the player away';
+  String get readerTuckPlayer => '收起播放器';
 
   @override
-  String get readerShowPlayer => 'Show the player';
+  String get readerShowPlayer => '显示播放器';
 
   @override
-  String get readerSwipeToSkip =>
-      'Swipe the player right or left to skip. Swipe up for the rest of the controls.';
+  String get readerSwipeToSkip => '向右或向左滑动播放器即可快进或快退。向上滑动可显示其余控件。';
 
   @override
   String get readerAutoScrollSleep => '自动滚动睡眠定时器';
@@ -11129,7 +11121,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String readerWords(int count) {
-    return 'Words ($count)';
+    return '生词 ($count)';
   }
 
   @override
@@ -11211,11 +11203,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncSettingsExtras => '同时同步';
 
   @override
-  String get syncSettingsIncludeLook => 'Theme and look';
+  String get syncSettingsIncludeLook => '主题和外观';
 
   @override
-  String get syncSettingsIncludeLookSub =>
-      'Turn off to keep this device\'s own theme, colors and card background';
+  String get syncSettingsIncludeLookSub => '关闭后，此设备会保留自己的主题、颜色和卡片背景';
 
   @override
   String get syncSettingsIncludeRmab => 'ReadMeABook 设置';
@@ -11981,17 +11972,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lyricsListeningAhead => '正在提前收听...';
 
   @override
-  String get lyricsFindingWords => 'Opening the book...';
+  String get lyricsFindingWords => '正在打开书籍...';
 
   @override
-  String get lyricsAudioUnreadable =>
-      'Live transcript stopped. Couldn\'t load this book\'s audio.';
+  String get lyricsAudioUnreadable => '实时文字稿已停止。无法加载这本书的音频。';
 
   @override
-  String get lyricsNoWords => 'Couldn\'t load the words for this book';
+  String get lyricsNoWords => '无法加载这本书的文字';
 
   @override
-  String get cardShowCover => 'Cover';
+  String get cardShowCover => '封面';
 
   @override
   String get lyricsDisplaySection => '实时文字稿';
@@ -12000,47 +11990,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lyricsFontSize => '行大小';
 
   @override
-  String get readAlongSettingsSubtitle =>
-      'What it needs, and how the words look';
+  String get readAlongSettingsSubtitle => '所需条件，以及文字的显示方式';
 
   @override
-  String get readAlongNeedsOne => 'Read along needs one of these';
+  String get readAlongNeedsOne => '跟读需要以下其中一项';
 
   @override
-  String get readAlongNeedsThis => 'Read along needs this';
+  String get readAlongNeedsThis => '跟读需要此项';
 
   @override
-  String get readAlongNeedsEpub => 'A read aloud EPUB';
+  String get readAlongNeedsEpub => '朗读版 EPUB';
 
   @override
-  String get readAlongNeedsEpubHint =>
-      'The narration and its timing are already in the book, so there is nothing to set up.';
+  String get readAlongNeedsEpubHint => '旁白及其时间信息已包含在书中，无需任何设置。';
 
   @override
-  String get readAlongNeedsWhisper => 'Transcription';
+  String get readAlongNeedsWhisper => '转录';
 
   @override
-  String get readAlongNeedsWhisperHint =>
-      'For other audiobooks, Whisper listens along and writes out the words on this device.';
+  String get readAlongNeedsWhisperHint => '对于其他有声书，Whisper 会在此设备上边听边写出文字。';
 
   @override
-  String get readAlongWhisperReady => 'Ready';
+  String get readAlongWhisperReady => '已就绪';
 
   @override
-  String get readAlongWhisperSetUp => 'Set up';
+  String get readAlongWhisperSetUp => '设置';
 
   @override
-  String get readAlongOpens => 'Read along opens';
+  String get readAlongOpens => '跟读打开位置';
 
   @override
-  String get readAlongOpensHint =>
-      'The card shows the words in place of the cover while you listen. The reader opens the whole ebook.';
+  String get readAlongOpensHint => '卡片会在你收听时用文字代替封面显示。阅读器会打开完整的电子书。';
 
   @override
-  String get readAlongOpensCard => 'On the card';
+  String get readAlongOpensCard => '在卡片上';
 
   @override
-  String get readAlongOpensReader => 'In the reader';
+  String get readAlongOpensReader => '在阅读器中';
 
   @override
   String get lyricsBatteryInfo =>
@@ -12191,11 +12177,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readAlongStyleInk => '渐隐墨迹';
 
   @override
-  String get readAlongAsReading => 'Count read along as reading time';
+  String get readAlongAsReading => '将跟读计为阅读时间';
 
   @override
-  String get readAlongAsReadingHint =>
-      'When this is off, it counts as listening time in your stats.';
+  String get readAlongAsReadingHint => '关闭时，它会在统计中计为收听时间。';
 
   @override
   String get readAlongColor => '跟读颜色';
@@ -12404,7 +12389,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cardButtonShapeRound => '圆形';
 
   @override
-  String get cardButtonShapeBar => 'Bar';
+  String get cardButtonShapeBar => '条形';
 
   @override
   String get cardButtonFill => '按钮背景';
@@ -12450,7 +12435,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get comicRightToLeft => '从右到左（日漫）';
 
   @override
-  String get readerDirection => 'Direction';
+  String get readerDirection => '方向';
 
   @override
   String get comicNeedsConnection => '这本漫画需要从你的服务器逐页打开，因此需要联网。';
@@ -15680,50 +15665,44 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsGroupStyle => '样式';
 
   @override
-  String get settingsGroupPlayerCard => 'Player card';
+  String get settingsGroupPlayerCard => '播放卡片';
 
   @override
-  String get settingsClassicWording => 'Classic wording';
+  String get settingsClassicWording => '经典用语';
 
   @override
   String get settingsClassicWordingOnSubtitle =>
-      'Using \"Play\", \"Now Playing\", \"Finished\"';
+      '使用“Play”“Now Playing”“Finished”';
 
   @override
-  String get settingsClassicWordingOffSubtitle =>
-      'Using \"Absorb\", \"Absorbing\", \"Fully Absorbed\"';
+  String get settingsClassicWordingOffSubtitle => '使用“收听”“正在收听”“已完成”';
 
   @override
-  String get settingsLockRotation => 'Lock rotation';
+  String get settingsLockRotation => '锁定旋转';
 
   @override
-  String get settingsLockRotationOnSubtitle => 'Screen stays in portrait';
+  String get settingsLockRotationOnSubtitle => '屏幕保持竖屏';
 
   @override
-  String get settingsLockRotationOffSubtitle =>
-      'Screen can rotate with the device';
+  String get settingsLockRotationOffSubtitle => '屏幕可随设备旋转';
 
   @override
-  String get settingsDuckInterruptions => 'Duck brief interruptions';
+  String get settingsDuckInterruptions => '短暂打断时降低音量';
 
   @override
-  String get settingsDuckInterruptionsOnSubtitle =>
-      'Notifications and prompts lower the volume instead of pausing';
+  String get settingsDuckInterruptionsOnSubtitle => '通知和提示会降低音量，而不是暂停';
 
   @override
-  String get settingsDuckInterruptionsOffSubtitle =>
-      'Notifications and prompts pause playback';
+  String get settingsDuckInterruptionsOffSubtitle => '通知和提示会暂停播放';
 
   @override
-  String get settingsAutoDownloadSeries => 'Auto-download series';
+  String get settingsAutoDownloadSeries => '自动下载系列';
 
   @override
-  String get settingsAutoDownloadSeriesOnSubtitle =>
-      'Starting a book in a series keeps the next books downloaded';
+  String get settingsAutoDownloadSeriesOnSubtitle => '开始收听系列中的一本书后，会保持下载后续的书';
 
   @override
-  String get settingsAutoDownloadSeriesOffSubtitle =>
-      'Turn on series downloads yourself from the series menu';
+  String get settingsAutoDownloadSeriesOffSubtitle => '在系列菜单中手动开启系列下载';
 
   @override
   String get settingsAutoDownloadShows => 'Auto-download podcasts';
@@ -15737,20 +15716,19 @@ class AppLocalizationsZh extends AppLocalizations {
       'Turn on downloads yourself from each podcast\'s episode list';
 
   @override
-  String get backgroundLabel => 'Background';
+  String get backgroundLabel => '背景';
 
   @override
-  String get expressiveShapesLabel => 'Expressive shapes';
+  String get expressiveShapesLabel => 'Expressive 形状';
 
   @override
-  String get expressiveShapesOnSubtitle =>
-      'Rounder shapes that squish when pressed';
+  String get expressiveShapesOnSubtitle => '更圆润的形状，按下时会被挤压';
 
   @override
-  String get expressiveShapesOffSubtitle => 'Standard buttons and shapes';
+  String get expressiveShapesOffSubtitle => '标准的按钮和形状';
 
   @override
-  String get backgroundPlain => 'Plain';
+  String get backgroundPlain => '纯色';
 
   @override
   String get glowStrengthLabel => '光晕强度';
@@ -15777,11 +15755,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appColorMineDescription => '你选的一种颜色，无论播放什么都不变';
 
   @override
-  String get appColorCover => 'Cover';
+  String get appColorCover => '封面';
 
   @override
-  String get appColorCoverDescription =>
-      'Follows the cover of the playing book. Tonal strength sets how much of its color shows';
+  String get appColorCoverDescription => '跟随正在播放的书的封面。色调强度决定显示多少它的颜色';
 
   @override
   String get bookDockJoinTitle => '新书，还是你已有的书？';
