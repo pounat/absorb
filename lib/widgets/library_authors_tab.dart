@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../screens/library_screen.dart';
 import '../utils/desktop_workspace.dart';
 import 'library_grid_tiles.dart';
+import 'library_list_row.dart';
 
 class LibraryAuthorsTab extends StatelessWidget {
   final List<Map<String, dynamic>> authors;
@@ -24,8 +25,12 @@ class LibraryAuthorsTab extends StatelessWidget {
   final void Function(Map<String, dynamic> author, int index)?
       onSelectionToggle;
 
+  /// Rows in place of cover tiles.
+  final bool listView;
+
   const LibraryAuthorsTab({
     super.key,
+    this.listView = false,
     required this.authors,
     required this.isLoadingAuthors,
     required this.authorsLoaded,
@@ -95,7 +100,7 @@ class LibraryAuthorsTab extends StatelessWidget {
       // the viewport builds, not by scroll metrics, which go stale after
       // items are appended beyond the fold (see LibraryBooksTab).
       final cols = responsiveGridCount(context);
-      final loadAheadAt = authors.length - cols * 8;
+      final loadAheadAt = authors.length - (listView ? 24 : cols * 8);
       final route = ModalRoute.of(context);
       final loadMore = onLoadMore;
       void maybeLoadAhead(int index) {
@@ -107,27 +112,7 @@ class LibraryAuthorsTab extends StatelessWidget {
         });
       }
 
-      body = CustomScrollView(
-        controller: scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          ...headers,
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              8,
-              16,
-              libraryGridBottomPadding(context),
-            ),
-            sliver: SliverGrid(
-              gridDelegate: libraryGridDelegate(
-                context,
-                childAspectRatio: 0.68,
-                desktopMaxCrossAxisExtent: desktopMaxCrossAxisExtent,
-                crossAxisCount: cols,
-              ),
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
+      Widget tile(BuildContext context, int index) {
                   maybeLoadAhead(index);
                   if (index >= authors.length) {
                     return const Center(
@@ -140,6 +125,7 @@ class LibraryAuthorsTab extends StatelessWidget {
                   final author = authors[index];
                   final authorId = author['id'] as String? ?? '';
                   return GridAuthorTile(
+                    row: listView,
                     author: author,
                     selectionMode: selectionMode,
                     isSelected: selectedAuthorIds.contains(authorId),
@@ -148,9 +134,31 @@ class LibraryAuthorsTab extends StatelessWidget {
                         ? null
                         : () => onSelectionToggle!(author, index),
                   );
-                },
-                childCount: authors.length + (hasMore ? 1 : 0),
+                }
+
+      final tileCount = authors.length + (hasMore ? 1 : 0);
+      body = CustomScrollView(
+        controller: scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          ...headers,
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              8,
+              16,
+              libraryGridBottomPadding(context),
+            ),
+            sliver: listView
+                ? LibraryListSliver(count: tileCount, itemBuilder: tile)
+                : SliverGrid(
+              gridDelegate: libraryGridDelegate(
+                context,
+                childAspectRatio: 0.68,
+                desktopMaxCrossAxisExtent: desktopMaxCrossAxisExtent,
+                crossAxisCount: cols,
               ),
+              delegate: SliverChildBuilderDelegate(tile, childCount: tileCount),
             ),
           ),
         ],

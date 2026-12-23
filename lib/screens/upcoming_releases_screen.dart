@@ -21,10 +21,13 @@ import '../widgets/desktop_page_body.dart';
 import '../widgets/overlay_toast.dart';
 import '../widgets/rmab_book_detail_sheet.dart';
 import '../widgets/rmab_config_sheet.dart'
-    show kRmabBaseUrlKey, kRmabApiTokenKey, loadRmabCustomHeaders;
+    show kRmabBaseUrlKey, kRmabApiTokenKey;
 import '../widgets/series_books_sheet.dart';
 import '../widgets/stackable_sheet.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/tints.dart';
+import '../widgets/adaptive_modal.dart';
+import '../services/web_address.dart';
 
 class UpcomingReleasesScreen extends StatefulWidget {
   /// Opens the Scan series chooser as soon as the screen is up, for entry
@@ -52,6 +55,13 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
   void initState() {
     super.initState();
     _service.addListener(_onServiceChanged);
+    // Its own address in a browser, however it was opened.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final route = ModalRoute.of(context);
+      if (!mounted || route == null) return;
+      _route = route;
+      WebAddress.instance.opened(route, WebLocation.seriesScanPopup);
+    });
     _initAndStart();
     _loadRmabConfigured();
     _loadServerRequests();
@@ -164,15 +174,19 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
   @override
   void dispose() {
     _service.removeListener(_onServiceChanged);
+    final route = _route;
+    if (route != null) WebAddress.instance.closed(route);
     super.dispose();
   }
+
+  Route<dynamic>? _route;
 
   Future<void> _showScanSettingsSheet() async {
     final l = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     const options = [1, 2, 3, 0];
-    await showModalBottomSheet(
+    await showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
@@ -208,7 +222,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
                         height: 40,
                         decoration: BoxDecoration(
                           color: v == _finishedAfterYears
-                              ? cs.primary.withValues(alpha: 0.15)
+                              ? cs.primary.withValues(alpha: Tints.soft)
                               : cs.onSurface.withValues(alpha: 0.06),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: v == _finishedAfterYears
@@ -230,7 +244,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
               const SizedBox(height: 16),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.visibility_off_rounded, color: cs.primary, size: 22),
+                leading: Icon(Icons.visibility_off_rounded, color: cs.onSurfaceVariant, size: 22),
                 title: Text(l.upcomingReleasesSkippedTitle,
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                 subtitle: _service.skippedCount == 0
@@ -248,7 +262,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
               if (_service.ignoredCount > 0)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.playlist_remove_rounded, color: cs.primary, size: 22),
+                  leading: Icon(Icons.playlist_remove_rounded, color: cs.onSurfaceVariant, size: 22),
                   title: Text(l.upcomingReleasesRemovedBooksTitle,
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                   subtitle: Text(l.upcomingReleasesRemovedCount(_service.ignoredCount),
@@ -262,7 +276,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
                 ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.language_rounded, color: cs.primary, size: 22),
+                leading: Icon(Icons.language_rounded, color: cs.onSurfaceVariant, size: 22),
                 title: Text(l.audibleSeriesRegionTitle,
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                 subtitle: Text(ApiService.audibleRegions[_region] ?? _region.toUpperCase(),
@@ -310,12 +324,12 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: cs.primary.withValues(alpha: 0.08),
+          color: cs.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: cs.primary.withValues(alpha: 0.2)),
+          border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.2)),
         ),
         child: Row(children: [
-          Icon(icon, size: 24, color: cs.primary),
+          Icon(icon, size: 24, color: cs.onSurfaceVariant),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -335,7 +349,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final report = _service.lastReport;
-    await showModalBottomSheet(
+    await showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
@@ -386,7 +400,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
             if (report != null)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.receipt_long_rounded, color: cs.primary, size: 22),
+                leading: Icon(Icons.receipt_long_rounded, color: cs.onSurfaceVariant, size: 22),
                 title: Text(l.upcomingReleasesLastScanReport,
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                 subtitle: Text(
@@ -437,7 +451,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
         : age == 1
             ? l.upcomingReleasesScannedYesterday
             : l.upcomingReleasesScannedDaysAgo(age);
-    await showModalBottomSheet(
+    await showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
@@ -466,7 +480,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
                 report.deep
                     ? l.upcomingReleasesReportFoundDeep(report.upcoming, report.recent, report.missing)
                     : l.upcomingReleasesReportFound(report.upcoming, report.recent),
-                color: cs.primary),
+                color: cs.onSurface),
               _reportRow(cs, Icons.help_outline_rounded,
                 l.upcomingReleasesReportUnmatched(report.unmatchedNames.length)),
               if (report.unmatchedNames.isNotEmpty)
@@ -557,15 +571,15 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
       book: book,
       seriesName: seriesName,
       region: _region,
-      extraActions: [
+      extraActions: (menu) => [
         if (seriesContext != null && seriesContext.seriesId.isNotEmpty)
           ListTile(
-            leading: Icon(Icons.collections_bookmark_rounded, color: cs.primary, size: 22),
+            leading: Icon(Icons.collections_bookmark_rounded, color: cs.onSurfaceVariant, size: 22),
             title: Text(l.upcomingReleasesOpenLibrarySeries,
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
             dense: true, visualDensity: VisualDensity.compact,
             onTap: () {
-              Navigator.pop(context);
+              Navigator.pop(menu);
               final auth = context.read<AuthProvider>();
               final lib = context.read<LibraryProvider>();
               showSeriesBooksSheet(context,
@@ -578,24 +592,24 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
             },
           ),
         ListTile(
-          leading: Icon(Icons.refresh_rounded, color: cs.primary, size: 22),
+          leading: Icon(Icons.refresh_rounded, color: cs.onSurfaceVariant, size: 22),
           title: Text(l.upcomingReleasesRescanReleaseDate, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
           dense: true, visualDensity: VisualDensity.compact,
           onTap: () {
-            Navigator.pop(context);
+            Navigator.pop(menu);
             _rescanBook(book['asin'] as String? ?? '');
           },
         ),
         if (showRequest)
           ListTile(
-            leading: Icon(Icons.menu_book_rounded, color: cs.primary, size: 22),
+            leading: Icon(Icons.menu_book_rounded, color: cs.onSurfaceVariant, size: 22),
             title: Text(_serverRequests ? l.breqRequest : l.rmabRequestCta,
                 style: const TextStyle(
                     fontSize: 14, fontWeight: FontWeight.w500)),
             dense: true,
             visualDensity: VisualDensity.compact,
             onTap: () {
-              Navigator.pop(context);
+              Navigator.pop(menu);
               final api = context.read<AuthProvider>().apiService;
               if (_serverRequests && api != null) {
                 requestAudibleBooks(context, api, [(book: book, seriesName: seriesName)]);
@@ -616,7 +630,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
           title: Text(l.upcomingReleasesRemoveFromList, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
           dense: true, visualDensity: VisualDensity.compact,
           onTap: () {
-            Navigator.pop(context);
+            Navigator.pop(menu);
             _removeBook(book['asin'] as String? ?? '');
           },
         ),
@@ -640,7 +654,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
     final l = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    return showModalBottomSheet<bool>(
+    return showAppSheet<bool>(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
@@ -654,7 +668,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
             style: tt.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           ListTile(
-            leading: Icon(Icons.playlist_remove_rounded, color: cs.primary, size: 22),
+            leading: Icon(Icons.playlist_remove_rounded, color: cs.onSurfaceVariant, size: 22),
             title: Text(l.upcomingReleasesRemoveThisScan,
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
             subtitle: Text(l.upcomingReleasesRemoveThisScanDesc,
@@ -725,7 +739,6 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
   }
 
   Future<void> _bulkRequest() async {
-    final l = AppLocalizations.of(context)!;
     final books = _selectableBooks();
     final picked = [
       for (final a in _selectedAsins)
@@ -746,45 +759,43 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
       });
       return;
     }
-    final targets = [for (final p in picked) p.book];
-    final base = await ScopedPrefs.getString(kRmabBaseUrlKey);
-    final token = await ScopedPrefs.getString(kRmabApiTokenKey);
-    final headers = await loadRmabCustomHeaders();
-    if (!mounted) return;
-    if (base == null || base.isEmpty || token == null || token.isEmpty) {
-      showOverlayToast(context, l.rmabRequestErrorTokenRejected, icon: Icons.error_outline_rounded);
-      return;
-    }
     setState(() => _bulkBusy = true);
-    final rmab = RmabService(baseUrl: base, apiToken: token, customHeaders: headers);
-    var sent = 0;
-    var skipped = 0;
-    for (final book in targets) {
-      try {
-        final result = await rmab.createRequest(
-            RmabRequestInput.fromSearchResult(RmabSearchResult.fromUpcomingBookMap(book)));
-        if (result is RmabCreateSuccess) {
-          RmabLocalRequestCache.markRequested(
-              book['asin'] as String? ?? '', result.request.status);
-          sent++;
-        } else {
-          skipped++;
-        }
-      } catch (e) {
-        debugPrint('[RMAB] bulk request error: $e');
-        skipped++;
-      }
-    }
+    final done = await requestAudibleBooksFromRmab(context, [for (final p in picked) p.book]);
     if (!mounted) return;
+    setState(() {
+      _bulkBusy = false;
+      if (done) _selectedAsins.clear();
+    });
+  }
+
+  /// Checks the release date of every selected book again, one at a time so
+  /// Audible isn't asked for dozens at once.
+  Future<void> _bulkRescanDates() async {
+    final l = AppLocalizations.of(context)!;
+    final api = context.read<AuthProvider>().apiService;
+    final libraryId = context.read<LibraryProvider>().selectedLibraryId;
+    final asins = List.of(_selectedAsins);
+    setState(() => _bulkBusy = true);
+    var checked = 0;
+    var failed = 0;
+    for (final asin in asins) {
+      final updated = await _service.rescanBook(asin, api: api, libraryId: libraryId);
+      if (updated != null) {
+        checked++;
+      } else {
+        failed++;
+      }
+      if (!mounted) return;
+    }
     setState(() {
       _bulkBusy = false;
       _selectedAsins.clear();
     });
     showOverlayToast(context,
-        skipped == 0
-            ? l.upcomingReleasesBulkRequestDone(sent)
-            : '${l.upcomingReleasesBulkRequestDone(sent)} - ${l.upcomingReleasesBulkRequestSkipped(skipped)}',
-        icon: sent > 0 ? Icons.check_rounded : Icons.error_outline_rounded);
+        failed == 0
+            ? l.upcomingReleasesBulkDatesChecked(checked)
+            : '${l.upcomingReleasesBulkDatesChecked(checked)} - ${l.upcomingReleasesBulkDatesFailed(failed)}',
+        icon: checked > 0 ? Icons.check_rounded : Icons.error_outline_rounded);
   }
 
   Future<void> _rescanBook(String asin) async {
@@ -833,7 +844,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: cs.primary.withValues(alpha: 0.1),
+                        color: cs.primary.withValues(alpha: Tints.faint),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: cs.primary.withValues(alpha: 0.2)),
                       ),
@@ -958,7 +969,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                         decoration: BoxDecoration(
-                          color: _sortByDate ? cs.primary.withValues(alpha: 0.15) : cs.onSurface.withValues(alpha: 0.06),
+                          color: _sortByDate ? cs.primary.withValues(alpha: Tints.soft) : cs.onSurface.withValues(alpha: 0.06),
                           borderRadius: BorderRadius.circular(20),
                           border: _sortByDate ? Border.all(color: cs.primary.withValues(alpha: 0.3)) : null,
                         ),
@@ -1029,7 +1040,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.event_available_rounded, size: 48, color: cs.primary.withValues(alpha: 0.5)),
+            Icon(Icons.event_available_rounded, size: 48, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
             const SizedBox(height: 12),
             Text(l.upcomingReleasesNoneFound, style: tt.bodyLarge?.copyWith(color: cs.onSurfaceVariant),
               textAlign: TextAlign.center),
@@ -1093,26 +1104,36 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
           child: Row(children: [
             Text(l.upcomingReleasesSelectedCount(_selectedAsins.length),
               style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-            const Spacer(),
-            if (_bulkBusy)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
-                child: SizedBox(width: 18, height: 18,
-                  child: AdaptiveSpinner(strokeWidth: 2)),
-              )
-            else ...[
-              if (_canRequest)
-                TextButton.icon(
-                  onPressed: requestable == 0 ? null : _bulkRequest,
-                  icon: const Icon(Icons.menu_book_rounded, size: 18),
-                  label: Text(l.upcomingReleasesBulkRequest),
-                ),
-              TextButton.icon(
-                onPressed: _bulkRemove,
-                icon: const Icon(Icons.playlist_remove_rounded, size: 18),
-                label: Text(l.upcomingReleasesBulkRemove),
-              ),
-            ],
+            // The actions wrap onto a second line on a narrow phone.
+            Expanded(
+              child: _bulkBusy
+                  ? const Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        child: SizedBox(width: 18, height: 18,
+                          child: AdaptiveSpinner(strokeWidth: 2)),
+                      ),
+                    )
+                  : Wrap(alignment: WrapAlignment.end, children: [
+                      TextButton.icon(
+                        onPressed: _bulkRescanDates,
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: Text(l.upcomingReleasesBulkRescanDates),
+                      ),
+                      if (_canRequest)
+                        TextButton.icon(
+                          onPressed: requestable == 0 ? null : _bulkRequest,
+                          icon: const Icon(Icons.menu_book_rounded, size: 18),
+                          label: Text(l.upcomingReleasesBulkRequest),
+                        ),
+                      TextButton.icon(
+                        onPressed: _bulkRemove,
+                        icon: const Icon(Icons.playlist_remove_rounded, size: 18),
+                        label: Text(l.upcomingReleasesBulkRemove),
+                      ),
+                    ]),
+            ),
             IconButton(
               icon: Icon(Icons.close_rounded, color: cs.onSurfaceVariant),
               onPressed: _bulkBusy ? null : () => setState(() => _selectedAsins.clear()),
@@ -1129,7 +1150,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? cs.primary.withValues(alpha: 0.15) : cs.onSurface.withValues(alpha: 0.06),
+          color: selected ? cs.primary.withValues(alpha: Tints.soft) : cs.onSurface.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: selected ? cs.primary.withValues(alpha: 0.3) : cs.onSurface.withValues(alpha: 0.1)),
         ),
@@ -1151,7 +1172,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
             if (_service.isRunning) ...[
               const AdaptiveSpinner(strokeWidth: 2),
             ] else ...[
-              Icon(Icons.check_circle_outline_rounded, size: 48, color: cs.primary.withValues(alpha: 0.5)),
+              Icon(Icons.check_circle_outline_rounded, size: 48, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
               const SizedBox(height: 12),
               Text(l.upcomingReleasesNoMissing,
                 style: tt.bodyLarge?.copyWith(color: cs.onSurfaceVariant),
@@ -1300,8 +1321,8 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
                       Positioned(top: 4, right: 4,
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                          decoration: BoxDecoration(color: cs.tertiary.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(6)),
-                          child: Text(l.upcomingReleasesBadgeNew, style: TextStyle(color: cs.onTertiary, fontSize: 8, fontWeight: FontWeight.w700)),
+                          decoration: BoxDecoration(color: cs.primary.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(6)),
+                          child: Text(l.upcomingReleasesBadgeNew, style: TextStyle(color: cs.onPrimary, fontSize: 8, fontWeight: FontWeight.w700)),
                         ),
                       ),
                     if (selected)
@@ -1344,7 +1365,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
                     children: [
                       // Series name label
                       Text(seriesName, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: tt.bodySmall?.copyWith(color: cs.primary, fontSize: 10, fontWeight: FontWeight.w600)),
+                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant, fontSize: 10, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 2),
                       Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
                         style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.onSurface)),
@@ -1430,12 +1451,12 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: cs.primary.withValues(alpha: 0.12),
+                  color: cs.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   '$totalCount',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: cs.primary),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: cs.onSurface),
                 ),
               ),
             ]),
@@ -1515,8 +1536,8 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
                       Positioned(top: 4, right: 4,
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                          decoration: BoxDecoration(color: cs.tertiary.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(6)),
-                          child: Text(l.upcomingReleasesBadgeNew, style: TextStyle(color: cs.onTertiary, fontSize: 8, fontWeight: FontWeight.w700)),
+                          decoration: BoxDecoration(color: cs.primary.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(6)),
+                          child: Text(l.upcomingReleasesBadgeNew, style: TextStyle(color: cs.onPrimary, fontSize: 8, fontWeight: FontWeight.w700)),
                         ),
                       ),
                     if (selected)
@@ -1682,7 +1703,8 @@ class _RemovedBooksSheetState extends State<_RemovedBooksSheet> {
 
     return ClipRect(child: Column(
       children: [
-        Icon(Icons.playlist_remove_rounded, size: 20, color: cs.primary),
+        if (ModalSurface.isDesktopOf(context)) const SizedBox(height: 16),
+        Icon(Icons.playlist_remove_rounded, size: 20, color: cs.onSurfaceVariant),
         const SizedBox(height: 4),
         Text(l.upcomingReleasesRemovedBooksTitle,
           style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
@@ -1951,7 +1973,7 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
         title: Text(l.upcomingReleasesSetSeriesAsin),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(s.seriesName,
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: cs.primary)),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: cs.onSurface)),
           const SizedBox(height: 8),
           Text(l.upcomingReleasesSetAsinInstructions,
             style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
@@ -1999,7 +2021,7 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
     final cs = Theme.of(context).colorScheme;
     final isAlways = _alwaysScan.contains(s.seriesId);
     final isNever = _neverScan.contains(s.seriesId);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
@@ -2018,7 +2040,7 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
           const SizedBox(height: 12),
           if (s.audibleAsin.isNotEmpty)
             ListTile(
-              leading: Icon(Icons.travel_explore_rounded, color: cs.primary, size: 22),
+              leading: Icon(Icons.travel_explore_rounded, color: cs.onSurfaceVariant, size: 22),
               title: Text(l.seriesBooksFindMissingTitle,
                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
               dense: true, visualDensity: VisualDensity.compact,
@@ -2028,7 +2050,7 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
               },
             ),
           ListTile(
-            leading: Icon(Icons.refresh_rounded, color: cs.primary, size: 22),
+            leading: Icon(Icons.refresh_rounded, color: cs.onSurfaceVariant, size: 22),
             title: Text(l.upcomingReleasesSkippedScanNow,
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
             dense: true, visualDensity: VisualDensity.compact,
@@ -2038,7 +2060,7 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
             },
           ),
           ListTile(
-            leading: Icon(Icons.link_rounded, color: cs.primary, size: 22),
+            leading: Icon(Icons.link_rounded, color: cs.onSurfaceVariant, size: 22),
             title: Text(l.upcomingReleasesSetSeriesAsin,
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
             dense: true, visualDensity: VisualDensity.compact,
@@ -2049,7 +2071,7 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
           ),
           ListTile(
             leading: Icon(isAlways ? Icons.check_circle_rounded : Icons.play_circle_outline_rounded,
-              color: cs.primary, size: 22),
+              color: isAlways ? cs.primary : cs.onSurfaceVariant, size: 22),
             title: Text(l.upcomingReleasesSkippedAlwaysScan,
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
             trailing: isAlways ? Icon(Icons.check_rounded, color: cs.primary, size: 18) : null,
@@ -2087,7 +2109,8 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
 
     return ClipRect(child: Column(
       children: [
-        Icon(Icons.visibility_off_rounded, size: 20, color: cs.primary),
+        if (ModalSurface.isDesktopOf(context)) const SizedBox(height: 16),
+        Icon(Icons.visibility_off_rounded, size: 20, color: cs.onSurfaceVariant),
         const SizedBox(height: 4),
         Text(l.upcomingReleasesSkippedTitle,
           style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
@@ -2139,12 +2162,12 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
                   else ...[
                     IconButton(
                       tooltip: l.upcomingReleasesSkippedScanNow,
-                      icon: Icon(Icons.refresh_rounded, color: cs.primary),
+                      icon: Icon(Icons.refresh_rounded, color: cs.onSurfaceVariant),
                       onPressed: _bulkScanNow,
                     ),
                     IconButton(
                       tooltip: l.upcomingReleasesSkippedAlwaysScan,
-                      icon: Icon(Icons.check_circle_outline_rounded, color: cs.primary),
+                      icon: Icon(Icons.check_circle_outline_rounded, color: cs.onSurfaceVariant),
                       onPressed: () => _bulkOverride(always: true),
                     ),
                     IconButton(

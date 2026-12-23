@@ -24,29 +24,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get retry => '重试';
 
   @override
-  String get listsNone => 'No collections or playlists';
+  String get listsNone => '没有收藏集或播放列表';
 
   @override
-  String get listsNoneHint =>
-      'Collections and playlists are made on your Audiobookshelf server, and show up here.';
+  String get listsNoneHint => '收藏集和播放列表在你的 Audiobookshelf 服务器上创建，并会显示在这里。';
 
   @override
-  String get listsLoadFailed => 'Couldn\'t load your lists';
+  String get listsLoadFailed => '无法加载你的列表';
 
   @override
-  String get listsLoadFailedHint =>
-      'Absorb couldn\'t reach your server for collections and playlists.';
+  String get listsLoadFailedHint => 'Absorb 无法连接到服务器获取收藏集和播放列表。';
 
   @override
-  String get listsNoneBookOrbit => 'No collections or Smart Scopes';
+  String get listsNoneBookOrbit => '没有收藏集或智能范围';
 
   @override
-  String get listsNoneHintBookOrbit =>
-      'Collections and Smart Scopes are made on your BookOrbit server, and show up here.';
+  String get listsNoneHintBookOrbit => '收藏集和智能范围在你的 BookOrbit 服务器上创建，并会显示在这里。';
 
   @override
-  String get listsLoadFailedHintBookOrbit =>
-      'Absorb couldn\'t reach your server for collections and Smart Scopes.';
+  String get listsLoadFailedHintBookOrbit => 'Absorb 无法连接到服务器获取收藏集和智能范围。';
 
   @override
   String get cancel => '取消';
@@ -88,38 +84,37 @@ class AppLocalizationsZh extends AppLocalizations {
   String get later => '稍后';
 
   @override
-  String get whatsNewTitle => 'Absorb was updated';
+  String get whatsNewTitle => 'Absorb 已更新';
 
   @override
   String whatsNewContent(String version) {
-    return 'You\'re now on $version.';
+    return '你现在使用的是 $version。';
   }
 
   @override
-  String get whatsNewButton => 'See what\'s new';
+  String get whatsNewButton => '查看新内容';
 
   @override
-  String get whatsNewKeepShowing => 'Show this after every update';
+  String get whatsNewKeepShowing => '每次更新后都显示';
 
   @override
-  String get whatsNewKeepShowingHint => 'You can turn it back on in Settings';
+  String get whatsNewKeepShowingHint => '你可以在设置中重新开启';
 
   @override
-  String get settingsWhatsNew => 'Show what\'s new after updates';
+  String get settingsWhatsNew => '更新后显示新内容';
 
   @override
-  String get settingsWhatsNewSubtitle =>
-      'After Absorb updates, a popup links to the release notes';
+  String get settingsWhatsNewSubtitle => 'Absorb 更新后，弹窗会链接到发布说明';
 
   @override
   String get gotIt => '知道了';
 
   @override
-  String get betaLoggingTitle => 'Logs are on';
+  String get betaLoggingTitle => '日志已开启';
 
   @override
   String get betaLoggingContent =>
-      'Since this is a beta, Absorb now keeps logs to help track down problems. They stay on this device unless you share them.\n\nYou can send them or turn them off in Settings, under Issues & Support. If you turn them off, later betas leave them off.';
+      '由于这是测试版，Absorb 现在会保留日志，以便排查问题。日志只保存在本设备上，除非你分享出去。\n\n你可以在设置的“问题与支持”中发送日志或关闭日志。关闭后，之后的测试版也会保持关闭。';
 
   @override
   String get preview => '预览';
@@ -152,7 +147,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get continueListening => '继续收听';
 
   @override
-  String get continueReading => 'Continue Reading';
+  String get continueReading => '继续阅读';
 
   @override
   String get continueSeries => '继续收听系列';
@@ -284,14 +279,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get adminSetupFileNoteWithHeaders =>
-      'A dedicated API key and your custom headers will be included so they can reach the server. Treat the link like a password.';
+      '链接中会包含一个专用的 API 密钥和你的自定义请求头，让对方可以连接到服务器。请像对待密码一样对待此链接。';
 
   @override
-  String get adminSetupFileNote =>
-      'A dedicated API key will be included. Treat the link like a password.';
+  String get adminSetupFileNote => '链接中会包含一个专用的 API 密钥。请像对待密码一样对待此链接。';
 
   @override
-  String get adminSetupFileCreate => 'Create link';
+  String get adminSetupFileCreate => '创建链接';
 
   @override
   String get adminSetupFileSaveTitle => '保存配置文件';
@@ -306,71 +300,69 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String adminSetupFileFailed(String error) {
-    return 'Failed to create sign-in: $error';
+    return '创建登录链接失败：$error';
   }
 
   @override
-  String get setupLinkShareTitle => 'Share sign-in';
+  String get setupLinkShareTitle => '共享登录';
 
   @override
   String setupLinkShareDescription(String username) {
-    return 'Send this private link or have them scan the QR code to sign in as $username.';
+    return '发送此私密链接，或让对方扫描二维码，即可以 $username 的身份登录。';
   }
 
   @override
   String setupLinkPrivateWarning(String username) {
-    return 'Anyone with this link can sign in as $username. Treat it like a password.';
+    return '任何拿到此链接的人都可以以 $username 的身份登录。请像对待密码一样对待它。';
   }
 
   @override
-  String get setupLinkShare => 'Share link';
+  String get setupLinkShare => '分享链接';
 
   @override
-  String get setupLinkCopy => 'Copy link';
+  String get setupLinkCopy => '复制链接';
 
   @override
-  String get setupLinkCopied => 'Sign-in link copied';
+  String get setupLinkCopied => '登录链接已复制';
 
   @override
-  String get setupLinkSaveFile => 'Save setup file';
+  String get setupLinkSaveFile => '保存配置文件';
 
   @override
-  String get setupLinkQrError =>
-      'This setup link is too large for a QR code. Share the link instead.';
+  String get setupLinkQrError => '此配置链接太长，无法生成二维码。请直接分享链接。';
 
   @override
   String setupLinkShareSubject(String username) {
-    return 'Absorb sign-in for $username';
+    return '$username 的 Absorb 登录';
   }
 
   @override
-  String get setupLinkConfirmTitle => 'Sign in with this link?';
+  String get setupLinkConfirmTitle => '使用此链接登录？';
 
   @override
   String setupLinkConfirmBody(String server, String username) {
-    return 'Sign in to $server as $username? Only continue if you trust who sent this link.';
+    return '要以 $username 的身份登录 $server 吗？只有在你信任链接发送者时才继续。';
   }
 
   @override
-  String get setupLinkInvalid => 'This sign-in link is invalid or incomplete';
+  String get setupLinkInvalid => '此登录链接无效或不完整';
 
   @override
-  String get setupLinkSigningIn => 'Checking sign-in link...';
+  String get setupLinkSigningIn => '正在检查登录链接...';
 
   @override
-  String get loginPlayDownloads => 'Play your downloads';
+  String get loginPlayDownloads => '播放已下载内容';
 
   @override
   String signedOutDownloadsNote(String username) {
-    return 'You\'re signed out. Anything you listen to here syncs to $username when you sign back in.';
+    return '你已退出登录。你在这里收听的内容会在重新登录后同步到 $username。';
   }
 
   @override
-  String get loginPasteLink => 'Paste login link';
+  String get loginPasteLink => '粘贴登录链接';
 
   @override
-  String get loginPasteLinkHelp =>
-      'Paste the complete sign-in link you received. Treat it like a password.';
+  String get loginPasteLinkHelp => '粘贴你收到的完整登录链接。请像对待密码一样对待它。';
 
   @override
   String get loginFailed => '登录失败';
@@ -445,7 +437,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get libraryNoBooks => '未找到书籍';
 
   @override
-  String get libraryNoUnfinishedBooks => 'No unfinished books';
+  String get libraryNoUnfinishedBooks => '没有未听完的书籍';
 
   @override
   String get libraryNoBooksInProgress => '暂无进行中的书籍';
@@ -466,11 +458,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get libraryNoBooksWithEbooks => '暂无包含电子书的书籍';
 
   @override
-  String get libraryNoBooksMissingMetadata =>
-      'No books are missing this metadata';
+  String get libraryNoBooksMissingMetadata => '没有缺少此元数据的书籍';
 
   @override
-  String get libraryNoItemsMatchingFilter => 'No items match this filter';
+  String get libraryNoItemsMatchingFilter => '没有符合此筛选条件的项目';
 
   @override
   String libraryNoBooksInGenre(String genre) {
@@ -542,6 +533,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get filter => '筛选';
 
   @override
+  String get libraryViewGrid => '网格';
+
+  @override
+  String get libraryViewList => '列表';
+
+  @override
   String get filterActive => '筛选 ●';
 
   @override
@@ -560,13 +557,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get numberOfBooks => '书籍数量';
 
   @override
-  String get sortTotalDuration => 'Total duration';
+  String get sortTotalDuration => '总时长';
 
   @override
-  String get sortLastBookAdded => 'Last book added';
+  String get sortLastBookAdded => '最近添加的书籍';
 
   @override
-  String get sortLastBookUpdated => 'Last book updated';
+  String get sortLastBookUpdated => '最近更新的书籍';
 
   @override
   String get publishedYear => '出版年份';
@@ -581,7 +578,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get collapseSeries => '折叠系列';
 
   @override
-  String get notFinished => 'Not Finished';
+  String get notFinished => '未听完';
 
   @override
   String get inProgress => '正在收听';
@@ -599,43 +596,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hasEbook => '含电子书';
 
   @override
-  String get noEbook => 'No eBook';
+  String get noEbook => '无电子书';
 
   @override
-  String get hasSupplementaryEbook => 'Has Supplementary eBook';
+  String get hasSupplementaryEbook => '含附带电子书';
 
   @override
-  String get noSupplementaryEbook => 'No Supplementary eBook';
+  String get noSupplementaryEbook => '无附带电子书';
 
   @override
-  String get noSeries => 'No Series';
+  String get noSeries => '无系列';
 
   @override
-  String get publishedDecade => 'Published Decade';
+  String get publishedDecade => '出版年代';
 
   @override
-  String get tracks => 'Tracks';
+  String get tracks => '音轨';
 
   @override
-  String get noTracks => 'No Tracks';
+  String get noTracks => '无音轨';
 
   @override
-  String get singleTrack => 'Single Track';
+  String get singleTrack => '单音轨';
 
   @override
-  String get multipleTracks => 'Multiple Tracks';
+  String get multipleTracks => '多音轨';
 
   @override
-  String get abridged => 'Abridged';
+  String get abridged => '删节版';
 
   @override
-  String get issues => 'Issues';
+  String get issues => '问题';
 
   @override
-  String get rssFeedOpen => 'RSS Feed Open';
+  String get rssFeedOpen => 'RSS 订阅已开启';
 
   @override
-  String get explicitContent => 'Explicit';
+  String get explicitContent => '含不宜内容';
 
   @override
   String get missingMetadata => '缺失元数据';
@@ -662,22 +659,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desc => '降序';
 
   @override
-  String get fileSize => 'File Size';
+  String get fileSize => '文件大小';
 
   @override
-  String get lastUpdated => 'Last Updated';
+  String get lastUpdated => '最后更新';
 
   @override
-  String get fileCreated => 'File Created';
+  String get fileCreated => '文件创建时间';
 
   @override
-  String get lastModified => 'Last Modified';
+  String get lastModified => '最后修改';
 
   @override
-  String get authorFirstLast => 'Author (First Last)';
+  String get authorFirstLast => '作者（名 姓）';
 
   @override
-  String get authorLastFirst => 'Author (Last, First)';
+  String get authorLastFirst => '作者（姓, 名）';
 
   @override
   String get progressSort => '进度';
@@ -704,8 +701,66 @@ class AppLocalizationsZh extends AppLocalizations {
   String get absorbingManageQueue => '管理队列';
 
   @override
-  String get desktopAbsorbingQueueHint =>
-      'Use Add to Absorbing on a book or episode to put it here. Items play in this order.';
+  String get absorbingPanelPin => '固定在播放器旁边';
+
+  @override
+  String get absorbingPanelUnpin => '浮在播放器上方';
+
+  @override
+  String get miniPlayer => '迷你播放器';
+
+  @override
+  String get fullScreenWindow => '全屏';
+
+  @override
+  String get fullScreenLeave => '退出全屏';
+
+  @override
+  String get miniPlayerBack => '返回 Absorb';
+
+  @override
+  String get desktopAbsorbingQueueHint => '在书籍或单集上使用“添加到收听中”，即可放到这里。项目会按此顺序播放。';
+
+  @override
+  String get desktopUnknownAuthor => '未知作者';
+
+  @override
+  String get desktopMute => '静音';
+
+  @override
+  String get desktopUnmute => '取消静音';
+
+  @override
+  String desktopVolumePercent(int percent) {
+    return '音量 $percent%';
+  }
+
+  @override
+  String get desktopReplaceCovers => '替换封面';
+
+  @override
+  String get desktopReplaceDetails => '替换详情';
+
+  @override
+  String get workspaceAccount => '账户';
+
+  @override
+  String get workspaceDeselect => '取消选择';
+
+  @override
+  String get workspaceSmallerCovers => '缩小封面';
+
+  @override
+  String get workspaceBiggerCovers => '放大封面';
+
+  @override
+  String get workspaceKeepSidebarOpen => '保持侧边栏展开';
+
+  @override
+  String get workspaceUnpinSidebar => '取消固定侧边栏';
+
+  @override
+  String get workspaceSmartScope => '智能范围';
 
   @override
   String get absorbingDone => '完成';
@@ -774,7 +829,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloadsCompleted => '已完成';
 
   @override
-  String get downloadsEbooks => 'Ebooks';
+  String get downloadsEbooks => '电子书';
 
   @override
   String get downloadsWaiting => '等待中...';
@@ -789,6 +844,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String downloadsDeleteCount(int count) {
     return '删除 $count 个下载项？';
   }
+
+  @override
+  String get downloadsFreeUpSpace => '释放空间';
+
+  @override
+  String get downloadsPickFinished => '已完成';
+
+  @override
+  String get downloadsPickUnopened => '一个月内未打开';
+
+  @override
+  String get downloadsPickLarge => '超过 500 MB';
 
   @override
   String get downloadsDeleteContent => '已下载的文件将从本设备中移除。';
@@ -813,22 +880,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String downloadFailedMissingFile(String title) {
-    return 'Couldn\'t download \"$title\" - one of its files isn\'t on the server. A library scan may fix it.';
+    return '无法下载“$title”：服务器上缺少它的某个文件。扫描媒体库可能会解决。';
   }
 
   @override
   String downloadFailedNoSpace(String title) {
-    return 'Couldn\'t download \"$title\" - not enough storage space';
+    return '无法下载“$title”：存储空间不足';
   }
 
   @override
   String downloadFailedPermission(String title) {
-    return 'Couldn\'t download \"$title\" - check the download location in Settings';
+    return '无法下载“$title”：请检查设置中的下载位置';
   }
 
   @override
   String downloadFailedGeneric(String title) {
-    return 'Couldn\'t download \"$title\"';
+    return '无法下载“$title”';
   }
 
   @override
@@ -840,71 +907,125 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bookmarksTitle => '全部书签';
 
   @override
-  String get bookmarksTabBookmarks => 'Bookmarks';
+  String get bookmarksTabBookmarks => '书签';
 
   @override
-  String get bookmarksTabHighlights => 'Highlights';
+  String get bookmarksTabHighlights => '高亮';
 
   @override
-  String get highlightOpenInBook => 'Open in book';
+  String get highlightOpenInBook => '在书中打开';
 
   @override
-  String get highlightDeleteAction => 'Delete highlight';
+  String get bookmarksTabWords => '生词';
 
   @override
-  String get highlightDeleted => 'Highlight deleted';
+  String get wordsEmpty => '阅读时查询过的词会保存在这里。';
+
+  @override
+  String wordsReviewDue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '复习 $count 个词',
+      one: '复习 1 个词',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get wordsReviewTitle => '复习生词';
+
+  @override
+  String wordsReviewLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '还剩 $count 个词',
+      one: '还剩 1 个词',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get wordsReviewDone => '全部复习完了';
+
+  @override
+  String get wordsShowMeaning => '显示释义';
+
+  @override
+  String get wordsForgot => '忘了';
+
+  @override
+  String get wordsGotIt => '记住了';
+
+  @override
+  String get wordsSave => '保存生词';
+
+  @override
+  String get wordsRemoveFromSaved => '从已保存的生词中移除';
+
+  @override
+  String wordsRemoved(String word) {
+    return '已移除“$word”';
+  }
+
+  @override
+  String get highlightDeleteAction => '删除高亮';
+
+  @override
+  String get highlightDeleted => '高亮已删除';
 
   @override
   String highlightsDeleteCount(int count) {
-    return 'Delete $count highlight(s)?';
+    return '删除 $count 条高亮？';
   }
 
   @override
   String highlightsDeletedCount(int count) {
-    return 'Deleted $count highlight(s)';
+    return '已删除 $count 条高亮';
   }
 
   @override
-  String get quoteShareTitle => 'Share quote';
+  String get quoteShareTitle => '分享引文';
 
   @override
-  String get quoteShareAction => 'Share';
+  String get quoteShareAction => '分享';
 
   @override
-  String get quoteShareFailed => 'Couldn\'t make the quote image';
+  String get quoteShareFailed => '无法生成引文图片';
 
   @override
-  String get quoteShapePortrait => 'Portrait';
+  String get quoteShapePortrait => '竖版';
 
   @override
-  String get quoteShapeSquare => 'Square';
+  String get quoteShapeSquare => '方形';
 
   @override
-  String get quoteShapeStory => 'Story';
+  String get quoteShapeStory => '快拍';
 
   @override
-  String get quoteStyleBlur => 'Blurred';
+  String get quoteStyleBlur => '模糊';
 
   @override
-  String get quoteStyleDim => 'Dimmed';
+  String get quoteStyleDim => '暗化';
 
   @override
-  String get quoteStyleNone => 'Plain cover';
+  String get quoteStyleNone => '原始封面';
 
   @override
-  String get quoteTextLight => 'Light text';
+  String get quoteTextLight => '浅色文字';
 
   @override
-  String get quoteTextDark => 'Dark text';
+  String get quoteTextDark => '深色文字';
 
   @override
-  String get quoteFieldTitle => 'Title';
+  String get quoteFieldTitle => '标题';
 
   @override
-  String get quoteFieldDetail => 'Details';
+  String get quoteFieldDetail => '详情';
 
   @override
-  String get quoteFieldDetailHint => 'Author, chapter, page, who said it';
+  String get quoteFieldDetailHint => '作者、章节、页码、说话人';
 
   @override
   String highlightsMeta(String chapter, String date) {
@@ -927,24 +1048,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bookmarksNoBookmarks => '暂无书签';
 
   @override
-  String get bookmarksSearchHint => 'Search bookmarks';
+  String get bookmarksSearchHint => '搜索书签';
 
   @override
-  String get bookmarksNoMatches => 'No bookmarks match your search';
+  String get bookmarksNoMatches => '没有符合搜索条件的书签';
 
   @override
   String batchDownloadQueued(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Downloading $count books',
-      one: 'Downloading 1 book',
+      other: '正在下载 $count 本书',
+      one: '正在下载 1 本书',
     );
     return '$_temp0';
   }
 
   @override
-  String get batchDownloadNothingNew => 'Already downloaded';
+  String get batchDownloadNothingNew => '已全部下载';
 
   @override
   String bookmarksDeleteCount(int count) {
@@ -997,7 +1118,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statsMinutesUnit => '分钟';
 
   @override
-  String get statsSecondsUnit => 's';
+  String get statsSecondsUnit => '秒';
 
   @override
   String statsDaysOfAudio(String days) {
@@ -1073,37 +1194,37 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statsAddedBackToYear => '已重新加入今年列表';
 
   @override
-  String get statsHiddenFromYear => 'Hidden from this year';
+  String get statsHiddenFromYear => '已从今年隐藏';
 
   @override
   String get statsNothingHidden => '没有隐藏项';
 
   @override
-  String get settingsCustomizeStats => 'Customize stats';
+  String get settingsCustomizeStats => '自定义统计';
 
   @override
-  String get statsGoalTitle => 'Listening goal';
+  String get statsGoalTitle => '收听目标';
 
   @override
-  String get statsGoalOff => 'Off';
+  String get statsGoalOff => '关闭';
 
   @override
-  String get statsGoalDaily => 'Daily';
+  String get statsGoalDaily => '每天';
 
   @override
-  String get statsGoalWeekly => 'Weekly';
+  String get statsGoalWeekly => '每周';
 
   @override
-  String get statsGoalMonthly => 'Monthly';
+  String get statsGoalMonthly => '每月';
 
   @override
-  String get statsGoalTarget => 'Target';
+  String get statsGoalTarget => '目标';
 
   @override
-  String get statsGoalEnterTitle => 'Set target';
+  String get statsGoalEnterTitle => '设置目标';
 
   @override
-  String get statsGoalEnterTimeHint => 'Minutes or h:mm';
+  String get statsGoalEnterTimeHint => '分钟或 h:mm';
 
   @override
   String statsBooksShort(int count) {
@@ -1132,23 +1253,23 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String statsBookChallengeProgress(int done, int target) {
-    return '$done of $target books';
+    return '$done / $target 本书';
   }
 
   @override
-  String get statsGoalReached => 'Goal reached';
+  String get statsGoalReached => '已达成目标';
 
   @override
-  String get statsChartTitle => 'Listening chart';
+  String get statsChartTitle => '收听图表';
 
   @override
-  String get statsChartBar => 'Bar';
+  String get statsChartBar => '柱状图';
 
   @override
-  String get statsChartLine => 'Line';
+  String get statsChartLine => '折线图';
 
   @override
-  String get statsChartHeatmap => 'Heatmap';
+  String get statsChartHeatmap => '热力图';
 
   @override
   String get statsChartDays7 => '7 天';
@@ -1163,10 +1284,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statsThisYearTitle => '今年';
 
   @override
-  String get statsSectionsTitle => 'Sections';
+  String get statsSectionsTitle => '板块';
 
   @override
-  String get statsSectionTimePeriods => 'Time periods';
+  String get statsSectionTimePeriods => '时间段';
 
   @override
   String get statsHeatmapLess => '更少';
@@ -1178,7 +1299,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statsDayOfWeek => '每周日均';
 
   @override
-  String get statsTimeSavedLabel => 'Saved by speed';
+  String get statsTimeSavedLabel => '倍速节省';
 
   @override
   String statsTimeSavedSince(String date) {
@@ -1186,18 +1307,17 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get statsTimeSavedReset => 'Reset time saved';
+  String get statsTimeSavedReset => '重置节省时间';
 
   @override
-  String get statsTimeSavedResetConfirm =>
-      'Time saved will start counting again from today.';
+  String get statsTimeSavedResetConfirm => '节省的时间将从今天起重新开始计算。';
 
   @override
-  String get statsTimeSavedResetDone => 'Time saved reset';
+  String get statsTimeSavedResetDone => '节省时间已重置';
 
   @override
   String statsOnPaceFor(int count) {
-    return 'On pace for $count books';
+    return '按当前进度可读完 $count 本书';
   }
 
   @override
@@ -1222,6 +1342,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appShellLibraryTab => '媒体库';
 
   @override
+  String get appShellDockTab => 'Dock';
+
+  @override
+  String get lpFinishedOnAnotherDevice => 'Finished on another device';
+
+  @override
   String get appShellAbsorbingTab => '正在收听';
 
   @override
@@ -1237,70 +1363,64 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appShellShowsTab => '节目';
 
   @override
-  String get appShellPodcastsTab => 'Podcasts';
+  String get appShellPodcastsTab => '播客';
 
   @override
-  String get libraryTabEpisodes => 'Episodes';
+  String get libraryTabEpisodes => '单集';
 
   @override
-  String get filterAllEpisodes => 'All';
+  String get filterAllEpisodes => '全部';
 
   @override
-  String get filterUnplayed => 'Unplayed';
+  String get filterUnplayed => '未播放';
 
   @override
-  String get episodeFeedEmpty => 'No episodes match this filter';
+  String get episodeFeedEmpty => '没有符合此筛选条件的单集';
 
   @override
-  String get podcastFilterUpNext => 'Up Next';
+  String get podcastFilterUpNext => '接下来';
 
   @override
-  String get podcastFilterNew => 'New';
+  String get podcastFilterNew => '最新';
 
   @override
-  String get settingsPodcastTab => 'Podcasts tab';
+  String get settingsPodcastTab => '播客标签页';
 
   @override
-  String get settingsPodcastTabDesc =>
-      'Give one podcast library its own tab in the bottom bar';
+  String get settingsPodcastTabDesc => '为一个播客媒体库在底部栏设置独立标签页';
 
   @override
-  String get settingsPodcastTabLibrary => 'Podcasts tab library';
+  String get settingsPodcastTabLibrary => '播客标签页的媒体库';
 
   @override
-  String get settingsStatsTab => 'Stats tab';
+  String get settingsStatsTab => '统计标签页';
 
   @override
-  String get settingsStatsTabDesc =>
-      'Keep Stats in the bottom bar. Turn it off for more room on a small screen';
+  String get settingsStatsTabDesc => '在底部栏保留统计。关闭后，小屏幕上会有更多空间';
 
   @override
-  String get settingsOpenStats => 'Open Stats';
+  String get settingsOpenStats => '打开统计';
 
   @override
   String get liquidGlassNavLabel => 'Liquid Glass';
 
   @override
-  String get liquidGlassNavSubtitle =>
-      'iOS glass for the tab bar, library pills and toasts';
+  String get liquidGlassNavSubtitle => '标签栏、媒体库胶囊按钮和提示使用 iOS 玻璃效果';
 
   @override
   String get materialExpressiveLabel => 'Material 3 Expressive';
 
   @override
-  String get materialExpressiveSubtitle =>
-      'Playful shapes in the tab bar, play button and switches';
+  String get materialExpressiveSubtitle => '标签栏、播放按钮和开关采用活泼的形状';
 
   @override
-  String get settingsMergeImpliedByPodcastTab =>
-      'Always on while the Podcasts tab is enabled';
+  String get settingsMergeImpliedByPodcastTab => '启用播客标签页时始终开启';
 
   @override
-  String get settingsEpisodeNotifs => 'Notification settings';
+  String get settingsEpisodeNotifs => '通知设置';
 
   @override
-  String get settingsEpisodeNotifsDesc =>
-      'New podcast episodes, upcoming book releases and BookOrbit notifications, checked in the background';
+  String get settingsEpisodeNotifsDesc => '新播客单集、即将发布的书籍和 BookOrbit 通知，在后台检查';
 
   @override
   String get notifIntervalOff => '关闭';
@@ -1322,8 +1442,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsBatteryUnrestricted => '允许不受限制地使用电池';
 
   @override
-  String get settingsBatteryUnrestrictedDesc =>
-      'Keeps the system from pausing background checks on some phones';
+  String get settingsBatteryUnrestrictedDesc => '防止部分手机暂停后台检查';
 
   @override
   String get appShellPressBackToExit => '再按一次返回键退出';
@@ -1333,6 +1452,52 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sectionAppearance => '外观';
+
+  @override
+  String get appIconLabel => '应用图标';
+
+  @override
+  String get appIconClassic => '经典';
+
+  @override
+  String get appIconAurora => '极光';
+
+  @override
+  String get appIconLight => '浅色';
+
+  @override
+  String get appIconTeal => '青色';
+
+  @override
+  String get appIconBlue => '蓝色';
+
+  @override
+  String get appIconSky => '天蓝';
+
+  @override
+  String get appIconPurple => '紫色';
+
+  @override
+  String get appIconPink => '粉色';
+
+  @override
+  String get appIconRed => '红色';
+
+  @override
+  String get appIconOrange => '橙色';
+
+  @override
+  String get appIconYellow => '黄色';
+
+  @override
+  String get appIconGreen => '绿色';
+
+  @override
+  String get appIconFailed => '无法更改应用图标';
+
+  @override
+  String get appIconAndroidNote =>
+      '启动器可能需要一点时间才会显示新图标，主屏幕上的 Absorb 快捷方式可能需要重新添加。';
 
   @override
   String get languageLabel => '语言';
@@ -1380,42 +1545,80 @@ class AppLocalizationsZh extends AppLocalizations {
   String get colorSourceManual => '手动';
 
   @override
-  String get colorSourceManualDescription =>
-      'Use a fixed app color you choose below';
+  String get colorSourceManualDescription => '使用你在下方选择的固定应用颜色';
 
   @override
   String get colorSourceCustom => '自定义';
 
   @override
-  String get useColorEverywhereLabel => 'Use this color everywhere';
+  String get useColorEverywhereLabel => '处处使用此颜色';
 
   @override
-  String get useColorEverywhereSubtitle =>
-      'Also color book detail pages and the player card with your set color instead of each book\'s cover';
+  String get useColorEverywhereSubtitle => '书籍详情页和播放器卡片也使用你设置的颜色，而不是各自的封面颜色';
 
   @override
-  String get flatBackgroundLabel => 'Flat background';
+  String get flatBackgroundLabel => '纯色背景';
 
   @override
-  String get flatBackgroundSubtitle =>
-      'Remove the background gradient. Pure black in dark mode for OLED screens.';
+  String get flatBackgroundSubtitle => '页面后方没有光晕。深色模式下为纯黑，适合 OLED 屏幕。';
 
   @override
-  String get einkModeLabel => 'E-ink mode';
+  String get appStyleLabel => '样式';
 
   @override
-  String get einkModeSubtitle =>
-      'High-contrast black and white with no animations, made for e-ink screens';
+  String get appStyleGlow => '光晕';
+
+  @override
+  String get appStyleTonal => '色调';
+
+  @override
+  String get appStyleFlat => '纯色';
+
+  @override
+  String get appStyleGlowDescription => '灰色页面，顶部带有柔和的彩色光晕';
+
+  @override
+  String get appStyleTonalDescription => '页面、栏和面板都采用该颜色';
+
+  @override
+  String get tonalStrengthLabel => '色调强度';
+
+  @override
+  String get windowBackground => '窗口背景';
+
+  @override
+  String get windowBackgroundSubtitle => '显示在侧边栏、标题栏和播放栏后方的内容';
+
+  @override
+  String get windowBackgroundSolid => '纯色';
+
+  @override
+  String get windowBackgroundMica => '云母';
+
+  @override
+  String get windowBackgroundFrosted => '磨砂';
+
+  @override
+  String get popupLook => '弹窗和面板';
+
+  @override
+  String get popupLookSubtitle => '磨砂会模糊弹窗、侧边栏和媒体库标题栏后方的内容';
+
+  @override
+  String get einkModeLabel => '墨水屏模式';
+
+  @override
+  String get einkModeSubtitle => '高对比度黑白，无动画，专为墨水屏设计';
 
   @override
   String get einkModeIntroBody =>
-      'Made for e-ink screens. The app switches to a flat black-and-white look with high contrast, animations are turned off, the playing card loses its background, and the live server connection stays off to save battery. Playback and progress still sync normally. Your appearance settings are kept and come back when you turn this off.';
+      '专为墨水屏设计。应用会切换为高对比度的纯黑白外观，关闭动画，播放卡片不再带背景，并保持与服务器的实时连接关闭以节省电量。播放和进度仍会正常同步。你的外观设置会保留，关闭此模式后会恢复。';
 
   @override
-  String get einkModeIntroConfirm => 'Turn on';
+  String get einkModeIntroConfirm => '开启';
 
   @override
-  String get backgroundIntensityLabel => 'Background intensity';
+  String get backgroundIntensityLabel => '背景强度';
 
   @override
   String get startScreenLabel => '启动画面';
@@ -1436,19 +1639,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String get startScreenStats => '统计';
 
   @override
-  String get disablePageFade => '禁用页面淡入淡出';
+  String get animationsLabel => '动画';
 
   @override
-  String get disablePageFadeOnSubtitle => '页面立即切换';
+  String get animationsDefault => '默认';
 
   @override
-  String get disablePageFadeOffSubtitle => '切换标签页时页面淡入淡出';
+  String get animationsFaster => '更快';
+
+  @override
+  String get animationsOff => '关闭';
+
+  @override
+  String get animationsDefaultSubtitle => '页面滑动切换，卡片展开和翻转';
+
+  @override
+  String get animationsFasterSubtitle => '同样的动画，用时约减半';
+
+  @override
+  String get animationsOffSubtitle => '所有内容都立即打开和切换';
+
+  @override
+  String get hapticFeedback => '触感反馈';
+
+  @override
+  String get hapticFeedbackOnSubtitle => '按下或拖动时轻微振动';
+
+  @override
+  String get hapticFeedbackOffSubtitle => '按下或拖动时不振动';
 
   @override
   String get rectangleBookCovers => '矩形书籍封面';
 
   @override
-  String get progressTextSize => 'Progress text size';
+  String get progressTextSize => '进度文字大小';
 
   @override
   String get rectangleBookCoversOnSubtitle => '封面以 2:3 的书籍比例显示';
@@ -1457,19 +1681,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rectangleBookCoversOffSubtitle => '封面为正方形';
 
   @override
-  String get coverSize => 'Cover size';
+  String get coverSize => '封面大小';
 
   @override
-  String get coverSizeSubtitle => 'How many covers fit across the library grid';
+  String get coverSizeSubtitle => '媒体库网格中每行能放下多少个封面';
 
   @override
-  String get coverSizeSmall => 'Small';
+  String get coverSizeSmall => '小';
 
   @override
-  String get coverSizeMedium => 'Medium';
+  String get coverSizeMedium => '中';
 
   @override
-  String get coverSizeLarge => 'Large';
+  String get coverSizeLarge => '大';
 
   @override
   String get sectionAbsorbingCards => '收听卡片';
@@ -1493,10 +1717,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fullBookScrubberOffSubtitle => '关闭 - 仅显示进度条';
 
   @override
-  String get cardScrubbers => 'Progress bars';
+  String get cardScrubbers => '进度条';
 
   @override
-  String get cardScrubbersBoth => 'Both';
+  String get cardScrubbersBoth => '两者';
 
   @override
   String get cardScrubbersChapter => '章节';
@@ -1505,13 +1729,46 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cardScrubbersLocked => '已锁定';
 
   @override
-  String get cardScrubbersBothSubtitle => 'Full book and chapter bars can seek';
+  String get cardScrubbersBothSubtitle => '整本书和章节进度条都可以拖动定位';
 
   @override
-  String get cardScrubbersChapterSubtitle => 'Only the chapter bar can seek';
+  String get cardScrubbersChapterSubtitle => '只有章节进度条可以拖动定位';
 
   @override
-  String get cardScrubbersLockedSubtitle => 'Progress is shown without seeking';
+  String get cardScrubbersLockedSubtitle => '仅显示进度，不可拖动定位';
+
+  @override
+  String get bookBarChapterMarks => '章节标记';
+
+  @override
+  String get bookBarChapterMarksSubtitle => '在整本书的进度条上显示每个章节的结束位置';
+
+  @override
+  String get cardControlShapes => '控制按钮的形状';
+
+  @override
+  String get cardControlShapesSubtitle => '在卡片上的快进快退和章节按钮后方加一个形状';
+
+  @override
+  String get cardTitleUnderCover => '标题显示在封面下方';
+
+  @override
+  String get cardTitleUnderCoverSubtitle => '在卡片上封面的下方显示标题和作者';
+
+  @override
+  String get chapterButtonsOnBar => '章节按钮放在章节进度条上';
+
+  @override
+  String get chapterButtonsOnBarSubtitle => '将上一章和下一章放在章节进度条的两端';
+
+  @override
+  String get chapterButtonsOnBarHint => '为快进快退按钮腾出空间';
+
+  @override
+  String get chapterButtonsOnBarHintSubtitle => '章节按钮也可以改放在章节进度条的两端';
+
+  @override
+  String get chapterButtonsOnBarHintAction => '移过去';
 
   @override
   String get speedAdjustedTime => '变速后时间';
@@ -1595,7 +1852,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get queueModePlaylist => '播放列表';
 
   @override
-  String get queueModeCollection => 'Collection';
+  String get queueModeCollection => '收藏集';
 
   @override
   String get queueModeInfoPlaylist => '播放队列';
@@ -1615,37 +1872,36 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get queueModePlaylistHint =>
-      'Start a playlist queue by opening a playlist on the home page.';
+  String get queueModePlaylistHint => '在首页打开一个播放列表，即可开始播放列表队列。';
 
   @override
   String get exit => '退出';
 
   @override
   String upNext(String label) {
-    return 'Up next: $label';
+    return '接下来：$label';
   }
 
   @override
-  String get nothingUpNext => 'Nothing up next';
+  String get nothingUpNext => '接下来没有内容';
 
   @override
-  String get showUpNextLabel => 'Show Up next on the absorbing page';
+  String get showUpNextLabel => '在正在收听页面显示“接下来”';
 
   @override
-  String get openSeries => 'Open series';
+  String get openSeries => '打开系列';
 
   @override
-  String get openPlaylist => 'Open playlist';
+  String get openPlaylist => '打开播放列表';
 
   @override
-  String get openCollection => 'Open collection';
+  String get openCollection => '打开收藏集';
 
   @override
   String get playlistPlayAction => '播放列表';
 
   @override
-  String get playlistAllFinished => 'All finished';
+  String get playlistAllFinished => '已全部听完';
 
   @override
   String get queueModeBooks => '书籍';
@@ -1657,16 +1913,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get autoDownloadQueue => '自动下载队列';
 
   @override
-  String get autoDownloadThisSeriesLabel => 'Auto-download this series';
+  String get autoDownloadThisSeriesLabel => '自动下载此系列';
 
   @override
-  String get autoDownloadThisShowLabel => 'Auto-download this podcast';
+  String get autoDownloadThisShowLabel => '自动下载此播客';
 
   @override
-  String get autoDownloadThisPlaylistLabel => 'Auto-download this playlist';
+  String get autoDownloadThisPlaylistLabel => '自动下载此播放列表';
 
   @override
-  String get autoDownloadThisCollectionLabel => 'Auto-download this collection';
+  String get autoDownloadThisCollectionLabel => '自动下载此收藏集';
 
   @override
   String autoDownloadQueueOnSubtitle(int count) {
@@ -1680,7 +1936,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sectionPlayback => '播放';
 
   @override
-  String get sectionMediaControls => 'Media Controls';
+  String get sectionMediaControls => '媒体控制';
 
   @override
   String get defaultSpeed => '默认速度';
@@ -1696,95 +1952,89 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get iosLockScreenSkipHint =>
-      'The lock screen only draws the numbers iOS has icons for (5, 10, 15, 30, 45, 60, 75, 90). Other amounts show + on the button but still skip by your setting.';
+      '锁屏界面只会显示 iOS 有图标的数字（5、10、15、30、45、60、75、90）。其他数值在按钮上显示 +，但仍按你的设置快进快退。';
 
   @override
-  String get longSkipButtons => 'Long skip buttons';
+  String get longSkipButtons => '长跳转按钮';
 
   @override
-  String get longSkipButtonsOnSubtitle =>
-      'On - the player shows a second, bigger skip pair';
+  String get longSkipButtonsOnSubtitle => '开启 - 播放器会显示第二组更大的快进快退按钮';
 
   @override
-  String get longSkipButtonsOffSubtitle =>
-      'Off - just the regular skip buttons';
+  String get longSkipButtonsOffSubtitle => '关闭 - 只有常规的快进快退按钮';
 
   @override
-  String get longSkipBack => 'Long skip back';
+  String get longSkipBack => '长快退';
 
   @override
-  String get longSkipForward => 'Long skip forward';
+  String get longSkipForward => '长快进';
 
   @override
-  String get coverShapeDefault => 'Default';
+  String get coverShapeDefault => '默认';
 
   @override
-  String get coverShapeSquare => 'Square';
+  String get coverShapeSquare => '方形';
 
   @override
-  String get coverShapeRectangle => 'Rectangle';
+  String get coverShapeRectangle => '矩形';
 
   @override
-  String get coverShapeLabel => 'Cover shape';
+  String get coverShapeLabel => '封面形状';
 
   @override
-  String get showSubtitles => 'Show subtitles';
+  String get showSubtitles => '显示副标题';
 
   @override
-  String get showSubtitlesOnSubtitle =>
-      'Subtitles show under book titles in the library and on home';
+  String get showSubtitlesOnSubtitle => '副标题显示在媒体库和首页的书名下方';
 
   @override
-  String get showSubtitlesOffSubtitle =>
-      'Off - subtitles only on the book details sheet';
+  String get showSubtitlesOffSubtitle => '关闭 - 副标题仅在书籍详情面板中显示';
 
   @override
-  String get subtitleVisibilityLabel => 'Subtitles';
+  String get subtitleVisibilityLabel => '副标题';
 
   @override
-  String get subtitleVisibilityDefault => 'Default';
+  String get subtitleVisibilityDefault => '默认';
 
   @override
-  String get subtitleVisibilityShow => 'Show';
+  String get subtitleVisibilityShow => '显示';
 
   @override
-  String get subtitleVisibilityHide => 'Hide';
+  String get subtitleVisibilityHide => '隐藏';
 
   @override
   String currentLibrarySettingsTitle(String name) {
-    return 'Current library: $name';
+    return '当前媒体库：$name';
   }
 
   @override
-  String get currentLibrarySkipOverride => 'Custom skip amounts';
+  String get currentLibrarySkipOverride => '自定义快进快退时长';
 
   @override
-  String get currentLibrarySkipOverrideOnSubtitle =>
-      'On - this library uses its own skip amounts';
+  String get currentLibrarySkipOverrideOnSubtitle => '开启 - 此媒体库使用自己的快进快退时长';
 
   @override
-  String get currentLibrarySkipOverrideOffSubtitle =>
-      'Off - this library uses the global skip amounts';
+  String get currentLibrarySkipOverrideOffSubtitle => '关闭 - 此媒体库使用全局快进快退时长';
 
   @override
-  String get currentLibrarySpeedOverride => 'Custom default speed';
+  String get currentLibrarySpeedOverride => '自定义默认速度';
 
   @override
   String get currentLibrarySpeedOverrideOnSubtitle =>
-      'On - new items in this library start at their own speed';
+      '开启 - 此媒体库中的新项目以此媒体库自己的速度开始';
 
   @override
   String get currentLibrarySpeedOverrideOffSubtitle =>
-      'Off - new items in this library start at the global default speed';
+      '关闭 - 此媒体库中的新项目以全局默认速度开始';
 
   @override
-  String get currentLibrarySpeed => 'Default speed';
+  String get currentLibrarySpeed => '默认速度';
 
   @override
-  String get currentLibrarySkipBack => 'Skip back';
+  String get currentLibrarySkipBack => '快退';
 
   @override
-  String get currentLibrarySkipForward => 'Skip forward';
+  String get currentLibrarySkipForward => '快进';
 
   @override
   String get chapterProgressInNotification => '通知中显示章节进度';
@@ -1796,163 +2046,156 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chapterProgressOffSubtitle => '关闭 - 锁屏显示全书进度';
 
   @override
-  String get chapterProgressInNotificationIos =>
-      'Chapter progress on lock screen & CarPlay';
+  String get chapterProgressInNotificationIos => '锁屏和 CarPlay 中显示章节进度';
 
   @override
-  String get chapterProgressOnSubtitleIos =>
-      'On - lock screen & CarPlay show chapter progress';
+  String get chapterProgressOnSubtitleIos => '开启 - 锁屏和 CarPlay 显示章节进度';
 
   @override
-  String get chapterProgressInNowPlayingBar =>
-      'Chapter progress in now playing bar';
+  String get chapterProgressInNowPlayingBar => '在播放栏中显示章节进度';
 
   @override
-  String get chapterProgressInNowPlayingBarOnSubtitle =>
-      'On - the bottom player shows current chapter progress';
+  String get chapterProgressInNowPlayingBarOnSubtitle => '开启 - 底部播放器显示当前章节进度';
 
   @override
-  String get chapterProgressInNowPlayingBarOffSubtitle =>
-      'Off - the bottom player shows full book progress';
+  String get chapterProgressInNowPlayingBarOffSubtitle => '关闭 - 底部播放器显示整本书的进度';
 
   @override
-  String get nowPlayingText => 'Now playing text';
+  String get nowPlayingText => '正在播放文字';
 
   @override
-  String get nowPlayingTextSubtitle =>
-      'Choose what the media controls show on each line';
+  String get nowPlayingTextSubtitle => '选择媒体控制每一行显示的内容';
 
   @override
-  String get nowPlayingTopLine => 'Top line';
+  String get nowPlayingTopLine => '第一行';
 
   @override
-  String get nowPlayingSecondLine => 'Second line';
+  String get nowPlayingSecondLine => '第二行';
 
   @override
-  String get nowPlayingNotShown => 'Not shown';
+  String get nowPlayingNotShown => '不显示';
 
   @override
-  String get nowPlayingTopLineRequired =>
-      'The top line needs at least one item';
+  String get nowPlayingTopLineRequired => '第一行至少需要一项';
 
   @override
-  String get nowPlayingPieceChapter => 'Chapter';
+  String get nowPlayingPieceChapter => '章节';
 
   @override
-  String get nowPlayingPieceTitle => 'Book title';
+  String get nowPlayingPieceTitle => '书名';
 
   @override
-  String get nowPlayingPieceNarrator => 'Narrator';
+  String get nowPlayingPieceNarrator => '旁白';
 
   @override
-  String get nowPlayingPieceSeries => 'Series';
+  String get nowPlayingPieceSeries => '系列';
 
   @override
-  String get nowPlayingPiecePercent => 'Book percentage';
+  String get nowPlayingPiecePercent => '整本书百分比';
 
   @override
-  String get nowPlayingPieceChapterNumber => 'Chapter number';
+  String get nowPlayingPieceChapterNumber => '章节序号';
 
   @override
-  String get nowPlayingPieceTimeLeft => 'Time left';
+  String get nowPlayingPieceTimeLeft => '剩余时间';
 
   @override
   String nowPlayingChapterNumber(int number, int total) {
-    return 'Ch. $number/$total';
+    return '第 $number/$total 章';
   }
 
   @override
   String nowPlayingTimeLeft(String time) {
-    return '$time left';
+    return '剩余 $time';
   }
 
   @override
-  String get bookDockBadgePending => 'Pending';
+  String get bookDockBadgePending => '等待中';
 
   @override
-  String get bookDockBadgeExtracting => 'Reading file';
+  String get bookDockBadgeExtracting => '读取文件中';
 
   @override
-  String get bookDockBadgeFetching => 'Looking up';
+  String get bookDockBadgeFetching => '查找中';
 
   @override
-  String get bookDockBadgeError => 'Error';
+  String get bookDockBadgeError => '错误';
 
   @override
-  String get bookDockNeedsReview => 'Needs review';
+  String get bookDockNeedsReview => '需要检查';
 
   @override
-  String get bookDockNoMatch => 'No match';
+  String get bookDockNoMatch => '无匹配';
 
   @override
-  String get bookDockApplied => 'Applied';
+  String get bookDockApplied => '已应用';
 
   @override
-  String get bookDockNotApplied => 'Found details not used';
+  String get bookDockNotApplied => '未使用找到的详情';
 
   @override
-  String get bookDockNoDestination => 'No destination set';
+  String get bookDockNoDestination => '未设置目标位置';
 
   @override
-  String get bookDockNoAuthor => 'No author yet';
+  String get bookDockNoAuthor => '暂无作者';
 
   @override
-  String get bookDockLookUpAgain => 'Look up again';
+  String get bookDockLookUpAgain => '重新查找';
 
   @override
-  String get bookDockLookingUp => 'Looking up details again';
+  String get bookDockLookingUp => '正在重新查找详情';
 
   @override
-  String get bookDockLookUpFailed => 'Couldn\'t look up details';
+  String get bookDockLookUpFailed => '无法查找详情';
 
   @override
-  String get bookDockProposedChanges => 'Proposed changes';
+  String get bookDockProposedChanges => '建议的更改';
 
   @override
-  String get bookDockNoChanges => 'No details found online yet';
+  String get bookDockNoChanges => '暂未在网上找到详情';
 
   @override
-  String get bookDockStillReading => 'The server is still reading this file';
+  String get bookDockStillReading => '服务器仍在读取此文件';
 
   @override
-  String get bookDockRoleBook => 'Book';
+  String get bookDockRoleBook => '书籍';
 
   @override
-  String get bookDockRoleCover => 'Cover';
+  String get bookDockRoleCover => '封面';
 
   @override
-  String get bookDockRoleMetadata => 'Metadata';
+  String get bookDockRoleMetadata => '元数据';
 
   @override
-  String get bookDockRoleExtra => 'Extra';
+  String get bookDockRoleExtra => '附加文件';
 
   @override
-  String get bookDockFieldTitle => 'Title';
+  String get bookDockFieldTitle => '标题';
 
   @override
-  String get bookDockFieldSubtitle => 'Subtitle';
+  String get bookDockFieldSubtitle => '副标题';
 
   @override
-  String get bookDockFieldAuthors => 'Authors';
+  String get bookDockFieldAuthors => '作者';
 
   @override
-  String get bookDockFieldSeries => 'Series';
+  String get bookDockFieldSeries => '系列';
 
   @override
-  String get bookDockFieldPublisher => 'Publisher';
+  String get bookDockFieldPublisher => '出版社';
 
   @override
-  String get bookDockFieldYear => 'Year';
+  String get bookDockFieldYear => '年份';
 
   @override
-  String get bookDockFieldLanguage => 'Language';
+  String get bookDockFieldLanguage => '语言';
 
   @override
   String get bookDockFieldIsbn => 'ISBN';
 
   @override
   String bookDockMatch(int percent) {
-    return '$percent% match';
+    return '匹配度 $percent%';
   }
 
   @override
@@ -1960,15 +2203,14 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files',
-      one: '1 file',
+      other: '$count 个文件',
     );
     return '$_temp0';
   }
 
   @override
   String bookDockGoesTo(String library) {
-    return 'Goes to $library';
+    return '将放入 $library';
   }
 
   @override
@@ -1976,8 +2218,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count fields',
-      one: '1 field',
+      other: '$count 个字段',
     );
     return '$_temp0';
   }
@@ -1987,169 +2228,223 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files in this entry',
-      one: 'File in this entry',
+      other: '此条目中有 $count 个文件',
     );
     return '$_temp0';
   }
 
   @override
   String bookDockAdded(String date) {
-    return 'Added $date';
+    return '添加于 $date';
   }
 
   @override
-  String get bookDockAddToLibrary => 'Add to library';
+  String get bookDockAddToLibrary => '添加到媒体库';
 
   @override
-  String get bookDockUseFound => 'Use found details';
+  String bookDockBulkFiled(int count, String library) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count files to $library',
+      one: 'Added 1 file to $library',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get bookDockRemoveTitle => 'Remove from Book Dock?';
+  String bookDockBulkFiledSome(int added, int total, String library) {
+    return 'Added $added of $total to $library';
+  }
 
   @override
-  String get bookDockRemoveFailed => 'Couldn\'t remove this file';
+  String bookDockBulkUsedFound(int used, int total) {
+    return 'Used the found details on $used of $total';
+  }
 
   @override
-  String get bookDockPickLibrary => 'Add to which library?';
+  String bookDockBulkLookingUp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Looking up details for $count files',
+      one: 'Looking up details for 1 file',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get bookDockNoLibraries =>
-      'Your account can\'t add books to a library';
+  String bookDockBulkRemoveBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This deletes $count files from the server.',
+      one: 'This deletes 1 file from the server.',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get bookDockFileFailed => 'Couldn\'t add this file to the library';
+  String bookDockBulkRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Removed $count files from Book Dock',
+      one: 'Removed 1 file from Book Dock',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get bookDockDuplicateBody =>
-      'A file with this name is already in that library. Remove it from Book Dock?';
+  String bookDockBulkRemovedSome(int removed, int total) {
+    return 'Removed $removed of $total from Book Dock';
+  }
 
   @override
-  String get bookDockDetailsUpdated => 'Details updated';
+  String get bookDockUseFound => '使用找到的详情';
 
   @override
-  String get bookDockUseFoundFailed => 'No found details to use';
+  String get bookDockRemoveTitle => '从 Book Dock 中移除？';
+
+  @override
+  String get bookDockRemoveFailed => '无法移除此文件';
+
+  @override
+  String get bookDockPickLibrary => '添加到哪个媒体库？';
+
+  @override
+  String get bookDockNoLibraries => '你的账户无法向媒体库添加书籍';
+
+  @override
+  String get bookDockFileFailed => '无法将此文件添加到媒体库';
+
+  @override
+  String get bookDockDuplicateBody => '该媒体库中已有同名文件。要从 Book Dock 中移除它吗？';
+
+  @override
+  String get bookDockDetailsUpdated => '详情已更新';
+
+  @override
+  String get bookDockUseFoundFailed => '没有可使用的已找到详情';
 
   @override
   String bookDockRemoveBody(String title) {
-    return 'This deletes $title from the server.';
+    return '这会从服务器上删除 $title。';
   }
 
   @override
   String bookDockRemoved(String title) {
-    return 'Removed $title from Book Dock';
+    return '已从 Book Dock 中移除 $title';
   }
 
   @override
   String bookDockFiled(String title, String library) {
-    return 'Added $title to $library';
+    return '已将 $title 添加到 $library';
   }
 
   @override
   String bookDockFileFailedReason(String reason) {
-    return 'Couldn\'t add this file: $reason';
+    return '无法添加此文件：$reason';
   }
 
   @override
   String bookDockDuplicateTitle(String library) {
-    return 'Already in $library';
+    return '$library 中已存在';
   }
 
   @override
-  String get bomatchSearchAll => 'Search all sources';
+  String get bomatchSearchAll => '搜索所有来源';
 
   @override
-  String get bomatchSearching => 'Searching...';
+  String get bomatchSearching => '正在搜索...';
 
   @override
-  String get bomatchSearchFailed =>
-      'Couldn\'t search for matches. Check your connection and try again.';
+  String get bomatchSearchFailed => '无法搜索匹配项。请检查网络连接后重试。';
 
   @override
-  String get bomatchNoResults => 'No matches found';
+  String get bomatchNoResults => '未找到匹配项';
 
   @override
-  String get bomatchStrong => 'Strong matches';
+  String get bomatchStrong => '高度匹配';
 
   @override
-  String get bomatchPossible => 'Possible matches';
+  String get bomatchPossible => '可能的匹配';
 
   @override
-  String get bomatchSourceTimeout => 'timed out';
+  String get bomatchSourceTimeout => '超时';
 
   @override
-  String get bomatchSourceBusy => 'busy';
+  String get bomatchSourceBusy => '繁忙';
 
   @override
-  String get bomatchSourceFailed => 'failed';
+  String get bomatchSourceFailed => '失败';
 
   @override
-  String get bomatchLinked => 'Linked';
+  String get bomatchLinked => '已关联';
 
   @override
-  String get bomatchSameIsbn => 'Same ISBN';
+  String get bomatchSameIsbn => '相同 ISBN';
 
   @override
-  String get bomatchFewDetails => 'Few details';
+  String get bomatchFewDetails => '详情较少';
 
   @override
-  String get bomatchBack => 'All results';
+  String get bomatchBack => '所有结果';
 
   @override
-  String get bomatchFillEmpty => 'Fill empty';
+  String get bomatchFillEmpty => '填充空白项';
 
   @override
-  String get bomatchTakeAll => 'Take all';
+  String get bomatchTakeAll => '全部采用';
 
   @override
-  String get bomatchOnlyDifferences => 'Only differences';
+  String get bomatchOnlyDifferences => '仅显示差异';
 
   @override
-  String get bomatchNow => 'Now';
+  String get bomatchNow => '当前';
 
   @override
-  String get bomatchEmpty => 'Empty';
+  String get bomatchEmpty => '空';
 
   @override
-  String get bomatchKindNew => 'New';
+  String get bomatchKindNew => '新增';
 
   @override
-  String get bomatchKindChange => 'Change';
+  String get bomatchKindChange => '更改';
 
   @override
-  String get bomatchKindSmall => 'Small change';
+  String get bomatchKindSmall => '小幅更改';
 
   @override
-  String get bomatchKindSame => 'Same';
+  String get bomatchKindSame => '相同';
 
   @override
-  String get bomatchKindNone => 'Not in result';
+  String get bomatchKindNone => '结果中没有';
 
   @override
-  String get bomatchKeep => 'Keep';
+  String get bomatchKeep => '保留';
 
   @override
-  String get bomatchUse => 'Use';
+  String get bomatchUse => '使用';
 
   @override
-  String get bomatchMerge => 'Merge';
+  String get bomatchMerge => '合并';
 
   @override
-  String get bomatchReplace => 'Replace';
+  String get bomatchReplace => '替换';
 
   @override
-  String get bomatchUseThis => 'Use this';
+  String get bomatchUseThis => '使用此项';
 
   @override
-  String get bomatchChosen => 'Chosen';
+  String get bomatchChosen => '已选择';
 
   @override
   String bomatchOther(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count other books',
-      one: '1 other book',
+      other: '另外 $count 本书',
     );
     return '$_temp0';
   }
@@ -2159,8 +2454,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count changes',
-      one: '1 change',
+      other: '$count 处更改',
     );
     return '$_temp0';
   }
@@ -2170,8 +2464,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count new',
-      one: '1 new',
+      other: '$count 项新增',
     );
     return '$_temp0';
   }
@@ -2181,9 +2474,8 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Apply $count changes',
-      one: 'Apply 1 change',
-      zero: 'Apply',
+      other: '应用 $count 处更改',
+      zero: '应用',
     );
     return '$_temp0';
   }
@@ -2193,295 +2485,636 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count other sources',
-      one: '1 other source',
+      other: '另外 $count 个来源',
     );
     return '$_temp0';
   }
 
   @override
   String bomatchFrom(String source) {
-    return 'From $source';
+    return '来自 $source';
   }
 
   @override
-  String get breqTitle => 'Book requests';
+  String get breqTitle => '书籍请求';
 
   @override
-  String get breqTabRequest => 'Request a book';
+  String get breqTabRequest => '请求一本书';
 
   @override
-  String get breqTabMine => 'My requests';
+  String get breqTabMine => '我的请求';
 
   @override
-  String get breqTabAll => 'All requests';
+  String get breqTabAll => '所有请求';
 
   @override
-  String get breqNoAccess =>
-      'Your account can\'t request books on this server.';
+  String get breqNoAccess => '你的账户无法在此服务器上请求书籍。';
 
   @override
-  String get breqTitleHint => 'Book title';
+  String get breqTitleHint => '书名';
 
   @override
-  String get breqAuthorHint => 'Author';
+  String get breqAuthorHint => '作者';
 
   @override
-  String get breqKindAudiobook => 'Audiobook';
+  String get breqKindAudiobook => '有声书';
 
   @override
-  String get breqKindEbook => 'E-book';
+  String get breqKindEbook => '电子书';
 
   @override
-  String get breqKindComic => 'Comic';
+  String get breqKindComic => '漫画';
 
   @override
-  String get breqSearch => 'Search';
+  String get breqSearch => '搜索';
 
   @override
-  String get breqSearching => 'Searching...';
+  String get breqSearching => '正在搜索...';
 
   @override
-  String get breqSearchFailed =>
-      'Couldn\'t search. Check your connection and try again.';
+  String get breqSearchFailed => '无法搜索。请检查网络连接后重试。';
 
   @override
-  String get breqSearchPrompt =>
-      'Search for a book the library does not have yet to request it.';
+  String get breqSearchPrompt => '搜索媒体库中还没有的书来提出请求。';
 
   @override
-  String get breqNoResults => 'No matching books found';
+  String get breqNoResults => '未找到匹配的书籍';
 
   @override
-  String get breqInLibrary => 'In your library';
+  String get breqInLibrary => '已在你的媒体库中';
 
   @override
-  String get breqYouAsked => 'You requested this';
+  String get breqYouAsked => '你已请求过这本书';
 
   @override
-  String get breqSomeoneAsked => 'Already requested by someone else';
+  String get breqSomeoneAsked => '已有其他人请求过';
 
   @override
-  String get breqView => 'View';
+  String get breqView => '查看';
 
   @override
-  String get breqRequest => 'Request';
+  String get breqRequest => '请求';
 
   @override
-  String get breqRequested => 'Requested';
+  String get breqRequested => '已请求';
 
   @override
-  String get breqAddMeToo => 'Add me too';
+  String get breqAddMeToo => '我也要';
 
   @override
-  String get breqLibrary => 'Library';
+  String get breqLibrary => '媒体库';
 
   @override
-  String get breqLibraryApprover => 'Let the approver decide';
+  String get breqLibraryApprover => '由审批人决定';
 
   @override
-  String get breqLibraryChoose => 'Choose a library';
+  String get breqLibraryChoose => '选择媒体库';
 
   @override
-  String get breqNote => 'Note for the approver';
+  String get breqNote => '给审批人的备注';
 
   @override
-  String get breqNoteHint => 'Anything worth knowing about this request';
+  String get breqNoteHint => '关于此请求的任何需要了解的信息';
 
   @override
-  String get breqAutoApproved => 'Your requests are approved right away.';
+  String get breqAutoApproved => '你的请求会立即获得批准。';
 
   @override
-  String get breqSubmitted => 'Request submitted';
+  String get breqSubmitted => '请求已提交';
 
   @override
-  String get breqJoined => 'Added you to the existing request';
+  String get breqJoined => '已将你加入现有请求';
 
   @override
-  String get breqFailed => 'Couldn\'t send the request';
+  String get breqFailed => '无法发送请求';
 
   @override
-  String get breqStatusPending => 'Pending';
+  String get breqStatusPending => '待处理';
 
   @override
-  String get breqStatusApproved => 'Approved';
+  String get breqStatusApproved => '已批准';
 
   @override
-  String get breqStatusRejected => 'Rejected';
+  String get breqStatusRejected => '已拒绝';
 
   @override
-  String get breqStatusCancelled => 'Cancelled';
+  String get breqStatusCancelled => '已取消';
 
   @override
-  String get breqStatusSearching => 'Searching';
+  String get breqStatusSearching => '搜索中';
 
   @override
-  String get breqStatusGrabbed => 'Release found';
+  String get breqStatusGrabbed => '已找到版本';
 
   @override
-  String get breqStatusDownloading => 'Downloading';
+  String get breqStatusDownloading => '下载中';
 
   @override
-  String get breqStatusImporting => 'Importing';
+  String get breqStatusImporting => '导入中';
 
   @override
-  String get breqStatusNeedsReview => 'Needs review';
+  String get breqStatusNeedsReview => '需要检查';
 
   @override
-  String get breqStatusAvailable => 'Available';
+  String get breqStatusAvailable => '可用';
 
   @override
-  String get breqStatusFailed => 'Failed';
+  String get breqStatusFailed => '失败';
 
   @override
-  String get breqWaitingApproval => 'Waiting for approval';
+  String get breqWaitingApproval => '等待批准';
 
   @override
-  String get breqWaitingRelease => 'Waiting for a release to be picked';
+  String get breqWaitingRelease => '等待选定版本';
 
   @override
-  String get breqLookingForRelease => 'Looking for a release';
+  String get breqLookingForRelease => '正在寻找版本';
 
   @override
-  String get breqStartingDownload => 'Starting the download';
+  String get breqStartingDownload => '正在开始下载';
 
   @override
-  String get breqAddingToLibrary => 'Adding to the library';
+  String get breqAddingToLibrary => '正在添加到媒体库';
 
   @override
-  String get breqWaitingCheck => 'Waiting for a manual check';
+  String get breqWaitingCheck => '等待人工检查';
 
   @override
-  String get breqReady => 'Ready in your library';
+  String get breqReady => '已在你的媒体库中就绪';
 
   @override
-  String get breqSomethingWrong => 'Something went wrong';
+  String get breqSomethingWrong => '出了点问题';
 
   @override
-  String get breqShowHidden => 'Show hidden';
+  String get breqShowHidden => '显示已隐藏项';
 
   @override
-  String get breqHidden => 'Hidden';
+  String get yirShareWeek => '分享你的一周';
 
   @override
-  String get breqMineEmpty => 'You haven\'t requested any books yet.';
+  String get yirShareMonth => '分享你的一个月';
 
   @override
-  String get breqAllEmpty => 'No requests yet.';
+  String get yirShareYear => '分享你的年度回顾';
 
   @override
-  String get breqLoadFailed => 'Couldn\'t load requests.';
+  String get yirTotalTime => '总时长';
 
   @override
-  String get breqLoadMore => 'Load more';
+  String get yirDailyAverage => '每日平均';
 
   @override
-  String get breqApprove => 'Approve';
+  String get yirSessions => '次数';
 
   @override
-  String get breqReject => 'Reject';
+  String get yirParts => '包含内容';
 
   @override
-  String get breqCancel => 'Cancel request';
+  String get yirPartsHint => '拖动以调整顺序';
 
   @override
-  String get breqHide => 'Hide from my list';
+  String get yirNumbers => '数字';
 
   @override
-  String get breqUnhide => 'Show in my list';
+  String get yirChart => '图表';
 
   @override
-  String get breqLeave => 'Leave request';
+  String get yirHowManyBooks => '书籍数量';
 
   @override
-  String get breqDelete => 'Delete request';
+  String get yirBackground => '背景';
 
   @override
-  String get breqOpenBook => 'Open book';
+  String get yirBackgroundColor => '颜色';
 
   @override
-  String get breqCancelConfirm =>
-      'Cancel this request? A download in progress stops too.';
+  String get yirBackgroundCover => '书籍封面';
 
   @override
-  String get breqDeleteConfirm => 'Delete this request? This can\'t be undone.';
+  String get yirBackgroundPlain => '纯色';
 
   @override
-  String get breqRejectTitle => 'Reject request';
+  String get yirOwnTitle => '自定义标题';
 
   @override
-  String get breqRejectReason => 'Reason (optional)';
+  String get yirBookOrder => '书籍顺序';
 
   @override
-  String get breqApproveTitle => 'Approve request';
+  String get yirOrderTime => '时长最多';
 
   @override
-  String get breqApproveLibraryNeeded =>
-      'Choose the library this book goes into.';
+  String get yirOrderRating => '你的评分';
 
   @override
-  String get breqApprovedToast => 'Request approved';
+  String get yirOrderMine => '我的顺序';
 
   @override
-  String get breqRejectedToast => 'Request rejected';
+  String get yirArrangeBooks => '排列书籍';
 
   @override
-  String get breqCancelledToast => 'Request cancelled';
+  String get yirArrangeHint => '把你最喜欢的拖到最前面';
 
   @override
-  String get breqHiddenToast => 'Hidden from your list';
+  String get yirMoveToTop => '移到最前';
 
   @override
-  String get breqRestoredToast => 'Back on your list';
+  String get yirShareStats => '分享你的统计';
 
   @override
-  String get breqDeletedToast => 'Request deleted';
+  String get yirWeek => '周';
 
   @override
-  String get breqLeftToast => 'You left this request';
+  String get yirMonth => '月';
 
   @override
-  String get breqActionFailed => 'Couldn\'t update the request';
+  String get yirYear => '年';
 
   @override
-  String get breqFactRequestedBy => 'Requested by';
+  String get yirPastWeek => '过去 7 天';
 
   @override
-  String get breqFactRequestedOn => 'Requested on';
+  String get yirPastMonth => '过去 30 天';
 
   @override
-  String get breqFactLibrary => 'Library';
+  String get yirPastYear => '过去 12 个月';
 
   @override
-  String get breqFactDecidedBy => 'Decided by';
+  String get yirWeekInReview => '每周回顾';
 
   @override
-  String get breqFactNote => 'Note from the requester';
+  String get yirMonthInReview => '每月回顾';
 
   @override
-  String get breqFactDecisionNote => 'Decision note';
+  String get yirLayoutDays => '天';
 
   @override
-  String get breqFactAlsoWanted => 'Also wanted by';
+  String get yirTopDay => '最忙的一天';
 
   @override
-  String get breqLibraryCta => 'Request a book';
+  String get yirBooks => '书籍';
 
   @override
-  String get breqSettingsSubtitle =>
-      'Ask for books the library does not have yet';
+  String get yirLoadFailedHere => '无法加载你的统计';
 
   @override
-  String get navHoldBookRequests => 'Book requests';
+  String get yirNothingHere => '这段时间内还没有内容';
+
+  @override
+  String yirBooksCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n 本书',
+      one: '1 本书',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirMinutesListened(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '分钟收听',
+      one: '分钟收听',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirMinutesRead(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '分钟阅读',
+      one: '分钟阅读',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirMinutesBoth(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '分钟收听与阅读',
+      one: '分钟收听与阅读',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yirLayout => '布局';
+
+  @override
+  String get yirLayoutHighlights => '亮点';
+
+  @override
+  String get yirLayoutCovers => '封面';
+
+  @override
+  String get yirLayoutTopBooks => '热门书籍';
+
+  @override
+  String get yirLayoutMonths => '月份';
+
+  @override
+  String get yirShape => '形状';
+
+  @override
+  String get yirShapeSquare => '方形';
+
+  @override
+  String get yirShapeTall => '竖长';
+
+  @override
+  String get yirColor => '颜色';
+
+  @override
+  String get yirColorApp => '应用颜色';
+
+  @override
+  String get yirLightBackground => '浅色背景';
+
+  @override
+  String get yirShow => '显示';
+
+  @override
+  String get yirShowSplit => '收听与阅读分别统计';
+
+  @override
+  String get yirShowMark => 'Absorb 名称';
+
+  @override
+  String get yirCount => '统计范围';
+
+  @override
+  String get yirCountAll => '全部';
+
+  @override
+  String get yirCountListening => '收听';
+
+  @override
+  String get yirCountReading => '阅读';
+
+  @override
+  String get yirCountPodcasts => '统计播客';
+
+  @override
+  String get yirShortBooks => '排除较短的书';
+
+  @override
+  String get yirShortBooksHelp => '当年收听时间少于此值的书会被排除。';
+
+  @override
+  String get yirShortOff => '全部保留';
+
+  @override
+  String get yirHoursListened => '小时收听';
+
+  @override
+  String get yirHoursRead => '小时阅读';
+
+  @override
+  String get yirHoursBoth => '小时收听与阅读';
+
+  @override
+  String get yirBooksFinished => '已完成的书籍';
+
+  @override
+  String get yirDaysActive => '活跃天数';
+
+  @override
+  String get yirLongestStreak => '最长连续天数';
+
+  @override
+  String get yirTopMonth => '最佳月份';
+
+  @override
+  String get yirListened => '已收听';
+
+  @override
+  String get yirTopAuthors => '热门作者';
+
+  @override
+  String get yirTopBook => '最佳书籍';
+
+  @override
+  String get yirBooksListened => '收听的书籍';
+
+  @override
+  String get yirTopNarrator => '最常听的朗读者';
+
+  @override
+  String get yirLongestFinished => '完成的最长书籍';
+
+  @override
+  String get yirShare => '分享';
+
+  @override
+  String get yirSavePicture => '保存图片';
+
+  @override
+  String get yirSaved => '已保存到“下载”';
+
+  @override
+  String get yirPictureFailed => '无法生成图片';
+
+  @override
+  String get yirMissingWeeks => '部分周数据未能加载，因此时长可能偏少。';
+
+  @override
+  String yirUnderMinutes(int n) {
+    return '不到 $n 分钟';
+  }
+
+  @override
+  String yirUnderHours(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '不到 $n 小时',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 天');
+    return '$_temp0';
+  }
+
+  @override
+  String yirBooksFinishedCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '完成 $n 本书',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yirDurH(int h) {
+    return '$h 小时';
+  }
+
+  @override
+  String yirDurHM(int h, int m) {
+    return '$h 小时 $m 分钟';
+  }
+
+  @override
+  String yirDurM(int m) {
+    return '$m 分钟';
+  }
+
+  @override
+  String get breqSort => '排序';
+
+  @override
+  String get breqSortStatus => '按状态';
+
+  @override
+  String get breqSortDate => '按日期';
+
+  @override
+  String get breqHidden => '已隐藏';
+
+  @override
+  String get breqMineEmpty => '你还没有请求过任何书。';
+
+  @override
+  String get breqAllEmpty => '还没有请求。';
+
+  @override
+  String get breqLoadFailed => '无法加载请求。';
+
+  @override
+  String get breqLoadMore => '加载更多';
+
+  @override
+  String get breqApprove => '批准';
+
+  @override
+  String get breqReject => '拒绝';
+
+  @override
+  String get breqCancel => '取消请求';
+
+  @override
+  String get breqHide => '从我的列表中隐藏';
+
+  @override
+  String get breqUnhide => '在我的列表中显示';
+
+  @override
+  String get breqLeave => '退出请求';
+
+  @override
+  String get breqDelete => '删除请求';
+
+  @override
+  String get breqOpenBook => '打开书籍';
+
+  @override
+  String get breqInLibraryAction => '已在媒体库中';
+
+  @override
+  String get breqInLibraryTitle => '已在媒体库中';
+
+  @override
+  String get breqInLibraryBody => '选择满足此请求的书籍。请求将被关闭，相关的下载也会停止。';
+
+  @override
+  String get breqInLibraryNothing => '未找到书籍';
+
+  @override
+  String get breqInLibraryConfirm => '关闭请求';
+
+  @override
+  String get breqInLibraryToast => '请求已关闭';
+
+  @override
+  String get breqCancelConfirm => '取消此请求？进行中的下载也会停止。';
+
+  @override
+  String get breqDeleteConfirm => '删除此请求？此操作无法撤销。';
+
+  @override
+  String get breqRejectTitle => '拒绝请求';
+
+  @override
+  String get breqRejectReason => '原因（可选）';
+
+  @override
+  String get breqApproveTitle => '批准请求';
+
+  @override
+  String get breqApproveLibraryNeeded => '请选择这本书要放入的媒体库。';
+
+  @override
+  String get breqApprovedToast => '请求已批准';
+
+  @override
+  String get breqRejectedToast => '请求已拒绝';
+
+  @override
+  String get breqCancelledToast => '请求已取消';
+
+  @override
+  String get breqHiddenToast => '已从你的列表中隐藏';
+
+  @override
+  String get breqRestoredToast => '已恢复到你的列表';
+
+  @override
+  String get breqDeletedToast => '请求已删除';
+
+  @override
+  String get breqLeftToast => '你已退出此请求';
+
+  @override
+  String get breqActionFailed => '无法更新请求';
+
+  @override
+  String get breqFactRequestedBy => '请求人';
+
+  @override
+  String get breqFactRequestedOn => '请求时间';
+
+  @override
+  String get breqFactLibrary => '媒体库';
+
+  @override
+  String get breqFactDecidedBy => '决定人';
+
+  @override
+  String get breqFactNote => '请求人的备注';
+
+  @override
+  String get breqFactDecisionNote => '决定备注';
+
+  @override
+  String get breqFactAlsoWanted => '同样想要的人';
+
+  @override
+  String get breqLibraryCta => '请求一本书';
+
+  @override
+  String get breqSettingsSubtitle => '请求媒体库中还没有的书';
+
+  @override
+  String get navHoldBookRequests => '书籍请求';
 
   @override
   String breqLibraryDefault(String library) {
-    return 'Default ($library)';
+    return '默认（$library）';
   }
 
   @override
   String breqFailedReason(String reason) {
-    return 'Couldn\'t send the request: $reason';
+    return '无法发送请求：$reason';
   }
 
   @override
@@ -2489,45 +3122,44 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books',
-      one: '1 book',
+      other: '$count 本书',
     );
     return '$_temp0';
   }
 
   @override
   String breqDownloadingPercent(int percent) {
-    return 'Downloading, $percent%';
+    return '下载中，$percent%';
   }
 
   @override
   String breqAddedTo(String library) {
-    return 'Added to $library';
+    return '已添加到 $library';
   }
 
   @override
   String breqRejectedWithNote(String note) {
-    return 'Rejected: $note';
+    return '已拒绝：$note';
   }
 
   @override
   String breqFailedWithReason(String reason) {
-    return 'Failed: $reason';
+    return '失败：$reason';
   }
 
   @override
   String breqRequestedBy(String name) {
-    return 'Requested by $name';
+    return '请求人：$name';
   }
 
   @override
   String breqActionFailedReason(String reason) {
-    return 'Couldn\'t update the request: $reason';
+    return '无法更新请求：$reason';
   }
 
   @override
   String breqFooterCta(String query) {
-    return 'Request \"$query\"';
+    return '请求“$query”';
   }
 
   @override
@@ -2535,206 +3167,195 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count requests',
-      one: '1 request',
-      zero: 'No requests',
+      other: '$count 个请求',
+      zero: '没有请求',
     );
     return '$_temp0';
   }
 
   @override
-  String get breqFindRelease => 'Find a release';
+  String get breqFindRelease => '查找版本';
 
   @override
-  String get breqTryAnotherRelease => 'Try another release';
+  String get breqTryAnotherRelease => '尝试其他版本';
 
   @override
-  String get breqApproveAndFind => 'Approve and find a release';
+  String get breqApproveAndFind => '批准并查找版本';
 
   @override
-  String get breqReviewButton => 'Review download';
+  String get breqReviewButton => '检查下载';
 
   @override
-  String get breqStopDownload => 'Stop download';
+  String get breqStopDownload => '停止下载';
 
   @override
-  String get breqStopDownloadConfirm =>
-      'Stop this download? The request goes back to approved so another release can be picked.';
+  String get breqStopDownloadConfirm => '停止此下载？请求会恢复为已批准状态，以便选择其他版本。';
 
   @override
-  String get breqDiscardImport => 'Discard download';
+  String get breqDiscardImport => '丢弃下载';
 
   @override
-  String get breqDiscardConfirm =>
-      'Discard this download? The request is marked failed and can be tried again with another release.';
+  String get breqDiscardConfirm => '丢弃此下载？请求会被标记为失败，之后可以换一个版本重试。';
 
   @override
-  String get breqFileAnyway => 'Add to library';
+  String get breqFileAnyway => '添加到媒体库';
 
   @override
-  String get breqFiledToast => 'Added to the library';
+  String get breqFiledToast => '已添加到媒体库';
 
   @override
-  String get breqDiscardedToast => 'Download discarded';
+  String get breqDiscardedToast => '下载已丢弃';
 
   @override
-  String get breqStoppedToast => 'Download stopped';
+  String get breqStoppedToast => '下载已停止';
 
   @override
-  String get breqGrabTitle => 'Download this release?';
+  String get breqGrabTitle => '下载此版本？';
 
   @override
-  String get breqGrab => 'Download';
+  String get breqGrab => '下载';
 
   @override
-  String get breqGrabbed => 'Download started';
+  String get breqGrabbed => '下载已开始';
 
   @override
-  String get breqGrabFailed => 'Couldn\'t start that download';
+  String get breqGrabFailed => '无法开始下载';
 
   @override
-  String get breqReleaseVipWarning =>
-      'This tracker only lets VIP accounts download it.';
+  String get breqReleaseVipWarning => '此 Tracker 仅允许 VIP 账户下载。';
 
   @override
-  String get breqReleaseNoBookFile =>
-      'This release has no book file BookOrbit can add to a library.';
+  String get breqReleaseNoBookFile => '此版本中没有 BookOrbit 可添加到媒体库的书籍文件。';
 
   @override
-  String get breqReleaseCheckFailed =>
-      'Couldn\'t check what\'s in this release. Try again or pick another one.';
+  String get breqReleaseCheckFailed => '无法检查此版本包含的内容。请重试或选择其他版本。';
 
   @override
-  String get breqCheckingRelease => 'Checking the files...';
+  String get breqCheckingRelease => '正在检查文件...';
 
   @override
-  String get breqSearchAgain => 'Search again';
+  String get breqSearchAgain => '重新搜索';
 
   @override
-  String get breqSearchTerms => 'Search terms';
+  String get breqSearchTerms => '搜索词';
 
   @override
-  String get breqIsbnHint => 'Leave empty to search by title and author';
+  String get breqIsbnHint => '留空则按书名和作者搜索';
 
   @override
-  String get breqSearchingIndexers =>
-      'Searching your indexers. This can take up to a minute.';
+  String get breqSearchingIndexers => '正在搜索你的索引器。最多可能需要一分钟。';
 
   @override
-  String get breqReleasesFailed => 'Couldn\'t search for releases.';
+  String get breqReleasesFailed => '无法搜索版本。';
 
   @override
-  String get breqNoSourcesSetUp => 'No search sources are set up in BookOrbit.';
+  String get breqNoSourcesSetUp => 'BookOrbit 中尚未设置搜索来源。';
 
   @override
-  String get breqNoSourcesOn =>
-      'Every search source is switched off in BookOrbit.';
+  String get breqNoSourcesOn => 'BookOrbit 中所有搜索来源都已关闭。';
 
   @override
-  String get breqNoSourceCarries =>
-      'None of your search sources carry this kind of book.';
+  String get breqNoSourceCarries => '你的搜索来源都不提供这类书籍。';
 
   @override
-  String get breqNoReleases => 'No releases found. Try different search terms.';
+  String get breqNoReleases => '未找到版本。请尝试其他搜索词。';
 
   @override
-  String get breqFromCache => 'from a recent search';
+  String get breqFromCache => '来自最近的搜索';
 
   @override
-  String get breqIndexerUnauthorized => 'sign-in failed';
+  String get breqIndexerUnauthorized => '登录失败';
 
   @override
-  String get breqIndexerThrottled => 'busy';
+  String get breqIndexerThrottled => '繁忙';
 
   @override
-  String get breqIndexerTimeout => 'timed out';
+  String get breqIndexerTimeout => '超时';
 
   @override
-  String get breqIndexerUnreachable => 'unreachable';
+  String get breqIndexerUnreachable => '无法连接';
 
   @override
-  String get breqIndexerNoMedium => 'does not carry this';
+  String get breqIndexerNoMedium => '不提供此类内容';
 
   @override
-  String get breqIndexerError => 'failed';
+  String get breqIndexerError => '失败';
 
   @override
-  String get breqSortBest => 'Best match';
+  String get breqSortBest => '最佳匹配';
 
   @override
-  String get breqSortSeeders => 'Seeders';
+  String get breqSortSeeders => '做种数';
 
   @override
-  String get breqSortSize => 'Size';
+  String get breqSortSize => '大小';
 
   @override
-  String get breqSortNewest => 'Newest';
+  String get breqSortNewest => '最新';
 
   @override
-  String get breqFreeleech => 'Freeleech';
+  String get breqFreeleech => '免费下载';
 
   @override
-  String get breqVipOnly => 'VIP only';
+  String get breqVipOnly => '仅限 VIP';
 
   @override
-  String get breqAlreadyGrabbed => 'Downloaded before';
+  String get breqAlreadyGrabbed => '之前下载过';
 
   @override
   String get breqReasonIsbn => 'ISBN';
 
   @override
-  String get breqReasonTitle => 'Title';
+  String get breqReasonTitle => '书名';
 
   @override
-  String get breqReasonAuthor => 'Author';
+  String get breqReasonAuthor => '作者';
 
   @override
-  String get breqReasonUnknownFormat => 'Unknown format';
+  String get breqReasonUnknownFormat => '未知格式';
 
   @override
-  String get breqReasonExpectedSize => 'Size';
+  String get breqReasonExpectedSize => '大小';
 
   @override
-  String get breqReasonSuspiciousSize => 'Unusual size';
+  String get breqReasonSuspiciousSize => '大小异常';
 
   @override
-  String get breqReasonFreeleech => 'Freeleech';
+  String get breqReasonFreeleech => '免费下载';
 
   @override
-  String get breqReasonSeveralBooks => 'Several books';
+  String get breqReasonSeveralBooks => '包含多本书';
 
   @override
-  String get breqReviewTitle => 'Download waiting for a check';
+  String get breqReviewTitle => '下载等待检查';
 
   @override
-  String get breqReviewFailed => 'Couldn\'t load the download details.';
+  String get breqReviewFailed => '无法加载下载详情。';
 
   @override
-  String get breqReviewDockGone =>
-      'The downloaded files are no longer in the Book Dock.';
+  String get breqReviewDockGone => '下载的文件已不在 Book Dock 中。';
 
   @override
-  String get breqReviewNoLibrary =>
-      'This request has no library to add the book to.';
+  String get breqReviewNoLibrary => '此请求没有可添加书籍的媒体库。';
 
   @override
   String breqGrabFailedReason(String reason) {
-    return 'Couldn\'t start that download: $reason';
+    return '无法开始下载：$reason';
   }
 
   @override
   String breqReleaseCheckFailedReason(String reason) {
-    return 'Couldn\'t check what\'s in this release: $reason';
+    return '无法检查此版本包含的内容：$reason';
   }
 
   @override
   String breqReleasesFailedReason(String reason) {
-    return 'Couldn\'t search for releases: $reason';
+    return '无法搜索版本：$reason';
   }
 
   @override
   String breqReviewFailedReason(String reason) {
-    return 'Couldn\'t load the download details: $reason';
+    return '无法加载下载详情：$reason';
   }
 
   @override
@@ -2742,9 +3363,8 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count releases',
-      one: '1 release',
-      zero: 'No releases',
+      other: '$count 个版本',
+      zero: '没有版本',
     );
     return '$_temp0';
   }
@@ -2754,8 +3374,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files',
-      one: '1 file',
+      other: '$count 个文件',
     );
     return '$_temp0';
   }
@@ -2765,25 +3384,24 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files',
-      one: '1 file',
+      other: '$count 个文件',
     );
     return '$_temp0';
   }
 
   @override
   String breqSeeders(int seeders, int leechers) {
-    return '$seeders seeders, $leechers leechers';
+    return '$seeders 个做种，$leechers 个下载';
   }
 
   @override
   String breqScore(int score) {
-    return 'Score $score';
+    return '得分 $score';
   }
 
   @override
   String breqReasonPreferredFormat(String format) {
-    return 'Preferred $format';
+    return '首选 $format';
   }
 
   @override
@@ -2793,86 +3411,82 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String breqReasonSeeders(String count) {
-    return '$count seeders';
+    return '$count 个做种';
   }
 
   @override
   String breqReviewScore(int score, int threshold) {
-    return 'Match score $score. Downloads scoring $threshold or more are added on their own.';
+    return '匹配得分 $score。得分达到 $threshold 或更高的下载会自动添加。';
   }
 
   @override
   String breqReviewRequested(String value) {
-    return 'Requested: $value';
+    return '请求内容：$value';
   }
 
   @override
   String breqReviewImported(String value) {
-    return 'Downloaded: $value';
+    return '已下载内容：$value';
   }
 
   @override
-  String get breqKindBoth => 'Both';
+  String get breqKindBoth => '两者';
 
   @override
-  String get breqEbookLibrary => 'E-book library';
+  String get breqEbookLibrary => '电子书媒体库';
 
   @override
-  String get breqAudiobookLibrary => 'Audiobook library';
+  String get breqAudiobookLibrary => '有声书媒体库';
 
   @override
-  String get breqRequestBoth => 'Request both';
+  String get breqRequestBoth => '两者都请求';
 
   @override
-  String get breqAddMeToBoth => 'Add me to both';
+  String get breqAddMeToBoth => '两个请求都加入我';
 
   @override
-  String get breqRequestEbook => 'Request e-book';
+  String get breqRequestEbook => '请求电子书';
 
   @override
-  String get breqRequestAudiobook => 'Request audiobook';
+  String get breqRequestAudiobook => '请求有声书';
 
   @override
-  String get breqAddMeEbook => 'Add me to the e-book request';
+  String get breqAddMeEbook => '加入电子书请求';
 
   @override
-  String get breqAddMeAudiobook => 'Add me to the audiobook request';
+  String get breqAddMeAudiobook => '加入有声书请求';
 
   @override
-  String get breqPairSubmitted => 'Requested the e-book and the audiobook';
+  String get breqPairSubmitted => '已请求电子书和有声书';
 
   @override
-  String get breqPairOneJoined =>
-      'Requested both. One was already on its way, so you were added to that request';
+  String get breqPairOneJoined => '已请求两者。其中一个已在处理中，因此你已加入该请求';
 
   @override
-  String get breqJoinedBoth => 'Added you to both requests';
+  String get breqJoinedBoth => '已将你加入两个请求';
 
   @override
-  String get breqJoinsOwned =>
-      'Requested. It will join the copy already in your library';
+  String get breqJoinsOwned => '已请求。它会并入你媒体库中已有的副本';
 
   @override
-  String get speedBookmarkInControls => 'Speed & bookmark in media controls';
+  String get speedBookmarkInControls => '媒体控制中显示速度和书签';
 
   @override
   String get speedBookmarkOnSubtitle =>
-      'On - notification shows speed & bookmark; chapter skip stays in Android Auto';
+      '开启 - 通知显示速度和书签，章节跳转仍保留在 Android Auto 中';
 
   @override
   String get speedBookmarkOffSubtitle =>
-      'Off - notification shows chapter skip; speed & bookmark stay in Android Auto';
+      '关闭 - 通知显示章节跳转，速度和书签仍保留在 Android Auto 中';
 
   @override
   String get lockSeekBar => '锁定搜索栏';
 
   @override
-  String get lockSeekBarOnSubtitle =>
-      'On - the scrubber in the notification, lockscreen and car shows progress but can\'t be dragged';
+  String get lockSeekBarOnSubtitle => '开启 - 通知、锁屏和车机上的进度条只显示进度，不能拖动';
 
   @override
-  String get lockSeekBarOffSubtitle =>
-      'Off - drag the scrubber in the notification, lockscreen and car to jump around';
+  String get lockSeekBarOffSubtitle => '关闭 - 可在通知、锁屏和车机上拖动进度条来跳转';
 
   @override
   String get autoRewindOnResume => '恢复播放时自动倒退';
@@ -2952,7 +3566,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shakeAdds => '摇一摇添加';
 
   @override
-  String get sleepAddAmount => 'Add time amount';
+  String get sleepAddAmount => '增加的时间';
 
   @override
   String shakeAddsValue(int minutes) {
@@ -2978,11 +3592,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shakeSensitivityVeryHigh => '非常高';
 
   @override
-  String get buttonDuringSleepTimer => 'Headphone button during wind-down';
+  String get buttonDuringSleepTimer => '渐弱阶段的耳机按键';
 
   @override
-  String get buttonDuringSleepTimerHint =>
-      'In the final wind-down moments, one press resets the timer instead of pausing. Double press still skips.';
+  String get buttonDuringSleepTimerHint => '在最后的渐弱阶段，按一下会重置定时器，而不是暂停。双击仍然是跳过。';
 
   @override
   String get resetTimerOnPause => '暂停时重置定时器';
@@ -3050,6 +3663,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String chaptersShortCount(int count) {
+    return '$count 章';
+  }
+
+  @override
   String get sectionDownloadsAndStorage => '下载与存储';
 
   @override
@@ -3087,13 +3705,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get autoDownloadSubtitle => '在系列或播客详情页单独启用';
 
   @override
-  String get autoDownloadEnabledFor => 'Turned on for';
+  String get autoDownloadEnabledFor => '已开启的项目';
 
   @override
-  String get autoDownloadEnabledForNone => 'Nothing yet';
+  String get autoDownloadEnabledForNone => '暂无';
 
   @override
-  String get autoDownloadSourceUnnamed => 'Not loaded yet';
+  String get autoDownloadSourceUnnamed => '尚未加载';
 
   @override
   String get keepNext => '保留接下来';
@@ -3180,25 +3798,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hideEbookOnlyOffSubtitle => '关 - 显示所有媒体库项目';
 
   @override
-  String get audibleRatings => 'Audible ratings';
+  String get audibleRatings => 'Audible 评分';
 
   @override
-  String get audibleRatingsOnSubtitle =>
-      'On - book details show the Audible rating';
+  String get audibleRatingsOnSubtitle => '开启 - 书籍详情显示 Audible 评分';
 
   @override
-  String get audibleRatingsOffSubtitle => 'Off - no Audible lookup or stars';
+  String get audibleRatingsOffSubtitle => '关闭 - 不查询 Audible，也不显示星级';
 
   @override
-  String get homeCardsOpenDetails => 'Open details from Home';
+  String get homeCardsOpenDetails => '从首页打开详情';
 
   @override
-  String get homeCardsOpenDetailsOnSubtitle =>
-      'Tapping a Continue Listening or Continue Reading card opens its details';
+  String get homeCardsOpenDetailsOnSubtitle => '点击“继续收听”或“继续阅读”卡片会打开其详情';
 
   @override
-  String get homeCardsOpenDetailsOffSubtitle =>
-      'Tapping a Continue Listening or Continue Reading card picks up where you left off';
+  String get homeCardsOpenDetailsOffSubtitle => '点击“继续收听”或“继续阅读”卡片会从上次停下的位置继续';
 
   @override
   String get showGoodreadsButton => '显示 Goodreads 按钮';
@@ -3284,11 +3899,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get logsCleared => '日志已清除';
 
   @override
-  String get clearLogsQuestion => 'Clear logs?';
+  String get clearLogsQuestion => '清除日志？';
 
   @override
-  String get clearLogsContent =>
-      'This can\'t be undone. Send them first if you might want them.';
+  String get clearLogsContent => '此操作无法撤销。如果可能需要日志，请先发送出去。';
 
   @override
   String get sectionAdvanced => '高级';
@@ -3353,21 +3967,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trustAllCertificatesInfoTitle => '自签名证书';
 
   @override
-  String get mp3IndexSeeking => 'MP3 index seeking';
+  String get mp3IndexSeeking => 'MP3 索引定位';
 
   @override
-  String get mp3IndexSeekingInfoTitle => 'MP3 Index Seeking';
+  String get mp3IndexSeekingInfoTitle => 'MP3 索引定位';
 
   @override
   String get mp3IndexSeekingInfoContent =>
-      'Only enable this if you have MP3 files that don\'t seek to the right position. Inaccurate seeking usually comes from variable bitrate (VBR) MP3s. Index seeking builds an exact time map as the file is read, so jumping near the end of a large MP3 can take a moment - especially when streaming, since the file has to be read up to that point. Takes effect the next time a book or podcast episode starts.';
+      '仅当你的 MP3 文件无法定位到正确位置时才开启。定位不准通常来自可变码率（VBR）的 MP3。索引定位会在读取文件时建立精确的时间对照表，因此跳转到大型 MP3 的接近末尾处可能需要稍等片刻，在流式播放时尤其如此，因为必须读到那个位置。在下一次开始播放书籍或播客单集时生效。';
 
   @override
-  String get mp3IndexSeekingOnSubtitle =>
-      'On - exact seeking for VBR MP3 files';
+  String get mp3IndexSeekingOnSubtitle => '开启 - 对 VBR MP3 文件进行精确定位';
 
   @override
-  String get mp3IndexSeekingOffSubtitle => 'Off - normal seeking';
+  String get mp3IndexSeekingOffSubtitle => '关闭 - 普通定位';
 
   @override
   String get trustAllCertificatesInfoContent =>
@@ -3392,7 +4005,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String betaLabel(int number) {
-    return 'Beta $number';
+    return '测试版 $number';
   }
 
   @override
@@ -3496,161 +4109,153 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signOut => '退出登录';
 
   @override
-  String get changePasswordTitle => 'Change Password';
+  String get changePasswordTitle => '修改密码';
 
   @override
-  String get changePasswordSubtitle =>
-      'Update your Audiobookshelf password safely';
+  String get changePasswordSubtitle => '安全地更新你的 Audiobookshelf 密码';
 
   @override
-  String get currentPassword => 'Current password';
+  String get currentPassword => '当前密码';
 
   @override
-  String get newPassword => 'New password';
+  String get newPassword => '新密码';
 
   @override
-  String get confirmNewPassword => 'Confirm new password';
+  String get confirmNewPassword => '确认新密码';
 
   @override
   String get passwordChangeEffect =>
-      'Changing your password signs out your other Audiobookshelf sessions. This device stays signed in.';
+      '修改密码会让你在 Audiobookshelf 上的其他会话退出登录。此设备保持登录。';
 
   @override
-  String get passwordFieldsRequired => 'Fill in all password fields';
+  String get passwordFieldsRequired => '请填写所有密码栏';
 
   @override
-  String get passwordsDoNotMatch => 'New passwords do not match';
+  String get passwordsDoNotMatch => '两次输入的新密码不一致';
 
   @override
-  String get passwordChanged =>
-      'Password changed. Other signed-in devices were disconnected.';
+  String get passwordChanged => '密码已修改。其他已登录的设备已断开连接。';
 
   @override
-  String get passwordInvalid => 'The current password is incorrect';
+  String get passwordInvalid => '当前密码不正确';
 
   @override
-  String get passwordChangeUnsupported =>
-      'This server version does not support safe password changes in Absorb';
+  String get passwordChangeUnsupported => '此服务器版本不支持在 Absorb 中安全修改密码';
 
   @override
-  String get passwordChangeFailed => 'Could not change your password';
+  String get passwordChangeFailed => '无法修改你的密码';
 
   @override
-  String get otherUserPasswordResetWarning =>
-      'Changing this password signs the user out on every device.';
+  String get otherUserPasswordResetWarning => '修改此密码会让该用户在所有设备上退出登录。';
 
   @override
-  String get manageSessionsTitle => 'Signed-in Devices';
+  String get manageSessionsTitle => '已登录的设备';
 
   @override
-  String get manageSessionsSubtitle =>
-      'Review and remove Audiobookshelf sessions';
+  String get manageSessionsSubtitle => '查看并移除 Audiobookshelf 会话';
 
   @override
-  String get sessionsCurrent => 'Current device';
+  String get sessionsCurrent => '当前设备';
 
   @override
-  String get sessionsUnknownDevice => 'Unknown device';
+  String get sessionsUnknownDevice => '未知设备';
 
   @override
   String sessionsLastActive(String date) {
-    return 'Last active $date';
+    return '最后活跃于 $date';
   }
 
   @override
-  String get sessionsNone => 'No active sessions';
+  String get sessionsNone => '没有活跃的会话';
 
   @override
-  String get sessionsLoadMore => 'Load more';
+  String get sessionsLoadMore => '加载更多';
 
   @override
-  String get sessionsUnsupported =>
-      'Session management requires Audiobookshelf 2.36 or newer.';
+  String get sessionsUnsupported => '会话管理需要 Audiobookshelf 2.36 或更高版本。';
 
   @override
-  String get sessionsLoadFailed => 'Could not load signed-in devices';
+  String get sessionsLoadFailed => '无法加载已登录的设备';
 
   @override
-  String get sessionsLegacyNotice =>
-      'This login does not have a refresh session, so Absorb cannot identify this device in the list.';
+  String get sessionsLegacyNotice => '此登录没有刷新会话，因此 Absorb 无法在列表中识别此设备。';
 
   @override
-  String get sessionsRemove => 'Sign out device';
+  String get sessionsRemove => '让设备退出登录';
 
   @override
-  String get sessionsRemoveTitle => 'Sign out this device?';
+  String get sessionsRemoveTitle => '让此设备退出登录？';
 
   @override
-  String get sessionsRemoveContent =>
-      'This removes its refresh session. Its current access may keep working until that short-lived token expires.';
+  String get sessionsRemoveContent => '这会移除它的刷新会话。在这个短期令牌过期之前，它当前的访问权限可能仍然有效。';
 
   @override
-  String get sessionsRemoved => 'Device signed out';
+  String get sessionsRemoved => '设备已退出登录';
 
   @override
-  String get sessionsRemoveFailed => 'Could not sign out that device';
+  String get sessionsRemoveFailed => '无法让该设备退出登录';
 
   @override
-  String get sessionsSignOutAll => 'Sign out all devices';
+  String get sessionsSignOutAll => '让所有设备退出登录';
 
   @override
-  String get sessionsSignOutAllTitle => 'Sign out everywhere?';
+  String get sessionsSignOutAllTitle => '让所有设备都退出登录？';
 
   @override
   String get sessionsSignOutAllContent =>
-      'This removes every refresh session, including this device. Existing access tokens may work until they expire.';
+      '这会移除所有刷新会话，包括此设备。现有的访问令牌在过期之前可能仍然有效。';
 
   @override
   String podcastScheduleServerTime(String timeZone) {
-    return 'Schedule uses server time ($timeZone)';
+    return '计划使用服务器时间（$timeZone）';
   }
 
   @override
-  String get podcastScheduleServerTimeUnknown => 'Schedule uses server time';
+  String get podcastScheduleServerTimeUnknown => '计划使用服务器时间';
 
   @override
-  String get editServerAddressTitle => 'Edit Server Address';
+  String get editServerAddressTitle => '编辑服务器地址';
 
   @override
   String editServerAddressSubtitle(String username) {
-    return 'Update the address for $username. Use this if your server\'s address changed - it\'s still the same server, just a new URL. Your stats and downloads are kept.';
+    return '更新 $username 的地址。适用于服务器还是同一台、只是网址变了的情况。你的统计和下载会保留。';
   }
 
   @override
-  String get editServerAddressField => 'Server Address';
+  String get editServerAddressField => '服务器地址';
 
   @override
-  String get editServerAddressUpdated => 'Server address updated';
+  String get editServerAddressUpdated => '服务器地址已更新';
 
   @override
-  String get editServerAddressFailed => 'Couldn\'t update server address';
+  String get editServerAddressFailed => '无法更新服务器地址';
 
   @override
-  String get editServerAddressAction => 'Edit server address';
+  String get editServerAddressAction => '编辑服务器地址';
 
   @override
-  String get editServerConnectionTitle => 'Edit Server Connection';
+  String get editServerConnectionTitle => '编辑服务器连接';
 
   @override
   String editServerConnectionSubtitle(String username) {
-    return 'Update the server address and custom headers for $username. Your stats and downloads are kept.';
+    return '更新 $username 的服务器地址和自定义请求头。你的统计和下载会保留。';
   }
 
   @override
-  String get editServerConnectionAction => 'Edit server connection';
+  String get editServerConnectionAction => '编辑服务器连接';
 
   @override
-  String get editServerConnectionUpdated => 'Server connection updated';
+  String get editServerConnectionUpdated => '服务器连接已更新';
 
   @override
-  String get editServerConnectionFailed => 'Couldn\'t update server connection';
+  String get editServerConnectionFailed => '无法更新服务器连接';
 
   @override
   String get editCustomHeadersDescription =>
-      'Used for Cloudflare tunnels or reverse proxies. These headers apply only to this saved account.';
+      '用于 Cloudflare 隧道或反向代理。这些请求头只对此已保存的账户生效。';
 
   @override
-  String get removeAccountAction => 'Remove account';
+  String get removeAccountAction => '移除账户';
 
   @override
   String get removeAccountTitle => '移除账户？';
@@ -3687,6 +4292,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chooseFolder => '选择文件夹';
 
   @override
+  String get openFolder => '打开文件夹';
+
+  @override
   String get chooseDownloadFolder => '选择下载文件夹';
 
   @override
@@ -3717,22 +4325,19 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count downloads are in an old custom folder that can no longer be opened. Re-download them or dismiss this notice.',
-      one:
-          '1 download is in an old custom folder that can no longer be opened. Re-download it or dismiss this notice.',
+      other: '有 $count 个下载位于旧的自定义文件夹中，已无法打开。请重新下载，或关闭此提示。',
     );
     return '$_temp0';
   }
 
   @override
-  String get redownload => 'Re-download';
+  String get redownload => '重新下载';
 
   @override
-  String get redownloadStarted => 'Re-downloading';
+  String get redownloadStarted => '正在重新下载';
 
   @override
-  String get dismiss => 'Dismiss';
+  String get dismiss => '关闭';
 
   @override
   String get tipsAndHiddenFeatures => '技巧与隐藏功能';
@@ -3744,28 +4349,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get adminTitle => '服务器管理';
 
   @override
-  String get adminTasksTitle => 'Server activity';
+  String get adminTasksTitle => '服务器活动';
 
   @override
   String adminTasksRunning(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count tasks running',
-      one: '1 task running',
+      other: '$count 个任务运行中',
     );
     return '$_temp0';
   }
 
   @override
-  String get adminTasksRecent => 'Recent server activity';
+  String get adminTasksRecent => '最近的服务器活动';
 
   @override
-  String get adminTasksEmpty => 'No server tasks are running';
+  String get adminTasksEmpty => '没有正在运行的服务器任务';
 
   @override
   String adminTaskScanSummary(int added, int updated, int missing) {
-    return '$added added - $updated updated - $missing missing';
+    return '新增 $added - 更新 $updated - 缺失 $missing';
   }
 
   @override
@@ -3882,205 +4486,202 @@ class AppLocalizationsZh extends AppLocalizations {
       'ReadMeABook 是一个用于请求和下载有声书的自托管服务，需要由您的服务器管理员安装和设置。';
 
   @override
-  String get rmabConfigTitle => 'Connect ReadMeABook';
+  String get rmabConfigTitle => '连接 ReadMeABook';
 
   @override
   String get rmabConfigExplainerAdmin =>
-      'ReadMeABook is a self-hosted service for requesting audiobooks. Generate an API token in RMAB under Admin Dashboard > Settings > API, then paste the server URL and token below. Absorb doesn\'t host or download any content, it just sends requests to your server.';
+      'ReadMeABook 是一项可自行托管的有声书请求服务。在 RMAB 的 Admin Dashboard > Settings > API 下生成 API 令牌，然后在下方粘贴服务器 URL 和令牌。Absorb 不托管也不下载任何内容，只是把请求发送到你的服务器。';
 
   @override
   String get rmabConfigExplainerUser =>
-      'ReadMeABook is a self-hosted service for requesting audiobooks. Ask your server admin for the RMAB URL and an API token. Absorb doesn\'t host or download any content, it just sends requests to your server.';
+      'ReadMeABook 是一项可自行托管的有声书请求服务。请向服务器管理员索取 RMAB 的 URL 和 API 令牌。Absorb 不托管也不下载任何内容，只是把请求发送到你的服务器。';
 
   @override
-  String get rmabConfigLearnMore => 'Learn more about ReadMeABook';
+  String get rmabConfigLearnMore => '了解更多关于 ReadMeABook 的信息';
 
   @override
-  String get rmabConfigBaseUrlLabel => 'RMAB server URL';
+  String get rmabConfigBaseUrlLabel => 'RMAB 服务器 URL';
 
   @override
   String get rmabConfigBaseUrlHint => 'https://rmab.example.com';
 
   @override
-  String get rmabConfigTokenLabel => 'API token';
+  String get rmabConfigTokenLabel => 'API 令牌';
 
   @override
   String get rmabConfigTokenHint => 'rmab_...';
 
   @override
-  String get rmabConfigLegacyUrlLabel => 'Web UI login URL (optional)';
+  String get rmabConfigLegacyUrlLabel => '网页登录 URL（可选）';
 
   @override
   String get rmabConfigLegacyUrlHint => 'https://rmab.example.com/?token=...';
 
   @override
   String get rmabConfigLegacyUrlHelp =>
-      'Paste your auto-login URL so \'Open in browser view\' lands you signed in. Leave blank to use a regular login.';
+      '粘贴你的自动登录 URL，这样“在浏览器视图中打开”时就是已登录状态。留空则使用普通登录。';
 
   @override
   String get rmabConfigHeadersHelp =>
-      'Extra headers sent with every ReadMeABook request, for reverse proxies like Cloudflare Access.';
+      '随每个 ReadMeABook 请求发送的额外请求头，适用于 Cloudflare Access 等反向代理。';
 
   @override
-  String get rmabConfigConnect => 'Connect';
+  String get rmabConfigConnect => '连接';
 
   @override
-  String get rmabConfigDisconnect => 'Disconnect';
+  String get rmabConfigDisconnect => '断开连接';
 
   @override
-  String get rmabConfigOpenWebView => 'Open in browser view';
+  String get rmabConfigOpenWebView => '在浏览器视图中打开';
 
   @override
   String rmabConfigConnectedAs(String name) {
-    return 'Connected as $name';
+    return '已连接为 $name';
   }
 
   @override
-  String get rmabConfigErrorInvalidUrl => 'Enter a valid http(s) URL';
+  String get rmabConfigErrorInvalidUrl => '请输入有效的 http(s) URL';
 
   @override
-  String get rmabConfigErrorMissingToken => 'Enter your API token';
+  String get rmabConfigErrorMissingToken => '请输入你的 API 令牌';
 
   @override
-  String get rmabConfigErrorUnauthorized => 'Token rejected by server';
+  String get rmabConfigErrorUnauthorized => '令牌被服务器拒绝';
 
   @override
-  String get rmabConfigErrorForbidden =>
-      'This token isn\'t allowed for that action';
+  String get rmabConfigErrorForbidden => '此令牌无权执行该操作';
 
   @override
-  String get rmabConfigErrorNetwork => 'Couldn\'t reach RMAB. Check the URL.';
+  String get rmabConfigErrorNetwork => '无法连接到 RMAB。请检查 URL。';
 
   @override
-  String get rmabConfigErrorGeneric => 'Couldn\'t connect';
+  String get rmabConfigErrorGeneric => '无法连接';
 
   @override
-  String get rmabConfigSavedSnackbar => 'ReadMeABook connected';
+  String get rmabConfigSavedSnackbar => 'ReadMeABook 已连接';
 
   @override
-  String get rmabConfigDisconnectedSnackbar => 'ReadMeABook disconnected';
+  String get rmabConfigDisconnectedSnackbar => 'ReadMeABook 已断开连接';
 
   @override
-  String get rmabRequestCta => 'Request via ReadMeABook';
+  String get rmabRequestCta => '通过 ReadMeABook 请求';
 
   @override
-  String get rmabSearchHeader => 'Request via ReadMeABook';
+  String get rmabSearchHeader => '通过 ReadMeABook 请求';
 
   @override
-  String get rmabSearchHint => 'Search by title or author';
+  String get rmabSearchHint => '按书名或作者搜索';
 
   @override
-  String get rmabSearchEmpty => 'No matches on your ReadMeABook server';
+  String get rmabSearchEmpty => '你的 ReadMeABook 服务器上没有匹配项';
 
   @override
-  String get rmabSearchError => 'Couldn\'t search ReadMeABook';
+  String get rmabSearchError => '无法搜索 ReadMeABook';
 
   @override
-  String get rmabSearchPrompt => 'Type a title or author to search';
+  String get rmabSearchPrompt => '输入书名或作者进行搜索';
 
   @override
-  String get rmabSearchFooterPrompt => 'Looking for something else?';
+  String get rmabSearchFooterPrompt => '想找别的？';
 
   @override
   String rmabSearchFooterCta(String query) {
-    return 'Search ReadMeABook for \"$query\"';
+    return '在 ReadMeABook 中搜索“$query”';
   }
 
   @override
   String get rmabBookDetailExplainer =>
-      'This request will be sent through your ReadMeABook server. The admin will review and process it. You can track it under My Requests on the ReadMeABook tile.';
+      '此请求会通过你的 ReadMeABook 服务器发送，由管理员审核并处理。你可以在 ReadMeABook 磁贴的“我的请求”下跟踪进度。';
 
   @override
-  String get rmabBookAlreadyAvailable => 'Already in your library';
+  String get rmabBookAlreadyAvailable => '已在你的媒体库中';
 
   @override
-  String get rmabBookAlreadyRequested => 'Already requested';
+  String get rmabBookAlreadyRequested => '已请求过';
 
   @override
-  String get rmabRequestSubmitting => 'Submitting…';
+  String get rmabRequestSubmitting => '正在提交…';
 
   @override
-  String get rmabRequestSent => 'Request sent';
+  String get rmabRequestSent => '请求已发送';
 
   @override
-  String get rmabRequestErrorAlreadyAvailable => 'Already in your library';
+  String get rmabRequestErrorAlreadyAvailable => '已在你的媒体库中';
 
   @override
-  String get rmabRequestErrorBeingProcessed => 'Already being processed';
+  String get rmabRequestErrorBeingProcessed => '已在处理中';
 
   @override
-  String get rmabRequestErrorDuplicate => 'You\'ve already requested this';
+  String get rmabRequestErrorDuplicate => '你已经请求过这本书';
 
   @override
-  String get rmabRequestErrorValidation => 'Couldn\'t send the request';
+  String get rmabRequestErrorValidation => '无法发送请求';
 
   @override
-  String get rmabRequestErrorUserNotFound =>
-      'Token user no longer exists. Reconnect ReadMeABook.';
+  String get rmabRequestErrorUserNotFound => '令牌对应的用户已不存在。请重新连接 ReadMeABook。';
 
   @override
-  String get rmabRequestErrorIgnored => 'This book is on your ignore list';
+  String get rmabRequestErrorIgnored => '这本书在你的忽略列表中';
 
   @override
-  String get rmabRequestErrorGeneric => 'Couldn\'t send the request';
+  String get rmabRequestErrorGeneric => '无法发送请求';
 
   @override
-  String get rmabRequestErrorTokenRejected =>
-      'Token rejected by server. Reconnect ReadMeABook.';
+  String get rmabRequestErrorTokenRejected => '令牌被服务器拒绝。请重新连接 ReadMeABook。';
 
   @override
-  String get rmabMyRequestsTab => 'My Requests';
+  String get rmabMyRequestsTab => '我的请求';
 
   @override
-  String get rmabSetupTab => 'Setup';
+  String get rmabSetupTab => '设置';
 
   @override
-  String get rmabMyRequestsEmpty => 'You haven\'t requested any books yet';
+  String get rmabMyRequestsEmpty => '你还没有请求过任何书';
 
   @override
-  String get rmabMyRequestsError => 'Couldn\'t load requests';
+  String get rmabMyRequestsError => '无法加载请求';
 
   @override
-  String get rmabMyRequestsRefresh => 'Refresh';
+  String get rmabMyRequestsRefresh => '刷新';
 
   @override
-  String get rmabRequestDetailTitle => 'Request details';
+  String get rmabRequestDetailTitle => '请求详情';
 
   @override
-  String get rmabRequestDetailStatus => 'Status';
+  String get rmabRequestDetailStatus => '状态';
 
   @override
-  String get rmabRequestDetailRequestedOn => 'Requested on';
+  String get rmabRequestDetailRequestedOn => '请求时间';
 
   @override
-  String get rmabRequestDetailCompletedOn => 'Completed on';
+  String get rmabRequestDetailCompletedOn => '完成时间';
 
   @override
-  String get rmabRequestDetailProgress => 'Progress';
+  String get rmabRequestDetailProgress => '进度';
 
   @override
-  String get rmabStatusActive => 'In progress';
+  String get rmabStatusActive => '进行中';
 
   @override
-  String get rmabStatusWaiting => 'Waiting';
+  String get rmabStatusWaiting => '等待中';
 
   @override
-  String get rmabStatusAvailable => 'Available';
+  String get rmabStatusAvailable => '可用';
 
   @override
-  String get rmabStatusDownloaded => 'Downloaded';
+  String get rmabStatusDownloaded => '已下载';
 
   @override
-  String get rmabStatusFailed => 'Failed';
+  String get rmabStatusFailed => '失败';
 
   @override
-  String get rmabStatusCancelled => 'Cancelled';
+  String get rmabStatusCancelled => '已取消';
 
   @override
-  String get rmabStatusDenied => 'Denied';
+  String get rmabStatusDenied => '已拒绝';
 
   @override
-  String get rmabStatusUnknown => 'Unknown';
+  String get rmabStatusUnknown => '未知';
 
   @override
   String narratedBy(String narrator) {
@@ -4108,11 +4709,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ebookOnlyNoAudio => '仅电子书 - 无音频';
 
   @override
-  String get absorbAudioNotDownloaded => 'Audio not downloaded';
+  String get absorbAudioNotDownloaded => '音频未下载';
 
   @override
-  String get absorbAudioNotDownloadedEbookOnly =>
-      'Audio not downloaded, ebook only';
+  String get absorbAudioNotDownloadedEbookOnly => '音频未下载，仅有电子书';
 
   @override
   String get fullyAbsorbed => '已完成';
@@ -4121,25 +4721,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fullyAbsorbAction => '标记为已完成';
 
   @override
+  String get fullyAbsorbAllAction => '全部标记为已完成';
+
+  @override
   String get removeFromAbsorbing => '从收听中移除';
 
   @override
   String get addToAbsorbing => '添加到收听中';
 
   @override
-  String get absorbNext => 'Absorb Next';
+  String get absorbNext => '下一个收听';
 
   @override
-  String get absorbNextAdded => 'Up next in Absorbing';
+  String get absorbNextAdded => '已设为下一个收听';
 
   @override
-  String get absorbLast => 'Absorb Last';
+  String get absorbLast => '排到最后收听';
 
   @override
-  String get absorbNextHint => 'Right after what\'s playing now';
+  String get absorbNextHint => '紧接在当前播放的内容之后';
 
   @override
-  String get absorbLastHint => 'At the end of the list';
+  String get absorbLastHint => '排在列表末尾';
 
   @override
   String get removedFromAbsorbing => '已从收听中移除';
@@ -4154,31 +4757,41 @@ class AppLocalizationsZh extends AppLocalizations {
   String get removedFromContinueListening => '已从“继续收听”中移出';
 
   @override
-  String get removeFromContinueReading => 'Remove from Continue Reading';
+  String get removeFromContinueReading => '从“继续阅读”中移除';
 
   @override
-  String get removedFromContinueReading => 'Removed from Continue Reading';
+  String get removedFromContinueReading => '已从“继续阅读”中移除';
 
   @override
-  String get sessionAdd => 'Add session';
+  String get sessionAdd => '添加会话';
 
   @override
-  String get sessionStartLabel => 'Started at';
+  String sessionListenedFor(String duration) {
+    return '已收听 $duration';
+  }
 
   @override
-  String get sessionAdded => 'Session added';
+  String sessionReadFor(String duration) {
+    return '已阅读 $duration';
+  }
 
   @override
-  String get sessionAddFailed => 'Could not add the session';
+  String get sessionStartLabel => '开始于';
 
   @override
-  String get removeSeriesFromContinueSeries => 'Remove from Continue Series';
+  String get sessionAdded => '会话已添加';
 
   @override
-  String get removedSeriesFromContinueSeries => 'Removed from Continue Series';
+  String get sessionAddFailed => '无法添加会话';
 
   @override
-  String get couldNotUpdate => 'Could not update, try again';
+  String get removeSeriesFromContinueSeries => '从“继续收听系列”中移除';
+
+  @override
+  String get removedSeriesFromContinueSeries => '已从“继续收听系列”中移除';
+
+  @override
+  String get couldNotUpdate => '无法更新，请重试';
 
   @override
   String get addToPlaylist => '添加到播放列表';
@@ -4211,54 +4824,53 @@ class AppLocalizationsZh extends AppLocalizations {
   String get editServerDetails => '编辑服务器详情';
 
   @override
-  String get encodeTab => 'Encode';
+  String get encodeTab => '编码';
 
   @override
-  String get codec => 'Codec';
+  String get codec => '编解码器';
 
   @override
-  String get bitrate => 'Bitrate';
+  String get bitrate => '比特率';
 
   @override
-  String get channels => 'Channels';
+  String get channels => '声道';
 
   @override
-  String get mono => 'Mono';
+  String get mono => '单声道';
 
   @override
-  String get stereo => 'Stereo';
+  String get stereo => '立体声';
 
   @override
-  String get startM4bEncode => 'Start M4B Encode';
+  String get startM4bEncode => '开始 M4B 编码';
 
   @override
-  String get encodeStarted => 'M4B encode started';
+  String get encodeStarted => 'M4B 编码已开始';
 
   @override
-  String get encodeFailed => 'Failed to start encode';
+  String get encodeFailed => '无法开始编码';
 
   @override
-  String get encodeFinished => 'M4B encode finished';
+  String get encodeFinished => 'M4B 编码已完成';
 
   @override
-  String get currentlyLabel => 'Currently:';
+  String get currentlyLabel => '当前：';
 
   @override
   String encodeOutputPathNote(String path) {
-    return 'Finished M4B will be put into your audiobook folder at: $path/';
+    return '完成的 M4B 会放入你的有声书文件夹：$path/';
   }
 
   @override
   String encodeBackupNote(String itemId) {
-    return 'A backup of your original audio files will be stored in: /metadata/cache/items/$itemId/. Make sure to periodically purge items cache.';
+    return '原始音频文件的备份会保存在：/metadata/cache/items/$itemId/。请定期清理项目缓存。';
   }
 
   @override
-  String get encodeTimeNote => 'Encoding can take up to 30 minutes.';
+  String get encodeTimeNote => '编码最多可能需要 30 分钟。';
 
   @override
-  String get encodeRescanNote =>
-      'If you have the watcher disabled you will need to re-scan this audiobook afterwards.';
+  String get encodeRescanNote => '如果你关闭了监视功能，之后需要重新扫描这本有声书。';
 
   @override
   String get aboutSection => '关于';
@@ -4270,22 +4882,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String audioTracksCount(int count) {
-    return 'Audio Tracks ($count)';
+    return '音轨 ($count)';
   }
 
   @override
   String libraryFilesCount(int count) {
-    return 'Library Files ($count)';
+    return '媒体库文件 ($count)';
   }
 
   @override
   String get chapters => '章节';
 
   @override
-  String get noChaptersBook => 'This book has no chapters';
+  String get noChaptersBook => '这本书没有章节';
 
   @override
-  String get noChaptersPodcast => 'This podcast has no chapters';
+  String get noChaptersPodcast => '这个播客没有章节';
 
   @override
   String get failedToLoad => '加载失败';
@@ -4318,8 +4930,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get failedToUpdateCheckConnection => '更新失败 - 请检查您的网络连接';
 
   @override
-  String get markedFinishedWillSync =>
-      'Marked as finished - will sync when you\'re back online';
+  String get markedFinishedWillSync => '已标记为听完，联网后会同步';
 
   @override
   String get markAsNotFinishedQuestion => '标记为未完成？';
@@ -4337,23 +4948,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resetProgressQuestion => '重置进度？';
 
   @override
-  String get resetProgressListeningAndReading =>
-      'Your listening and reading progress will both go back to 0%.';
+  String get resetProgressListeningAndReading => '你的收听进度和阅读进度都会回到 0%。';
 
   @override
-  String get resetProgressListening =>
-      'Your listening progress will go back to 0%.';
+  String get resetProgressListening => '你的收听进度会回到 0%。';
 
   @override
-  String get resetProgressReading =>
-      'Your reading progress will go back to 0%.';
+  String get resetProgressReading => '你的阅读进度会回到 0%。';
 
   @override
-  String get resetProgressMarksUnread =>
-      'The book will also be marked as unread.';
+  String get resetProgressMarksUnread => '这本书也会被标记为未读。';
 
   @override
-  String get resetProgressCantUndo => 'This can\'t be undone.';
+  String get resetProgressCantUndo => '此操作无法撤销。';
 
   @override
   String get progressResetFreshStart => '进度已重置 - 全新开始！';
@@ -4421,16 +5028,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playbackHistory => '播放历史';
 
   @override
-  String get historyLocalTab => 'History';
+  String get historyLocalTab => '历史';
 
   @override
-  String get historyServerTab => 'Sessions';
+  String get historyServerTab => '会话';
 
   @override
-  String get historyNoServerSessions => 'No server sessions for this item yet';
+  String get historyNoServerSessions => '此项目还没有服务器会话';
 
   @override
-  String get historyServerLoadFailed => 'Could not load server sessions';
+  String get historyServerLoadFailed => '无法加载服务器会话';
 
   @override
   String get clearHistoryTooltip => '清除历史';
@@ -4445,6 +5052,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String jumpedToPosition(String position) {
     return '已跳转到 $position';
   }
+
+  @override
+  String get jumpUndoMessage => '已移动你的位置';
+
+  @override
+  String get jumpUndoAction => '撤销';
 
   @override
   String booksInSeriesCount(int count) {
@@ -4521,7 +5134,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get selectAll => '全选';
 
   @override
-  String get deselectAll => 'Deselect All';
+  String get deselectAll => '取消全选';
 
   @override
   String get autoDownloadThisPodcast => '自动下载此播客？';
@@ -4548,7 +5161,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickMatch => '快速匹配';
 
   @override
-  String get quickMatchNoUpdates => 'No updates necessary';
+  String get quickMatchNoUpdates => '无需更新';
 
   @override
   String get custom => '自定义';
@@ -4602,7 +5215,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get genresLabel => '分类';
 
   @override
-  String get tagsLabel => 'Tags';
+  String get tagsLabel => '标签';
 
   @override
   String get commaSeparated => '逗号分隔';
@@ -4617,17 +5230,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coverImage => '封面图片';
 
   @override
-  String get coverRemove => 'Remove cover';
+  String get coverRemove => '移除封面';
 
   @override
-  String get coverRemoveConfirm =>
-      'Remove this book\'s cover? It will show the generated title card instead.';
+  String get coverRemoveConfirm => '移除这本书的封面？将改为显示自动生成的标题卡。';
 
   @override
-  String get coverRemoved => 'Cover removed';
+  String get coverRemoved => '封面已移除';
 
   @override
-  String get coverRemoveFailed => 'Could not remove the cover';
+  String get coverRemoveFailed => '无法移除封面';
 
   @override
   String get coverUrlLabel => '封面 URL';
@@ -4705,7 +5317,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loudness => '响度';
 
   @override
-  String get pitch => 'Pitch';
+  String get pitch => '音调';
 
   @override
   String get monoAudio => '单声道音频';
@@ -4726,42 +5338,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteCollectionContent => '你确定要删除此收藏集吗？';
 
   @override
-  String get deleteCollectionFailed => 'Couldn\'t delete the collection';
+  String get deleteCollectionFailed => '无法删除收藏集';
 
   @override
-  String get deletePermissionRequired =>
-      'Delete permission required. Ask the root admin to grant you the delete permission.';
+  String get deletePermissionRequired => '需要删除权限。请让超级管理员授予你删除权限。';
 
   @override
-  String get deleteFilesCheckbox => 'Also delete the files on the server';
+  String get deleteFilesCheckbox => '同时删除服务器上的文件';
 
   @override
-  String get deleteFilesCheckedHint =>
-      'The files are deleted from the server for good.';
+  String get deleteFilesCheckedHint => '文件会从服务器上永久删除。';
 
   @override
-  String get deleteFilesUncheckedHint =>
-      'The files stay on the server, so the next library scan can add this back.';
+  String get deleteFilesUncheckedHint => '文件会保留在服务器上，因此下次扫描媒体库时可能会重新添加。';
 
   @override
-  String get deleteFromServerAction => 'Delete from Server';
+  String get deleteFromServerAction => '从服务器删除';
 
   @override
-  String get deleteFromServerTitle => 'Delete from server';
+  String get deleteFromServerTitle => '从服务器删除';
 
   @override
   String deleteFromServerContent(String title) {
-    return 'Delete \"$title\" from Audiobookshelf?';
+    return '从 Audiobookshelf 中删除“$title”？';
   }
 
   @override
   String deletedFromServer(String title) {
-    return 'Deleted \"$title\"';
+    return '已删除“$title”';
   }
 
   @override
-  String get deleteFromServerFailed =>
-      'Couldn\'t delete that. Check the server logs.';
+  String get deleteFromServerFailed => '无法删除。请查看服务器日志。';
 
   @override
   String get playlistNotFound => '未找到播放列表';
@@ -4793,34 +5401,44 @@ class AppLocalizationsZh extends AppLocalizations {
   String get collectionNameHint => '收藏集名称';
 
   @override
-  String get listsNewCollectionSubtitle => 'Group books into a list you keep';
+  String get listsNewCollectionSubtitle => '把书归到一个你自己保存的列表中';
 
   @override
-  String get listsNewCollectionNeedsBookSubtitle =>
-      'Start it with at least one book';
+  String get listsNewCollectionNeedsBookSubtitle => '创建时至少需要一本书';
 
   @override
-  String get listsNewPlaylistSubtitle => 'Line up books to listen to in order';
+  String get listsNewPlaylistSubtitle => '把书排成顺序，依次收听';
 
   @override
-  String get listsAddBooksNow => 'Add books now';
+  String get listsAddBooksNow => '现在添加书籍';
 
   @override
-  String get listsPickBooksNext =>
-      'You\'ll pick books next. A collection on this server needs at least one.';
+  String get listsPickBooksNext => '接下来你要选书。此服务器上的收藏集至少需要一本书。';
 
   @override
-  String get listsCreate => 'Create';
+  String get listsCreate => '创建';
 
   @override
-  String get listsCollectionNeedsBook =>
-      'A collection needs at least one book, so nothing was created.';
+  String get listsCollectionNeedsBook => '收藏集至少需要一本书，因此没有创建。';
 
   @override
-  String get listsCreateFailed => 'Couldn\'t create it';
+  String get listsCreateFailed => '无法创建';
 
   @override
   String get castToDevice => '投屏到设备';
+
+  @override
+  String get settingsGroupCasting => '投放';
+
+  @override
+  String get castThroughPhoneLabel => '通过这部手机投放';
+
+  @override
+  String get castThroughPhoneSubtitle =>
+      '适用于投放设备无法自行访问的服务器。投放期间手机必须保持在同一个 Wi-Fi 下';
+
+  @override
+  String get castNarratedUnavailable => '由电子书朗读的书无法投放';
 
   @override
   String get searchingForCastDevices => '正在搜索投屏设备...';
@@ -4894,8 +5512,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get removeDownloadContent => '这将从你的设备中移除。';
 
   @override
-  String get removeWhichDownload =>
-      'The audiobook and the ebook are both on this device. Choose what to remove.';
+  String get removeWhichDownload => '有声书和电子书都在这台设备上。请选择要移除哪一个。';
 
   @override
   String get downloadRemoved => '下载已移除';
@@ -4913,16 +5530,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get switchLibraryTooltip => '切换媒体库';
 
   @override
-  String get refreshTooltip => 'Refresh';
+  String get refreshTooltip => '刷新';
 
   @override
-  String get openNowPlayingTooltip => 'Open Now Playing';
+  String get openNowPlayingTooltip => '打开正在播放';
 
   @override
-  String get previousChapterTooltip => 'Previous chapter';
+  String get previousChapterTooltip => '上一章';
 
   @override
-  String get nextChapterTooltip => 'Next chapter';
+  String get nextChapterTooltip => '下一章';
 
   @override
   String get noBooksFound => '未找到书籍';
@@ -4944,7 +5561,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String serverUpdateAvailable(String version) {
-    return 'Server update $version available';
+    return '服务器有可用更新 $version';
   }
 
   @override
@@ -4975,7 +5592,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get openLibrary => '打开媒体库';
 
   @override
-  String get root => 'Root';
+  String get root => '超级管理员';
 
   @override
   String get coverPlayPause => '点击封面播放/暂停';
@@ -4987,28 +5604,119 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coverPlayPauseOffSubtitle => '关闭 - 使用控制栏中的播放/暂停按钮';
 
   @override
-  String get cardBackground => 'Card background';
+  String get cardBackground => '卡片背景';
 
   @override
-  String get cardBackgroundBlurred => 'Blurred';
+  String get bookCardsBackground => '书籍卡片';
 
   @override
-  String get cardBackgroundGradient => 'Gradient';
+  String get bookCardsBackgroundSubtitle => '播放卡片和书籍详情的背景';
 
   @override
-  String get cardBackgroundSolid => 'Solid';
+  String get cardBackgroundBlurred => '模糊';
 
   @override
-  String get cardSwipeStyle => 'Card swipe style';
+  String get cardBackgroundGradient => '渐变';
 
   @override
-  String get cardSwipeStyleClassic => 'Classic';
+  String get cardBackgroundSolid => '纯色';
 
   @override
-  String get cardSwipeStyleCarousel => 'Carousel';
+  String get cardBackgroundTonal => '色调';
 
   @override
-  String get cardSwipeStyleStack => 'Stack';
+  String get watchVersionMismatchTitle => '手表和手机版本不一致';
+
+  @override
+  String get keyboardShortcuts => '键盘快捷键';
+
+  @override
+  String get startWithWindowsLabel => 'Start with Windows';
+
+  @override
+  String get startWithWindowsSubtitle =>
+      'Open the app when you sign in to this computer';
+
+  @override
+  String get startWithWindowsFailed => 'Could not change this in Windows';
+
+  @override
+  String get shortcutPlayPause => '播放或暂停';
+
+  @override
+  String get shortcutSkip => '快退或快进';
+
+  @override
+  String get shortcutChapter => '上一章或下一章';
+
+  @override
+  String get shortcutTabs => '切换标签页';
+
+  @override
+  String get shortcutSearch => '搜索';
+
+  @override
+  String get shortcutBack => '返回';
+
+  @override
+  String get shortcutKeysPlayPause => '空格键';
+
+  @override
+  String shortcutKeysSkip(String mod) {
+    return '$mod + 左或右方向键';
+  }
+
+  @override
+  String shortcutKeysChapter(String mod) {
+    return '$mod + Shift + 左或右方向键';
+  }
+
+  @override
+  String shortcutKeysTabs(String mod) {
+    return '$mod + 1 至 5';
+  }
+
+  @override
+  String shortcutKeysSearch(String mod) {
+    return '$mod + F';
+  }
+
+  @override
+  String shortcutKeysSettings(String mod) {
+    return '$mod + 逗号';
+  }
+
+  @override
+  String get shortcutKeysBack => 'Alt + 左方向键，或鼠标的后退键';
+
+  @override
+  String get watchVersionOlderBody =>
+      '手表上的 Absorb 版本比这部手机上的旧。请在手表应用的设置中开启自动更新，或安装新的手表应用。';
+
+  @override
+  String get watchVersionNewerBody =>
+      '手表上的 Absorb 版本比这部手机上的新。请更新这部手机上的 Absorb，让两者保持一致。';
+
+  @override
+  String get cardBackgroundHydroDip => '水转印';
+
+  @override
+  String get cardBackgroundSoak => '浸染';
+
+  @override
+  String get cardBackgroundSoakIn => '渗入';
+
+  @override
+  String get cardSwipeStyle => '卡片滑动样式';
+
+  @override
+  String get cardSwipeStyleClassic => '经典';
+
+  @override
+  String get cardSwipeStyleCarousel => '轮播';
+
+  @override
+  String get cardSwipeStyleStack => '堆叠';
 
   @override
   String get queueModeMergedSubtitle => '可选择停止播放、手动队列，或自动播放下一项';
@@ -5017,7 +5725,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get queueModeSeriesLabel => '系列';
 
   @override
-  String get queueModeShowLabel => 'Show';
+  String get queueModeShowLabel => '播客';
 
   @override
   String get queueModeInfoSeries => '系列';
@@ -5035,73 +5743,71 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reset => '重置';
 
   @override
-  String get buttonGridReset => 'Button grid reset';
+  String get buttonGridReset => '按钮网格已重置';
 
   @override
   String get resetButtonGrid => '重置按钮布局';
 
   @override
-  String get chapterBarrierOnRewind => 'Chapter barrier on rewind';
+  String get chapterBarrierOnRewind => '倒回时遵守章节边界';
 
   @override
-  String get chapterBarrierInfoTitle => 'Chapter barrier';
+  String get chapterBarrierInfoTitle => '章节边界';
 
   @override
   String get chapterBarrierInfoContent =>
-      'When skipping back, the playback will snap to the start of the current chapter instead of crossing into the previous one.\n\nDouble-tap the skip back button within 2 seconds to break through the barrier.';
+      '快退时，播放会停在当前章节的开头，而不是退到上一章。\n\n在 2 秒内双击快退按钮，即可越过边界。';
 
   @override
-  String get chapterBarrierOnRewindOnSubtitle =>
-      'On - rewind snaps to chapter start';
+  String get chapterBarrierOnRewindOnSubtitle => '开启 - 倒回会停在章节开头';
 
   @override
-  String get chapterBarrierOnRewindOffSubtitle =>
-      'Off - rewind crosses chapter boundaries';
+  String get chapterBarrierOnRewindOffSubtitle => '关闭 - 倒回可以越过章节边界';
 
   @override
   String autoRewindOnSubtitleFormat(String min, String max) {
-    return 'On -${min}s to ${max}s based on pause length';
+    return '开启 - 根据暂停时长倒回 $min 至 $max 秒';
   }
 
   @override
-  String get rewindOnSessionStart => 'Rewind on session start';
+  String get rewindOnSessionStart => '新会话开始时倒回';
 
   @override
   String get rewindOnSessionStartInfoContent =>
-      'Normal auto-rewind triggers when you resume from a pause within an active session. This setting adds a rewind when starting a completely new session - for example after the app was closed, playback was stopped, or you open the app fresh.\n\nWhen enabled, playback rewinds by the full max rewind amount at the start of every new session so you can re-hear where you left off.';
+      '通常的自动倒回是在活动会话中从暂停恢复时触发。此设置会在开始全新会话时也倒回一次，例如应用被关闭、播放已停止，或你重新打开应用之后。\n\n开启后，每次新会话开始时都会按最大倒回量完整倒回，让你重听上次停下的地方。';
 
   @override
   String rewindOnSessionStartOnSubtitle(String seconds) {
-    return 'On - rewinds ${seconds}s when starting a new session';
+    return '开启 - 新会话开始时倒回 $seconds 秒';
   }
 
   @override
   String rewindActivationDelayValue(String seconds) {
-    return '${seconds}s+';
+    return '$seconds 秒以上';
   }
 
   @override
   String rewindRangeValue(String min, String max) {
-    return '${min}s – ${max}s';
+    return '$min 秒 – $max 秒';
   }
 
   @override
   String rewindSecondsPause(String seconds) {
-    return '${seconds}s pause';
+    return '暂停 $seconds 秒';
   }
 
   @override
   String rewindMinPause(String minutes) {
-    return '$minutes min pause';
+    return '暂停 $minutes 分钟';
   }
 
   @override
   String rewindHrPause(String hours) {
-    return '$hours hr pause';
+    return '暂停 $hours 小时';
   }
 
   @override
-  String get rewindOneHrPause => '1 hr pause';
+  String get rewindOneHrPause => '暂停 1 小时';
 
   @override
   String speedValue(String speed) {
@@ -5110,12 +5816,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String secondsValue(String seconds) {
-    return '${seconds}s';
+    return '$seconds 秒';
   }
 
   @override
   String minutesValue(int minutes) {
-    return '$minutes min';
+    return '$minutes 分钟';
   }
 
   @override
@@ -5128,7 +5834,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chimeBeforeSleepOffSubtitle => '睡前无提示音';
 
   @override
-  String get windDownDuration => 'Wind-down duration';
+  String get windDownDuration => '渐弱时长';
 
   @override
   String windDownDurationSubtitle(int seconds) {
@@ -5168,236 +5874,233 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showExplicitBadgeOffSubtitle => '关闭 - 隐藏敏感内容标记';
 
   @override
-  String get showEbookBadge => 'Show ebook badge';
+  String get showEbookBadge => '显示电子书标记';
 
   @override
-  String get showEbookBadgeOnSubtitle =>
-      'Books with an ebook show a book icon on the cover';
+  String get showEbookBadgeOnSubtitle => '带有电子书的书籍会在封面上显示书本图标';
 
   @override
-  String get showEbookBadgeOffSubtitle => 'Off - ebook badge hidden';
+  String get showEbookBadgeOffSubtitle => '关闭 - 隐藏电子书标记';
 
   @override
-  String get libraryFallback => 'Library';
+  String get libraryFallback => '媒体库';
 
   @override
-  String get preReleaseUpdatesInfoTitle => 'Pre-release Updates';
+  String get preReleaseUpdatesInfoTitle => '预发布版更新';
 
   @override
   String get preReleaseUpdatesInfoContent =>
-      'When enabled, the update checker will also notify you about alpha and pre-release builds from GitHub. These may be less stable but include the latest features and fixes.';
+      '开启后，更新检查还会通知你 GitHub 上的 alpha 版和预发布版。这些版本可能不太稳定，但包含最新的功能和修复。';
 
   @override
-  String get includePreReleases => 'Include pre-releases';
+  String get includePreReleases => '包含预发布版';
 
   @override
-  String get includePreReleasesOnSubtitle =>
-      'On - checking for alpha & pre-release builds';
+  String get includePreReleasesOnSubtitle => '开启 - 同时检查 alpha 版和预发布版';
 
   @override
-  String get includePreReleasesOffSubtitle => 'Off - stable releases only';
+  String get includePreReleasesOffSubtitle => '关闭 - 仅检查稳定版';
 
   @override
-  String get setTooltip => 'Set';
+  String get setTooltip => '设置';
 
   @override
-  String get saveAbsorbBackup => 'Save Absorb backup';
+  String get saveAbsorbBackup => '保存 Absorb 备份';
 
   @override
-  String get checkForUpdate => 'Check for update';
+  String get checkForUpdate => '检查更新';
 
   @override
-  String get onLatestVersion => 'You\'re on the latest version';
+  String get onLatestVersion => '你使用的已是最新版本';
 
   @override
-  String get updateAvailable => 'Update available';
+  String get updateAvailable => '有可用更新';
 
   @override
-  String get preReleaseAvailable => 'Pre-release available';
+  String get preReleaseAvailable => '有可用的预发布版';
 
   @override
   String updateDialogContent(String kind, String latest, String current) {
-    return 'A new $kind of Absorb is available: $latest\n\nYou are on $current.';
+    return 'Absorb 有新的$kind可用：$latest\n\n你当前使用的是 $current。';
   }
 
   @override
-  String get updateKindPreRelease => 'pre-release';
+  String get updateKindPreRelease => '预发布版';
 
   @override
-  String get updateKindVersion => 'version';
+  String get updateKindVersion => '版本';
 
   @override
-  String get downloadButton => 'Download';
+  String get downloadButton => '下载';
 
   @override
-  String get updateDownloading => 'Downloading update...';
+  String get updateDownloading => '正在下载更新...';
 
   @override
   String get updateInstallPermissionDenied =>
-      'Install permission denied. Enable \"Install unknown apps\" for Absorb in system settings.';
+      '安装权限被拒绝。请在系统设置中为 Absorb 开启“安装未知应用”。';
 
   @override
-  String get updateOpeningInBrowser => 'In-app update failed, opening browser';
+  String get updateOpeningInBrowser => '应用内更新失败，正在打开浏览器';
 
   @override
-  String get sendToEreader => 'Send to E-Reader';
+  String get sendToEreader => '发送到电子阅读器';
 
   @override
   String sendingToEreader(String device) {
-    return 'Sending to $device...';
+    return '正在发送到 $device...';
   }
 
   @override
   String sendToEreaderSuccess(String device) {
-    return 'Sent to $device';
+    return '已发送到 $device';
   }
 
   @override
-  String get sendToEreaderFailed => 'Couldn\'t send the ebook';
+  String get sendToEreaderFailed => '无法发送电子书';
 
   @override
-  String get pickEreaderDevice => 'Pick a device';
+  String get pickEreaderDevice => '选择设备';
 
   @override
-  String get adminEmail => 'Email';
+  String get adminEmail => '邮件';
 
   @override
-  String get adminEmailSubtitle => 'SMTP and e-reader devices';
+  String get adminEmailSubtitle => 'SMTP 和电子阅读器设备';
 
   @override
   String get smtpSection => 'SMTP';
 
   @override
-  String get smtpSetupGuide => 'Setup guide';
+  String get smtpSetupGuide => '设置指南';
 
   @override
-  String get smtpHost => 'Host';
+  String get smtpHost => '主机';
 
   @override
-  String get smtpPort => 'Port';
+  String get smtpPort => '端口';
 
   @override
-  String get smtpSecure => 'Secure';
+  String get smtpSecure => '安全连接';
 
   @override
-  String get smtpRejectUnauthorized => 'Reject unauthorized TLS';
+  String get smtpRejectUnauthorized => '拒绝未经授权的 TLS';
 
   @override
-  String get smtpUser => 'Username';
+  String get smtpUser => '用户名';
 
   @override
-  String get smtpPass => 'Password';
+  String get smtpPass => '密码';
 
   @override
-  String get smtpFromAddress => 'From address';
+  String get smtpFromAddress => '发件地址';
 
   @override
-  String get smtpTestAddress => 'Test address';
+  String get smtpTestAddress => '测试地址';
 
   @override
-  String get smtpSendTest => 'Send test';
+  String get smtpSendTest => '发送测试';
 
   @override
-  String get smtpSaveSettings => 'Save';
+  String get smtpSaveSettings => '保存';
 
   @override
-  String get smtpSaved => 'Email settings saved';
+  String get smtpSaved => '邮件设置已保存';
 
   @override
-  String get smtpSaveFailed => 'Couldn\'t save email settings';
+  String get smtpSaveFailed => '无法保存邮件设置';
 
   @override
-  String get smtpTestSent => 'Test email sent';
+  String get smtpTestSent => '测试邮件已发送';
 
   @override
-  String get smtpTestFailed => 'Test email failed';
+  String get smtpTestFailed => '测试邮件发送失败';
 
   @override
-  String get ereaderDevicesTitle => 'E-Reader devices';
+  String get ereaderDevicesTitle => '电子阅读器设备';
 
   @override
-  String get ereaderDevicesEmpty => 'No devices yet. Add one below.';
+  String get ereaderDevicesEmpty => '还没有设备。请在下方添加。';
 
   @override
-  String get addEreaderDevice => 'Add device';
+  String get addEreaderDevice => '添加设备';
 
   @override
-  String get editEreaderDevice => 'Edit device';
+  String get editEreaderDevice => '编辑设备';
 
   @override
-  String get deleteEreaderDevice => 'Delete';
+  String get deleteEreaderDevice => '删除';
 
   @override
-  String get ereaderDeviceName => 'Name';
+  String get ereaderDeviceName => '名称';
 
   @override
-  String get ereaderDeviceEmail => 'Email';
+  String get ereaderDeviceEmail => '邮箱';
 
   @override
-  String get ereaderAvailability => 'Who can use this device';
+  String get ereaderAvailability => '谁可以使用此设备';
 
   @override
-  String get ereaderAvailAdminOrUp => 'Admins only';
+  String get ereaderAvailAdminOrUp => '仅管理员';
 
   @override
-  String get ereaderAvailUserOrUp => 'All users';
+  String get ereaderAvailUserOrUp => '所有用户';
 
   @override
-  String get ereaderAvailGuestOrUp => 'Everyone';
+  String get ereaderAvailGuestOrUp => '所有人';
 
   @override
-  String get ereaderAvailSpecificUsers => 'Specific users';
+  String get ereaderAvailSpecificUsers => '指定用户';
 
   @override
   String ereaderSpecificUsersN(int count) {
-    return 'Specific users ($count)';
+    return '指定用户 ($count)';
   }
 
   @override
-  String get ereaderDevicesSaved => 'Devices saved';
+  String get ereaderDevicesSaved => '设备已保存';
 
   @override
-  String get ereaderDevicesSaveFailed => 'Couldn\'t save devices';
+  String get ereaderDevicesSaveFailed => '无法保存设备';
 
   @override
   String libraryCountOne(int count) {
-    return '$count library';
+    return '$count 个媒体库';
   }
 
   @override
   String libraryCountOther(int count) {
-    return '$count libraries';
+    return '$count 个媒体库';
   }
 
   @override
   String serverVersionLabel(String version) {
-    return 'Server $version';
+    return '服务器 $version';
   }
 
   @override
   String appVersionServerSuffix(String version) {
-    return '  ·  Server $version';
+    return '  ·  服务器 $version';
   }
 
   @override
   String backupDateFormat(int month, int day, int year) {
-    return '$month/$day/$year';
+    return '$year/$month/$day';
   }
 
   @override
   String get backupDetailsSeparator => ' · ';
 
   @override
-  String get bookmarksSortedByPositionReversed =>
-      'Sorted by position (reversed)';
+  String get bookmarksSortedByPositionReversed => '按位置排序（倒序）';
 
   @override
   String bookmarksJumpShortContent(String title, String position) {
-    return '\"$title\" at $position';
+    return '“$title”，位置 $position';
   }
 
   @override
-  String get deleteBookmarkQuestion => 'Delete bookmark?';
+  String get deleteBookmarkQuestion => '删除书签？';
 
   @override
   String get cardIconsOnlyChip => '仅图标';
@@ -5406,16 +6109,35 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cardMoreInGridChip => '更多';
 
   @override
-  String get cardLayoutHidden => 'Hidden';
+  String get cardLayoutHidden => '已隐藏';
+
+  @override
+  String get roundNameWake => '屏幕常亮';
+
+  @override
+  String get roundNameFind => '定位';
+
+  @override
+  String get roundNameTranscript => '文字稿';
+
+  @override
+  String cardLayoutLimit(int count) {
+    return '卡片上最多 $count 个按钮';
+  }
+
+  @override
+  String cardLayoutLimitBar(int count) {
+    return '栏中最多 $count 个按钮，包括“更多”';
+  }
 
   @override
   String get speed => '速度';
 
   @override
-  String get details => 'Details';
+  String get details => '详情';
 
   @override
-  String get episodeDetailsLabel => 'Episode Details';
+  String get episodeDetailsLabel => '单集详情';
 
   @override
   String get bookDetailsLabel => '书籍详情';
@@ -5427,34 +6149,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get equalizerLabel => '音频增强';
 
   @override
-  String get cast => 'Cast';
+  String get cast => '投放';
 
   @override
   String castingToDevice(String device) {
-    return 'Casting to $device';
+    return '正在投放到 $device';
   }
 
   @override
   String castToDeviceNamed(String device) {
-    return 'Cast to $device';
+    return '投放到 $device';
   }
 
   @override
-  String get historyShort => 'History';
+  String get historyShort => '历史';
 
   @override
   String atPosition(String position) {
-    return 'at $position';
+    return '位置 $position';
   }
 
   @override
   String chaptersChip(int count) {
-    return '$count chapters';
+    return '$count 章';
   }
 
   @override
   String chapterNumber(int number) {
-    return 'Chapter $number';
+    return '第 $number 章';
   }
 
   @override
@@ -5463,156 +6185,151 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get fileInfoTitle => 'File info';
+  String get fileInfoTitle => '文件信息';
 
   @override
   String fileInfoFileCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files',
-      one: '1 file',
+      other: '$count 个文件',
     );
     return '$_temp0';
   }
 
   @override
-  String get fileInfoNone => 'This book has no file details.';
+  String get fileInfoNone => '这本书没有文件详情。';
 
   @override
-  String get fileInfoAudio => 'Audio';
+  String get fileInfoAudio => '音频';
 
   @override
-  String get fileInfoEbook => 'Ebook';
+  String get fileInfoEbook => '电子书';
 
   @override
-  String get fileInfoOther => 'Other files';
+  String get fileInfoOther => '其他文件';
 
   @override
-  String get fileInfoBookOrbitNote =>
-      'BookOrbit doesn\'t report codec or bitrate.';
+  String get fileInfoBookOrbitNote => 'BookOrbit 不提供编解码器或比特率信息。';
 
   @override
   String fileInfoChannels(int count) {
-    return '$count channels';
+    return '$count 个声道';
   }
 
   @override
-  String get fileInfoCover => 'Cover';
+  String get fileInfoCover => '封面';
 
   @override
-  String get fileInfoMetadata => 'Metadata';
+  String get fileInfoMetadata => '元数据';
 
   @override
-  String get fileInfoSupplement => 'Extra';
+  String get fileInfoSupplement => '附加文件';
 
   @override
-  String get fileInfoPathCopied => 'Path copied';
+  String get fileInfoPathCopied => '路径已复制';
 
   @override
-  String get resetMayNotHaveSynced =>
-      'Reset may not have synced - check your server';
+  String get resetMayNotHaveSynced => '重置可能尚未同步，请检查你的服务器';
 
   @override
   String failedToDownloadEbook(int code) {
-    return 'Failed to download ebook ($code)';
+    return '无法下载电子书 ($code)';
   }
 
   @override
-  String get serverReturnedErrorPage =>
-      'Server returned an error page instead of the ebook file';
+  String get serverReturnedErrorPage => '服务器返回的是错误页面，而不是电子书文件';
 
   @override
   String ebookSaved(String filename) {
-    return 'Saved: $filename';
+    return '已保存：$filename';
   }
 
   @override
   String errorSavingEbook(String error) {
-    return 'Error saving ebook: $error';
+    return '保存电子书时出错：$error';
   }
 
   @override
   String failedToSaveError(String error) {
-    return 'Failed to save: $error';
+    return '保存失败：$error';
   }
 
   @override
-  String get adminBackupsLabel => 'Backups';
+  String get adminBackupsLabel => '备份';
 
   @override
-  String get adminListeningNow => 'Listening Now';
+  String get adminListeningNow => '正在收听';
 
   @override
-  String get adminLibraries => 'Libraries';
+  String get adminLibraries => '媒体库';
 
   @override
-  String get adminLibraryShows => 'shows';
+  String get adminLibraryShows => '个播客';
 
   @override
-  String get adminLibraryBooks => 'books';
+  String get adminLibraryBooks => '本书';
 
   @override
-  String get adminLibraryFolders => 'folders';
+  String get adminLibraryFolders => '个文件夹';
 
   @override
-  String get adminLibrarySize => 'size';
+  String get adminLibrarySize => '大小';
 
   @override
-  String get adminLibraryDuration => 'duration';
+  String get adminLibraryDuration => '时长';
 
   @override
   String adminLibraryIssues(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count missing or invalid items',
-      one: '1 missing or invalid item',
+      other: '$count 个缺失或无效的项目',
     );
     return '$_temp0';
   }
 
   @override
-  String get adminLibraryReview => 'Review';
+  String get adminLibraryReview => '检查';
 
   @override
-  String get adminMissingTitle => 'Missing Items';
+  String get adminMissingTitle => '缺失的项目';
 
   @override
   String adminMissingSubtitle(String library) {
-    return 'Entries in $library whose files are missing or unreadable';
+    return '$library 中文件缺失或无法读取的条目';
   }
 
   @override
-  String get adminMissingNone => 'No missing or invalid items';
+  String get adminMissingNone => '没有缺失或无效的项目';
 
   @override
-  String get adminMissingBadge => 'Missing';
+  String get adminMissingBadge => '缺失';
 
   @override
-  String get adminInvalidBadge => 'Invalid';
+  String get adminInvalidBadge => '无效';
 
   @override
-  String get adminMissingDeleteTitle => 'Remove entry';
+  String get adminMissingDeleteTitle => '移除条目';
 
   @override
   String adminMissingDeleteOneContent(String title) {
-    return 'Remove \"$title\" from Audiobookshelf?';
+    return '从 Audiobookshelf 中移除“$title”？';
   }
 
   @override
   String adminMissingDeleteManyContent(int count) {
-    return 'Remove $count entries from Audiobookshelf?';
+    return '从 Audiobookshelf 中移除 $count 个条目？';
   }
 
   @override
   String adminMissingDeleteCount(int count) {
-    return 'Delete $count';
+    return '删除 $count 个';
   }
 
   @override
   String adminMissingRemovedOne(String title) {
-    return 'Removed $title';
+    return '已移除 $title';
   }
 
   @override
@@ -5620,719 +6337,715 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Removed $count entries',
-      one: 'Removed 1 entry',
+      other: '已移除 $count 个条目',
     );
     return '$_temp0';
   }
 
   @override
-  String get adminMissingDeleteFailed => 'Failed to delete entry';
+  String get adminMissingDeleteFailed => '无法删除条目';
 
   @override
-  String get adminMatchAction => 'Match';
+  String get adminMatchAction => '匹配';
 
   @override
   String adminMatchingStarted(String name) {
-    return 'Matching started for $name';
+    return '已开始匹配 $name';
   }
 
   @override
-  String get adminMatchFailed => 'Failed';
+  String get adminMatchFailed => '失败';
 
   @override
   String adminScanFailed(String name) {
-    return 'Failed to scan $name';
+    return '无法扫描 $name';
   }
 
   @override
-  String get adminPurgeCacheFailed => 'Failed';
+  String get adminPurgeCacheFailed => '失败';
 
   @override
-  String get adminUsersRootBadge => 'root';
+  String get adminUsersRootBadge => '超级管理员';
 
   @override
-  String get adminUsersAdminBadge => 'admin';
+  String get adminUsersAdminBadge => '管理员';
 
   @override
-  String get adminUsersDisabledBadge => 'disabled';
+  String get adminUsersDisabledBadge => '已停用';
 
   @override
-  String get adminUsersEditUserTooltip => 'Edit user';
+  String get adminUsersEditUserTooltip => '编辑用户';
 
   @override
-  String get adminUsersOnlineNow => 'Online now';
+  String get adminUsersOnlineNow => '当前在线';
 
   @override
   String adminUsersLastSeen(String time) {
-    return 'Last seen $time';
+    return '最后上线 $time';
   }
 
   @override
-  String get adminUsersNever => 'Never';
+  String get adminUsersNever => '从未';
 
   @override
-  String get adminUsersTotal => 'Total';
+  String get adminUsersTotal => '总计';
 
   @override
-  String get adminUsersNoReadingActivity => 'No reading activity';
+  String get adminUsersNoReadingActivity => '没有阅读记录';
 
   @override
-  String get adminUsersLoadingDots => 'Loading...';
+  String get adminUsersLoadingDots => '正在加载...';
 
   @override
-  String get adminUsersLoadMoreSessions => 'Load more sessions';
+  String get adminUsersLoadMoreSessions => '加载更多会话';
 
   @override
-  String get adminUsersNoRecentSessions => 'No recent sessions';
+  String get adminUsersNoRecentSessions => '没有最近的会话';
 
   @override
-  String get adminUsersLibraryProgress => 'Library Progress';
+  String get adminUsersLibraryProgress => '媒体库进度';
 
   @override
   String adminUsersLoadMoreRemaining(int count) {
-    return 'Load More ($count remaining)';
+    return '加载更多（还剩 $count 个）';
   }
 
   @override
   String adminUsersMonthsAgo(int count) {
-    return '${count}mo ago';
+    return '$count 个月前';
   }
 
   @override
-  String get adminUsersNewUser => 'New User';
+  String get adminUsersNewUser => '新用户';
 
   @override
-  String get adminUsersEditUser => 'Edit User';
+  String get adminUsersEditUser => '编辑用户';
 
   @override
-  String get adminUsersUsername => 'Username';
+  String get adminUsersUsername => '用户名';
 
   @override
-  String get adminUsersEnterUsername => 'Enter username';
+  String get adminUsersEnterUsername => '输入用户名';
 
   @override
-  String get adminUsersPassword => 'Password';
+  String get adminUsersPassword => '密码';
 
   @override
-  String get adminUsersNewPassword => 'New Password';
+  String get adminUsersNewPassword => '新密码';
 
   @override
-  String get adminUsersEnterPassword => 'Enter password';
+  String get adminUsersEnterPassword => '输入密码';
 
   @override
-  String get adminUsersLeaveBlankToKeep => 'Leave blank to keep current';
+  String get adminUsersLeaveBlankToKeep => '留空则保持当前密码';
 
   @override
-  String get adminUsersAccountType => 'Account Type';
+  String get adminUsersAccountType => '账户类型';
 
   @override
-  String get adminUsersTypeGuest => 'Guest';
+  String get adminUsersTypeGuest => '访客';
 
   @override
-  String get adminUsersTypeUser => 'User';
+  String get adminUsersTypeUser => '用户';
 
   @override
-  String get adminUsersTypeAdmin => 'Admin';
+  String get adminUsersTypeAdmin => '管理员';
 
   @override
-  String get adminUsersStatus => 'Status';
+  String get adminUsersStatus => '状态';
 
   @override
-  String get adminUsersAccountActive => 'Account Active';
+  String get adminUsersAccountActive => '账户已启用';
 
   @override
-  String get adminUsersAccountActiveSub => 'Disabled accounts cannot log in';
+  String get adminUsersAccountActiveSub => '已停用的账户无法登录';
 
   @override
-  String get adminUsersLocked => 'Locked';
+  String get adminUsersLocked => '已锁定';
 
   @override
-  String get adminUsersLockedSub => 'Prevents password changes';
+  String get adminUsersLockedSub => '禁止修改密码';
 
   @override
-  String get adminUsersPermissions => 'Permissions';
+  String get adminUsersPermissions => '权限';
 
   @override
-  String get adminUsersPermDownload => 'Download';
+  String get adminUsersPermDownload => '下载';
 
   @override
-  String get adminUsersPermUpdate => 'Update';
+  String get adminUsersPermUpdate => '更新';
 
   @override
-  String get adminUsersPermUpdateSub => 'Edit metadata and library items';
+  String get adminUsersPermUpdateSub => '编辑元数据和媒体库项目';
 
   @override
-  String get adminUsersPermDelete => 'Delete';
+  String get adminUsersPermDelete => '删除';
 
   @override
-  String get adminUsersPermUpload => 'Upload';
+  String get adminUsersPermUpload => '上传';
 
   @override
-  String get adminUsersPermExplicit => 'Explicit Content';
+  String get adminUsersPermExplicit => '不宜内容';
 
   @override
-  String get adminUsersLibraryAccess => 'Library Access';
+  String get adminUsersLibraryAccess => '媒体库访问';
 
   @override
-  String get adminUsersAccessAllLibraries => 'Access All Libraries';
+  String get adminUsersAccessAllLibraries => '访问所有媒体库';
 
   @override
-  String get adminUsersCreateUser => 'Create User';
+  String get adminUsersCreateUser => '创建用户';
 
   @override
-  String get adminUsersSaveChanges => 'Save Changes';
+  String get adminUsersSaveChanges => '保存更改';
 
   @override
-  String get adminUsersUsernameRequired => 'Username is required';
+  String get adminUsersUsernameRequired => '必须填写用户名';
 
   @override
-  String get adminUsersPasswordRequired => 'Password is required';
+  String get adminUsersPickLibrary => '请至少选择一个媒体库，或开启访问所有媒体库';
 
   @override
-  String get adminUsersUserCreated => 'User created';
+  String get adminUsersPasswordRequired => '必须填写密码';
 
   @override
-  String get adminUsersUserUpdated => 'User updated';
+  String get adminUsersUserCreated => '用户已创建';
 
   @override
-  String get adminUsersFailedCreate => 'Failed to create user';
+  String get adminUsersUserUpdated => '用户已更新';
 
   @override
-  String get adminUsersFailedUpdate => 'Failed to update user';
+  String get adminUsersFailedCreate => '无法创建用户';
 
   @override
-  String get adminUsersThisUser => 'this user';
+  String get adminUsersFailedUpdate => '无法更新用户';
 
   @override
-  String get adminUsersDeleteUserTitle => 'Delete User?';
+  String get adminUsersThisUser => '此用户';
+
+  @override
+  String get adminUsersDeleteUserTitle => '删除用户？';
 
   @override
   String adminUsersDeleteUserContent(String name) {
-    return 'Permanently delete $name?';
+    return '永久删除 $name？';
   }
 
   @override
   String adminUsersUserDeleted(String name) {
-    return '$name deleted';
+    return '$name 已删除';
   }
 
   @override
-  String get adminUsersFailedDelete => 'Failed to delete user';
+  String get adminUsersFailedDelete => '无法删除用户';
 
   @override
-  String get adminUsersUnlinkOpenId => 'Unlink OpenID';
+  String get adminUsersUnlinkOpenId => '取消关联 OpenID';
 
   @override
-  String get adminUsersUnlinkOpenIdTitle => 'Unlink OpenID?';
+  String get adminUsersUnlinkOpenIdTitle => '取消关联 OpenID？';
 
   @override
   String adminUsersUnlinkOpenIdContent(String name) {
-    return 'Remove the OpenID connection for $name? They\'ll need to sign in with OpenID again to re-link.';
+    return '移除 $name 的 OpenID 关联？他们需要再次使用 OpenID 登录才能重新关联。';
   }
 
   @override
-  String get adminUsersOpenIdUnlinked => 'OpenID unlinked';
+  String get adminUsersOpenIdUnlinked => '已取消关联 OpenID';
 
   @override
-  String get adminUsersFailedUnlinkOpenId => 'Failed to unlink OpenID';
+  String get adminUsersFailedUnlinkOpenId => '无法取消关联 OpenID';
 
   @override
   String adminUsersByAuthor(String author) {
-    return 'by $author';
+    return '作者：$author';
   }
 
   @override
-  String get adminUsersListened => 'Listened';
+  String get adminUsersListened => '已收听';
 
   @override
-  String get adminUsersStartedAtPosition => 'Started at position';
+  String get adminUsersStartedAtPosition => '开始位置';
 
   @override
-  String get adminUsersEndedAtPosition => 'Ended at position';
+  String get adminUsersEndedAtPosition => '结束位置';
 
   @override
-  String get adminUsersTotalDuration => 'Total duration';
+  String get adminUsersTotalDuration => '总时长';
 
   @override
-  String get adminUsersStarted => 'Started';
+  String get adminUsersStarted => '开始时间';
 
   @override
-  String get adminUsersUpdated => 'Updated';
+  String get adminUsersUpdated => '更新时间';
 
   @override
-  String get adminUsersClient => 'Client';
+  String get adminUsersClient => '客户端';
 
   @override
-  String get adminUsersDevice => 'Device';
+  String get adminUsersDevice => '设备';
 
   @override
-  String get adminUsersOs => 'OS';
+  String get adminUsersOs => '操作系统';
 
   @override
-  String get adminUsersPlayMethod => 'Play method';
+  String get adminUsersPlayMethod => '播放方式';
 
   @override
-  String get adminUsersPlayDirect => 'Direct play';
+  String get adminUsersPlayDirect => '直接播放';
 
   @override
-  String get adminUsersPlayDirectStream => 'Direct stream';
+  String get adminUsersPlayDirectStream => '直接串流';
 
   @override
-  String get adminUsersPlayTranscode => 'Transcode';
+  String get adminUsersPlayTranscode => '转码';
 
   @override
-  String get adminUsersPlayLocal => 'Local';
+  String get adminUsersPlayLocal => '本地';
 
   @override
-  String get adminPodcastsCheckNewEpisodesTitle => 'Check for New Episodes';
+  String get adminPodcastsCheckNewEpisodesTitle => '检查新单集';
 
   @override
   String get adminPodcastsCheckNewEpisodesContent =>
-      'This will check RSS feeds for all podcasts and download any new episodes found (if auto-download is enabled).';
+      '这会检查所有播客的 RSS 订阅源，并下载找到的新单集（如果已启用自动下载）。';
 
   @override
-  String get adminPodcastsCheckNewEpisodesSubtitle =>
-      'Scan RSS feed and download new episodes';
+  String get adminPodcastsCheckNewEpisodesSubtitle => '扫描 RSS 订阅源并下载新单集';
 
   @override
-  String get adminPodcastsCheck => 'Check';
+  String get adminPodcastsCheck => '检查';
 
   @override
-  String get adminPodcastsCheckingForNew => 'Checking for new episodes…';
+  String get adminPodcastsCheckingForNew => '正在检查新单集…';
 
   @override
-  String get adminPodcastsCheckingForNewDots => 'Checking for new episodes...';
+  String get adminPodcastsCheckingForNewDots => '正在检查新单集...';
 
   @override
-  String get adminPodcastsFailedCheckEpisodes => 'Failed to check episodes';
+  String get adminPodcastsFailedCheckEpisodes => '无法检查单集';
 
   @override
-  String get adminPodcastsCheckFeedsTooltip => 'Check feeds for new episodes';
+  String get adminPodcastsCheckFeedsTooltip => '检查订阅源中的新单集';
 
   @override
-  String get adminPodcastsNoPodcastsYet => 'No podcasts yet';
+  String get adminPodcastsNoPodcastsYet => '还没有播客';
 
   @override
-  String get adminPodcastsTapPlusHint => 'Tap + to search and add shows';
+  String get adminPodcastsTapPlusHint => '点击 + 搜索并添加播客';
 
   @override
   String adminPodcastsEpisodesCount(int count) {
-    return '$count episodes';
+    return '$count 个单集';
   }
 
   @override
-  String get adminPodcastsAddPodcast => 'Add Podcast';
+  String get adminPodcastsAddPodcast => '添加播客';
 
   @override
-  String get adminPodcastsCouldNotFindFeed => 'Could not find podcast feed';
+  String get adminPodcastsCouldNotFindFeed => '找不到播客订阅源';
 
   @override
-  String get adminPodcastsSearchHint => 'Search for podcasts…';
+  String get adminPodcastsSearchHint => '搜索播客…';
 
   @override
-  String get adminPodcastsSearchItunesHint => 'Search iTunes...';
+  String get adminPodcastsSearchItunesHint => '搜索 iTunes...';
 
   @override
   String adminPodcastsSearchItunesFor(String query) {
-    return 'Search iTunes for \"$query\"';
+    return '在 iTunes 中搜索“$query”';
   }
 
   @override
-  String get adminPodcastsNoPodcastsFound => 'No podcasts found';
+  String get adminPodcastsNoPodcastsFound => '未找到播客';
 
   @override
-  String get adminPodcastsRelToday => 'Today';
+  String get adminPodcastsRelToday => '今天';
 
   @override
   String adminPodcastsWeeksAgo(int count) {
-    return '${count}w ago';
+    return '$count 周前';
   }
 
   @override
   String adminPodcastsMonthsAgo(int count) {
-    return '${count}mo ago';
+    return '$count 个月前';
   }
 
   @override
   String adminPodcastsYearsAgo(int count) {
-    return '${count}y ago';
+    return '$count 年前';
   }
 
   @override
   String adminPodcastsUpdated(String when) {
-    return 'Updated $when';
+    return '更新于 $when';
   }
 
   @override
-  String get adminPodcastsGenreAll => 'All';
+  String get adminPodcastsGenreAll => '全部';
 
   @override
-  String get adminPodcastsGenreArts => 'Arts';
+  String get adminPodcastsGenreTrending => '热门';
 
   @override
-  String get adminPodcastsGenreComedy => 'Comedy';
+  String get adminPodcastsGenreArts => '艺术';
 
   @override
-  String get adminPodcastsGenreEducation => 'Education';
+  String get adminPodcastsGenreComedy => '喜剧';
 
   @override
-  String get adminPodcastsGenreTvFilm => 'TV & Film';
+  String get adminPodcastsGenreEducation => '教育';
 
   @override
-  String get adminPodcastsGenreMusic => 'Music';
+  String get adminPodcastsGenreTvFilm => '电视与电影';
 
   @override
-  String get adminPodcastsGenreNews => 'News';
+  String get adminPodcastsGenreMusic => '音乐';
 
   @override
-  String get adminPodcastsGenreReligion => 'Religion';
+  String get adminPodcastsGenreNews => '新闻';
 
   @override
-  String get adminPodcastsGenreScience => 'Science';
+  String get adminPodcastsGenreReligion => '宗教';
 
   @override
-  String get adminPodcastsGenreSports => 'Sports';
+  String get adminPodcastsGenreScience => '科学';
 
   @override
-  String get adminPodcastsGenreTechnology => 'Technology';
+  String get adminPodcastsGenreSports => '体育';
 
   @override
-  String get adminPodcastsGenreBusiness => 'Business';
+  String get adminPodcastsGenreTechnology => '科技';
 
   @override
-  String get adminPodcastsGenreFiction => 'Fiction';
+  String get adminPodcastsGenreBusiness => '商业';
 
   @override
-  String get adminPodcastsGenreSocietyCulture => 'Society & Culture';
+  String get adminPodcastsGenreFiction => '小说';
 
   @override
-  String get adminPodcastsGenreHealthFitness => 'Health & Fitness';
+  String get adminPodcastsGenreSocietyCulture => '社会与文化';
 
   @override
-  String get adminPodcastsGenreTrueCrime => 'True Crime';
+  String get adminPodcastsGenreHealthFitness => '健康与健身';
 
   @override
-  String get adminPodcastsGenreHistory => 'History';
+  String get adminPodcastsGenreTrueCrime => '真实犯罪';
 
   @override
-  String get adminPodcastsGenreKidsFamily => 'Kids & Family';
+  String get adminPodcastsGenreHistory => '历史';
 
   @override
-  String get adminPodcastsPodcastFallback => 'Podcast';
+  String get adminPodcastsGenreKidsFamily => '儿童与家庭';
 
   @override
-  String get adminPodcastsEpisodeFallback => 'Episode';
+  String get adminPodcastsPodcastFallback => '播客';
 
   @override
-  String get adminPodcastsNoFeedFound => 'No feed URL found';
+  String get adminPodcastsEpisodeFallback => '单集';
 
   @override
-  String get adminPodcastsNoFeedAvailable => 'No feed URL available';
+  String get adminPodcastsNoFeedFound => '未找到订阅源 URL';
+
+  @override
+  String get adminPodcastsNoFeedAvailable => '没有可用的订阅源 URL';
 
   @override
   String adminPodcastsAddedToLibrary(String title) {
-    return '$title added to library';
+    return '$title 已添加到媒体库';
   }
 
   @override
   String adminPodcastsFailedToAdd(String title) {
-    return 'Failed to add $title';
+    return '无法添加 $title';
   }
 
   @override
   String adminPodcastsEpisodesInFeed(int count) {
-    return '$count episodes in feed';
+    return '订阅源中有 $count 个单集';
   }
 
   @override
   String adminPodcastsMoreEpisodes(int count) {
-    return '+ $count more episodes';
+    return '另有 $count 个单集';
   }
 
   @override
-  String get adminPodcastsAdding => 'Adding…';
+  String get adminPodcastsAdding => '正在添加…';
 
   @override
-  String get adminPodcastsAddToLibrary => 'Add to Library';
+  String get adminPodcastsAddToLibrary => '添加到媒体库';
 
   @override
-  String get adminPodcastsRemoveShowTitle => 'Remove Show?';
+  String get adminPodcastsRemoveShowTitle => '移除播客？';
 
   @override
   String adminPodcastsRemoveShowContent(String title) {
-    return 'Remove \"$title\" and all its episodes from the server? This cannot be undone.';
+    return '从服务器移除“$title”及其所有单集？此操作无法撤销。';
   }
 
   @override
   String adminPodcastsRemovedShow(String title) {
-    return 'Removed \"$title\"';
+    return '已移除“$title”';
   }
 
   @override
-  String get adminPodcastsFailedRemoveShow => 'Failed to remove show';
+  String get adminPodcastsFailedRemoveShow => '无法移除播客';
 
   @override
-  String get adminPodcastsRemoveShowTooltip => 'Remove show';
+  String get adminPodcastsRemoveShowTooltip => '移除播客';
 
   @override
-  String get adminPodcastsSelectMultipleTooltip => 'Select multiple';
+  String get adminPodcastsSelectMultipleTooltip => '多选';
 
   @override
   String adminPodcastsDownloadedCount(int count) {
-    return '$count downloaded';
+    return '已下载 $count 个';
   }
 
   @override
-  String get adminPodcastsTabDownloaded => 'Downloaded';
+  String get adminPodcastsTabDownloaded => '已下载';
 
   @override
-  String get adminPodcastsTabFeed => 'Feed';
+  String get adminPodcastsTabFeed => '订阅源';
 
   @override
-  String get adminPodcastsTabSettings => 'Settings';
+  String get adminPodcastsTabSettings => '设置';
 
   @override
   String adminPodcastsDownloadingEpisode(String title) {
-    return 'Downloading \"$title\"';
+    return '正在下载“$title”';
   }
 
   @override
-  String get adminPodcastsFailedDownload => 'Failed to download';
+  String get adminPodcastsFailedDownload => '下载失败';
 
   @override
-  String get adminPodcastsDeleteEpisodeTitle => 'Delete Episode?';
+  String get adminPodcastsDeleteEpisodeTitle => '删除单集？';
 
   @override
   String adminPodcastsDeleteEpisodeContent(String title) {
-    return 'Delete \"$title\"?';
+    return '删除“$title”？';
   }
 
   @override
-  String get adminPodcastsDeleted => 'Deleted';
+  String get adminPodcastsDeleted => '已删除';
 
   @override
-  String get adminPodcastsFailed => 'Failed';
+  String get adminPodcastsFailed => '失败';
 
   @override
-  String get adminPodcastsDeleteEpisodesTitle => 'Delete Episodes?';
+  String get adminPodcastsDeleteEpisodesTitle => '删除单集？';
 
   @override
   String adminPodcastsDeleteEpisodesContent(int count) {
-    return 'Delete $count episode(s) from the server?';
+    return '从服务器删除 $count 个单集？';
   }
 
   @override
   String adminPodcastsDeletedEpisodes(int count) {
-    return 'Deleted $count episode(s)';
+    return '已删除 $count 个单集';
   }
 
   @override
-  String get adminPodcastsBrowseFeedToDownload => 'Browse feed to download';
+  String get adminPodcastsBrowseFeedToDownload => '浏览订阅源以下载';
 
   @override
-  String get adminPodcastsDownloadingDots => 'Downloading...';
+  String get adminPodcastsDownloadingDots => '正在下载...';
 
   @override
   String adminPodcastsDeleteEpisodesCount(int count) {
-    return 'Delete $count episode(s)';
+    return '删除 $count 个单集';
   }
 
   @override
   String adminPodcastsDownloadingCount(int count) {
-    return 'Downloading $count episode(s)';
+    return '正在下载 $count 个单集';
   }
 
   @override
   String adminPodcastsDownloadEpisodesCount(int count) {
-    return 'Download $count episode(s)';
+    return '下载 $count 个单集';
   }
 
   @override
-  String get adminPodcastsLookForEpisodesAfter => 'Look for episodes after';
+  String get adminPodcastsLookForEpisodesAfter => '查找此日期之后的单集';
 
   @override
-  String get adminPodcastsSelectDate => 'Select date';
+  String get adminPodcastsSelectDate => '选择日期';
 
   @override
-  String get adminPodcastsMaxEpisodes => 'Max episodes to download';
+  String get adminPodcastsMaxEpisodes => '最多下载单集数';
 
   @override
   String adminPodcastsNoNewEpisodesAfter(String date) {
-    return 'No new episodes found after $date';
+    return '在 $date 之后没有找到新单集';
   }
 
   @override
   String adminPodcastsFoundNewEpisodes(int count) {
-    return 'Found $count new episode(s) - downloading';
+    return '找到 $count 个新单集，正在下载';
   }
 
   @override
-  String get adminPodcastsFailedToCheckNew =>
-      'Failed to check for new episodes';
+  String get adminPodcastsFailedToCheckNew => '无法检查新单集';
 
   @override
-  String get adminPodcastsCheckAndDownload => 'Check & Download';
+  String get adminPodcastsCheckAndDownload => '检查并下载';
 
   @override
-  String get adminPodcastsMatchPodcast => 'Match Podcast';
+  String get adminPodcastsMatchPodcast => '匹配播客';
 
   @override
-  String get adminPodcastsMatchPodcastSubtitle =>
-      'Search iTunes to update cover and metadata';
+  String get adminPodcastsMatchPodcastSubtitle => '搜索 iTunes 以更新封面和元数据';
 
   @override
-  String get adminPodcastsAutoDownloadNewEpisodes =>
-      'Auto-Download New Episodes';
+  String get adminPodcastsAutoDownloadNewEpisodes => '自动下载新单集';
 
   @override
-  String get adminPodcastsAutoDownloadOnSubtitle =>
-      'Server downloads new episodes automatically';
+  String get adminPodcastsAutoDownloadOnSubtitle => '服务器会自动下载新单集';
 
   @override
-  String get adminPodcastsAutoDownloadOffSubtitle =>
-      'New episodes are not auto-downloaded';
+  String get adminPodcastsAutoDownloadOffSubtitle => '新单集不会自动下载';
 
   @override
-  String get adminPodcastsFailedAutoDownloadUpdate =>
-      'Failed to update auto-download setting';
+  String get adminPodcastsFailedAutoDownloadUpdate => '无法更新自动下载设置';
 
   @override
-  String get adminPodcastsMaxEpisodesToKeep => 'Max episodes to keep';
+  String get adminPodcastsMaxEpisodesToKeep => '最多保留单集数';
 
   @override
   String get adminPodcastsMaxEpisodesToKeepHelp =>
-      '0 keeps every episode. After a new episode is auto-downloaded, Audiobookshelf removes the oldest episode when the show is over this limit.';
+      '0 表示保留所有单集。自动下载新单集后，如果播客超过此上限，Audiobookshelf 会移除最旧的单集。';
 
   @override
-  String get adminPodcastsNoEpisodeLimit => 'No limit';
+  String get adminPodcastsNoEpisodeLimit => '无限制';
 
   @override
-  String get adminPodcastsEpisodeLimitInvalid => 'Enter 0 or a whole number';
+  String get adminPodcastsEpisodeLimitInvalid => '请输入 0 或整数';
 
   @override
-  String get adminPodcastsCheckSchedule => 'Check Schedule';
+  String get adminPodcastsCheckSchedule => '检查计划';
 
   @override
-  String get adminPodcastsFrequency => 'Frequency';
+  String get adminPodcastsFrequency => '频率';
 
   @override
-  String get adminPodcastsFreqHourly => 'Hourly';
+  String get adminPodcastsFreqHourly => '每小时';
 
   @override
-  String get adminPodcastsFreqDaily => 'Daily';
+  String get adminPodcastsFreqDaily => '每天';
 
   @override
-  String get adminPodcastsFreqWeekly => 'Weekly';
+  String get adminPodcastsFreqWeekly => '每周';
 
   @override
-  String get adminPodcastsDay => 'Day';
+  String get adminPodcastsDay => '星期';
 
   @override
-  String get adminPodcastsTime => 'Time';
+  String get adminPodcastsTime => '时间';
 
   @override
-  String get adminPodcastsDaySun => 'Sun';
+  String get adminPodcastsDaySun => '周日';
 
   @override
-  String get adminPodcastsDayMon => 'Mon';
+  String get adminPodcastsDayMon => '周一';
 
   @override
-  String get adminPodcastsDayTue => 'Tue';
+  String get adminPodcastsDayTue => '周二';
 
   @override
-  String get adminPodcastsDayWed => 'Wed';
+  String get adminPodcastsDayWed => '周三';
 
   @override
-  String get adminPodcastsDayThu => 'Thu';
+  String get adminPodcastsDayThu => '周四';
 
   @override
-  String get adminPodcastsDayFri => 'Fri';
+  String get adminPodcastsDayFri => '周五';
 
   @override
-  String get adminPodcastsDaySat => 'Sat';
+  String get adminPodcastsDaySat => '周六';
 
   @override
-  String get adminPodcastsFeedUrl => 'Feed URL';
+  String get adminPodcastsFeedUrl => '订阅源 URL';
 
   @override
-  String get adminPodcastsBack => 'Back';
+  String get adminPodcastsBack => '返回';
 
   @override
-  String get adminPodcastsRootOnly => 'Root Only';
+  String get adminPodcastsRootOnly => '仅超级管理员';
 
   @override
-  String get adminPodcastsDeleting => 'Deleting...';
+  String get adminPodcastsDeleting => '正在删除...';
 
   @override
-  String get adminPodcastsDeleteEpisode => 'Delete Episode';
+  String get adminPodcastsDeleteEpisode => '删除单集';
 
   @override
   String adminPodcastsSeasonChip(String season) {
-    return 'Season $season';
+    return '第 $season 季';
   }
 
   @override
   String adminPodcastsEpChip(String number) {
-    return 'Ep. $number';
+    return '第 $number 集';
   }
 
   @override
-  String get adminPodcastsApplyingMatch => 'Applying match...';
+  String get adminPodcastsApplyingMatch => '正在应用匹配...';
 
   @override
-  String get adminPodcastsNoResults => 'No results';
+  String get adminPodcastsNoResults => '没有结果';
 
   @override
-  String get adminPodcastsPodcastMatched => 'Podcast matched and updated';
+  String get adminPodcastsPodcastMatched => '播客已匹配并更新';
 
   @override
-  String get adminPodcastsFailedMatch => 'Failed to match podcast';
+  String get adminPodcastsFailedMatch => '无法匹配播客';
 
   @override
-  String get adminPodcastsSelectAll => 'Select all';
+  String get adminPodcastsSelectAll => '全选';
 
   @override
-  String get adminPodcastsSelectAllNew => 'New only';
+  String get adminPodcastsSelectAllNew => '仅新单集';
 
   @override
-  String get adminPodcastsSortNewestFirst => 'Newest first';
+  String get adminPodcastsSortNewestFirst => '最新优先';
 
   @override
-  String get adminPodcastsSortOldestFirst => 'Oldest first';
+  String get adminPodcastsSortOldestFirst => '最早优先';
 
   @override
-  String get adminPodcastsEditInfo => 'Edit Info';
+  String get adminPodcastsEditInfo => '编辑信息';
 
   @override
-  String get adminPodcastsEditInfoSubtitle =>
-      'Change title, description, cover and more';
+  String get adminPodcastsEditInfoSubtitle => '更改标题、简介、封面等';
 
   @override
-  String get adminPodcastsEditTitle => 'Edit Podcast';
+  String get adminPodcastsEditTitle => '编辑播客';
 
   @override
-  String get adminPodcastsReleaseDate => 'Release date';
+  String get adminPodcastsReleaseDate => '发布日期';
 
   @override
-  String get adminPodcastsExplicit => 'Explicit';
+  String get adminPodcastsExplicit => '含不宜内容';
 
   @override
-  String get adminPodcastsExplicitSubtitle => 'Mark this podcast as explicit';
+  String get adminPodcastsExplicitSubtitle => '将此播客标记为含不宜内容';
 
   @override
-  String get episodeListEpisodeFallback => 'Episode';
+  String get episodeListEpisodeFallback => '单集';
 
   @override
-  String get episodeListUnknownPodcast => 'Unknown Podcast';
+  String get episodeListUnknownPodcast => '未知播客';
 
   @override
   String episodeListMarkedFinished(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count episodes marked as finished',
-      one: '1 episode marked as finished',
+      other: '已将 $count 个单集标记为听完',
     );
     return '$_temp0';
   }
@@ -6342,51 +7055,50 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count episodes marked as unfinished',
-      one: '1 episode marked as unfinished',
+      other: '已将 $count 个单集标记为未听完',
     );
     return '$_temp0';
   }
 
   @override
-  String get episodeListUnsubscribeFromNewEpisodes =>
-      'Unsubscribe from New Episodes';
+  String get episodeListUnsubscribeFromNewEpisodes => '取消订阅新单集';
 
   @override
-  String get episodeListSubscribeToNewEpisodes => 'Subscribe to New Episodes';
+  String get episodeListSubscribeToNewEpisodes => '订阅新单集';
 
   @override
-  String get episodeListSubscribeTitle => 'Subscribe to this podcast?';
+  String get episodeListSubscribeTitle => '订阅此播客？';
 
   @override
-  String get episodeListSubscribeContent =>
-      'New episodes will be automatically downloaded and added to your absorbing queue when they appear on the server.';
+  String get episodeListSubscribeContent => '新单集出现在服务器上时，会自动下载并添加到你的收听队列。';
 
   @override
-  String get episodeListSubscribe => 'Subscribe';
+  String get episodeListSubscribe => '订阅';
 
   @override
-  String get episodeListShowFinishedEpisodes => 'Show Finished Episodes';
+  String get episodeListShowFinishedEpisodes => '显示已听完的单集';
 
   @override
-  String get episodeListHideFinishedEpisodes => 'Hide Finished Episodes';
+  String get episodeListHideFinishedEpisodes => '隐藏已听完的单集';
 
   @override
-  String get episodeListShowSettings => 'Show Settings';
+  String get episodeListHideFinished => '隐藏已完成';
 
   @override
-  String get episodeListPlaysNewerToOlder => 'Plays newer to older episodes';
+  String get episodeListShowSettings => '播客设置';
 
   @override
-  String get episodeListPlaysOlderToNewer => 'Plays older to newer episodes';
+  String get episodeListPlaysNewerToOlder => '从新到旧依次播放单集';
+
+  @override
+  String get episodeListPlaysOlderToNewer => '从旧到新依次播放单集';
 
   @override
   String episodeListEpisodeCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count episodes',
-      one: '1 episode',
+      other: '$count 个单集',
     );
     return '$_temp0';
   }
@@ -6396,123 +7108,120 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count unfinished',
-      one: '1 unfinished',
+      other: '$count 个未听完',
     );
     return '$_temp0';
   }
 
   @override
-  String get episodeListAutoDownloadChip => 'Auto-Download';
+  String get episodeListAutoDownloadChip => '自动下载';
 
   @override
-  String get episodeListSubscribedChip => 'Subscribed';
+  String get episodeListSubscribedChip => '已订阅';
 
   @override
-  String get episodeListExplicitChip => 'Explicit';
+  String get episodeListExplicitChip => '含不宜内容';
 
   @override
   String get episodeListSortNewest => '最新';
 
   @override
-  String get episodeListSortOldest => 'Oldest';
+  String get episodeListSortOldest => '最早';
 
   @override
-  String get episodeListSortBy => 'Sort episodes';
+  String get episodeListSortBy => '单集排序';
 
   @override
-  String get episodeListSortPubDate => 'Publish date';
+  String get episodeListSortPubDate => '发布日期';
 
   @override
-  String get episodeListSortTitle => 'Title';
+  String get episodeListSortTitle => '标题';
 
   @override
-  String get episodeListSortSeason => 'Season';
+  String get episodeListSortSeason => '季';
 
   @override
-  String get episodeListSortEpisode => 'Episode number';
+  String get episodeListSortEpisode => '单集序号';
 
   @override
-  String get episodeListSortFileName => 'File name';
+  String get episodeListSortFileName => '文件名';
 
   @override
-  String get episodeListSortReverseHint => 'Tap again to reverse the order';
+  String get episodeListSortReverseHint => '再点一次可反转顺序';
 
   @override
   String episodeListAddedToAbsorbing(String title) {
-    return 'Added \"$title\" to Absorbing';
+    return '已将“$title”添加到收听中';
   }
 
   @override
-  String get episodeDetailEpisodeFallback => 'Episode';
+  String get episodeDetailEpisodeFallback => '单集';
 
   @override
-  String get episodeDetailMarkedNotFinished => 'Marked as not finished';
+  String get episodeDetailMarkedNotFinished => '已标记为未听完';
 
   @override
-  String get episodeDetailMarkedFinishedNice => 'Marked as finished - nice!';
+  String get episodeDetailMarkedFinishedNice => '已标记为听完，真棒！';
 
   @override
-  String get episodeDetailMarkAbsorbedContent =>
-      'This will set your progress to 100% for this episode.';
+  String get episodeDetailMarkAbsorbedContent => '这会把这一集的进度设为 100%。';
 
   @override
-  String get episodeDetailResetProgressContent =>
-      'This will erase all progress for this episode and set it back to the beginning. This can\'t be undone.';
+  String get episodeDetailResetProgressContent => '这会清除这一集的所有进度，并回到开头。此操作无法撤销。';
 
   @override
-  String get episodeDetailToday => 'Today';
+  String get episodeDetailToday => '今天';
 
   @override
-  String get episodeDetailYesterday => 'Yesterday';
+  String get episodeDetailYesterday => '昨天';
 
   @override
   String episodeDetailDaysAgo(int count) {
-    return '${count}d ago';
+    return '$count 天前';
   }
 
   @override
   String episodeDetailWeeksAgo(int count) {
-    return '${count}w ago';
+    return '$count 周前';
   }
 
   @override
   String episodeDetailDurationHm(int hours, int minutes) {
-    return '${hours}h ${minutes}m';
+    return '$hours 小时 $minutes 分钟';
   }
 
   @override
   String episodeDetailDurationM(int minutes) {
-    return '${minutes}m';
+    return '$minutes 分钟';
   }
 
   @override
-  String get episodeDetailResume => 'Resume';
+  String get episodeDetailResume => '继续';
 
   @override
-  String get episodeDetailPlayEpisode => 'Play Episode';
+  String get episodeDetailPlayEpisode => '播放单集';
 
   @override
   String episodeDetailEpisodeNumber(String number) {
-    return 'Episode $number';
+    return '第 $number 集';
   }
 
   @override
   String episodeDetailSeasonNumber(String number) {
-    return 'Season $number';
+    return '第 $number 季';
   }
 
   @override
-  String get editMetadataUpdatedFromMatch => 'Metadata updated from match';
+  String get editMetadataUpdatedFromMatch => '已根据匹配结果更新元数据';
 
   @override
   String editMetadataConfirmMatch(String title) {
-    return 'This will update the server metadata for this book using:\n\n\"$title\"\n\nAll fields and the cover will be overwritten on the server.';
+    return '这会使用以下内容更新这本书在服务器上的元数据：\n\n“$title”\n\n所有字段和封面都会在服务器上被覆盖。';
   }
 
   @override
   String editMetadataConfirmMatchWithAuthor(String title, String author) {
-    return 'This will update the server metadata for this book using:\n\n\"$title\" by $author\n\nAll fields and the cover will be overwritten on the server.';
+    return '这会使用以下内容更新这本书在服务器上的元数据：\n\n“$title”，作者 $author\n\n所有字段和封面都会在服务器上被覆盖。';
   }
 
   @override
@@ -6523,17 +7232,14 @@ class AppLocalizationsZh extends AppLocalizations {
       '此功能将检索 Audible以查找该系列中你的媒体库可能缺失的书籍。\n\n系统会优先通过 ASIN 进行匹配（取决于你的服务器中书籍是否包含 ASIN），若无则通过书名进行匹配。搜索结果可能不会完全准确。';
 
   @override
-  String get seriesBooksCouldNotFindOnAudible =>
-      'Could not find this series on Audible';
+  String get seriesBooksCouldNotFindOnAudible => '在 Audible 上找不到此系列';
 
   @override
   String seriesBooksMarkAllNotFinishedContent(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'This will clear the finished status for all $count books in this series.',
-      one: 'This will clear the finished status for the 1 book in this series.',
+      other: '这会清除此系列中全部 $count 本书的已听完状态。',
     );
     return '$_temp0';
   }
@@ -6543,37 +7249,35 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'This will mark all $count books in this series as finished.',
-      one: 'This will mark the 1 book in this series as finished.',
+      other: '这会把此系列中全部 $count 本书标记为已听完。',
     );
     return '$_temp0';
   }
 
   @override
-  String get seriesBooksUnmarkAll => 'Unmark All';
+  String get seriesBooksUnmarkAll => '全部取消标记';
 
   @override
-  String get seriesBooksShowAllBooks => 'Show all books';
+  String get seriesBooksShowAllBooks => '显示所有书籍';
 
   @override
-  String get seriesBooksGroupBySubSeries => 'Group by sub-series';
+  String get seriesBooksGroupBySubSeries => '按子系列分组';
 
   @override
-  String get seriesBooksLoadingSubSeries => 'Loading sub-series...';
+  String get seriesBooksLoadingSubSeries => '正在加载子系列...';
 
   @override
   String seriesBooksBookCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books',
-      one: '1 book',
+      other: '$count 本书',
     );
     return '$_temp0';
   }
 
   @override
-  String get seriesBooksDone => 'Done';
+  String get seriesBooksDone => '完成';
 
   @override
   String get seriesBooksExplicitBadge => 'E';
@@ -6582,204 +7286,201 @@ class AppLocalizationsZh extends AppLocalizations {
   String get expandedCardStreaming => '串流播放';
 
   @override
-  String get expandedCardDeviceFallback => 'Device';
+  String get expandedCardDeviceFallback => '设备';
 
   @override
   String bookmarksScreenPositionInBook(String position, String bookTitle) {
-    return '$position in $bookTitle';
+    return '《$bookTitle》中的 $position';
   }
 
   @override
-  String get bookmarksScreenClose => 'Close';
+  String get bookmarksScreenClose => '关闭';
 
   @override
-  String get bookmarksScreenSortNewest => 'Newest';
+  String get bookmarksScreenSortNewest => '最新';
 
   @override
   String get bookmarksScreenSortPosition => '位置';
 
   @override
   String statsScreenStreakDays(int count) {
-    return '${count}d';
+    return '$count 天';
   }
 
   @override
   String statsScreenSessionCountOne(int count) {
-    return '$count session';
+    return '$count 个会话';
   }
 
   @override
   String statsScreenSessionCountOther(int count) {
-    return '$count sessions';
+    return '$count 个会话';
   }
 
   @override
-  String get statsScreenDayMon => 'Mon';
+  String get statsScreenDayMon => '周一';
 
   @override
-  String get statsScreenDayTue => 'Tue';
+  String get statsScreenDayTue => '周二';
 
   @override
-  String get statsScreenDayWed => 'Wed';
+  String get statsScreenDayWed => '周三';
 
   @override
-  String get statsScreenDayThu => 'Thu';
+  String get statsScreenDayThu => '周四';
 
   @override
-  String get statsScreenDayFri => 'Fri';
+  String get statsScreenDayFri => '周五';
 
   @override
-  String get statsScreenDaySat => 'Sat';
+  String get statsScreenDaySat => '周六';
 
   @override
-  String get statsScreenDaySun => 'Sun';
+  String get statsScreenDaySun => '周日';
 
   @override
   String statsScreenDurationHm(int h, int m) {
-    return '${h}h ${m}m';
+    return '$h 小时 $m 分钟';
   }
 
   @override
   String statsScreenDurationM(int m) {
-    return '${m}m';
+    return '$m 分钟';
   }
 
   @override
-  String get statsScreenDurationLessThanMin => '<1m';
+  String get statsScreenDurationLessThanMin => '<1 分钟';
 
   @override
-  String get statsScreenDurationZero => '0m';
+  String get statsScreenDurationZero => '0 分钟';
 
   @override
   String statsScreenDurationShortH(int h) {
-    return '${h}h';
+    return '$h 小时';
   }
 
   @override
   String statsScreenDurationShortM(int m) {
-    return '${m}m';
+    return '$m 分钟';
   }
 
   @override
-  String get statsScreenCouldNotLoadItem => 'Could not load item';
+  String get statsScreenCouldNotLoadItem => '无法加载项目';
 
   @override
-  String get statsScreenCouldNotFindEpisode => 'Could not find episode';
+  String get statsScreenCouldNotFindEpisode => '找不到单集';
 
   @override
   String statsScreenByAuthor(String author) {
-    return 'by $author';
+    return '作者：$author';
   }
 
   @override
-  String get statsScreenListened => 'Listened';
+  String get statsScreenListened => '已收听';
 
   @override
-  String get sessionEditTitle => 'Edit session';
+  String get sessionEditTitle => '编辑会话';
 
   @override
-  String get sessionDayLabel => 'Day';
+  String get sessionDayLabel => '日期';
 
   @override
-  String get sessionEndPosition => 'Ending position';
+  String get sessionEndPosition => '结束位置';
 
   @override
-  String get sessionEndPositionHint =>
-      'Changing this may also update your current progress.';
+  String get sessionEndPositionHint => '修改此项可能也会更新你当前的进度。';
 
   @override
-  String get statsViewSessions => 'View sessions';
+  String get statsViewSessions => '查看会话';
 
   @override
   String statsSessionsForDate(String date) {
-    return 'Sessions for $date';
+    return '$date 的会话';
   }
 
   @override
-  String get statsNoSessionsForDate =>
-      'No listening sessions found for this day';
+  String get statsNoSessionsForDate => '这一天没有收听会话';
 
   @override
-  String get statsSearchSessions => 'Search sessions';
+  String get statsSearchSessions => '搜索会话';
 
   @override
-  String get statsNoSessionSearchResults => 'No sessions match your search';
+  String get statsNoSessionSearchResults => '没有符合搜索条件的会话';
 
   @override
-  String get statsSessionsLoadFailed => 'Could not load sessions for this day';
+  String get statsSessionsLoadFailed => '无法加载这一天的会话';
 
   @override
-  String get sessionDeleteConfirmTitle => 'Delete session?';
+  String get sessionDeleteConfirmTitle => '删除会话？';
 
   @override
-  String get sessionDeleteConfirmBody =>
-      'This removes the session and lowers your listening totals by its time. It cannot be undone.';
+  String get sessionDeleteConfirmBody => '这会移除该会话，并按其时长减少你的收听总时长。此操作无法撤销。';
 
   @override
-  String get sessionSaved => 'Session updated';
+  String get sessionSaved => '会话已更新';
 
   @override
-  String get sessionDeleted => 'Session deleted';
+  String get sessionDeleted => '会话已删除';
 
   @override
-  String get sessionSaveFailed => 'Could not save changes';
+  String get sessionSaveFailed => '无法保存更改';
 
   @override
-  String get sessionDeleteFailed => 'Could not delete this session';
+  String get sessionDeleteFailed => '无法删除此会话';
 
   @override
-  String get statsScreenStartedAtPosition => 'Started at position';
+  String get statsScreenStartedAtPosition => '开始位置';
 
   @override
-  String get statsScreenEndedAtPosition => 'Ended at position';
+  String get statsScreenEndedAtPosition => '结束位置';
 
   @override
-  String get statsScreenTotalDuration => 'Total duration';
+  String get statsScreenTotalDuration => '总时长';
 
   @override
-  String get statsScreenStarted => 'Started';
+  String get statsScreenStarted => '开始时间';
 
   @override
-  String get statsScreenUpdated => 'Updated';
+  String get statsScreenUpdated => '更新时间';
 
   @override
-  String get statsScreenClient => 'Client';
+  String get statsScreenClient => '客户端';
 
   @override
-  String get statsScreenDevice => 'Device';
+  String get statsScreenDevice => '设备';
 
   @override
-  String get statsScreenOs => 'OS';
+  String get statsScreenOs => '操作系统';
 
   @override
-  String get statsScreenPlayMethod => 'Play method';
+  String get statsScreenPlayMethod => '播放方式';
 
   @override
-  String get statsScreenLoading => 'Loading...';
+  String get statsScreenLoading => '正在加载...';
 
   @override
-  String get statsScreenJumpToStart => 'Jump to start';
+  String get statsScreenJumpToStart => '跳到开头';
 
   @override
-  String get statsScreenJumpToEnd => 'Jump to end';
+  String get statsScreenJumpToEnd => '跳到结尾';
 
   @override
-  String get statsScreenPlayMethodDirect => 'Direct play';
+  String get statsScreenPlayMethodDirect => '直接播放';
 
   @override
-  String get statsScreenPlayMethodDirectStream => 'Direct stream';
+  String get statsScreenPlayMethodDirectStream => '直接串流';
 
   @override
-  String get statsScreenPlayMethodTranscode => 'Transcode';
+  String get statsScreenPlayMethodTranscode => '转码';
 
   @override
-  String get statsScreenPlayMethodLocal => 'Local';
+  String get statsScreenPlayMethodLocal => '本地';
 
   @override
-  String get statsScreenAmLabel => 'AM';
+  String get statsScreenAmLabel => '上午';
 
   @override
-  String get statsScreenPmLabel => 'PM';
+  String get statsScreenPmLabel => '下午';
 
   @override
   String statsScreenDateAtTime(
@@ -6790,44 +7491,44 @@ class AppLocalizationsZh extends AppLocalizations {
     String minute,
     String ampm,
   ) {
-    return '$month $day, $year at $hour:$minute $ampm';
+    return '$year 年 $month $day 日 $ampm $hour:$minute';
   }
 
   @override
-  String get statsScreenMonthJan => 'Jan';
+  String get statsScreenMonthJan => '1 月';
 
   @override
-  String get statsScreenMonthFeb => 'Feb';
+  String get statsScreenMonthFeb => '2 月';
 
   @override
-  String get statsScreenMonthMar => 'Mar';
+  String get statsScreenMonthMar => '3 月';
 
   @override
-  String get statsScreenMonthApr => 'Apr';
+  String get statsScreenMonthApr => '4 月';
 
   @override
-  String get statsScreenMonthMay => 'May';
+  String get statsScreenMonthMay => '5 月';
 
   @override
-  String get statsScreenMonthJun => 'Jun';
+  String get statsScreenMonthJun => '6 月';
 
   @override
-  String get statsScreenMonthJul => 'Jul';
+  String get statsScreenMonthJul => '7 月';
 
   @override
-  String get statsScreenMonthAug => 'Aug';
+  String get statsScreenMonthAug => '8 月';
 
   @override
-  String get statsScreenMonthSep => 'Sep';
+  String get statsScreenMonthSep => '9 月';
 
   @override
-  String get statsScreenMonthOct => 'Oct';
+  String get statsScreenMonthOct => '10 月';
 
   @override
-  String get statsScreenMonthNov => 'Nov';
+  String get statsScreenMonthNov => '11 月';
 
   @override
-  String get statsScreenMonthDec => 'Dec';
+  String get statsScreenMonthDec => '12 月';
 
   @override
   String get upcomingReleasesTitle => '即将上架';
@@ -6864,10 +7565,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get upcomingReleasesRescanFailed => '重新扫描失败';
 
   @override
-  String get upcomingReleasesRemoveFromList => 'Remove from list';
+  String get upcomingReleasesRemoveFromList => '从列表中移除';
 
   @override
-  String get upcomingReleasesRemovedFromList => 'Removed from list';
+  String get upcomingReleasesRemovedFromList => '已从列表中移除';
 
   @override
   String get upcomingReleasesDateChip => '发布日期';
@@ -6934,43 +7635,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String get upcomingReleasesBadgeMissing => '缺失';
 
   @override
-  String get upcomingReleasesScanSettingsTitle => 'Scan settings';
+  String get upcomingReleasesScanSettingsTitle => '扫描设置';
 
   @override
-  String get upcomingReleasesFinishedAfterTitle =>
-      'Consider a series finished after';
+  String get upcomingReleasesFinishedAfterTitle => '将系列视为已完结的时间';
 
   @override
   String get upcomingReleasesFinishedAfterDesc =>
-      'Series whose last book is older than this are skipped during scans and only re-checked every month or two.';
+      '最后一本书早于此时间的系列会在扫描时被跳过，只会每隔一两个月重新检查一次。';
 
   @override
   String upcomingReleasesFinishedAfterYears(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count years',
-      one: '1 year',
+      other: '$count 年',
     );
     return '$_temp0';
   }
 
   @override
-  String get upcomingReleasesFinishedAfterNever => 'Never';
+  String get upcomingReleasesFinishedAfterNever => '从不';
 
   @override
-  String get upcomingReleasesSkippedTitle => 'Skipped series';
+  String get upcomingReleasesSkippedTitle => '已跳过的系列';
 
   @override
-  String get upcomingReleasesSkippedNone => 'Nothing skipped yet';
+  String get upcomingReleasesSkippedNone => '暂无跳过的系列';
 
   @override
   String upcomingReleasesSkippedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count skipped',
-      one: '1 skipped',
+      other: '已跳过 $count 个',
     );
     return '$_temp0';
   }
@@ -6980,105 +7678,99 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Last book $count years ago',
-      one: 'Last book 1 year ago',
-      zero: 'Last book under a year ago',
+      other: '最后一本书出版于 $count 年前',
+      zero: '最后一本书出版不到一年',
     );
     return '$_temp0';
   }
 
   @override
-  String get upcomingReleasesSkippedUnmatched =>
-      'Couldn\'t match this series on Audible';
+  String get upcomingReleasesSkippedUnmatched => '无法在 Audible 上匹配此系列';
 
   @override
-  String get upcomingReleasesSkippedScanNow => 'Scan now';
+  String get upcomingReleasesSkippedScanNow => '立即扫描';
 
   @override
-  String get upcomingReleasesSkippedAlwaysScan => 'Always scan';
+  String get upcomingReleasesSkippedAlwaysScan => '始终扫描';
 
   @override
-  String get upcomingReleasesSkippedNeverScan => 'Never scan';
+  String get upcomingReleasesSkippedNeverScan => '从不扫描';
 
   @override
   String upcomingReleasesSkippedScanFound(String name) {
-    return 'Found new releases in $name';
+    return '在 $name 中发现新发布';
   }
 
   @override
   String upcomingReleasesSkippedScanNone(String name) {
-    return 'Nothing new in $name';
+    return '$name 中没有新内容';
   }
 
   @override
-  String get upcomingReleasesSkippedOtherLibrary =>
-      'This list came from a different library. Run a rescan to refresh it.';
+  String get upcomingReleasesSkippedOtherLibrary => '此列表来自另一个媒体库。请重新扫描来刷新。';
 
   @override
-  String get upcomingReleasesChipUpcoming => 'Upcoming';
+  String get upcomingReleasesChipUpcoming => '即将发布';
 
   @override
   String upcomingReleasesChipMissing(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count missing',
-      one: '1 missing',
-      zero: 'Missing',
+      other: '缺失 $count 本',
+      zero: '缺失',
     );
     return '$_temp0';
   }
 
   @override
-  String get upcomingReleasesNoMissing => 'No missing books found';
+  String get upcomingReleasesNoMissing => '没有发现缺失的书籍';
 
   @override
-  String get upcomingReleasesScanSeries => 'Scan series';
+  String get upcomingReleasesScanSeries => '扫描系列';
 
   @override
-  String get upcomingReleasesScanUpcomingOption => 'Upcoming releases';
+  String get upcomingReleasesScanUpcomingOption => '即将发布';
 
   @override
-  String get upcomingReleasesScanUpcomingOptionDesc =>
-      'Quick scan for new and upcoming books';
+  String get upcomingReleasesScanUpcomingOptionDesc => '快速扫描新书和即将发布的书';
 
   @override
-  String get upcomingReleasesScanDeepOption => 'Deep scan';
+  String get upcomingReleasesScanDeepOption => '深度扫描';
 
   @override
-  String get upcomingReleasesScanDeepOptionDesc =>
-      'Also finds missing books in every series - takes longer';
+  String get upcomingReleasesScanDeepOptionDesc => '还会找出每个系列中缺失的书，耗时更长';
 
   @override
   String get upcomingReleasesFirstScanNote =>
-      'The first scan checks every series on Audible and can take a few minutes. Later scans get much quicker once your series are sorted.';
+      '首次扫描会在 Audible 上检查每个系列，可能需要几分钟。等你的系列整理好后，之后的扫描会快得多。';
 
   @override
-  String get upcomingReleasesLastScanReport => 'Last scan report';
+  String get upcomingReleasesLastScanReport => '上次扫描报告';
 
   @override
   String upcomingReleasesReportChecked(int count) {
-    return 'Checked on Audible: $count';
+    return '已在 Audible 上检查：$count';
   }
 
   @override
   String upcomingReleasesReportSkipped(int count) {
-    return 'Skipped: $count';
+    return '已跳过：$count';
   }
 
   @override
   String upcomingReleasesReportUnmatched(int count) {
-    return 'Couldn\'t match on Audible: $count';
+    return '无法在 Audible 上匹配：$count';
   }
 
   @override
   String upcomingReleasesReportFailed(int count) {
-    return 'Failed to check: $count';
+    return '检查失败：$count';
   }
 
   @override
   String upcomingReleasesReportFound(int upcoming, int recent) {
-    return 'Found $upcoming upcoming, $recent recent';
+    return '发现 $upcoming 本即将发布，$recent 本近期发布';
   }
 
   @override
@@ -7087,126 +7779,117 @@ class AppLocalizationsZh extends AppLocalizations {
     int recent,
     int missing,
   ) {
-    return 'Found $upcoming upcoming, $recent recent, $missing missing';
+    return '发现 $upcoming 本即将发布，$recent 本近期发布，$missing 本缺失';
   }
 
   @override
   String upcomingReleasesReportMore(int count) {
-    return '+$count more';
+    return '另外 $count 个';
   }
 
   @override
-  String get upcomingReleasesBadgeNew => 'NEW';
+  String get upcomingReleasesBadgeNew => '新';
 
   @override
-  String get upcomingReleasesOpenSeries => 'Open series on Audible';
+  String get upcomingReleasesOpenSeries => '在 Audible 上打开系列';
 
   @override
-  String get upcomingReleasesOpenLibrarySeries => 'Open series in library';
+  String get upcomingReleasesOpenLibrarySeries => '在媒体库中打开系列';
 
   @override
-  String get upcomingReleasesAsinCopied => 'Series ASIN copied';
+  String get upcomingReleasesAsinCopied => '系列 ASIN 已复制';
 
   @override
-  String get upcomingReleasesSetSeriesAsin => 'Set series ASIN';
+  String get upcomingReleasesSetSeriesAsin => '设置系列 ASIN';
 
   @override
   String get upcomingReleasesSetAsinInstructions =>
-      'Find the series on audible.com and copy the page link - the ASIN is the 10-character code starting with B0 (like B08S2YN3YS). Pasting the whole link works too.';
+      '在 audible.com 上找到该系列并复制页面链接，ASIN 是以 B0 开头的 10 位代码（例如 B08S2YN3YS）。直接粘贴整个链接也可以。';
 
   @override
-  String get upcomingReleasesSetAsinHint => 'B0… or audible.com link';
+  String get upcomingReleasesSetAsinHint => 'B0… 或 audible.com 链接';
 
   @override
-  String get upcomingReleasesSetAsinSave => 'Save';
+  String get upcomingReleasesSetAsinSave => '保存';
 
   @override
-  String get upcomingReleasesSetAsinInvalid => 'No ASIN found in that text';
+  String get upcomingReleasesSetAsinInvalid => '在该文本中没有找到 ASIN';
 
   @override
-  String get upcomingReleasesSetAsinSaved => 'Series linked - scanning now';
+  String get upcomingReleasesSetAsinSaved => '系列已关联，正在扫描';
 
   @override
   String upcomingReleasesRemoveTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Remove $count books',
-      one: 'Remove book',
+      other: '移除 $count 本书',
     );
     return '$_temp0';
   }
 
   @override
-  String get upcomingReleasesRemoveThisScan => 'Remove from this scan';
+  String get upcomingReleasesRemoveThisScan => '从本次扫描中移除';
 
   @override
-  String get upcomingReleasesRemoveThisScanDesc =>
-      'Can come back on a future scan';
+  String get upcomingReleasesRemoveThisScanDesc => '之后的扫描可能会再次出现';
 
   @override
-  String get upcomingReleasesRemoveForever =>
-      'Remove from this and future scans';
+  String get upcomingReleasesRemoveForever => '从本次和之后的扫描中移除';
 
   @override
-  String get upcomingReleasesRemoveForeverDesc =>
-      'Goes to the removed list, restore any time';
+  String get upcomingReleasesRemoveForeverDesc => '会移到已移除列表，随时可以恢复';
 
   @override
-  String get upcomingReleasesRemovedForeverToast =>
-      'Removed - won\'t show on future scans';
+  String get upcomingReleasesRemovedForeverToast => '已移除，之后的扫描不会再显示';
 
   @override
-  String get upcomingReleasesRemovedBooksTitle => 'Removed books';
+  String get upcomingReleasesRemovedBooksTitle => '已移除的书籍';
 
   @override
   String upcomingReleasesRemovedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books',
-      one: '1 book',
+      other: '$count 本书',
     );
     return '$_temp0';
   }
 
   @override
-  String get upcomingReleasesRemovedNone => 'No removed books';
+  String get upcomingReleasesRemovedNone => '没有已移除的书籍';
 
   @override
-  String get upcomingReleasesRestore => 'Restore';
+  String get upcomingReleasesRestore => '恢复';
 
   @override
-  String get upcomingReleasesRestoredToast => 'Restored';
+  String get upcomingReleasesRestoredToast => '已恢复';
 
   @override
-  String get upcomingReleasesRestoredNextScan =>
-      'Restored - it will show after the next scan';
+  String get upcomingReleasesRestoredNextScan => '已恢复，下次扫描后会显示';
 
   @override
   String upcomingReleasesSelectedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count selected',
-      one: '1 selected',
+      other: '已选择 $count 项',
     );
     return '$_temp0';
   }
 
   @override
-  String get upcomingReleasesBulkRequest => 'Request';
+  String get upcomingReleasesBulkRequest => '请求';
 
   @override
-  String get upcomingReleasesBulkRemove => 'Remove';
+  String get upcomingReleasesBulkRemove => '移除';
 
   @override
   String upcomingReleasesBulkRemoved(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count removed',
-      one: '1 removed',
+      other: '已移除 $count 项',
     );
     return '$_temp0';
   }
@@ -7216,15 +7899,14 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count requests sent',
-      one: '1 request sent',
+      other: '已发送 $count 个请求',
     );
     return '$_temp0';
   }
 
   @override
   String upcomingReleasesBulkRequestSkipped(int count) {
-    return '$count skipped';
+    return '已跳过 $count 项';
   }
 
   @override
@@ -7232,31 +7914,30 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count series rescanned',
-      one: '1 series rescanned',
+      other: '已重新扫描 $count 个系列',
     );
     return '$_temp0';
   }
 
   @override
   String upcomingReleasesBulkScanFound(int count) {
-    return '$count with new books';
+    return '$count 个系列有新书';
   }
 
   @override
-  String get seriesExcludeFromScan => 'Exclude from series scan';
+  String get seriesExcludeFromScan => '不参与系列扫描';
 
   @override
-  String get seriesIncludeInScan => 'Include in series scan';
+  String get seriesIncludeInScan => '参与系列扫描';
 
   @override
-  String get homeScreenEpisodeFallback => 'Episode';
+  String get homeScreenEpisodeFallback => '单集';
 
   @override
-  String get libraryScreenUnknownTitle => 'Unknown Title';
+  String get libraryScreenUnknownTitle => '未知标题';
 
   @override
-  String get playlistDetailDefaultName => 'Playlist';
+  String get playlistDetailDefaultName => '播放列表';
 
   @override
   String playlistDetailItemCount(int count) {
@@ -7264,383 +7945,380 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get playlistDetailUnfinished => 'Unfinished';
+  String get playlistDetailUnfinished => '未听完';
 
   @override
-  String get playlistDetailRemoveFromPlaylist => 'Remove from playlist';
+  String get playlistDetailRemoveFromPlaylist => '从播放列表中移除';
 
   @override
-  String get playlistDetailDone => 'Done';
+  String get playlistDetailDone => '完成';
 
   @override
   String playlistDetailItemsMarkedFinished(int count) {
-    return '$count items marked finished';
+    return '已将 $count 个项目标记为听完';
   }
 
   @override
   String playlistDetailItemsMarkedUnfinished(int count) {
-    return '$count items marked unfinished';
+    return '已将 $count 个项目标记为未听完';
   }
 
   @override
   String playlistDetailItemsRemoved(int count) {
-    return '$count items removed';
+    return '已移除 $count 个项目';
   }
 
   @override
   String playlistDetailAddedToAbsorbing(String title) {
-    return 'Added \"$title\" to Absorbing';
+    return '已将“$title”添加到收听中';
   }
 
   @override
-  String get collectionDetailDefaultName => 'Collection';
+  String get collectionDetailDefaultName => '收藏集';
 
   @override
   String smartScopeBookCount(int count) {
-    return 'Smart Scope · $count books';
+    return '智能范围 · $count 本书';
   }
 
   @override
-  String get smartScopeNew => 'New Smart Scope';
+  String get smartScopeNew => '新建智能范围';
 
   @override
-  String get smartScopeNewSubtitle =>
-      'Save a set of filters as a list that keeps itself up to date';
+  String get smartScopeNewSubtitle => '把一组筛选条件保存为会自动更新的列表';
 
   @override
-  String get smartScopeEditTitle => 'Edit Smart Scope';
+  String get smartScopeEditTitle => '编辑智能范围';
 
   @override
-  String get smartScopeIcon => 'Icon';
+  String get smartScopeIcon => '图标';
 
   @override
-  String get smartScopePublic => 'Visible to all users';
+  String get smartScopePublic => '所有用户可见';
 
   @override
-  String get smartScopeKobo => 'Sync to Kobo';
+  String get smartScopeKobo => '同步到 Kobo';
 
   @override
-  String get smartScopeRules => 'Rules';
+  String get smartScopeRules => '规则';
 
   @override
-  String get smartScopeMatchAll => 'Match all';
+  String get smartScopeMatchAll => '全部匹配';
 
   @override
-  String get smartScopeMatchAny => 'Match any';
+  String get smartScopeMatchAny => '任一匹配';
 
   @override
-  String get smartScopeAddRule => 'Add rule';
+  String get smartScopeAddRule => '添加规则';
 
   @override
-  String get smartScopeAddGroup => 'Add group';
+  String get smartScopeAddGroup => '添加规则组';
 
   @override
-  String get smartScopeGroup => 'Group';
+  String get smartScopeGroup => '规则组';
 
   @override
-  String get smartScopeStartFrom => 'Start from';
+  String get smartScopeStartFrom => '从模板开始';
 
   @override
-  String get smartScopeFromScratch => 'Build from scratch';
+  String get smartScopeFromScratch => '从头开始创建';
 
   @override
-  String get smartScopeTplHasSeries => 'Has a series';
+  String get smartScopeTplHasSeries => '有系列';
 
   @override
-  String get smartScopeTplRecent => 'Added recently';
+  String get smartScopeTplRecent => '最近添加';
 
   @override
-  String get smartScopeTplPdf => 'PDF only';
+  String get smartScopeTplPdf => '仅 PDF';
 
   @override
-  String get smartScopeTplNoGenres => 'No genres';
+  String get smartScopeTplNoGenres => '无分类';
 
   @override
-  String get smartScopeTplEpub => 'EPUB only';
+  String get smartScopeTplEpub => '仅 EPUB';
 
   @override
-  String get smartScopeCounting => 'Counting...';
+  String get smartScopeCounting => '正在统计...';
 
   @override
-  String get smartScopeSort => 'Default sort';
+  String get smartScopeSort => '默认排序';
 
   @override
-  String get smartScopeAddSort => 'Add sort level';
+  String get smartScopeAddSort => '添加排序级别';
 
   @override
-  String get smartScopeSortNone => 'No sort set, so books sort by title.';
+  String get smartScopeSortNone => '未设置排序，因此书籍按标题排序。';
 
   @override
-  String get smartScopeAscending => 'Ascending';
+  String get smartScopeAscending => '升序';
 
   @override
-  String get smartScopeDescending => 'Descending';
+  String get smartScopeDescending => '降序';
 
   @override
-  String get smartScopeDelete => 'Delete Smart Scope';
+  String get smartScopeDelete => '删除智能范围';
 
   @override
-  String get smartScopeSaveFailed => 'Couldn\'t save the Smart Scope';
+  String get smartScopeSaveFailed => '无法保存智能范围';
 
   @override
-  String get smartScopeDeleteFailed => 'Couldn\'t delete the Smart Scope';
+  String get smartScopeDeleteFailed => '无法删除智能范围';
 
   @override
-  String get smartScopeLoadFailed => 'Couldn\'t load the Smart Scope';
+  String get smartScopeLoadFailed => '无法加载智能范围';
 
   @override
-  String get smartScopeUnsupportedRule =>
-      'This rule can only be changed on the BookOrbit web. It\'s kept as it is.';
+  String get smartScopeUnsupportedRule => '此规则只能在 BookOrbit 网页版中修改，目前保持原样。';
 
   @override
-  String get smartScopeAnd => 'and';
+  String get smartScopeAnd => '和';
 
   @override
-  String get smartScopeDays => 'days';
+  String get smartScopeDays => '天';
 
   @override
-  String get smartScopeWeeks => 'weeks';
+  String get smartScopeWeeks => '周';
 
   @override
-  String get smartScopeMonths => 'months';
+  String get smartScopeMonths => '个月';
 
   @override
-  String get smartScopePickDate => 'Pick a date';
+  String get smartScopePickDate => '选择日期';
 
   @override
-  String get smartScopeAddValue => 'Add a value';
+  String get smartScopeAddValue => '添加一个值';
 
   @override
-  String get smartScopeValue => 'Value';
+  String get smartScopeValue => '值';
 
   @override
-  String get smartScopeCustomFields => 'Custom fields';
+  String get smartScopeCustomFields => '自定义字段';
 
   @override
-  String get smartScopeAnyProvider => 'Any provider';
+  String get smartScopeAnyProvider => '任意来源';
 
   @override
-  String get smartScopeScoreOutstanding => 'Outstanding';
+  String get smartScopeScoreOutstanding => '优秀';
 
   @override
-  String get smartScopeScoreGood => 'Good';
+  String get smartScopeScoreGood => '良好';
 
   @override
-  String get smartScopeScoreFair => 'Fair';
+  String get smartScopeScoreFair => '一般';
 
   @override
-  String get smartScopeScorePoor => 'Poor';
+  String get smartScopeScorePoor => '较差';
 
   @override
   String get smartScopeMb => 'MB';
 
   @override
-  String get smartScopeMaxValues => 'Up to 20 values';
+  String get smartScopeMaxValues => '最多 20 个值';
 
   @override
-  String get scopeFieldTitle => 'Title';
+  String get scopeFieldTitle => '标题';
 
   @override
-  String get scopeFieldAuthor => 'Author';
+  String get scopeFieldAuthor => '作者';
 
   @override
-  String get scopeFieldSeries => 'Series';
+  String get scopeFieldSeries => '系列';
 
   @override
-  String get scopeFieldSeriesIndex => 'Series number';
+  String get scopeFieldSeriesIndex => '系列序号';
 
   @override
-  String get scopeFieldGenre => 'Genre';
+  String get scopeFieldGenre => '分类';
 
   @override
-  String get scopeFieldTag => 'Tag';
+  String get scopeFieldTag => '标签';
 
   @override
-  String get scopeFieldReadStatus => 'Read status';
+  String get scopeFieldReadStatus => '阅读状态';
 
   @override
-  String get scopeFieldReadProgress => 'Reading progress';
+  String get scopeFieldReadProgress => '阅读进度';
 
   @override
-  String get scopeFieldRating => 'Your rating';
+  String get scopeFieldRating => '你的评分';
 
   @override
-  String get scopeFieldFormat => 'Format';
+  String get scopeFieldFormat => '格式';
 
   @override
-  String get scopeFieldLibrary => 'Library';
+  String get scopeFieldLibrary => '媒体库';
 
   @override
-  String get scopeFieldCollection => 'Collection';
+  String get scopeFieldCollection => '收藏集';
 
   @override
-  String get scopeFieldPublisher => 'Publisher';
+  String get scopeFieldPublisher => '出版社';
 
   @override
-  String get scopeFieldLanguage => 'Language';
+  String get scopeFieldLanguage => '语言';
 
   @override
-  String get scopeFieldPublishedDate => 'Published date';
+  String get scopeFieldPublishedDate => '出版日期';
 
   @override
-  String get scopeFieldPublishedYear => 'Published year';
+  String get scopeFieldPublishedYear => '出版年份';
 
   @override
-  String get scopeFieldAddedAt => 'Date added';
+  String get scopeFieldAddedAt => '添加日期';
 
   @override
-  String get scopeFieldStartedAt => 'Date started';
+  String get scopeFieldStartedAt => '开始日期';
 
   @override
-  String get scopeFieldFinishedAt => 'Date finished';
+  String get scopeFieldFinishedAt => '完成日期';
 
   @override
-  String get scopeFieldPageCount => 'Page count';
+  String get scopeFieldPageCount => '页数';
 
   @override
-  String get scopeFieldFileSize => 'File size';
+  String get scopeFieldFileSize => '文件大小';
 
   @override
-  String get scopeFieldCommunityRating => 'Community rating';
+  String get scopeFieldCommunityRating => '社区评分';
 
   @override
-  String get scopeFieldCommunityRatingCount => 'Community review count';
+  String get scopeFieldCommunityRatingCount => '社区评价数';
 
   @override
-  String get scopeFieldMetadataScore => 'Metadata score';
+  String get scopeFieldMetadataScore => '元数据评分';
 
   @override
   String get scopeFieldIsbn => 'ISBN';
 
   @override
-  String get scopeFieldDescription => 'Description';
+  String get scopeFieldDescription => '简介';
 
   @override
-  String get scopeFieldCover => 'Cover';
+  String get scopeFieldCover => '封面';
 
   @override
-  String get scopeFieldAudioCover => 'Audiobook cover';
+  String get scopeFieldAudioCover => '有声书封面';
 
   @override
-  String get scopeFieldFileAvailability => 'File availability';
+  String get scopeFieldFileAvailability => '文件可用性';
 
   @override
-  String get scopeFieldLockStatus => 'Lock status';
+  String get scopeFieldLockStatus => '锁定状态';
 
   @override
-  String get scopeFieldSeriesStatus => 'Series status';
+  String get scopeFieldSeriesStatus => '系列状态';
 
   @override
-  String get scopeSortUpdatedAt => 'Date updated';
+  String get scopeSortUpdatedAt => '更新日期';
 
   @override
-  String get scopeSortLastReadAt => 'Last read';
+  String get scopeSortLastReadAt => '最后阅读';
 
   @override
-  String get scopeSortRandom => 'Random';
+  String get scopeSortRandom => '随机';
 
   @override
-  String get scopeOpContains => 'contains';
+  String get scopeOpContains => '包含';
 
   @override
-  String get scopeOpNotContains => 'does not contain';
+  String get scopeOpNotContains => '不包含';
 
   @override
-  String get scopeOpStartsWith => 'starts with';
+  String get scopeOpStartsWith => '开头是';
 
   @override
-  String get scopeOpEndsWith => 'ends with';
+  String get scopeOpEndsWith => '结尾是';
 
   @override
-  String get scopeOpEq => 'is';
+  String get scopeOpEq => '等于';
 
   @override
-  String get scopeOpNotEq => 'is not';
+  String get scopeOpNotEq => '不等于';
 
   @override
-  String get scopeOpIsEmpty => 'is empty';
+  String get scopeOpIsEmpty => '为空';
 
   @override
-  String get scopeOpIsNotEmpty => 'is not empty';
+  String get scopeOpIsNotEmpty => '不为空';
 
   @override
-  String get scopeOpGt => 'greater than';
+  String get scopeOpGt => '大于';
 
   @override
-  String get scopeOpGte => 'at least';
+  String get scopeOpGte => '至少';
 
   @override
-  String get scopeOpLt => 'less than';
+  String get scopeOpLt => '小于';
 
   @override
-  String get scopeOpLte => 'at most';
+  String get scopeOpLte => '至多';
 
   @override
-  String get scopeOpBetween => 'between';
+  String get scopeOpBetween => '介于';
 
   @override
-  String get scopeOpIncludesAny => 'includes any of';
+  String get scopeOpIncludesAny => '包含其中任一';
 
   @override
-  String get scopeOpIncludesAll => 'includes all of';
+  String get scopeOpIncludesAll => '包含全部';
 
   @override
-  String get scopeOpExcludesAll => 'excludes all of';
+  String get scopeOpExcludesAll => '不含其中任何一个';
 
   @override
-  String get scopeOpBefore => 'before';
+  String get scopeOpBefore => '早于';
 
   @override
-  String get scopeOpAfter => 'after';
+  String get scopeOpAfter => '晚于';
 
   @override
-  String get scopeOpWithinLast => 'within the last';
+  String get scopeOpWithinLast => '在最近';
 
   @override
-  String get scopeOpIsMissing => 'is missing';
+  String get scopeOpIsMissing => '缺失';
 
   @override
-  String get scopeOpIsPresent => 'is present';
+  String get scopeOpIsPresent => '存在';
 
   @override
-  String get scopeOpIsUnread => 'is unread';
+  String get scopeOpIsUnread => '未读';
 
   @override
-  String get scopeOpIsInProgress => 'is in progress';
+  String get scopeOpIsInProgress => '进行中';
 
   @override
-  String get scopeOpIsFinished => 'is finished';
+  String get scopeOpIsFinished => '已完成';
 
   @override
-  String get scopeOpIsLocked => 'is locked';
+  String get scopeOpIsLocked => '已锁定';
 
   @override
-  String get scopeOpIsUnlocked => 'is unlocked';
+  String get scopeOpIsUnlocked => '未锁定';
 
   @override
-  String get scopeOpIsUpNext => 'is up next';
+  String get scopeOpIsUpNext => '接下来';
 
   @override
-  String get scopeOpIsTrue => 'is yes';
+  String get scopeOpIsTrue => '为是';
 
   @override
-  String get scopeOpIsFalse => 'is no';
+  String get scopeOpIsFalse => '为否';
 
   @override
   String smartScopeMatchCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books match',
-      one: '1 book matches',
-      zero: 'No books match',
+      other: '$count 本书匹配',
+      zero: '没有匹配的书',
     );
     return '$_temp0';
   }
 
   @override
   String smartScopeDeleteConfirm(String name) {
-    return 'Delete \"$name\"? This can\'t be undone.';
+    return '删除“$name”？此操作无法撤销。';
   }
 
   @override
@@ -7649,22 +8327,22 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get collectionDetailDone => 'Done';
+  String get collectionDetailDone => '完成';
 
   @override
   String collectionDetailAddedToAbsorbing(String title) {
-    return 'Added \"$title\" to Absorbing';
+    return '已将“$title”添加到收听中';
   }
 
   @override
-  String get audibleSeriesNoBooksFound => 'No books found on Audible';
+  String get audibleSeriesNoBooksFound => '在 Audible 上没有找到书籍';
 
   @override
-  String get audibleSeriesFailedToLoad => 'Failed to load series from Audible';
+  String get audibleSeriesFailedToLoad => '无法从 Audible 加载系列';
 
   @override
   String audibleSeriesSummary(int total, int missing) {
-    return '$total on Audible · $missing missing';
+    return 'Audible 上有 $total 本 · 缺失 $missing 本';
   }
 
   @override
@@ -7673,100 +8351,100 @@ class AppLocalizationsZh extends AppLocalizations {
     int missing,
     int upcoming,
   ) {
-    return '$total on Audible · $missing missing · $upcoming upcoming';
+    return 'Audible 上有 $total 本 · 缺失 $missing 本 · 即将发布 $upcoming 本';
   }
 
   @override
   String audibleSeriesFilterMissing(int count) {
-    return 'Missing ($count)';
+    return '缺失 ($count)';
   }
 
   @override
   String audibleSeriesFilterUpcoming(int count) {
-    return 'Upcoming ($count)';
+    return '即将发布 ($count)';
   }
 
   @override
   String audibleSeriesFilterAll(int count) {
-    return 'All ($count)';
+    return '全部 ($count)';
   }
 
   @override
-  String get audibleSeriesSearching => 'Searching Audible...';
+  String get audibleSeriesSearching => '正在搜索 Audible...';
 
   @override
-  String get audibleSeriesCompleteSeries => 'You have the complete series!';
+  String get audibleSeriesCompleteSeries => '你已集齐整个系列！';
 
   @override
   String get audibleSeriesNoUpcoming => '未找到即将上架的内容';
 
   @override
-  String get audibleSeriesUpcomingBadge => 'UPCOMING';
+  String get audibleSeriesUpcomingBadge => '即将发布';
 
   @override
-  String get audibleSeriesAbridged => 'Abridged';
+  String get audibleSeriesAbridged => '删节版';
 
   @override
-  String get audibleSeriesRegionTitle => 'Audible Region';
+  String get audibleSeriesRegionTitle => 'Audible 地区';
 
   @override
-  String get audibleSeriesOpenOnAudible => 'Open on Audible';
+  String get audibleSeriesOpenOnAudible => '在 Audible 上打开';
 
   @override
-  String get audibleSeriesAddToCalendar => 'Add to Calendar';
+  String get audibleSeriesAddToCalendar => '添加到日历';
 
   @override
-  String get audibleSeriesAddToUpcoming => 'Add to upcoming releases';
+  String get audibleSeriesAddToUpcoming => '添加到“即将上架”';
 
   @override
-  String get audibleSeriesAddedToUpcoming => 'Added to upcoming releases';
+  String get audibleSeriesAddedToUpcoming => '已添加到“即将上架”';
 
   @override
-  String get audibleSeriesAlreadyInUpcoming => 'Already on the upcoming page';
+  String get audibleSeriesAlreadyInUpcoming => '已在“即将上架”页面中';
 
   @override
-  String get audibleSeriesCouldNotOpenAudible => 'Could not open Audible';
+  String get audibleSeriesCouldNotOpenAudible => '无法打开 Audible';
 
   @override
-  String get audibleSeriesCouldNotOpenCalendar => 'Could not open calendar';
+  String get audibleSeriesCouldNotOpenCalendar => '无法打开日历';
 
   @override
   String audibleSeriesCalendarDescription(String seriesName) {
-    return 'New audiobook release in the $seriesName series';
+    return '$seriesName 系列的有声书新作发布';
   }
 
   @override
-  String get authorBooksGroupBySeries => 'Group by series';
+  String get authorBooksGroupBySeries => '按系列分组';
 
   @override
-  String get authorBooksList => 'List';
+  String get authorBooksList => '列表';
 
   @override
-  String get authorBooksGrid => 'Grid';
+  String get authorBooksGrid => '网格';
 
   @override
   String authorBooksBookCount(int count) {
-    return '$count books';
+    return '$count 本书';
   }
 
   @override
-  String get metadataLookupCover => 'Cover';
+  String get metadataLookupCover => '封面';
 
   @override
-  String get metadataLookupChooseFields => 'Choose Fields to Apply';
+  String get metadataLookupChooseFields => '选择要应用的字段';
 
   @override
   String metadataLookupApplyFields(int count) {
-    return 'Apply $count fields';
+    return '应用 $count 个字段';
   }
 
   @override
   String metadataLookupFieldsSavedLocally(int count) {
-    return '$count fields saved locally';
+    return '$count 个字段已保存在本地';
   }
 
   @override
-  String get metadataLookupOverrideLocalDisplay => 'Override local display';
+  String get metadataLookupOverrideLocalDisplay => '覆盖本地显示';
 
   @override
   String get equalizerPresetFlat => '原声';
@@ -7790,7 +8468,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get equalizerPresetReduceNoise => '降噪模式';
 
   @override
-  String get equalizerPresetLoudness => 'Loudness';
+  String get equalizerPresetLoudness => '响度';
 
   @override
   String equalizerEditingSavedNamed(String title) {
@@ -7798,31 +8476,30 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get equalizerEditingSavedGeneric => 'Editing saved EQ';
+  String get equalizerEditingSavedGeneric => '正在编辑已保存的 EQ';
 
   @override
   String get equalizerPerBookEq => '每本书单独配置';
 
   @override
-  String get notesDeleteNoteQuestion => 'Delete note?';
+  String get notesDeleteNoteQuestion => '删除笔记？';
 
   @override
   String notesDeleteNoteContent(String title) {
-    return 'Delete \"$title\"?';
+    return '删除“$title”？';
   }
 
   @override
-  String get notesExport => 'Export';
+  String get notesExport => '导出';
 
   @override
-  String get notesNewNote => 'New note';
+  String get notesNewNote => '新笔记';
 
   @override
   String get librarySortFilterUpcomingReleases => '即将发布';
 
   @override
-  String get librarySortFilterMatchAllAuthorsSubtitle =>
-      'Fetch a photo and bio for every author from the metadata provider';
+  String get librarySortFilterMatchAllAuthorsSubtitle => '从元数据提供方获取每位作者的照片和简介';
 
   @override
   String get librarySortFilterUpcomingReleasesSubtitle => 'Audible 中检查系列新书';
@@ -7832,35 +8509,34 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count chapters left',
-      one: '1 chapter left',
+      other: '还剩 $count 章',
     );
     return '$_temp0';
   }
 
   @override
   String sleepTimerSheetAddMinutesChip(int minutes) {
-    return '+${minutes}m';
+    return '+$minutes 分钟';
   }
 
   @override
   String sleepTimerSheetAddChaptersChip(int count) {
-    return '+$count ch';
+    return '+$count 章';
   }
 
   @override
   String sleepTimerSheetMinShort(int minutes) {
-    return '${minutes}m';
+    return '$minutes 分钟';
   }
 
   @override
   String sleepTimerSheetSecondsShort(int seconds) {
-    return '${seconds}s';
+    return '$seconds 秒';
   }
 
   @override
   String sleepTimerSheetMinSecShort(int minutes, int seconds) {
-    return '${minutes}m ${seconds}s';
+    return '$minutes 分 $seconds 秒';
   }
 
   @override
@@ -7868,15 +8544,14 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count chapters',
-      one: '1 chapter',
+      other: '$count 章',
     );
     return '$_temp0';
   }
 
   @override
   String sleepTimerSheetChaptersChip(int count) {
-    return '$count ch';
+    return '$count 章';
   }
 
   @override
@@ -7898,14 +8573,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String sleepTimerSheetAddsMinutes(int minutes) {
-    return 'Adds $minutes min';
+    return '增加 $minutes 分钟';
   }
 
   @override
-  String get sleepTimerSheetAddsOneChapter => 'Adds 1 chapter';
+  String get sleepTimerSheetAddsOneChapter => '增加 1 章';
 
   @override
-  String get sleepTimerSheetResetsToFull => 'Resets to full duration';
+  String get sleepTimerSheetResetsToFull => '重置为完整时长';
 
   @override
   String get sleepTimerSheetTabSpecificChapter => '章节';
@@ -7951,7 +8626,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timePm => '下午';
 
   @override
-  String get collectionPickerCollectionFallback => 'Collection';
+  String get collectionPickerCollectionFallback => '收藏集';
 
   @override
   String collectionPickerNameWithCount(String name, int count) {
@@ -7959,7 +8634,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get playlistPickerPlaylistFallback => 'Playlist';
+  String get playlistPickerPlaylistFallback => '播放列表';
 
   @override
   String playlistPickerNameWithCount(String name, int count) {
@@ -7967,56 +8642,56 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get cardChaptersPlayFromChapterTitle => 'Play from chapter?';
+  String get cardChaptersPlayFromChapterTitle => '从该章节开始播放？';
 
   @override
   String cardChaptersPlayFromChapterContent(String title) {
-    return 'Start playing from \"$title\"?';
+    return '从“$title”开始播放？';
   }
 
   @override
-  String get cardChaptersPlay => 'Play';
+  String get cardChaptersPlay => '播放';
 
   @override
-  String get absorbingSharedToday => 'Today';
+  String get absorbingSharedToday => '今天';
 
   @override
-  String get absorbingSharedYesterday => 'Yesterday';
+  String get absorbingSharedYesterday => '昨天';
 
   @override
-  String get absorbingSharedMonday => 'Monday';
+  String get absorbingSharedMonday => '星期一';
 
   @override
-  String get absorbingSharedTuesday => 'Tuesday';
+  String get absorbingSharedTuesday => '星期二';
 
   @override
-  String get absorbingSharedWednesday => 'Wednesday';
+  String get absorbingSharedWednesday => '星期三';
 
   @override
-  String get absorbingSharedThursday => 'Thursday';
+  String get absorbingSharedThursday => '星期四';
 
   @override
-  String get absorbingSharedFriday => 'Friday';
+  String get absorbingSharedFriday => '星期五';
 
   @override
-  String get absorbingSharedSaturday => 'Saturday';
+  String get absorbingSharedSaturday => '星期六';
 
   @override
-  String get absorbingSharedSunday => 'Sunday';
+  String get absorbingSharedSunday => '星期日';
 
   @override
-  String get absorbingSharedAm => 'AM';
+  String get absorbingSharedAm => '上午';
 
   @override
-  String get absorbingSharedPm => 'PM';
+  String get absorbingSharedPm => '下午';
 
   @override
   String sectionDetailAddedToAbsorbing(String title) {
-    return 'Added \"$title\" to Absorbing';
+    return '已将“$title”添加到收听中';
   }
 
   @override
-  String get sectionDetailDoneBadge => 'Done';
+  String get sectionDetailDoneBadge => '完成';
 
   @override
   String get homeCustomizeAddGenreTitle => '新增类型分区';
@@ -8025,7 +8700,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeCustomizeAddGenreSubtitle => '选择一个类型显示在你的首页';
 
   @override
-  String get homeSectionDoneBadge => 'Done';
+  String get homeSectionDoneBadge => '完成';
 
   @override
   String get tipsSheetQuickBookmarksTitle => '快速书签';
@@ -8128,7 +8803,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tipsSheetPerBookEqDesc =>
-      'Each book remembers its own equalizer settings. Tweak EQ once for a sci-fi epic and the next time you play it, it sounds the same.';
+      '每本书都会记住自己的均衡器设置。为一部科幻史诗调好一次 EQ，下次播放时听起来还是一样的效果。';
 
   @override
   String get tipsSheetPerBookSpeedTitle => '针对单本有声书的语速设置';
@@ -8164,101 +8839,189 @@ class AppLocalizationsZh extends AppLocalizations {
       '打开任意系列，点击右上角的“更多”图标（三个点），即可从 Audible 获取完整的系列清单，包含缺失以及您尚未开始阅读的书籍。';
 
   @override
-  String get tipsSheetTranscribeBookmarkTitle => 'Transcribe Bookmarks';
+  String get tipsSheetTranscribeBookmarkTitle => '转录书签';
 
   @override
   String get tipsSheetTranscribeBookmarkDesc =>
-      'Turn the audio at any bookmark into text, fully on your device. Enable it in Settings under Advanced > Transcription and download a model, then tap Transcribe on a bookmark - the text lands in its note, ready to fix up or share.';
+      '把任意书签处的音频转成文字，全程在你的设备上完成。在设置的高级 > 转录中开启并下载模型，然后点击书签上的“转录”，文字会放进它的笔记里，方便你修改或分享。';
 
   @override
-  String get tipsSheetFindBetweenFormatsTitle =>
-      'Jump Between Audiobook and Ebook';
+  String get tipsSheetFindBetweenFormatsTitle => '在有声书和电子书之间跳转';
 
   @override
   String get tipsSheetFindBetweenFormatsDesc =>
-      'With transcription on and the book downloaded, pause and tap Find position in ebook on the player to open the ebook at the passage you just heard. In the reader, select some text and tap the headphones to start the audiobook right there.';
+      '开启转录并下载这本书后，暂停并点击播放器上的“在电子书中定位”，即可在你刚听到的段落处打开电子书。在阅读器中选中一些文字并点击耳机图标，就能从那里开始播放有声书。';
 
   @override
-  String get tipsSheetShareQuoteTitle => 'Share Quotes';
+  String get tipsSheetShareQuoteTitle => '分享引文';
 
   @override
   String get tipsSheetShareQuoteDesc =>
-      'Share an ebook highlight or a bookmark note as an image with the quote over the book cover. Look for the share option on highlights and in the bookmark sheet.';
+      '把电子书高亮或书签笔记分享为图片，引文叠在书籍封面上。可在高亮和书签面板中找到分享选项。';
 
   @override
-  String get tipsSheetClipExportTitle => 'Export Audio Clips';
+  String get tipsSheetClipExportTitle => '导出音频片段';
 
   @override
   String get tipsSheetClipExportDesc =>
-      'Open a bookmark and tap Export clip to trim and save a short audio snippet of the book, cover art included - great for sharing a favorite scene.';
+      '打开一个书签并点击“导出片段”，即可裁剪并保存书中的一小段音频，并带有封面图，很适合分享你喜欢的场景。';
 
   @override
-  String get tipsSheetAllHighlightsTitle => 'All Highlights in One Place';
+  String get tipsSheetAllHighlightsTitle => '所有高亮集中在一处';
 
   @override
   String get tipsSheetAllHighlightsDesc =>
-      'The All Bookmarks page has a Highlights tab collecting every ebook highlight from every book. Tap one to share it or jump back into the book.';
+      '“所有书签”页面有一个“高亮”标签页，汇集了每本书的所有电子书高亮。点击其中一条即可分享，或回到那本书。';
 
   @override
-  String get tipsSheetVolumeKeyPagesTitle => 'Volume-Key Page Turns';
+  String get tipsSheetVolumeKeyPagesTitle => '音量键翻页';
 
   @override
   String get tipsSheetVolumeKeyPagesDesc =>
-      'Turn ebook pages with the volume keys. Enable it in the reader\'s settings - normal or mirrored direction, and it can stay on even while audio is playing.';
+      '用音量键翻电子书的页。在阅读器设置中开启，可选正常或镜像方向，播放音频时也可以保持开启。';
 
   @override
-  String get tipsSheetSettingsSyncTitle => 'Settings Sync';
+  String get tipsSheetSettingsSyncTitle => '设置同步';
 
   @override
   String get tipsSheetSettingsSyncDesc =>
-      'Keep your settings, per-book speeds and Absorbing order in step across devices through your own WebDAV server. Set it up in Settings under Backup and sync.';
+      '通过你自己的 WebDAV 服务器，让你的设置、每本书的速度和收听顺序在各设备间保持一致。在设置的“备份与同步”中进行设置。';
 
   @override
-  String get tipsSheetNavLongPressTitle => 'Long-Press the Bottom Tabs';
+  String get tipsSheetNavLongPressTitle => '长按底部标签';
 
   @override
   String get tipsSheetNavLongPressDesc =>
-      'Hold the Home tab to switch libraries from any page. Hold the Library tab to jump straight into search.';
+      '按住“首页”标签，可在任何页面切换媒体库。按住“媒体库”标签，可直接进入搜索。';
 
   @override
-  String get bookCardUnknownTitle => 'Unknown Title';
+  String get tipsSheetReadAlongTitle => '在卡片上跟读';
+
+  @override
+  String get tipsSheetReadAlongDesc =>
+      '点击卡片上的“跟读”，封面会让位给正在朗读的文字。朗读版 EPUB 可以直接使用，其他有声书需要开启转录。大小、颜色和打开位置可在设置的“高级”中调整。';
+
+  @override
+  String get tipsSheetJumpUndoTitle => '撤销跳转';
+
+  @override
+  String get tipsSheetJumpUndoDesc => '不小心碰到了进度条？马上点击卡片上的“撤销”，就能回到原来的位置。';
+
+  @override
+  String get tipsSheetReaderSwipeTitle => '滑动阅读器中的播放器';
+
+  @override
+  String get tipsSheetReaderSwipeDesc =>
+      '在阅读器中播放书籍时，向右或向左滑动小播放器即可快进或快退。向上滑动可显示其余控件。';
+
+  @override
+  String get tipsSheetSentenceModeTitle => '逐句模式';
+
+  @override
+  String get tipsSheetSentenceModeDesc => '一次只读一句，页面上没有其他内容。可在阅读器设置中开启。';
+
+  @override
+  String get tipsSheetTapZonesTitle => '自定义点按区域';
+
+  @override
+  String get tipsSheetTapZonesDesc =>
+      '选择点按页面各部分时的操作，拖动分隔线可调整方块大小。请在阅读器设置中找到“点按区域”。';
+
+  @override
+  String get tipsSheetAutoScrollTitle => '自动滚动';
+
+  @override
+  String get tipsSheetAutoScrollDesc =>
+      '在阅读器中点击“自动滚动”，页面会自动移动。拖动屏幕中间可调整速度，点击即可停止。长按该按钮可为它设置睡眠定时器。';
+
+  @override
+  String get tipsSheetQuickMenuTitle => '长按书籍';
+
+  @override
+  String get tipsSheetQuickMenuDesc => '在首页或媒体库中长按一本书，无需打开详情即可使用快捷操作。';
+
+  @override
+  String get tipsSheetShareStatsTitle => '分享你的统计';
+
+  @override
+  String get tipsSheetShareStatsDesc =>
+      '在统计页面点击分享按钮，把你一周、一个月或一年的收听和阅读变成图片。图片里放什么由你决定。';
+
+  @override
+  String get tipsSheetLibrarySpeedTitle => '为每个媒体库设置速度';
+
+  @override
+  String get tipsSheetLibrarySpeedDesc =>
+      '为每个媒体库设置各自的默认速度和快进快退时长，这样播客就能比有声书播放得更快。可在设置的“媒体库”中找到。';
+
+  @override
+  String get tipsSheetEditLayoutTitle => '排列卡片按钮';
+
+  @override
+  String get tipsSheetEditLayoutDesc =>
+      '在卡片上打开“更多”并点击铅笔图标，即可选择卡片上显示哪些按钮以及它们的顺序。';
+
+  @override
+  String get tipsSheetAppLookTitle => '取自封面的颜色';
+
+  @override
+  String get tipsSheetAppLookDesc =>
+      '在设置的“外观”中，可以让应用采用正在播放的书的颜色。“色调”背景会把这种颜色带到每个页面。';
+
+  @override
+  String get tipsSectionListening => '收听';
+
+  @override
+  String get tipsSectionReading => '阅读';
+
+  @override
+  String get tipsSectionFinding => '查找书籍';
+
+  @override
+  String get tipsSectionSaving => '书签和分享';
+
+  @override
+  String get tipsSectionYours => '个性化';
+
+  @override
+  String get bookCardUnknownTitle => '未知标题';
 
   @override
   String get bookCardExplicitBadge => 'E';
 
   @override
-  String get bookCardDone => 'Done';
+  String get bookCardDone => '完成';
 
   @override
-  String get bookCardSaved => 'Saved';
+  String get bookCardSaved => '已保存';
 
   @override
-  String get episodeRowEpisode => 'Episode';
+  String get episodeRowEpisode => '单集';
 
   @override
-  String get episodeRowToday => 'Today';
+  String get episodeRowToday => '今天';
 
   @override
-  String get episodeRowYesterday => 'Yesterday';
+  String get episodeRowYesterday => '昨天';
 
   @override
   String episodeRowDaysAgo(int count) {
-    return '${count}d ago';
+    return '$count 天前';
   }
 
   @override
   String episodeRowWeeksAgo(int count) {
-    return '${count}w ago';
+    return '$count 周前';
   }
 
   @override
   String episodeRowDurationHm(int hours, int minutes) {
-    return '${hours}h ${minutes}m';
+    return '$hours 小时 $minutes 分钟';
   }
 
   @override
   String episodeRowDurationM(int minutes) {
-    return '${minutes}m';
+    return '$minutes 分钟';
   }
 
   @override
@@ -8275,10 +9038,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get librarySearchResultsExplicitBadge => 'E';
 
   @override
-  String get librarySearchResultsDone => 'Done';
+  String get librarySearchResultsDone => '完成';
 
   @override
-  String get librarySearchResultsSaved => 'Saved';
+  String get librarySearchResultsSaved => '已保存';
 
   @override
   String librarySearchResultsSequence(String number) {
@@ -8286,18 +9049,17 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get librarySearchResultsUnknownSeries => 'Unknown Series';
+  String get librarySearchResultsUnknownSeries => '未知系列';
 
   @override
-  String get librarySearchResultsUnknownEpisode => 'Unknown Episode';
+  String get librarySearchResultsUnknownEpisode => '未知单集';
 
   @override
   String librarySearchResultsBookCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books',
-      one: '1 book',
+      other: '$count 本书',
     );
     return '$_temp0';
   }
@@ -8306,10 +9068,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get libraryGridTilesExplicitBadge => 'E';
 
   @override
-  String get libraryGridTilesDone => 'Done';
+  String get libraryGridTilesDone => '完成';
 
   @override
-  String get libraryGridTilesSaved => 'Saved';
+  String get libraryGridTilesSaved => '已保存';
 
   @override
   String libraryGridTilesSequence(String number) {
@@ -8317,133 +9079,133 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get libraryGridTilesUnknownSeries => 'Unknown Series';
+  String get libraryGridTilesUnknownSeries => '未知系列';
 
   @override
-  String get seriesCardUnknownSeries => 'Unknown Series';
+  String get seriesCardUnknownSeries => '未知系列';
 
   @override
   String seriesCardBookCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books',
-      one: '1 book',
+      other: '$count 本书',
     );
     return '$_temp0';
   }
 
   @override
-  String get cardProgressFineScrubbing => 'Fine Scrubbing';
+  String get cardProgressFineScrubbing => '精细拖动';
 
   @override
-  String get cardProgressQuarterSpeed => 'Quarter Speed';
+  String get cardProgressQuarterSpeed => '四分之一速度';
 
   @override
-  String get cardProgressHalfSpeed => 'Half Speed';
+  String get cardProgressHalfSpeed => '半速';
 
   @override
   String cardProgressChapterPrefix(String number) {
-    return 'Chapter $number';
+    return '第 $number 章';
   }
 
   @override
-  String get cardEdgeProgressFineScrubbing => 'Fine Scrubbing';
+  String get cardEdgeProgressFineScrubbing => '精细拖动';
 
   @override
-  String get cardEdgeProgressQuarterSpeed => 'Quarter Speed';
+  String get cardEdgeProgressQuarterSpeed => '四分之一速度';
 
   @override
-  String get cardEdgeProgressHalfSpeed => 'Half Speed';
+  String get cardEdgeProgressHalfSpeed => '半速';
 
   @override
-  String get authSessionExpired => 'Session expired. Please log in again.';
+  String get authSessionExpired => '登录已过期，请重新登录。';
 
   @override
   String authCannotReachServer(String url) {
-    return 'Cannot reach server at $url';
+    return '无法连接到 $url 上的服务器';
   }
 
   @override
-  String get authInvalidUsernameOrPassword => 'Invalid username or password';
+  String get authInvalidUsernameOrPassword => '用户名或密码无效';
 
   @override
-  String get authInvalidApiKey => 'Invalid API key';
+  String get authTooManyTries => '登录尝试次数过多。请等几分钟后再试。';
 
   @override
-  String get authLoginFailedDetail =>
-      'Login failed - check your server address and credentials';
+  String get authInvalidApiKey => 'API 密钥无效';
 
   @override
-  String get authUnexpectedServerResponse => 'Unexpected server response';
+  String get authLoginFailedDetail => '登录失败，请检查服务器地址和登录信息';
 
   @override
-  String get authSsoUnexpectedResponse => 'SSO returned an unexpected response';
+  String get authUnexpectedServerResponse => '服务器返回了意外的响应';
 
   @override
-  String get authSwitchedToLocalServer => 'Switched to local server';
+  String get authSsoUnexpectedResponse => '单点登录返回了意外的响应';
 
   @override
-  String get authSwitchedToRemoteServer => 'Switched to remote server';
+  String get authSwitchedToLocalServer => '已切换到本地服务器';
 
   @override
-  String get lpDeletedFinishedDownload => 'Deleted finished download';
+  String get authSwitchedToRemoteServer => '已切换到远程服务器';
+
+  @override
+  String get lpDeletedFinishedDownload => '已删除听完的下载';
 
   @override
   String lpSubscribedPodcastDownloading(String showTitle, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count new episodes downloading',
-      one: '1 new episode downloading',
+      other: '正在下载 $count 个新单集',
     );
-    return '$showTitle: $_temp0';
+    return '$showTitle：$_temp0';
   }
 
   @override
   String lpSubscribedEpisodeAddedStart(String showTitle) {
-    return '$showTitle added to the top of your queue';
+    return '$showTitle 已添加到队列最前面';
   }
 
   @override
   String lpSubscribedEpisodeAddedSecond(String showTitle) {
-    return '$showTitle added 2nd in your queue';
+    return '$showTitle 已添加为队列第 2 位';
   }
 
   @override
   String lpSubscribedEpisodeAddedEnd(String showTitle) {
-    return '$showTitle added to the end of your queue';
+    return '$showTitle 已添加到队列末尾';
   }
 
   @override
   String lpSubscribedEpisodeDownloaded(String showTitle) {
-    return 'New $showTitle episode downloaded';
+    return '$showTitle 的新单集已下载';
   }
 
   @override
-  String get statsWeekStartsOn => 'Week starts on';
+  String get statsWeekStartsOn => '每周开始于';
 
   @override
-  String get episodeListNewEpisodePosition => 'New episode position';
+  String get episodeListNewEpisodePosition => '新单集的位置';
 
   @override
-  String get episodeListPositionTop => 'Top of queue';
+  String get episodeListPositionTop => '队列最前面';
 
   @override
-  String get episodeListPositionSecond => 'Second in queue';
+  String get episodeListPositionSecond => '队列第二位';
 
   @override
-  String get episodeListPositionEnd => 'End of queue';
+  String get episodeListPositionEnd => '队列末尾';
 
   @override
-  String get episodeListPositionNone => 'Don\'t add to queue';
+  String get episodeListPositionNone => '不添加到队列';
 
   @override
-  String get episodeListPositionNoneDesc => 'Still notified and downloaded';
+  String get episodeListPositionNoneDesc => '仍会通知并下载';
 
   @override
   String sleepRewindUndoNote(int minutes) {
-    return 'Hit play within $minutes minutes and the rewind is undone';
+    return '在 $minutes 分钟内点击播放，倒回就会被撤销';
   }
 
   @override
@@ -8451,8 +9213,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Queue: downloading $count items',
-      one: 'Queue: downloading 1 item',
+      other: '队列：正在下载 $count 个项目',
     );
     return '$_temp0';
   }
@@ -8462,8 +9223,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Downloading $count books',
-      one: 'Downloading 1 book',
+      other: '正在下载 $count 本书',
     );
     return '$_temp0';
   }
@@ -8473,50 +9233,46 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Downloading $count episodes',
-      one: 'Downloading 1 episode',
+      other: '正在下载 $count 个单集',
     );
     return '$_temp0';
   }
 
   @override
-  String get downloadNotifProgressChannelName => 'Download Progress';
+  String get downloadNotifProgressChannelName => '下载进度';
 
   @override
-  String get downloadNotifProgressChannelDesc =>
-      'Shows progress during audiobook downloads';
+  String get downloadNotifProgressChannelDesc => '显示有声书下载期间的进度';
 
   @override
-  String get downloadNotifAlertChannelName => 'Download Alerts';
+  String get downloadNotifAlertChannelName => '下载提醒';
 
   @override
-  String get downloadNotifAlertChannelDesc =>
-      'Notifications when downloads finish or fail';
+  String get downloadNotifAlertChannelDesc => '下载完成或失败时发出通知';
 
   @override
-  String get downloadNotifDownloadingTitle => 'Downloading…';
+  String get downloadNotifDownloadingTitle => '正在下载…';
 
   @override
   String downloadNotifActiveCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count downloads active',
-      one: '1 download active',
+      other: '$count 个下载进行中',
     );
     return '$_temp0';
   }
 
   @override
   String downloadNotifSlotTitle(String title) {
-    return 'Downloading: $title';
+    return '正在下载：$title';
   }
 
   @override
-  String get downloadNotifStartingLabel => 'Starting…';
+  String get downloadNotifStartingLabel => '正在开始…';
 
   @override
-  String get downloadNotifCompleteTitle => 'Download Complete';
+  String get downloadNotifCompleteTitle => '下载完成';
 
   @override
   String downloadNotifCompleteBody(String title) {
@@ -8524,7 +9280,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get downloadNotifFailedTitle => 'Download Failed';
+  String get downloadNotifFailedTitle => '下载失败';
 
   @override
   String get upcomingNotifChannelName => '扫描即将发布内容';
@@ -8536,7 +9292,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get upcomingNotifScanTitle => '即将发布内容扫描中';
 
   @override
-  String get upcomingNotifStartingScan => 'Starting scan…';
+  String get upcomingNotifStartingScan => '正在开始扫描…';
 
   @override
   String upcomingNotifCheckingSeries(
@@ -8544,7 +9300,7 @@ class AppLocalizationsZh extends AppLocalizations {
     int current,
     int total,
   ) {
-    return 'Checking $seriesName… ($current/$total)';
+    return '正在检查 $seriesName…（$current/$total）';
   }
 
   @override
@@ -8555,40 +9311,37 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       series,
       locale: localeName,
-      other: '$series series',
-      one: '1 series',
+      other: '$series 个系列',
     );
-    return '$books upcoming across $_temp0';
+    return '$_temp0中共有 $books 本即将发布';
   }
 
   @override
-  String get androidAutoTabContinue => 'Continue';
+  String get androidAutoTabContinue => '继续';
 
   @override
-  String get androidAutoTabLibrary => 'Library';
+  String get androidAutoTabLibrary => '媒体库';
 
   @override
-  String get androidAutoTabDownloads => 'Downloads';
+  String get androidAutoTabDownloads => '下载';
 
   @override
-  String get settingsSearchHint => 'Search settings...';
+  String get settingsSearchHint => '搜索设置...';
 
   @override
-  String get settingsSearchNoResults => 'No matching settings';
+  String get settingsSearchNoResults => '没有匹配的设置';
 
   @override
-  String get carConnectAutoplay => 'Start playback when Android Auto connects';
+  String get carConnectAutoplay => 'Android Auto 连接时开始播放';
 
   @override
-  String get carConnectAutoplayIos => 'Start playback when CarPlay connects';
+  String get carConnectAutoplayIos => 'CarPlay 连接时开始播放';
 
   @override
-  String get carConnectAutoplayOnSubtitle =>
-      'The last book you were listening to starts by itself when the car connects';
+  String get carConnectAutoplayOnSubtitle => '连接汽车时，会自动开始播放你上次收听的书';
 
   @override
-  String get carConnectAutoplayOffSubtitle =>
-      'Playback waits for you to press play';
+  String get carConnectAutoplayOffSubtitle => '等你按下播放才会开始播放';
 
   @override
   String get sectionCar => 'Android Auto';
@@ -8600,70 +9353,72 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sectionSiri => 'Siri';
 
   @override
-  String get siriUseWithSiri => 'Use with Siri';
+  String get siriUseWithSiri => '配合 Siri 使用';
 
   @override
-  String get siriStatusOn =>
-      'On. Siri can find and play your books and podcasts by name.';
+  String get siriStatusOn => '已开启。Siri 可以按名称查找并播放你的书籍和播客。';
 
   @override
-  String get siriStatusAsk =>
-      'Let Siri find and play your books and podcasts by name.';
+  String get siriStatusAsk => '让 Siri 按名称查找并播放你的书籍和播客。';
 
   @override
-  String get siriStatusOff =>
-      'Siri is turned off for Absorb. Turn it on in iOS Settings.';
+  String get siriStatusOff => 'Absorb 的 Siri 已关闭。请在 iOS 设置中开启。';
 
   @override
-  String get siriAllow => 'Allow';
+  String get siriAllow => '允许';
 
   @override
-  String get siriOpenSettings => 'Open Settings';
+  String get siriOpenSettings => '打开设置';
 
   @override
-  String get siriThingsToSay => 'Things to say';
+  String get siriThingsToSay => '可以这样说';
 
   @override
   String get siriExamples =>
-      '\"Play [book title] on Absorb\"\n\"Play [series name] on Absorb\"\n\"Play something by [author] on Absorb\"\n\"Play the latest episode of [podcast] on Absorb\"\n\"Resume Absorb\"\n\"Skip back in Absorb\"\n\"Next chapter in Absorb\"\n\"Set a sleep timer in Absorb\"\n\"Add a bookmark in Absorb\"\n\"What am I listening to in Absorb\"';
+      '“在 Absorb 中播放 [书名]”\n“在 Absorb 中播放 [系列名称]”\n“在 Absorb 中播放 [作者] 的作品”\n“在 Absorb 中播放 [播客] 的最新一集”\n“继续播放 Absorb”\n“在 Absorb 中快退”\n“在 Absorb 中播放下一章”\n“在 Absorb 中设置睡眠定时器”\n“在 Absorb 中添加书签”\n“我在 Absorb 里正在听什么”';
 
   @override
   String get siriShortcutsNote =>
-      'Resume, pause, skips, chapters, the sleep timer, bookmarks and what\'s playing work even without this permission. They are also in the Shortcuts app for automations and the Action button.';
+      '继续播放、暂停、快进快退、章节、睡眠定时器、书签和正在播放的内容，即使没有此权限也能使用。它们也可在“快捷指令”应用中用于自动化和操作按钮。';
 
   @override
-  String get carBookOrder => 'Book order in the car';
+  String get carBookOrder => '车内书籍顺序';
 
   @override
-  String get carBookOrderReverse => 'Reverse book order';
+  String get carBookOrderReverse => '书籍倒序';
 
   @override
-  String get carBookOrderReverseSubtitle => 'Z to A, or oldest added first';
+  String get carBookOrderReverseSubtitle => '从 Z 到 A，或最早添加的在前';
 
   @override
-  String get carPodcastOrder => 'Podcast order in the car';
+  String get carPodcastOrder => '车内播客顺序';
 
   @override
-  String get carEpisodesOldestFirst => 'Oldest episodes first';
+  String get carEpisodesOldestFirst => '最早的单集在前';
 
   @override
-  String get carEpisodesOldestFirstSubtitle =>
-      'For shows you listen to from the start';
+  String get carEpisodesOldestFirstSubtitle => '适合从头开始收听的播客';
 
   @override
-  String get androidAutoCatBooks => 'Books';
+  String get carGroupContinue => '按媒体库分组“继续”';
 
   @override
-  String get androidAutoCatSeries => 'Series';
+  String get carGroupContinueSubtitle => '先显示每个媒体库的文件夹，然后是你最近的 10 项';
 
   @override
-  String get androidAutoCatAuthors => 'Authors';
+  String get androidAutoCatBooks => '书籍';
 
   @override
-  String get androidAutoCatCollections => 'Collections';
+  String get androidAutoCatSeries => '系列';
 
   @override
-  String get androidAutoCatPlaylists => 'Playlists';
+  String get androidAutoCatAuthors => '作者';
+
+  @override
+  String get androidAutoCatCollections => '收藏集';
+
+  @override
+  String get androidAutoCatPlaylists => '播放列表';
 
   @override
   String get showTipsAgain => '再次显示提示';
@@ -8684,385 +9439,372 @@ class AppLocalizationsZh extends AppLocalizations {
   String get speedPresetsReset => '速度预设已重置';
 
   @override
-  String get editAuthor => 'Edit author';
+  String get editAuthor => '编辑作者';
 
   @override
-  String get authorName => 'Name';
+  String get authorName => '名称';
 
   @override
-  String get authorImage => 'Author image';
+  String get authorImage => '作者图片';
 
   @override
-  String get authorRemoveImage => 'Remove image';
+  String get authorRemoveImage => '移除图片';
 
   @override
-  String get authorRemoveImageTitle => 'Remove author image?';
+  String get authorRemoveImageTitle => '移除作者图片？';
 
   @override
-  String get authorRemoveImageConfirm =>
-      'This deletes the image on the server.';
+  String get authorRemoveImageConfirm => '这会删除服务器上的图片。';
 
   @override
-  String get authorImageRemoved => 'Image removed';
+  String get authorImageRemoved => '图片已移除';
 
   @override
-  String get authorImageFailed => 'Couldn\'t update author image';
+  String get authorImageFailed => '无法更新作者图片';
 
   @override
-  String get authorUpdated => 'Author updated';
+  String get authorUpdated => '作者已更新';
 
   @override
-  String get authorUpdateFailed => 'Couldn\'t update author';
+  String get authorUpdateFailed => '无法更新作者';
 
   @override
-  String get authorMatched => 'Author updated from match';
+  String get authorMatched => '已根据匹配结果更新作者';
 
   @override
-  String get authorNoMatchFound => 'No match found';
+  String get authorNoMatchFound => '未找到匹配项';
 
   @override
   String authorMergedInto(String name) {
-    return 'Merged into $name';
+    return '已合并到 $name';
   }
 
   @override
-  String get authorQuickMatchHint =>
-      'Pull name, ASIN, description and image from Audible for the chosen region.';
+  String get authorQuickMatchHint => '从所选地区的 Audible 获取名称、ASIN、简介和图片。';
 
   @override
-  String get region => 'Region';
+  String get region => '地区';
 
   @override
   String get editTabDetails => '详情';
 
   @override
-  String get editTabCover => 'Cover';
+  String get editTabCover => '封面';
 
   @override
-  String get editTabMatch => 'Match';
+  String get editTabMatch => '匹配';
 
   @override
-  String get editTabEmbed => 'Embed';
+  String get editTabEmbed => '嵌入';
 
   @override
-  String get chapterEditorTitle => 'Edit Chapters';
+  String get chapterEditorTitle => '编辑章节';
 
   @override
-  String get chapterNotConnected => 'Not connected to a server';
+  String get chapterNotConnected => '未连接到服务器';
 
   @override
-  String get chapterErrorFirstNotZero => 'First chapter must start at 0:00';
+  String get chapterErrorFirstNotZero => '第一章必须从 0:00 开始';
 
   @override
-  String get chapterErrorStartAfterPrevious =>
-      'Start must come after the previous chapter';
+  String get chapterErrorStartAfterPrevious => '开始时间必须晚于上一章';
 
   @override
-  String get chapterErrorStartBeforeEnd => 'Start must be before the book ends';
+  String get chapterErrorStartBeforeEnd => '开始时间必须早于全书结束';
 
   @override
-  String get chapterErrorTitleRequired => 'Title required';
+  String get chapterErrorTitleRequired => '必须填写标题';
 
   @override
-  String get chapterEditStartTitle => 'Edit start time';
+  String get chapterEditStartTitle => '编辑开始时间';
 
   @override
-  String get chapterTimeHintSeconds => 'Seconds';
+  String get chapterTimeHintSeconds => '秒';
 
   @override
-  String get chapterTimeHintFull => 'HH:MM:SS or seconds';
+  String get chapterTimeHintFull => 'HH:MM:SS 或秒数';
 
   @override
-  String get chapterInvalidTime => 'Invalid time';
+  String get chapterInvalidTime => '时间无效';
 
   @override
-  String get chapterLocked => 'Chapter is locked';
+  String get chapterLocked => '章节已锁定';
 
   @override
-  String get chapterAllLocked => 'All chapters are locked';
+  String get chapterAllLocked => '所有章节都已锁定';
 
   @override
   String chapterTrackTitle(int number) {
-    return 'Track $number';
+    return '音轨 $number';
   }
 
   @override
-  String get chapterNoAudioForPosition => 'No audio for this position';
+  String get chapterNoAudioForPosition => '此位置没有音频';
 
   @override
-  String get chapterCouldNotPlayPreview => 'Could not play preview';
+  String get chapterCouldNotPlayPreview => '无法播放预览';
 
   @override
   String chapterStartSetTo(String time) {
-    return 'Start set to $time';
+    return '开始时间已设为 $time';
   }
 
   @override
-  String get chapterAddNumberedTitle => 'Add numbered chapters';
+  String get chapterAddNumberedTitle => '添加带编号的章节';
 
   @override
   String chapterNextPreview(String first, String second) {
-    return 'Next: \"$first\", \"$second\", ...';
+    return '接下来：“$first”、“$second”...';
   }
 
   @override
-  String get chapterHowMany => 'How many chapters';
+  String get chapterHowMany => '章节数量';
 
   @override
-  String get add => 'Add';
+  String get add => '添加';
 
   @override
-  String get chapterCountRange => 'Enter a count between 1 and 150';
+  String get chapterCountRange => '请输入 1 到 150 之间的数量';
 
   @override
-  String get chapterTitlesUpdated => 'Chapter titles updated';
+  String get chapterTitlesUpdated => '章节标题已更新';
 
   @override
-  String get chaptersApplied => 'Chapters applied';
+  String get chaptersApplied => '章节已应用';
 
   @override
-  String get chapterDiscardTitle => 'Discard changes?';
+  String get chapterDiscardTitle => '放弃更改？';
 
   @override
-  String get chapterDiscardMessage => 'Revert to the saved chapters.';
+  String get chapterDiscardMessage => '恢复为已保存的章节。';
 
   @override
-  String get chapterRemoveAllTitle => 'Remove all chapters?';
+  String get chapterRemoveAllTitle => '移除所有章节？';
 
   @override
-  String get chapterRemoveAllMessage =>
-      'This removes every chapter from this book.';
+  String get chapterRemoveAllMessage => '这会移除这本书的所有章节。';
 
   @override
-  String get chapterAllRemoved => 'All chapters removed';
+  String get chapterAllRemoved => '已移除所有章节';
 
   @override
-  String get chapterFixHighlighted => 'Fix the highlighted chapters first';
+  String get chapterFixHighlighted => '请先修正高亮显示的章节';
 
   @override
-  String get chaptersUpdated => 'Chapters updated';
+  String get chaptersUpdated => '章节已更新';
 
   @override
-  String get ok => 'OK';
+  String get chapterReadAlongOnly => '这本书的章节来自其跟读电子书，无法编辑';
 
   @override
-  String get chapterSaveButton => 'Save chapters';
+  String get ok => '确定';
 
   @override
-  String get chapterAddHint => 'Add chapter (e.g. \"Chapter 01\")';
+  String get chapterSaveButton => '保存章节';
 
   @override
-  String get chapterAddTooltip => 'Add chapter(s)';
+  String get chapterAddHint => '添加章节（例如“第 01 章”）';
 
   @override
-  String get chapterRemoveAll => 'Remove All';
+  String get chapterAddTooltip => '添加章节';
 
   @override
-  String get chapterShiftTimes => 'Shift Times';
+  String get chapterRemoveAll => '全部移除';
 
   @override
-  String get chapterFromTracks => 'From Tracks';
+  String get chapterShiftTimes => '整体平移时间';
 
   @override
-  String get chapterLookup => 'Lookup';
+  String get chapterFromTracks => '从音轨生成';
 
   @override
-  String get chapterShowSeconds => 'Show seconds';
+  String get chapterLookup => '查找';
+
+  @override
+  String get chapterShowSeconds => '显示秒';
 
   @override
   String chapterWindowMinutes(int minutes) {
-    return '$minutes min';
+    return '$minutes 分钟';
   }
 
   @override
-  String get chapterLoopCut => 'Loop the cut';
+  String get chapterLoopCut => '循环播放截取段';
 
   @override
-  String get chapterFindStart => 'Find the start';
+  String get chapterFindStart => '查找开头';
 
   @override
-  String get chapterFindStartListening => 'Listening around the marker';
+  String get chapterFindStartListening => '正在收听标记点前后的音频';
 
   @override
-  String get chapterFindStartNone => 'Nothing here sounds like a chapter start';
+  String get chapterFindStartNone => '这里没有听起来像章节开头的内容';
 
   @override
-  String get chapterFindStartWider => 'Search wider';
+  String get chapterFindStartWider => '扩大搜索范围';
 
   @override
-  String get chapterFindStartCeiling =>
-      'Searched half an hour around the marker. The start is further off than that, or there\'s no chapter announcement to hear.';
+  String get chapterFindStartCeiling => '已搜索标记点前后各半小时。开头比这更远，或者没有可听到的章节播报。';
 
   @override
-  String get chapterFindStartStrong => 'Sounds like this chapter';
+  String get chapterFindStartStrong => '听起来像这一章';
 
   @override
-  String get chapterFindStartMaybe => 'Chapter-like words';
+  String get chapterFindStartMaybe => '类似章节的字词';
 
   @override
   String chapterFindStartGap(String seconds) {
-    return '${seconds}s gap';
+    return '间隔 $seconds 秒';
   }
 
   @override
   String chapterFindStartRange(String from, String to) {
-    return 'Searched $from to $to';
+    return '已搜索 $from 到 $to';
   }
 
   @override
-  String get chapterFindStartNeedsModel =>
-      'Turn on transcription in Settings and download a model first';
+  String get chapterFindStartNeedsModel => '请先在设置中开启转录并下载模型';
 
   @override
-  String get chapterFindStartUseThis => 'Use this';
+  String get chapterFindStartUseThis => '使用此处';
 
   @override
   String chapterFindStartTitle(String title) {
-    return 'Title: $title';
+    return '标题：$title';
   }
 
   @override
-  String get chapterShiftBySeconds => 'Shift by (seconds)';
+  String get chapterShiftBySeconds => '平移（秒）';
 
   @override
-  String get chapterShiftHint =>
-      'Shifts every unlocked chapter. Use a negative value to move them earlier.';
+  String get chapterShiftHint => '平移所有未锁定的章节。使用负值可让它们提前。';
 
   @override
-  String get chapterTitleHint => 'Chapter title';
+  String get chapterTitleHint => '章节标题';
 
   @override
-  String get chapterStopPreview => 'Stop preview';
+  String get chapterStopPreview => '停止预览';
 
   @override
-  String get chapterPreviewFromHere => 'Preview from here';
+  String get chapterPreviewFromHere => '从这里预览';
 
   @override
-  String get chapterScrubHint => 'Drag or nudge to move the start';
+  String get chapterScrubHint => '拖动或微调来移动开头';
 
   @override
   String chapterStartAt(String time) {
-    return 'Start at $time';
+    return '开始于 $time';
   }
 
   @override
-  String get chapterUnlock => 'Unlock';
+  String get chapterUnlock => '解锁';
 
   @override
-  String get chapterLock => 'Lock';
+  String get chapterLock => '锁定';
 
   @override
-  String get chapterInsertBelow => 'Insert below';
+  String get chapterInsertBelow => '在下方插入';
 
   @override
-  String get chapterFindTitle => 'Find chapters';
+  String get chapterFindTitle => '查找章节';
 
   @override
-  String get chapterFindSubtitle =>
-      'Looks up chapters from Audible/Audnexus by ASIN.';
+  String get chapterFindSubtitle => '通过 ASIN 从 Audible/Audnexus 查找章节。';
 
   @override
-  String get chapterEnterAsin => 'Enter an ASIN';
+  String get chapterEnterAsin => '输入 ASIN';
 
   @override
-  String get chapterLookupFailed => 'Lookup failed - check the ASIN';
+  String get chapterLookupFailed => '查找失败，请检查 ASIN';
 
   @override
-  String get chapterNoChaptersFound => 'No chapters found for that ASIN';
+  String get chapterNoChaptersFound => '没有找到该 ASIN 的章节';
 
   @override
-  String get chapterRemoveBranding => 'Remove Audible branding (intro/outro)';
+  String get chapterRemoveBranding => '移除 Audible 品牌音频（片头/片尾）';
 
   @override
   String chapterFoundCount(int count) {
-    return '$count chapters found';
+    return '找到 $count 个章节';
   }
 
   @override
   String chapterAudibleVsBook(String audible, String book) {
-    return 'Audible $audible  -  Book $book';
+    return 'Audible $audible  -  书籍 $book';
   }
 
   @override
-  String get chapterAudibleLonger =>
-      'The Audible version is longer than your file - later chapters may not line up.';
+  String get chapterAudibleLonger => 'Audible 版本比你的文件更长，后面的章节可能对不上。';
 
   @override
-  String get chapterAudibleShorter =>
-      'The Audible version is shorter than your file - chapters may not line up.';
+  String get chapterAudibleShorter => 'Audible 版本比你的文件更短，章节可能对不上。';
 
   @override
-  String get chapterTitlesOnly => 'Titles only';
+  String get chapterTitlesOnly => '仅标题';
 
   @override
-  String get chapterApplyChapters => 'Apply chapters';
+  String get chapterApplyChapters => '应用章节';
 
   @override
-  String get coverSearchTitle => 'Search for a cover';
+  String get coverSearchTitle => '搜索封面';
 
   @override
-  String get coverSearchRefineHint =>
-      'Refine the title/author to clean up results - this does not change the book.';
+  String get coverSearchRefineHint => '调整书名或作者来精简结果，这不会改动这本书。';
 
   @override
-  String get coverNoneFound => 'No covers found';
+  String get coverNoneFound => '未找到封面';
 
   @override
-  String get coverEnterTitleFirst => 'Enter a title first';
+  String get coverEnterTitleFirst => '请先输入标题';
 
   @override
-  String get coverUpdated => 'Cover updated';
+  String get coverUpdated => '封面已更新';
 
   @override
-  String get coverCouldNotUpdate => 'Could not update cover';
+  String get coverCouldNotUpdate => '无法更新封面';
 
   @override
-  String get coverApply => 'Apply cover';
+  String get coverApply => '应用封面';
 
   @override
-  String get coverUnknownResolution => 'Unknown resolution';
+  String get coverUnknownResolution => '分辨率未知';
 
   @override
-  String get embedIntro =>
-      'Embed metadata into audio files including cover image and chapters.';
+  String get embedIntro => '把元数据嵌入音频文件，包括封面图片和章节。';
 
   @override
-  String get embedBackupOption => 'Back up audio files first';
+  String get embedBackupOption => '先备份音频文件';
 
   @override
-  String get embedNoteInFolder =>
-      'Metadata will be embedded in the audio tracks inside your audiobook folder.';
+  String get embedNoteInFolder => '元数据会嵌入你有声书文件夹内的音轨中。';
 
   @override
-  String get embedNoteMultiTrack =>
-      'Chapters are not embedded in multi-track audiobooks.';
+  String get embedNoteMultiTrack => '多音轨有声书不会嵌入章节。';
 
   @override
-  String get embedNoteNavigateAway =>
-      'Once the task is started you can navigate away from this page.';
+  String get embedNoteNavigateAway => '任务开始后，你可以离开此页面。';
 
   @override
-  String get embedStartButton => 'Start Metadata Embed';
+  String get embedStartButton => '开始嵌入元数据';
 
   @override
   String embedProgress(String percent) {
-    return 'Embedding $percent%';
+    return '正在嵌入 $percent%';
   }
 
   @override
-  String get embedProgressIndeterminate => 'Embedding...';
+  String get embedProgressIndeterminate => '正在嵌入...';
 
   @override
   String taskProgressKeepsRunning(String percent) {
-    return '$percent% - keeps running if you leave this page';
+    return '$percent% - 离开此页面后仍会继续运行';
   }
 
   @override
-  String get taskStarting => 'Starting...';
+  String get taskStarting => '正在开始...';
 
   @override
-  String get embedBackupNoteIntro =>
-      'A backup of your original audio files will be stored on the server in ';
+  String get embedBackupNoteIntro => '原始音频文件的备份会保存在服务器的 ';
 
   @override
   String embedBackupNotePath(String itemId) {
@@ -9070,617 +9812,593 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get embedBackupNoteOutro =>
-      '. Make sure to periodically purge the items cache.';
+  String get embedBackupNoteOutro => '。请定期清理项目缓存。';
 
   @override
-  String get embedDialogTitle => 'Embed metadata';
+  String get embedDialogTitle => '嵌入元数据';
 
   @override
   String embedConfirmMessage(int count, String backup) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# audio files',
-      one: '# audio file',
+      other: '# 个音频文件',
     );
-    return 'Embed metadata into $_temp0? Your audio files will be rewritten$backup.';
+    return '将元数据嵌入 $_temp0？你的音频文件将被重写$backup。';
   }
 
   @override
-  String get embedConfirmBackupClause => ' (originals backed up first)';
+  String get embedConfirmBackupClause => ' （会先备份原文件）';
 
   @override
-  String get embedConfirmAction => 'Embed';
+  String get embedConfirmAction => '嵌入';
 
   @override
-  String get embedCouldNotStart => 'Could not start embed';
+  String get embedCouldNotStart => '无法开始嵌入';
 
   @override
-  String get embedStarted => 'Embed started';
+  String get embedStarted => '嵌入已开始';
 
   @override
-  String get embedComplete => 'Embed complete';
+  String get embedComplete => '嵌入完成';
 
   @override
-  String get embedFailed => 'Embed failed';
+  String get embedFailed => '嵌入失败';
 
   @override
-  String get encodeComplete => 'Encode complete';
+  String get encodeComplete => '编码完成';
 
   @override
-  String get encodeFailedTask => 'Encode failed';
+  String get encodeFailedTask => '编码失败';
 
   @override
   String encodeProgress(String percent) {
-    return 'Encoding $percent%';
+    return '正在编码 $percent%';
   }
 
   @override
-  String get encodeProgressIndeterminate => 'Encoding...';
+  String get encodeProgressIndeterminate => '正在编码...';
 
   @override
-  String get adminApiKeys => 'API Keys';
+  String get adminApiKeys => 'API 密钥';
 
   @override
-  String get adminApiKeysSubtitle => 'Programmatic access tokens';
+  String get adminApiKeysSubtitle => '程序化访问令牌';
 
   @override
-  String get adminApiKeysNewTitle => 'New API Key';
+  String get adminApiKeysNewTitle => '新建 API 密钥';
 
   @override
-  String get adminApiKeysName => 'Name';
+  String get adminApiKeysName => '名称';
 
   @override
-  String get adminApiKeysNameHint => 'e.g. Home Assistant';
+  String get adminApiKeysNameHint => '例如 Home Assistant';
 
   @override
-  String get adminApiKeysOwner => 'User';
+  String get adminApiKeysOwner => '用户';
 
   @override
-  String get adminApiKeysExpiration => 'Expiration';
+  String get adminApiKeysExpiration => '有效期';
 
   @override
-  String get adminApiKeysActive => 'Active';
+  String get adminApiKeysActive => '启用';
 
   @override
-  String get adminApiKeysActiveSub => 'Key works as soon as it\'s created';
+  String get adminApiKeysActiveSub => '密钥创建后立即生效';
 
   @override
-  String get adminApiKeysInactive => 'Inactive';
+  String get adminApiKeysInactive => '未启用';
 
   @override
-  String get adminApiKeysExpired => 'Expired';
+  String get adminApiKeysExpired => '已过期';
 
   @override
-  String get adminApiKeysCreate => 'Create Key';
+  String get adminApiKeysCreate => '创建密钥';
 
   @override
-  String get adminApiKeysCreated => 'API key created';
+  String get adminApiKeysCreated => 'API 密钥已创建';
 
   @override
-  String get adminApiKeysTokenLabel => 'Your new API key';
+  String get adminApiKeysTokenLabel => '你的新 API 密钥';
 
   @override
-  String get adminApiKeysCopyWarning =>
-      'Copy this key now. For security it won\'t be shown again.';
+  String get adminApiKeysCopyWarning => '请现在复制此密钥。出于安全考虑，之后不会再显示。';
 
   @override
-  String get adminApiKeysCopy => 'Copy';
+  String get adminApiKeysCopy => '复制';
 
   @override
-  String get adminApiKeysCopied => 'Copied to clipboard';
+  String get adminApiKeysCopied => '已复制到剪贴板';
 
   @override
-  String get adminApiKeysDone => 'Done';
+  String get adminApiKeysDone => '完成';
 
   @override
-  String get adminApiKeysDeleteTitle => 'Revoke API key?';
+  String get adminApiKeysDeleteTitle => '撤销 API 密钥？';
 
   @override
-  String get adminApiKeysDeleted => 'API key revoked';
+  String get adminApiKeysDeleted => 'API 密钥已撤销';
 
   @override
-  String get adminApiKeysRevoke => 'Revoke';
+  String get adminApiKeysRevoke => '撤销';
 
   @override
-  String get adminApiKeysSetActive => 'Set active';
+  String get adminApiKeysSetActive => '设为启用';
 
   @override
-  String get adminApiKeysSetInactive => 'Set inactive';
+  String get adminApiKeysSetInactive => '设为未启用';
 
   @override
-  String get adminApiKeysFailedCreate => 'Couldn\'t create API key';
+  String get adminApiKeysFailedCreate => '无法创建 API 密钥';
 
   @override
-  String get adminApiKeysFailedDelete => 'Couldn\'t revoke API key';
+  String get adminApiKeysFailedDelete => '无法撤销 API 密钥';
 
   @override
-  String get adminApiKeysFailedUpdate => 'Couldn\'t update API key';
+  String get adminApiKeysFailedUpdate => '无法更新 API 密钥';
 
   @override
-  String get adminApiKeysEmpty => 'No API keys yet';
+  String get adminApiKeysEmpty => '还没有 API 密钥';
 
   @override
-  String get adminApiKeysEmptySub =>
-      'Create one to let apps and scripts reach your server';
+  String get adminApiKeysEmptySub => '创建一个，让应用和脚本可以访问你的服务器';
 
   @override
-  String get adminApiKeysNeverUsed => 'Never used';
+  String get adminApiKeysNeverUsed => '从未使用';
 
   @override
-  String get adminApiKeysNeverExpires => 'No expiration';
+  String get adminApiKeysNeverExpires => '永不过期';
 
   @override
-  String get adminApiKeysNameRequired => 'Enter a name';
+  String get adminApiKeysNameRequired => '请输入名称';
 
   @override
-  String get adminApiKeysUserRequired => 'Pick a user';
+  String get adminApiKeysUserRequired => '请选择用户';
 
   @override
-  String get adminApiKeysExpNever => 'Never';
+  String get adminApiKeysExpNever => '永不';
 
   @override
-  String get adminApiKeysExp7d => '7 days';
+  String get adminApiKeysExp7d => '7 天';
 
   @override
-  String get adminApiKeysExp30d => '30 days';
+  String get adminApiKeysExp30d => '30 天';
 
   @override
-  String get adminApiKeysExp90d => '90 days';
+  String get adminApiKeysExp90d => '90 天';
 
   @override
-  String get adminApiKeysExp1y => '1 year';
+  String get adminApiKeysExp1y => '1 年';
 
   @override
   String adminApiKeysLastUsed(String time) {
-    return 'Last used $time';
+    return '最后使用于 $time';
   }
 
   @override
   String adminApiKeysExpiresOn(String date) {
-    return 'Expires $date';
+    return '过期时间：$date';
   }
 
   @override
   String adminApiKeysDeleteContent(String name) {
-    return 'Revoke \"$name\"? Apps using this key will lose access immediately.';
+    return '撤销“$name”？使用此密钥的应用会立即失去访问权限。';
   }
 
   @override
-  String get endOfEpisode => 'End of Episode';
+  String get endOfEpisode => '单集结束';
 
   @override
-  String get sleepTimerSheetEpisodeSleepStart => 'Sleep at end of episode';
+  String get sleepTimerSheetEpisodeSleepStart => '在单集结束时睡眠';
 
   @override
-  String get bookmarkListen => 'Listen';
+  String get bookmarkListen => '收听';
 
   @override
-  String get bookmarkPause => 'Pause';
+  String get bookmarkPause => '暂停';
 
   @override
-  String get bookmarkPreviewFailed => 'Couldn\'t play this spot.';
+  String get bookmarkPreviewFailed => '无法播放此处。';
 
   @override
-  String get clipExport => 'Export clip';
+  String get clipExport => '导出片段';
 
   @override
-  String get clipJumpToStart => 'Jump to start';
+  String get clipJumpToStart => '跳到开头';
 
   @override
-  String get clipJumpToEnd => 'Jump to end';
+  String get clipJumpToEnd => '跳到结尾';
 
   @override
-  String get clipSetStart => 'Set start';
+  String get clipSetStart => '设置开头';
 
   @override
-  String get clipSetEnd => 'Set end';
+  String get clipSetEnd => '设置结尾';
 
   @override
-  String get clipInLabel => 'In';
+  String get clipInLabel => '入点';
 
   @override
-  String get clipOutLabel => 'Out';
+  String get clipOutLabel => '出点';
 
   @override
-  String get clipSave => 'Save clip';
+  String get clipSave => '保存片段';
 
   @override
   String clipExportSaved(String filename) {
-    return 'Saved $filename';
+    return '已保存 $filename';
   }
 
   @override
-  String get clipExportClamped =>
-      'Clip saved, shortened to the end of this track';
+  String get clipExportClamped => '片段已保存，已缩短到此音轨的结尾';
 
   @override
-  String get clipExportFailed => 'Couldn\'t export the clip.';
+  String get clipExportFailed => '无法导出片段。';
 
   @override
-  String get clipDownloadToExport =>
-      'Download this book first to export a clip on iPhone.';
+  String get clipDownloadToExport => '请先下载这本书，才能在 iPhone 上导出片段。';
 
   @override
-  String get fsPickerTitle => 'Select folder';
+  String get fsPickerTitle => '选择文件夹';
 
   @override
-  String get fsServerRoot => 'Server root';
+  String get fsServerRoot => '服务器根目录';
 
   @override
-  String get fsEmptyFolder => 'No subfolders here';
+  String get fsEmptyFolder => '这里没有子文件夹';
 
   @override
-  String get fsUseThisFolder => 'Use this folder';
+  String get fsUseThisFolder => '使用此文件夹';
 
   @override
-  String get adminLibrariesManage => 'Libraries';
+  String get adminLibrariesManage => '媒体库';
 
   @override
-  String get adminLibrariesManageSubtitle => 'Create, edit and reorder';
+  String get adminLibrariesManageSubtitle => '创建、编辑和重新排序';
 
   @override
-  String get adminUploadTitle => 'Upload media';
+  String get adminUploadTitle => '上传媒体';
 
   @override
-  String get adminUploadSubtitle => 'Add books and podcasts from files';
+  String get adminUploadSubtitle => '从文件添加书籍和播客';
 
   @override
-  String get adminUploadNoLibraries =>
-      'Create a library before uploading media.';
+  String get adminUploadNoLibraries => '上传媒体之前请先创建媒体库。';
 
   @override
-  String get adminUploadDestination => 'Destination';
+  String get adminUploadDestination => '目标位置';
 
   @override
-  String get adminUploadFolder => 'Library folder';
+  String get adminUploadFolder => '媒体库文件夹';
 
   @override
-  String get adminUploadDetails => 'Item details';
+  String get adminUploadDetails => '项目详情';
 
   @override
-  String get adminUploadOptional => 'Optional';
+  String get adminUploadOptional => '可选';
 
   @override
-  String get adminUploadAutoMetadata => 'Auto-fetch metadata';
+  String get adminUploadAutoMetadata => '自动获取元数据';
 
   @override
-  String get adminUploadAutoMetadataSubtitle =>
-      'Fill title, author and series from the best match';
+  String get adminUploadAutoMetadataSubtitle => '根据最佳匹配填写标题、作者和系列';
 
   @override
-  String get adminUploadMetadataProvider => 'Metadata provider';
+  String get adminUploadMetadataProvider => '元数据提供方';
 
   @override
-  String get adminUploadMetadataSearching => 'Searching for metadata...';
+  String get adminUploadMetadataSearching => '正在搜索元数据...';
 
   @override
-  String get adminUploadMetadataNoResults =>
-      'No metadata match found. You can still upload this item.';
+  String get adminUploadMetadataNoResults => '没有找到匹配的元数据。你仍然可以上传此项目。';
 
   @override
-  String get adminUploadMetadataFailed =>
-      'Couldn\'t search for metadata. You can still upload this item.';
+  String get adminUploadMetadataFailed => '无法搜索元数据。你仍然可以上传此项目。';
 
   @override
-  String get adminUploadDestinationPreview => 'Server destination';
+  String get adminUploadDestinationPreview => '服务器目标位置';
 
   @override
-  String get adminUploadFiles => 'Files';
+  String get adminUploadFiles => '文件';
 
   @override
   String adminUploadSelectedFiles(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files',
-      one: '1 file',
+      other: '$count 个文件',
     );
     return '$_temp0';
   }
 
   @override
-  String get adminUploadChooseFiles => 'Choose files';
+  String get adminUploadChooseFiles => '选择文件';
 
   @override
-  String get adminUploadAddFiles => 'Add files';
+  String get adminUploadAddFiles => '添加文件';
 
   @override
-  String get adminUploadBookFilesHint =>
-      'Choose audio or ebook files. You can also include covers and metadata files.';
+  String get adminUploadBookFilesHint => '选择音频或电子书文件。也可以包含封面和元数据文件。';
 
   @override
-  String get adminUploadPodcastFilesHint =>
-      'Choose one or more audio files. You can also include covers and metadata files.';
+  String get adminUploadPodcastFilesHint => '选择一个或多个音频文件。也可以包含封面和元数据文件。';
 
   @override
-  String get adminUploadUnsupportedFiles =>
-      'Some selected files are not supported by Audiobookshelf.';
+  String get adminUploadUnsupportedFiles => '所选的部分文件不受 Audiobookshelf 支持。';
 
   @override
-  String get adminUploadFilePickerFailed =>
-      'Couldn\'t open the selected files.';
+  String get adminUploadFilePickerFailed => '无法打开所选文件。';
 
   @override
-  String get adminUploadTitleRequired => 'Enter a title';
+  String get adminUploadTitleRequired => '请输入标题';
 
   @override
-  String get adminUploadLibraryRequired => 'Choose a library';
+  String get adminUploadLibraryRequired => '请选择媒体库';
 
   @override
-  String get adminUploadFolderRequired => 'Choose a library folder';
+  String get adminUploadFolderRequired => '请选择媒体库文件夹';
 
   @override
-  String get adminUploadFilesRequired => 'Choose at least one file';
+  String get adminUploadFilesRequired => '请至少选择一个文件';
 
   @override
-  String get adminUploadPodcastFileRequired =>
-      'Choose at least one audio file for this podcast.';
+  String get adminUploadPodcastFileRequired => '请至少为此播客选择一个音频文件。';
 
   @override
-  String get adminUploadBookFileRequired =>
-      'Choose at least one audio or ebook file for this book.';
+  String get adminUploadBookFileRequired => '请至少为这本书选择一个音频或电子书文件。';
 
   @override
-  String get adminUploadPathCheckFailed =>
-      'Couldn\'t check the destination folder. Nothing was uploaded.';
+  String get adminUploadPathCheckFailed => '无法检查目标文件夹。没有上传任何内容。';
 
   @override
-  String get adminUploadDestinationExists =>
-      'That destination folder already exists on the server.';
+  String get adminUploadDestinationExists => '该目标文件夹在服务器上已存在。';
 
   @override
   String adminUploadDestinationUsedBy(String title) {
-    return 'That destination is already used by \"$title\".';
+    return '该目标位置已被“$title”使用。';
   }
 
   @override
-  String get adminUploadAddToExistingTitle => 'Folder already exists';
+  String get adminUploadAddToExistingTitle => '文件夹已存在';
 
   @override
   String adminUploadAddToExisting(String title) {
-    return 'That folder belongs to \"$title\". Add the files to it? The server picks them up on its next scan.';
+    return '该文件夹属于“$title”。要把文件添加进去吗？服务器会在下次扫描时识别它们。';
   }
 
   @override
-  String get adminUploadAddToExistingNoItem =>
-      'That folder already exists on the server. Add the files to it?';
+  String get adminUploadAddToExistingNoItem => '该文件夹在服务器上已存在。要把文件添加进去吗？';
 
   @override
-  String get adminUploadAddToBook => 'Add to an existing book';
+  String get adminUploadAddToBook => '添加到现有书籍';
 
   @override
-  String get adminUploadAddToBookHint => 'Search this library';
+  String get adminUploadAddToBookHint => '搜索此媒体库';
 
   @override
-  String get adminUploadNoBooksFound => 'No books found';
+  String get adminUploadNoBooksFound => '未找到书籍';
 
   @override
   String adminUploadAddingTo(String title) {
-    return 'Adding files to \"$title\"';
+    return '正在向“$title”添加文件';
   }
 
   @override
   String adminUploadAddedTo(String title) {
-    return 'Added files to \"$title\"';
+    return '已向“$title”添加文件';
   }
 
   @override
-  String get adminUploadTargetNoFolder =>
-      'Couldn\'t find that book\'s folder on the server.';
+  String get adminUploadTargetNoFolder => '在服务器上找不到该书的文件夹。';
 
   @override
   String adminUploadTargetFolderMismatch(String preview, String folder) {
-    return 'The server would put these files in \"$preview\", not in that book\'s folder \"$folder\". Nothing was uploaded.';
+    return '服务器会把这些文件放到“$preview”，而不是该书的文件夹“$folder”。没有上传任何内容。';
   }
 
   @override
-  String get adminUploadUploading => 'Uploading...';
+  String get adminUploadUploading => '正在上传...';
 
   @override
   String adminUploadProgress(int percent) {
-    return 'Uploading $percent%';
+    return '正在上传 $percent%';
   }
 
   @override
-  String get adminUploadButton => 'Upload';
+  String get adminUploadButton => '上传';
 
   @override
   String adminUploadComplete(String title) {
-    return 'Uploaded \"$title\"';
+    return '已上传“$title”';
   }
 
   @override
-  String get adminUploadFailed => 'Upload failed';
+  String get adminUploadFailed => '上传失败';
 
   @override
   String adminUploadFailedReason(String error) {
-    return 'Upload failed: $error';
+    return '上传失败：$error';
   }
 
   @override
-  String get adminUploadReselectFiles =>
-      'Choose the files again before retrying.';
+  String get adminUploadReselectFiles => '重试之前请重新选择文件。';
 
   @override
-  String get adminServerSettings => 'Server settings';
+  String get adminServerSettings => '服务器设置';
 
   @override
-  String get adminServerSettingsSubtitle => 'Scanner, storage and sorting';
+  String get adminServerSettingsSubtitle => '扫描器、存储和排序';
 
   @override
-  String get adminAuthentication => 'Authentication';
+  String get adminAuthentication => '身份验证';
 
   @override
-  String get adminAuthenticationSubtitle =>
-      'Password and OpenID Connect sign-in';
+  String get adminAuthenticationSubtitle => '密码和 OpenID Connect 登录';
 
   @override
-  String get adminStats => 'Statistics';
+  String get adminStats => '统计数据';
 
   @override
-  String get adminStatsSubtitle => 'Library and listening totals';
+  String get adminStatsSubtitle => '媒体库和收听总量';
 
   @override
-  String get adminAllSessions => 'All sessions';
+  String get adminAllSessions => '所有会话';
 
   @override
-  String get adminAllSessionsSubtitle =>
-      'View and manage all listening sessions';
+  String get adminAllSessionsSubtitle => '查看并管理所有收听会话';
 
   @override
-  String get adminSessionsAllUsers => 'All users';
+  String get adminSessionsAllUsers => '所有用户';
 
   @override
-  String get adminSessionsEmpty => 'No sessions';
+  String get adminSessionsEmpty => '没有会话';
 
   @override
-  String get statsLibraryTotals => 'Library totals';
+  String get statsLibraryTotals => '媒体库总计';
 
   @override
-  String get statsTotalItems => 'Items';
+  String get statsTotalItems => '项目';
 
   @override
-  String get statsAudioFiles => 'Audio files';
+  String get statsAudioFiles => '音频文件';
 
   @override
-  String get statsTotalSize => 'Total size';
+  String get statsTotalSize => '总大小';
 
   @override
-  String get statsBooks => 'Books';
+  String get statsBooks => '书籍';
 
   @override
-  String get statsPodcasts => 'Podcasts';
+  String get statsPodcasts => '播客';
 
   @override
-  String get statsBooksSize => 'Books size';
+  String get statsBooksSize => '书籍大小';
 
   @override
-  String get statsYearReview => 'Year in review';
+  String get statsYearReview => '年度回顾';
 
   @override
-  String get statsNoYearData => 'No data for this year';
+  String get statsNoYearData => '今年没有数据';
 
   @override
-  String get statsListeningTime => 'Listening time';
+  String get statsListeningTime => '收听时长';
 
   @override
-  String get statsSessions => 'Sessions';
+  String get statsSessions => '会话';
 
   @override
-  String get statsBooksAdded => 'Books added';
+  String get statsBooksAdded => '新增书籍';
 
   @override
-  String get statsAuthorsAdded => 'Authors added';
+  String get statsAuthorsAdded => '新增作者';
 
   @override
-  String get statsTopAuthors => 'Top authors';
+  String get statsTopAuthors => '热门作者';
 
   @override
-  String get statsTopNarrators => 'Top narrators';
+  String get statsTopNarrators => '热门旁白';
 
   @override
-  String get statsTopGenres => 'Top genres';
+  String get statsTopGenres => '热门分类';
 
   @override
-  String get srvScannerSection => 'Scanner';
+  String get srvScannerSection => '扫描器';
 
   @override
-  String get srvFindCovers => 'Find covers';
+  String get srvFindCovers => '查找封面';
 
   @override
-  String get srvCoverProvider => 'Cover provider';
+  String get srvCoverProvider => '封面提供方';
 
   @override
-  String get srvParseSubtitles => 'Parse subtitles from filename';
+  String get srvParseSubtitles => '从文件名解析副标题';
 
   @override
-  String get srvPreferMatched => 'Prefer matched metadata';
+  String get srvPreferMatched => '优先使用匹配的元数据';
 
   @override
-  String get srvDisableWatcher => 'Disable folder watcher';
+  String get srvDisableWatcher => '禁用文件夹监视';
 
   @override
-  String get srvStorageSection => 'Storage';
+  String get srvStorageSection => '存储';
 
   @override
-  String get srvStoreCover => 'Store cover with item';
+  String get srvStoreCover => '将封面与项目存放在一起';
 
   @override
-  String get srvStoreMetadata => 'Store metadata with item';
+  String get srvStoreMetadata => '将元数据与项目存放在一起';
 
   @override
-  String get srvMetadataFormat => 'Metadata file format';
+  String get srvMetadataFormat => '元数据文件格式';
 
   @override
-  String get srvFormatSection => 'Display and format';
+  String get srvFormatSection => '显示与格式';
 
   @override
-  String get srvDateFormat => 'Date format';
+  String get srvDateFormat => '日期格式';
 
   @override
-  String get srvTimeFormat => 'Time format';
+  String get srvTimeFormat => '时间格式';
 
   @override
-  String get srvLanguage => 'Server language';
+  String get srvLanguage => '服务器语言';
 
   @override
-  String get srvChromecast => 'Chromecast support';
+  String get srvChromecast => 'Chromecast 支持';
 
   @override
-  String get srvAllowIframe => 'Allow iframe embedding';
+  String get srvAllowIframe => '允许 iframe 嵌入';
 
   @override
-  String get srvSortingSection => 'Sorting';
+  String get srvSortingSection => '排序';
 
   @override
-  String get srvIgnorePrefixes => 'Ignore prefixes when sorting';
+  String get srvIgnorePrefixes => '排序时忽略前缀';
 
   @override
-  String get srvSortingPrefixes => 'Sorting prefixes';
+  String get srvSortingPrefixes => '排序前缀';
 
   @override
-  String get srvAddPrefix => 'Add prefix';
+  String get srvAddPrefix => '添加前缀';
 
   @override
-  String get srvSave => 'Save settings';
+  String get srvSave => '保存设置';
 
   @override
-  String get srvSavePrefixes => 'Save prefixes';
+  String get srvSavePrefixes => '保存前缀';
 
   @override
-  String get srvSaved => 'Settings saved';
+  String get srvSaved => '设置已保存';
 
   @override
-  String get srvSaveFailed => 'Couldn\'t save settings';
+  String get srvSaveFailed => '无法保存设置';
 
   @override
-  String get srvPrefixesSaved => 'Sorting prefixes updated';
+  String get srvPrefixesSaved => '排序前缀已更新';
 
   @override
-  String get authSetLoadFailed => 'Couldn\'t load authentication settings';
+  String get authSetLoadFailed => '无法加载身份验证设置';
 
   @override
-  String get authSetCustomMessage => 'Custom message on login';
+  String get authSetCustomMessage => '登录页自定义消息';
 
   @override
-  String get authSetMessage => 'Message';
+  String get authSetMessage => '消息';
 
   @override
-  String get authSetPasswordAuth => 'Password authentication';
+  String get authSetPasswordAuth => '密码验证';
 
   @override
-  String get authSetOpenId => 'OpenID Connect authentication';
+  String get authSetOpenId => 'OpenID Connect 验证';
 
   @override
-  String get authSetGuide => 'Setup guide';
+  String get authSetGuide => '设置指南';
 
   @override
   String get authSetIssuerUrl => 'Issuer URL';
 
   @override
-  String get authSetAutoPopulate => 'Auto-populate';
+  String get authSetAutoPopulate => '自动填充';
 
   @override
   String get authSetAuthorizeUrl => 'Authorize URL';
@@ -9704,585 +10422,609 @@ class AppLocalizationsZh extends AppLocalizations {
   String get authSetClientSecret => 'Client secret';
 
   @override
-  String get authSetSigningAlgorithm => 'Signing algorithm';
+  String get authSetSigningAlgorithm => '签名算法';
 
   @override
-  String get authSetRedirectUris => 'Allowed mobile redirect URIs';
+  String get authSetRedirectUris => '允许的移动端重定向 URI';
 
   @override
   String get authSetRedirectUrisInfo =>
-      'Apps can only return to these addresses after sign-in. Absorb uses absorb://oauth. An asterisk (*) as the only entry allows any address.';
+      '登录后，应用只能返回到这些地址。Absorb 使用 absorb://oauth。如果唯一的条目是星号 (*)，则允许任何地址。';
 
   @override
-  String get authSetAddRedirectUri => 'Add URI';
+  String get authSetAddRedirectUri => '添加 URI';
 
   @override
-  String get authSetAddAbsorbRedirect => 'Add absorb://oauth';
+  String get authSetAddAbsorbRedirect => '添加 absorb://oauth';
 
   @override
-  String get authSetSubfolder => 'Subfolder for redirect URLs';
+  String get authSetSubfolder => '重定向 URL 的子文件夹';
 
   @override
-  String get authSetSubfolderNone => 'None';
+  String get authSetSubfolderNone => '无';
 
   @override
-  String get authSetWebRedirectInfo =>
-      'Allow these URLs in your OAuth provider so sign-in can return to the web app:';
+  String get authSetWebRedirectInfo => '请在你的 OAuth 提供方中允许这些 URL，这样登录后才能返回网页版：';
 
   @override
-  String get authSetButtonText => 'Button text';
+  String get authSetButtonText => '按钮文字';
 
   @override
-  String get authSetMatchExisting => 'Match existing users by';
+  String get authSetMatchExisting => '匹配现有用户的依据';
 
   @override
-  String get authSetMatchNone => 'Do not match';
+  String get authSetMatchNone => '不匹配';
 
   @override
-  String get authSetMatchEmail => 'Email';
+  String get authSetMatchEmail => '邮箱';
 
   @override
-  String get authSetMatchUsername => 'Username';
+  String get authSetMatchUsername => '用户名';
 
   @override
-  String get authSetMatchExistingInfo =>
-      'Used to link existing users. Once linked, users are matched by their unique ID from the provider.';
+  String get authSetMatchExistingInfo => '用于关联现有用户。关联之后，会按提供方给出的唯一 ID 来匹配用户。';
 
   @override
-  String get authSetAutoLaunch => 'Auto launch';
+  String get authSetAutoLaunch => '自动启动';
 
   @override
-  String get authSetAutoLaunchInfo =>
-      'Open the provider automatically from the web login page. /login?autoLaunch=0 skips it.';
+  String get authSetAutoLaunchInfo => '从网页登录页自动打开提供方。/login?autoLaunch=0 可跳过。';
 
   @override
-  String get authSetAutoRegister => 'Auto register';
+  String get authSetAutoRegister => '自动注册';
 
   @override
-  String get authSetAutoRegisterInfo =>
-      'Create new users automatically after they sign in';
+  String get authSetAutoRegisterInfo => '新用户登录后自动创建账户';
 
   @override
-  String get authSetClaimsInfo =>
-      'Leave these empty to turn off group and permission assignment. New users then get the User role.';
+  String get authSetClaimsInfo => '留空则关闭群组和权限分配。新用户将获得“用户”角色。';
 
   @override
-  String get authSetGroupClaim => 'Group claim';
+  String get authSetGroupClaim => '群组声明';
 
   @override
   String get authSetGroupClaimInfo =>
-      'Claim that lists the user\'s groups, usually groups. Groups named admin, user or guest set the role, and the highest one wins. If no group matches, sign-in is refused.';
+      '列出用户所属群组的声明，通常是 groups。名为 admin、user 或 guest 的群组决定角色，取其中最高的一个。如果没有任何群组匹配，则拒绝登录。';
 
   @override
-  String get authSetPermsClaim => 'Advanced permission claim';
+  String get authSetPermsClaim => '高级权限声明';
 
   @override
   String get authSetPermsClaimInfo =>
-      'Claim with permissions for non-admin users. If the claim is missing, sign-in is refused, and a missing option counts as off. Expected format:';
+      '包含非管理员用户权限的声明。如果缺少该声明，则拒绝登录，缺少的选项视为关闭。预期格式：';
 
   @override
-  String get authSetRestartNote =>
-      'Restart the server after saving to apply OpenID Connect changes.';
+  String get authSetRestartNote => '保存后请重启服务器，以应用 OpenID Connect 的更改。';
 
   @override
-  String get authSetNoChanges => 'No changes to save';
+  String get authSetNoChanges => '没有需要保存的更改';
 
   @override
-  String get authSetNeedOneMethod => 'Turn on at least one sign-in method';
+  String get authSetNeedOneMethod => '请至少开启一种登录方式';
 
   @override
   String authSetFieldRequired(String field) {
-    return '$field is required';
+    return '$field 为必填项';
   }
 
   @override
   String authSetInvalidRedirectUri(String uri) {
-    return 'Invalid redirect URI: $uri';
+    return '重定向 URI 无效：$uri';
   }
 
   @override
-  String get authSetAsteriskAlone =>
-      'An asterisk (*) must be the only redirect URI';
+  String get authSetAsteriskAlone => '星号 (*) 必须是唯一的重定向 URI';
 
   @override
   String authSetInvalidClaim(String field) {
-    return '$field is not a valid claim name';
+    return '$field 不是有效的声明名称';
   }
 
   @override
   String authSetIssuerFailed(String error) {
-    return 'Couldn\'t read the issuer: $error';
+    return '无法读取 Issuer：$error';
   }
 
   @override
-  String get libNoneYet => 'No libraries yet';
+  String get libNoneYet => '还没有媒体库';
 
   @override
-  String get libReorderFailed => 'Couldn\'t save the new order';
+  String get libReorderFailed => '无法保存新的顺序';
 
   @override
-  String get libDeleteTitle => 'Delete library?';
+  String get libDeleteTitle => '删除媒体库？';
 
   @override
-  String get libDeleteBody =>
-      'This permanently removes the library and all of its items from the server.';
+  String get libDeleteBody => '这会从服务器上永久移除该媒体库及其中的所有项目。';
 
   @override
-  String get libDeleted => 'Library deleted';
+  String get libDeleted => '媒体库已删除';
 
   @override
-  String get libDeleteFailed => 'Couldn\'t delete library';
+  String get libDeleteFailed => '无法删除媒体库';
 
   @override
   String libFolderCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count folders',
-      one: '1 folder',
+      other: '$count 个文件夹',
     );
     return '$_temp0';
   }
 
   @override
-  String get libNewTitle => 'New library';
+  String get libNewTitle => '新建媒体库';
 
   @override
-  String get libEditTitle => 'Edit library';
+  String get libEditTitle => '编辑媒体库';
 
   @override
-  String get libName => 'Library name';
+  String get libName => '媒体库名称';
 
   @override
-  String get libMediaType => 'Media type';
+  String get libMediaType => '媒体类型';
 
   @override
-  String get libMediaBook => 'Books';
+  String get libMediaBook => '书籍';
 
   @override
-  String get libMediaPodcast => 'Podcasts';
+  String get libMediaPodcast => '播客';
 
   @override
-  String get libProvider => 'Metadata provider';
+  String get libProvider => '元数据提供方';
 
   @override
-  String get libIcon => 'Icon';
+  String get libIcon => '图标';
 
   @override
-  String get libFolders => 'Folders';
+  String get libFolders => '文件夹';
 
   @override
-  String get libAddFolder => 'Add folder';
+  String get libAddFolder => '添加文件夹';
 
   @override
-  String get libNoFolders => 'Add at least one folder';
+  String get libNoFolders => '请至少添加一个文件夹';
 
   @override
-  String get libAdvanced => 'Advanced settings';
+  String get libAdvanced => '高级设置';
 
   @override
-  String get libCoverShape => 'Cover shape';
+  String get libCoverShape => '封面形状';
 
   @override
-  String get libCoverSquare => 'Square';
+  String get libCoverSquare => '方形';
 
   @override
-  String get libCoverStandard => 'Standard';
+  String get libCoverStandard => '标准';
 
   @override
-  String get libDisableWatcher => 'Disable folder watcher';
+  String get libDisableWatcher => '禁用文件夹监视';
 
   @override
-  String get libSkipAsin => 'Skip matching books that have an ASIN';
+  String get libSkipAsin => '跳过匹配已有 ASIN 的书籍';
 
   @override
-  String get libSkipIsbn => 'Skip matching books that have an ISBN';
+  String get libSkipIsbn => '跳过匹配已有 ISBN 的书籍';
 
   @override
-  String get libHideSingleSeries => 'Hide single-book series';
+  String get libHideSingleSeries => '隐藏只有一本书的系列';
 
   @override
-  String get libAudiobooksOnly => 'Audiobooks only';
+  String get libAudiobooksOnly => '仅有声书';
 
   @override
-  String get libEpubScripted => 'Allow scripted ePub content';
+  String get libEpubScripted => '允许带脚本的 ePub 内容';
 
   @override
-  String get libLaterBooksOnly => 'Only show later books in Continue Series';
+  String get libLaterBooksOnly => '在“继续收听系列”中只显示后续的书';
 
   @override
-  String get libPodcastRegion => 'Podcast search region';
+  String get libPodcastRegion => '播客搜索地区';
 
   @override
-  String get libMarkPercent => 'Finished at % complete';
+  String get libMarkPercent => '完成进度达到 % 时视为听完';
 
   @override
-  String get libMarkTime => 'Finished with seconds left';
+  String get libMarkTime => '剩余秒数达到时视为听完';
 
   @override
-  String get libAutoScan => 'Auto-scan schedule (cron)';
+  String get libAutoScan => '自动扫描计划 (cron)';
 
   @override
-  String get libCreate => 'Create library';
+  String get libCreate => '创建媒体库';
 
   @override
-  String get libUpdate => 'Save changes';
+  String get libUpdate => '保存更改';
 
   @override
-  String get libNameRequired => 'Enter a library name';
+  String get libNameRequired => '请输入媒体库名称';
 
   @override
-  String get libCreated => 'Library created';
+  String get libCreated => '媒体库已创建';
 
   @override
-  String get libCreateFailed => 'Couldn\'t create library';
+  String get libCreateFailed => '无法创建媒体库';
 
   @override
-  String get libUpdated => 'Library updated';
+  String get libUpdated => '媒体库已更新';
 
   @override
-  String get libUpdateFailed => 'Couldn\'t update library';
+  String get libUpdateFailed => '无法更新媒体库';
 
   @override
-  String get libRemoveFoldersTitle => 'Remove folders?';
+  String get libRemoveFoldersTitle => '移除文件夹？';
 
   @override
-  String get libRemoveFoldersBody =>
-      'Removing a folder deletes its items from the library. This can\'t be undone.';
+  String get libRemoveFoldersBody => '移除文件夹会把其中的项目从媒体库中删除。此操作无法撤销。';
 
   @override
-  String get readEbook => 'Read';
+  String get readEbook => '阅读';
 
   @override
-  String get ebookDownload => 'Download';
+  String get ebookDownload => '下载';
 
   @override
-  String get ebookDownloaded => 'Downloaded';
+  String get ebookDownloaded => '已下载';
 
   @override
-  String get ebookSavedOffline => 'Saved for offline reading';
+  String get ebookSavedOffline => '已保存，可离线阅读';
 
   @override
-  String get ebookRemovedOffline => 'Removed from offline';
+  String get ebookRemovedOffline => '已从离线中移除';
 
   @override
-  String get ebookOfflineFailed => 'Couldn\'t download the ebook';
+  String get ebookOfflineFailed => '无法下载电子书';
 
   @override
-  String get ebookSaveToDevice => 'Save to device';
+  String get ebookSaveToDevice => '保存到设备';
 
   @override
-  String get ebookSaveToDeviceTitle => 'Save to device?';
+  String get ebookSaveToDeviceTitle => '保存到设备？';
 
   @override
   String get ebookSaveToDeviceBody =>
-      'This saves a copy of the ebook file somewhere on your device (you pick where). It won\'t make the book available offline in the reader - use Download for that.';
+      '这会把电子书文件的副本保存到你设备上的某个位置（由你选择）。这不会让书在阅读器中离线可用，要离线可用请使用“下载”。';
 
   @override
-  String get readerFormatUnsupported =>
-      'This ebook format can\'t be opened in the reader yet';
+  String get ebookSaveNarratedBody =>
+      '这本 EPUB 内置了朗读音频，所以完整文件很大。“仅文字”只保存书的文字和图片，体积小得多。';
 
   @override
-  String get readerCouldNotOpen =>
-      'This ebook couldn\'t be opened. The file may be damaged.';
+  String get ebookSaveTextOnly => '仅文字';
 
   @override
-  String get moreActions => 'More';
+  String get ebookSaveWithNarration => '含朗读';
 
   @override
-  String get readerChapters => 'Chapters';
+  String get readerFormatUnsupported => '阅读器暂时还无法打开这种电子书格式';
 
   @override
-  String get readerSettings => 'Reader Settings';
+  String get readerCouldNotOpen => '无法打开这本电子书。文件可能已损坏。';
 
   @override
-  String get readerFontSize => 'Font Size';
+  String get moreActions => '更多';
 
   @override
-  String get readerLineSpacing => 'Line Spacing';
+  String get readerChapters => '章节';
 
   @override
-  String get readerTextAlignment => 'Alignment';
+  String get readerAudioChapters => '音频章节';
 
   @override
-  String get readerAlignJustified => 'Justified';
+  String get readerSettings => '阅读器设置';
 
   @override
-  String get readerAlignLeft => 'Left';
+  String get readerFontSize => '字号';
 
   @override
-  String get readerSideMargins => 'Side margins';
+  String get readerLineSpacing => '行距';
 
   @override
-  String get readerTopBottom => 'Top & bottom';
+  String get readerTextAlignment => '对齐方式';
 
   @override
-  String get readerPageLayout => 'Page layout';
+  String get readerAlignJustified => '两端对齐';
 
   @override
-  String get readerPinTopBar => 'Keep the title and progress bar on screen';
+  String get readerAlignLeft => '左对齐';
 
   @override
-  String get readerPinTopBarHint =>
-      'Pins them above the page instead of showing them on tap. The page gets a little shorter so no text is covered.';
+  String get readerSideMargins => '左右边距';
 
   @override
-  String get readerTopBarProgress => 'Top bar progress';
+  String get readerTopBottom => '上下边距';
 
   @override
-  String get readerTopBarProgressBook => 'Book';
+  String get readerPageLayout => '页面布局';
 
   @override
-  String get readerTopBarProgressChapter => 'Chapter';
+  String get readerPinTopBar => '在屏幕上保留标题和进度栏';
 
   @override
-  String get readerTopBarProgressBoth => 'Both';
+  String get readerPinTopBarHint => '把它们固定在页面上方，而不是点击后才显示。页面会稍微变短，这样就不会遮住文字。';
 
   @override
-  String get readerSectionText => 'Text';
+  String get readerTopBarProgress => '顶栏进度';
 
   @override
-  String get readerSectionPage => 'Page';
+  String get readerTopBarProgressBook => '整本书';
 
   @override
-  String get readerSectionTopBar => 'Top bar and screen';
+  String get readerTopBarProgressChapter => '章节';
 
   @override
-  String get readerSectionControls => 'Controls';
+  String get readerTopBarProgressBoth => '两者';
 
   @override
-  String get readerSectionStats => 'Stats';
+  String get readerSectionText => '文字';
 
   @override
-  String get readerSectionReading => 'Reading';
+  String get readerSectionPage => '页面';
 
   @override
-  String get readerSectionScreen => 'Screen';
+  String get readerSectionTopBar => '顶栏和屏幕';
 
   @override
-  String get readerParagraphSpacing => 'Paragraph spacing';
+  String get readerSectionControls => '控制';
 
   @override
-  String get readerParagraphSpacingBook => 'Book\'s own';
+  String get readerSectionStats => '统计';
 
   @override
-  String get readerTapZones => 'Tap zones';
+  String get readerSectionReading => '阅读';
 
   @override
-  String get readerTapZonesHint =>
-      'Drag the lines to resize the squares. Tap a square to change what it does, or start from a layout.';
+  String get readerSectionScreen => '屏幕';
 
   @override
-  String get readerTapZonesCardTop => 'Move to the top';
+  String get readerParagraphSpacing => '段间距';
 
   @override
-  String get readerTapZonesCardBottom => 'Move to the bottom';
+  String get readerParagraphSpacingBook => '书籍自带';
 
   @override
-  String get readerTapZonesCardHide => 'Shrink the card';
+  String get readerTapZones => '点按区域';
 
   @override
-  String get readerTapZonesCardShow => 'Show the card';
+  String get readerTapZonesHint => '拖动线条可调整方块大小。点按一个方块可更改它的功能，也可以从预设布局开始。';
 
   @override
-  String get readerTapPrev => 'Previous page';
+  String get readerTapZonesCardTop => '移到顶部';
 
   @override
-  String get readerTapNext => 'Next page';
+  String get readerTapZonesCardBottom => '移到底部';
 
   @override
-  String get readerTapMenu => 'Show controls';
+  String get readerTapZonesCardHide => '收起卡片';
 
   @override
-  String get readerTapNothing => 'Nothing';
+  String get readerTapZonesCardShow => '显示卡片';
 
   @override
-  String get readerTapKeepMenu => 'One square has to show the controls';
+  String get readerTapPrev => '上一页';
 
   @override
-  String get readerHideControls => 'Hide controls after';
+  String get readerTapNext => '下一页';
 
   @override
-  String get readerHideControlsNever => 'Never';
+  String get readerTapMenu => '显示控制栏';
 
   @override
-  String get readerBarNotes => 'Notes and highlights';
+  String get readerTapNothing => '无操作';
+
+  @override
+  String get readerTapKeepMenu => '必须有一个方块用来显示控制栏';
+
+  @override
+  String get readerHideControls => '多久后隐藏控制栏';
+
+  @override
+  String get readerHideControlsNever => '从不';
+
+  @override
+  String get readerBarNotes => '笔记和高亮';
 
   @override
   String readerHideControlsAfter(int seconds) {
-    return '${seconds}s';
+    return '$seconds 秒';
   }
 
   @override
   String get playerDownloadStreamingInstead =>
-      'This download couldn\'t be played, so it\'s streaming from the server. Downloading it again may fix it.';
+      '此下载无法播放，所以改为从服务器流式播放。重新下载可能会解决问题。';
 
   @override
-  String get readerPageTurn => 'Page turn';
+  String get readerPageTurn => '翻页效果';
 
   @override
-  String get readerPageTurnNone => 'None';
+  String get readerTurnInput => '翻页方式';
 
   @override
-  String get readerPageTurnSlide => 'Slide';
+  String get readerTurnInputBoth => '点按和滑动';
 
   @override
-  String get readerPageTurnCurl => 'Curl';
+  String get readerTurnInputTap => '点按';
 
   @override
-  String get readerPageTurnRipple => 'Ripple';
+  String get readerTurnInputSwipe => '滑动';
 
   @override
-  String get readerScrollMode => 'Scroll mode';
+  String get readerPageTurnNone => '无';
 
   @override
-  String get readerSentenceMode => 'Sentence mode';
+  String get readerPageTurnSlide => '滑动';
 
   @override
-  String get readerSentenceModeHint =>
-      'One sentence at a time, tap or swipe to move on. Applies to every book.';
+  String get readerPageTurnCurl => '卷页';
 
   @override
-  String get readerSentencesAtATime => 'Sentences at a time';
+  String get readerPageTurnRipple => '涟漪';
 
   @override
-  String get readerSentenceTransition => 'Transition';
+  String get readerScrollMode => '滚动模式';
 
   @override
-  String get readerSentenceTransitionFade => 'Fade';
+  String get readerSentenceMode => '逐句模式';
 
   @override
-  String get readerSentenceTransitionBurst => 'Burst';
+  String get readerSentenceModeHint => '一次显示一句，点按或滑动即可继续。适用于所有书籍。';
 
   @override
-  String get readerSentenceSpeed => 'Speed';
+  String get readerSentencesAtATime => '每次显示的句数';
 
   @override
-  String get readerSentenceAutoAdvance => 'Auto advance';
+  String get readerSentenceTransition => '过渡效果';
+
+  @override
+  String get readerSentenceTransitionFade => '淡入淡出';
+
+  @override
+  String get readerSentenceTransitionBurst => '迸发';
+
+  @override
+  String get readerSentenceSpeed => '速度';
+
+  @override
+  String get readerSentenceAutoAdvance => '自动前进';
 
   @override
   String readerSentenceWpmValue(int wpm) {
-    return '$wpm words per minute';
+    return '每分钟 $wpm 词';
   }
 
   @override
-  String get readerSentencePreparing => 'Preparing sentences';
+  String get readerSentencePreparing => '正在准备句子';
 
   @override
-  String get readerSentenceEnd => 'That\'s the end of the book';
+  String get readerSentenceEnd => '这就是全书的结尾';
 
   @override
-  String get readerScrollModeHint =>
-      'Scroll down through the book instead of turning pages. Applies to every book.';
+  String get readerScrollModeHint => '向下滚动阅读整本书，而不是翻页。适用于所有书籍。';
 
   @override
-  String get readerKeepAwake => 'Keep the screen on';
+  String get readerKeepAwake => '保持屏幕常亮';
 
   @override
-  String get readerKeepAwakeHint =>
-      'Stops the screen timing out while you read at your own pace. Auto scroll and read along always keep it on.';
+  String get readerKeepAwakeHint => '按自己的节奏阅读时，防止屏幕自动熄灭。自动滚动和跟读始终会保持常亮。';
 
   @override
-  String get readerLayoutAuto => 'Auto';
+  String get readerLayoutAuto => '自动';
 
   @override
-  String get readerLayoutSingle => 'Single';
+  String get readerLayoutSingle => '单页';
 
   @override
-  String get readerLayoutTwoPage => 'Two-page';
+  String get readerLayoutTwoPage => '双页';
 
   @override
-  String get readerTheme => 'Theme';
+  String get readerTheme => '主题';
 
   @override
-  String get readerFont => 'Font';
+  String get readerFont => '字体';
 
   @override
-  String get readerVolumeNav => 'Volume keys turn pages';
+  String get readerVolumeNav => '音量键翻页';
 
   @override
-  String get readerVolumeNavOff => 'Off';
+  String get readerVolumeNavOff => '关闭';
 
   @override
-  String get readerVolumeNavNormal => 'Normal';
+  String get readerVolumeNavNormal => '正常';
 
   @override
-  String get readerVolumeNavMirrored => 'Mirrored';
+  String get readerVolumeNavMirrored => '镜像';
 
   @override
-  String get readerAutoScroll => 'Auto scroll';
+  String get readerAutoScroll => '自动滚动';
 
   @override
-  String get readerAutoScrollSubtitle =>
-      'The next page paints over this one from the top down - drag the middle of the screen to change speed, tap to stop';
+  String get readerAutoScrollSubtitle => '下一页会从上往下覆盖当前页。拖动屏幕中间可调整速度，点按可停止';
 
   @override
-  String get readerAutoScrollStarted => 'Auto scroll started';
+  String get readerAutoScrollStarted => '自动滚动已开始';
 
   @override
-  String get readerAutoScrollPaused => 'Paused - press and hold to stop';
+  String get readerAutoScrollLook => '自动滚动外观';
 
   @override
-  String get readerAutoScrollResumed => 'Auto scroll resumed';
+  String get readerAutoScrollLookHint =>
+      '“卷帘”会从上往下把下一页覆盖到当前页上。“渐隐墨迹”会按你的阅读速度把页面写出来，并在身后淡去。';
 
   @override
-  String get readerAutoScrollStopped => 'Auto scroll off';
+  String get readerAutoScrollLookBlind => '卷帘';
 
   @override
-  String get readerAutoScrollEndOfBook => 'End of book - auto scroll off';
+  String get readerAutoScrollPaused => '已暂停，长按可停止';
 
   @override
-  String get readerMoreControls => 'More controls';
+  String get readerAutoScrollResumed => '自动滚动已恢复';
 
   @override
-  String get readerAutoScrollSleep => 'Auto scroll sleep timer';
+  String get readerAutoScrollStopped => '自动滚动已关闭';
 
   @override
-  String get readerAutoScrollSleepHint =>
-      'Stops the scrolling after a while and lets the screen go dark.';
+  String get readerAutoScrollEndOfBook => '已到书末，自动滚动已关闭';
+
+  @override
+  String get readerMoreControls => '更多控制';
+
+  @override
+  String get readerTuckPlayer => '收起播放器';
+
+  @override
+  String get readerShowPlayer => '显示播放器';
+
+  @override
+  String get readerSwipeToSkip => '向右或向左滑动播放器即可快进或快退。向上滑动可显示其余控件。';
+
+  @override
+  String get readerAutoScrollSleep => '自动滚动睡眠定时器';
+
+  @override
+  String get readerAutoScrollSleepHint => '一段时间后停止滚动，并让屏幕熄灭。';
 
   @override
   String readerAutoScrollSleepMinutes(int minutes) {
-    return '$minutes min';
+    return '$minutes 分钟';
   }
 
   @override
   String readerAutoScrollSleepLeft(int minutes) {
-    return '$minutes min left';
+    return '剩余 $minutes 分钟';
   }
 
   @override
   String readerAutoScrollSleepIn(int minutes) {
-    return 'Auto scroll stops in $minutes min';
+    return '自动滚动将在 $minutes 分钟后停止';
   }
 
   @override
-  String get readerAutoScrollSleepOff => 'Auto scroll sleep timer off';
+  String get readerAutoScrollSleepOff => '自动滚动睡眠定时器已关闭';
 
   @override
-  String get readerAutoScrollSleepEnded => 'Sleep timer - auto scroll off';
+  String get readerAutoScrollSleepEnded => '睡眠定时器已到，自动滚动已关闭';
 
   @override
-  String get readerDownloadStarted => 'Download started';
+  String get readerDownloadStarted => '下载已开始';
 
   @override
-  String get detailChaptersJumpTitle => 'Jump to this chapter?';
+  String get detailChaptersJumpTitle => '跳转到此章节？';
 
   @override
   String detailChaptersJumpContent(String title) {
-    return 'Playback moves to \"$title\".';
+    return '播放会跳到“$title”。';
   }
 
   @override
-  String get detailChaptersJump => 'Jump';
+  String get detailChaptersJump => '跳转';
 
   @override
   String detailChaptersFinished(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count chapters finished',
-      one: '1 chapter finished',
+      other: '已听完 $count 章',
     );
     return '$_temp0';
   }
@@ -10292,609 +11034,612 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count other listeners',
-      one: '1 other listener',
-      zero: 'No other listeners',
+      other: '另有 $count 位收听者',
+      zero: '没有其他收听者',
     );
     return '$_temp0';
   }
 
   @override
-  String get seriesUpNext => 'Up next';
+  String get seriesUpNext => '接下来';
 
   @override
-  String get seriesJumpToUpNext => 'Jump to up next';
+  String get seriesJumpToUpNext => '跳到接下来的一本';
 
   @override
-  String get seriesStatsFinished => 'Finished';
+  String get seriesStatsFinished => '已听完';
 
   @override
-  String get seriesStatsListened => 'Listened';
+  String get seriesStatsListened => '已收听';
 
   @override
-  String get seriesStatsLeft => 'Left';
+  String get seriesStatsLeft => '剩余';
 
   @override
   String seriesFinishedOf(int done, int total) {
-    return '$done of $total';
+    return '$done / $total';
   }
 
   @override
-  String get detailSessionsNone => 'No listening sessions yet';
+  String get detailSessionsNone => '还没有收听会话';
 
   @override
   String detailSessionsAll(int count) {
-    return 'All $count sessions';
+    return '全部 $count 个会话';
   }
 
   @override
-  String get readerVolumeNavWhilePlaying => 'Even while audio is playing';
+  String get readerVolumeNavWhilePlaying => '播放音频时也生效';
 
   @override
-  String get readerTranslateWith => 'Translate with';
+  String get readerTranslateWith => '翻译方式';
 
   @override
-  String get readerTranslateApp => 'App on this device';
+  String get readerTranslateApp => '此设备上的应用';
 
   @override
-  String get readerTranslateApple => 'Built into iOS';
+  String get readerTranslateApple => 'iOS 内置';
 
   @override
-  String get readerTranslateWeb => 'Opens in your browser';
+  String get readerTranslateWeb => '在浏览器中打开';
 
   @override
-  String get readerTranslateHint =>
-      'Selected text is sent to the translator you pick.';
+  String get readerTranslateHint => '所选文字会发送给你选择的翻译服务。';
 
   @override
-  String get readerMoreFonts => 'Download more fonts';
+  String get readerMoreFonts => '下载更多字体';
 
   @override
-  String get readerFontRemove => 'Remove download';
+  String get readerFontRemove => '移除下载';
+
+  @override
+  String get readerServerFonts => '来自你的服务器';
+
+  @override
+  String readerFontNewerVersion(String name) {
+    return 'A newer version is out: $name';
+  }
+
+  @override
+  String get readerFontGetNewer => 'Get the newer version';
+
+  @override
+  String get readerFontTooLarge => '太大，无法在阅读器中使用';
 
   @override
   String readerFontDownloadFailed(String font) {
-    return 'Couldn\'t download $font';
+    return '无法下载 $font';
   }
 
   @override
-  String get readerAnnotations => 'Annotations';
+  String get readerAnnotations => '批注';
 
   @override
   String readerHighlights(int count) {
-    return 'Highlights ($count)';
+    return '高亮 ($count)';
   }
 
   @override
   String readerBookmarks(int count) {
-    return 'Bookmarks ($count)';
+    return '书签 ($count)';
   }
 
   @override
-  String get readerNoHighlights => 'No highlights yet';
+  String get readerNoHighlights => '暂无高亮';
 
   @override
-  String get readerHistory => 'History';
+  String readerWords(int count) {
+    return '生词 ($count)';
+  }
 
   @override
-  String get sessionReading => 'Reading';
+  String get readerHistory => '历史';
 
   @override
-  String get readerHistoryEmpty =>
-      'Pages you leave are listed here, so you can always get back to them.';
+  String get sessionReading => '阅读';
 
   @override
-  String get readerHistoryClosed => 'Closed the book';
+  String get readerHistoryEmpty => '你离开的页面会列在这里，方便随时回去。';
 
   @override
-  String get readerHistoryBeforeJump => 'Before a jump';
+  String get readerHistoryClosed => '关闭了这本书';
 
   @override
-  String get readerHistoryBeforeSync => 'Before matching the audio';
+  String get readerHistoryBeforeJump => '跳转之前';
 
   @override
-  String get readerLogReading => 'Count reading time in stats';
+  String get readerHistoryBeforeSync => '匹配音频之前';
+
+  @override
+  String get readerLogReading => '把阅读时间计入统计';
 
   @override
   String get readerLogReadingHint =>
-      'Logs your time in the reader as a session so it shows in your stats. On Audiobookshelf it counts as listening time.';
+      '把你在阅读器中的时间记录为一个会话，让它显示在统计中。在 Audiobookshelf 上，它会算作收听时间。';
 
   @override
-  String get readerNoBookmarks => 'No bookmarks yet';
+  String get readerNoBookmarks => '暂无书签';
 
   @override
-  String get readerBookmarkDefault => 'Bookmark';
+  String get readerBookmarkDefault => '书签';
 
   @override
-  String get readerNoteTitle => 'Note';
+  String get readerNoteTitle => '笔记';
 
   @override
-  String get readerNoteHint => 'Add a note...';
+  String get readerNoteHint => '添加笔记...';
 
   @override
-  String get backupAndSync => 'Backup and sync';
+  String get backupAndSync => '备份与同步';
 
   @override
-  String get backupAndSyncSubtitle =>
-      'Save a backup file, or keep settings in step across devices';
+  String get backupAndSyncSubtitle => '保存备份文件，或让各设备的设置保持一致';
 
   @override
-  String get syncSettingsExperimental => 'Experimental';
-
-  @override
-  String get syncSettingsExperimentalBody =>
-      'Sync is new and still being worked on. If two devices change things while they are apart, one side can lose its changes. Keep a backup file as your safe copy.';
-
-  @override
-  String get syncSettingsNeedServer => 'Need a server?';
+  String get syncSettingsNeedServer => '需要服务器？';
 
   @override
   String get syncSettingsNeedServerSub =>
-      'Any WebDAV server works. Nextcloud is a free self-hosted one.';
+      '任何 WebDAV 服务器都可以。Nextcloud 是一个免费的自托管选择。';
 
   @override
-  String get syncSettingsConnection => 'Connection';
+  String get syncSettingsConnection => '连接';
 
   @override
-  String get syncSettingsConnectionNotSet => 'Not set up yet';
+  String get syncSettingsConnectionNotSet => '尚未设置';
 
   @override
-  String get syncSettingsBackupFile => 'Backup file';
+  String get syncSettingsBackupFile => '备份文件';
 
   @override
-  String get syncSettingsBackupFilePlain =>
-      'Save everything to a file you keep.';
+  String get syncSettingsBackupFilePlain => '把所有内容保存到一个由你保管的文件中。';
 
   @override
   String get syncSettingsBackupFileWithSync =>
-      'Save everything to a file you keep. Include login info and restoring it on another phone turns sync on there too.';
+      '把所有内容保存到一个由你保管的文件中。包含登录信息，在另一部手机上恢复时也会在那里开启同步。';
 
   @override
-  String get syncSettingsStatusOff => 'Not syncing';
+  String get syncSettingsStatusOff => '未同步';
 
   @override
-  String get syncSettingsStatusProblem => 'Could not reach your server';
+  String get syncSettingsStatusProblem => '无法连接到你的服务器';
 
   @override
-  String get syncSettings => 'Sync settings between devices';
+  String get syncSettings => '在设备之间同步设置';
 
   @override
-  String get syncSettingsExtras => 'Also sync';
+  String get syncSettingsExtras => '同时同步';
 
   @override
-  String get syncSettingsIncludeRmab => 'ReadMeABook settings';
+  String get syncSettingsIncludeLook => '主题和外观';
 
   @override
-  String get syncSettingsIncludeRmabSub =>
-      'Puts your ReadMeABook API token in the synced file';
+  String get syncSettingsIncludeLookSub => '关闭后，此设备会保留自己的主题、颜色和卡片背景';
 
   @override
-  String get syncSettingsSubtitle =>
-      'Keep your settings in step through your own WebDAV server';
+  String get syncSettingsIncludeRmab => 'ReadMeABook 设置';
 
   @override
-  String get syncSettingsEnable => 'Sync settings';
+  String get syncSettingsIncludeRmabSub => '会把你的 ReadMeABook API 令牌放入同步文件中';
 
   @override
-  String get syncSettingsServerUrl => 'WebDAV folder URL';
+  String get syncSettingsSubtitle => '通过你自己的 WebDAV 服务器让设置保持一致';
+
+  @override
+  String get syncSettingsEnable => '同步设置';
+
+  @override
+  String get syncSettingsServerUrl => 'WebDAV 文件夹 URL';
 
   @override
   String get syncSettingsServerUrlHint =>
       'https://cloud.example.com/remote.php/dav/files/you/Absorb';
 
   @override
-  String get syncSettingsUsername => 'Username';
+  String get syncSettingsUsername => '用户名';
 
   @override
-  String get syncSettingsPassword => 'Password';
+  String get syncSettingsPassword => '密码';
 
   @override
-  String get syncSettingsHeaders => 'Custom headers (optional)';
+  String get syncSettingsHeaders => '自定义请求头（可选）';
 
   @override
-  String get syncSettingsHeadersHint =>
-      'One per line, like CF-Access-Client-Id: abc123';
+  String get syncSettingsHeadersHint => '每行一个，例如 CF-Access-Client-Id: abc123';
 
   @override
-  String get syncSettingsTest => 'Test connection';
+  String get syncSettingsTest => '测试连接';
 
   @override
-  String get syncSettingsHoldToUpload => 'Hold to upload now';
+  String get syncSettingsHoldToUpload => '长按立即上传';
 
   @override
-  String get syncSettingsUploadNow => 'Upload now';
+  String get syncSettingsUploadNow => '立即上传';
 
   @override
-  String get syncSettingsDownloadNow => 'Download now';
+  String get syncSettingsDownloadNow => '立即下载';
 
   @override
-  String get syncSettingsOk => 'Connected';
+  String get syncSettingsOk => '已连接';
 
   @override
-  String get syncSettingsNoRemote => 'Connected - nothing synced yet';
+  String get syncSettingsNoRemote => '已连接，尚未同步任何内容';
 
   @override
-  String get syncSettingsAuthFailed => 'Wrong username or password';
+  String get syncSettingsAuthFailed => '用户名或密码错误';
 
   @override
-  String get syncSettingsNetworkError => 'Could not reach that address';
+  String get syncSettingsNetworkError => '无法连接到该地址';
 
   @override
-  String get syncSettingsNotConfigured =>
-      'Fill in the address, username and password first';
+  String get syncSettingsNotConfigured => '请先填写地址、用户名和密码';
 
   @override
-  String get syncSettingsTooLarge => 'Your settings are too big to sync';
+  String get syncSettingsTooLarge => '你的设置太大，无法同步';
 
   @override
-  String get syncSettingsUploaded => 'Settings uploaded';
+  String get syncSettingsUploaded => '设置已上传';
 
   @override
-  String get syncSettingsApplied => 'Settings updated from your other device';
+  String get syncSettingsApplied => '已根据你的另一台设备更新设置';
 
   @override
   String syncSettingsAppliedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count settings updated from your other device',
-      one: '1 setting updated from your other device',
+      other: '已根据你的另一台设备更新 $count 项设置',
     );
     return '$_temp0';
   }
 
   @override
-  String get syncSettingsUpToDate => 'Already up to date';
+  String get syncSettingsUpToDate => '已是最新';
 
   @override
   String syncSettingsLastSynced(String when) {
-    return 'Last synced $when';
+    return '上次同步：$when';
   }
 
   @override
-  String get syncSettingsNever => 'Not synced yet';
+  String get syncSettingsNever => '尚未同步';
 
   @override
   String navHoldPickTitle(String tab) {
-    return 'Holding $tab will...';
+    return '按住 $tab 将...';
   }
 
   @override
-  String get navHoldPickBody =>
-      'Choose what a long press on this tab does. You can change it later in Settings.';
+  String get navHoldPickBody => '选择长按此标签页时执行的操作。你之后可以在设置中更改。';
 
   @override
-  String get navHoldSettingTitle => 'Tab hold shortcuts';
+  String get navHoldSettingTitle => '标签页长按快捷操作';
 
   @override
-  String get navHoldSettingSubtitle => 'What holding each tab does';
+  String get navHoldSettingSubtitle => '按住每个标签页时执行的操作';
 
   @override
-  String get navHoldAskNextTime => 'Ask next time';
+  String get navHoldAskNextTime => '下次再问';
 
   @override
-  String get navHoldNothing => 'Nothing';
+  String get navHoldNothing => '无操作';
 
   @override
-  String get navHoldPlayPause => 'Play / pause';
+  String get navHoldPlayPause => '播放 / 暂停';
 
   @override
-  String get navHoldOfflineMode => 'Offline mode';
+  String get navHoldOfflineMode => '离线模式';
 
   @override
-  String get navHoldOfflineOn => 'Offline mode on';
+  String get navHoldOfflineOn => '离线模式已开启';
 
   @override
-  String get navHoldOfflineOff => 'Offline mode off';
+  String get navHoldOfflineOff => '离线模式已关闭';
 
   @override
-  String get navHoldMenu => 'Always show menu';
+  String get navHoldMenu => '始终显示菜单';
 
   @override
-  String get navHoldStop => 'Stop playback';
+  String get navHoldStop => '停止播放';
 
   @override
-  String get navHoldRmabSearch => 'ReadMeABook search';
+  String get navHoldRmabSearch => 'ReadMeABook 搜索';
 
   @override
-  String get navHoldRmabRequests => 'My book requests';
+  String get navHoldRmabRequests => '我的书籍请求';
 
   @override
-  String get navHoldRmabWeb => 'ReadMeABook site';
+  String get navHoldRmabWeb => 'ReadMeABook 网站';
 
   @override
-  String get navHoldAdd => 'Add';
+  String get navHoldAdd => '添加';
 
   @override
-  String get navHoldMoveLeft => 'Move left';
+  String get navHoldMoveLeft => '左移';
 
   @override
-  String get navHoldMoveRight => 'Move right';
+  String get navHoldMoveRight => '右移';
 
   @override
-  String get navHoldRemoveFromMenu => 'Remove from menu';
+  String get navHoldRemoveFromMenu => '从菜单中移除';
 
   @override
-  String get navHoldEditHint => 'Hold an item to move or remove it';
+  String get navHoldEditHint => '按住某一项可移动或移除';
 
   @override
-  String get navHoldResetMenu => 'Reset the hold menu items';
+  String get navHoldResetMenu => '重置长按菜单项';
 
   @override
-  String get navHoldMenuReset => 'Menu items reset';
+  String get navHoldMenuReset => '菜单项已重置';
 
   @override
-  String get bookStatsAction => 'Listening stats';
+  String get bookStatsAction => '收听统计';
 
   @override
-  String get bookStatsYou => 'You';
+  String get bookStatsYou => '你';
 
   @override
-  String get bookStatsEveryone => 'Everyone';
+  String get bookStatsEveryone => '所有人';
 
   @override
-  String get bookStatsListened => 'Time listened';
+  String get bookStatsListened => '收听时长';
 
   @override
-  String get bookStatsSessions => 'Sessions';
+  String get bookStatsSessions => '会话';
 
   @override
-  String get bookStatsFirst => 'First listened';
+  String get bookStatsFirst => '首次收听';
 
   @override
-  String get bookStatsLast => 'Last listened';
+  String get bookStatsLast => '最近收听';
 
   @override
-  String get bookStatsListeners => 'People who started it';
+  String get bookStatsListeners => '开始收听的人';
 
   @override
-  String get bookStatsFinishedCount => 'People who finished it';
+  String get bookStatsFinishedCount => '听完的人';
 
   @override
-  String get bookStatsTotalTime => 'Time listened by everyone';
+  String get bookStatsTotalTime => '所有人的收听时长';
 
   @override
-  String get bookStatsNobody => 'Nobody has started this yet';
+  String get bookStatsNobody => '还没有人开始收听这本书';
 
   @override
-  String get bookStatsScanning =>
-      'Scanning through sessions, this could take a while...';
+  String get bookStatsScanning => '正在逐个检查会话，这可能需要一些时间...';
 
   @override
   String bookStatsScanningCount(int done, int total) {
-    return 'Scanning through sessions, $done of $total people...';
+    return '正在逐个检查会话，已检查 $done / $total 人...';
   }
 
   @override
   String bookStatsLastChecked(String when) {
-    return 'Checked $when';
+    return '检查于 $when';
   }
 
   @override
-  String get activityYourReading => 'Your reading';
+  String get activityYourReading => '你的阅读';
 
   @override
-  String get activityYourListening => 'Your listening';
+  String get activityYourListening => '你的收听';
 
   @override
   String activityLastRead(String when) {
-    return 'Last read $when';
+    return '最后阅读：$when';
   }
 
   @override
   String activityLastListened(String when) {
-    return 'Last listened $when';
+    return '最后收听：$when';
   }
 
   @override
-  String get activityNotStarted => 'Not started';
+  String get activityNotStarted => '未开始';
 
   @override
-  String get activityNoReading => 'No reading sessions yet';
+  String get activityNoReading => '还没有阅读会话';
 
   @override
-  String get activityTime => 'Time';
+  String get activityTime => '时间';
 
   @override
-  String get activityAverage => 'Avg';
+  String get activityAverage => '平均';
 
   @override
-  String get activityProgress => 'Progress';
+  String get activityProgress => '进度';
 
   @override
   String activityReached(String percent) {
-    return '$percent reached';
+    return '已达到 $percent';
   }
 
   @override
-  String get readingLogTitle => 'Reading log';
+  String get readingLogTitle => '阅读记录';
 
   @override
-  String get readingLogTotalTime => 'Total time';
+  String get readingLogTotalTime => '总时长';
 
   @override
-  String get readingLogAverageSession => 'Average session';
+  String get readingLogAverageSession => '平均会话时长';
 
   @override
-  String get readingLogActiveDays => 'Active days';
+  String get readingLogActiveDays => '活跃天数';
 
   @override
   String readingLogActiveDaysOf(int active, int total) {
-    return '$active of $total';
+    return '$active / $total';
   }
 
   @override
-  String get readingLogPace => 'Pace';
+  String get readingLogPace => '速度';
 
   @override
   String readingLogPacePerHour(String percent) {
-    return '$percent%/h';
+    return '$percent%/小时';
   }
 
   @override
-  String get readingLogLastRead => 'Last read';
+  String get readingLogLastRead => '最后阅读';
 
   @override
-  String get readingLogStarted => 'Started';
+  String get readingLogStarted => '开始';
 
   @override
-  String get readingLogFinished => 'Finished';
+  String get readingLogFinished => '完成';
 
   @override
-  String get readingLogNotSet => 'Not set';
+  String get readingLogNotSet => '未设置';
 
   @override
   String readingLogLeftMinutes(int m) {
-    return 'About ${m}m to finish';
+    return '大约还需 $m 分钟读完';
   }
 
   @override
   String readingLogLeftHours(int h) {
-    return 'About ${h}h to finish';
+    return '大约还需 $h 小时读完';
   }
 
   @override
   String readingLogLeftHoursMinutes(int h, int m) {
-    return 'About ${h}h ${m}m to finish';
+    return '大约还需 $h 小时 $m 分钟读完';
   }
 
   @override
-  String get readingLogLeftMax => 'Over 99h to finish';
+  String get readingLogLeftMax => '还需超过 99 小时读完';
 
   @override
   String readingLogUpOnLastWeek(int percent) {
-    return 'Up $percent% on the week before';
+    return '比前一周增加 $percent%';
   }
 
   @override
   String readingLogDownOnLastWeek(int percent) {
-    return 'Down $percent% on the week before';
+    return '比前一周减少 $percent%';
   }
 
   @override
-  String get readingLogNewThisWeek => 'New this week';
+  String get readingLogNewThisWeek => '本周新增';
 
   @override
-  String get readingLogSameAsLastWeek => 'Same as the week before';
+  String get readingLogSameAsLastWeek => '与前一周相同';
 
   @override
-  String get readingLogQuietTwoWeeks => 'Nothing in the last two weeks';
+  String get readingLogQuietTwoWeeks => '最近两周没有记录';
 
   @override
-  String get readingLogWhereYouRead => 'Where you read it';
+  String get readingLogWhereYouRead => '你在哪里阅读';
 
   @override
-  String get readingLogSourceIos => 'iOS app';
+  String get readingLogSourceIos => 'iOS 应用';
 
   @override
-  String get readingLogSourceAndroid => 'Android app';
+  String get readingLogSourceAndroid => 'Android 应用';
 
   @override
-  String get readingLogChartTitle => 'Progress over time';
+  String get readingLogChartTitle => '进度变化';
 
   @override
-  String get readingLogChartPosition => 'Position reached';
+  String get readingLogChartPosition => '到达的位置';
 
   @override
-  String get readingLogChartMinutes => 'Minutes';
+  String get readingLogChartMinutes => '分钟';
 
   @override
-  String get readingLogRecords => 'Records';
+  String get readingLogRecords => '记录';
 
   @override
-  String get readingLogLongestSession => 'Longest session';
+  String get readingLogLongestSession => '最长会话';
 
   @override
-  String get readingLogBestDay => 'Best day';
+  String get readingLogBestDay => '最佳日期';
 
   @override
-  String get readingLogLongestStreak => 'Longest streak';
+  String get readingLogLongestStreak => '最长连续天数';
 
   @override
   String readingLogStreakDays(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count days',
-      one: '1 day',
+      other: '$count 天',
     );
     return '$_temp0';
   }
 
   @override
-  String get readingLogJumpedBack => 'Jumped back';
+  String get readingLogJumpedBack => '往回跳转';
 
   @override
   String readingLogJumpedBackTimes(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count times',
-      one: '1 time',
+      other: '$count 次',
     );
     return '$_temp0';
   }
 
   @override
-  String get readingLogFirstOpened => 'First opened';
+  String get readingLogFirstOpened => '首次打开';
 
   @override
-  String get readingLogAttempts => 'Attempts';
+  String get readingLogAttempts => '尝试';
 
   @override
   String readingLogAttempt(int index) {
-    return 'Attempt $index';
+    return '第 $index 次尝试';
   }
 
   @override
   String readingLogAttemptBegan(int index) {
-    return 'Attempt $index began';
+    return '第 $index 次尝试开始';
   }
 
   @override
-  String get readingLogOutcomeCompleted => 'Completed';
+  String get readingLogOutcomeCompleted => '已完成';
 
   @override
-  String get readingLogOutcomeSkimmed => 'Skimmed';
+  String get readingLogOutcomeSkimmed => '已略读';
 
   @override
-  String get readingLogOutcomeAbandoned => 'Abandoned';
+  String get readingLogOutcomeAbandoned => '已放弃';
 
   @override
-  String get readingLogOutcomeInProgress => 'In progress';
+  String get readingLogOutcomeInProgress => '进行中';
 
   @override
   String readingLogSpanRange(String from, String to) {
-    return '$from to $to';
+    return '$from 至 $to';
   }
 
   @override
   String readingLogSpanSince(String from) {
-    return 'Since $from';
+    return '自 $from 起';
   }
 
   @override
   String readingLogSpanEnded(String to) {
-    return 'Ended $to';
+    return '结束于 $to';
   }
 
   @override
-  String get readingLogSpanUnknown => 'No dates recorded';
+  String get readingLogSpanUnknown => '没有记录日期';
 
   @override
   String readingLogSessionCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count sessions',
-      one: '1 session',
+      other: '$count 个会话',
     );
     return '$_temp0';
   }
 
   @override
   String readingLogShowing(int shown, int total) {
-    return '$shown of $total';
+    return '$shown / $total';
   }
 
   @override
@@ -10902,748 +11647,828 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count days without reading',
-      one: '1 day without reading',
+      other: '有 $count 天没有阅读',
     );
     return '$_temp0';
   }
 
   @override
-  String get readingLogEmpty => 'No sessions recorded yet';
+  String get readingLogEmpty => '还没有记录任何会话';
 
   @override
   String get readingLogEmptyHint =>
-      'Sessions show up here as you read or listen, from any app or device that syncs with BookOrbit.';
+      '当你阅读或收听时，会话会显示在这里，来自任何与 BookOrbit 同步的应用或设备。';
 
   @override
-  String get readingLogNoMatches => 'No sessions in this range';
+  String get readingLogNoMatches => '此范围内没有会话';
 
   @override
-  String get readingLogAllTime => 'All time';
+  String get readingLogAllTime => '全部时间';
 
   @override
-  String get readingLogLast30 => 'Last 30 days';
+  String get readingLogLast30 => '最近 30 天';
 
   @override
-  String get readingLogLast90 => 'Last 90 days';
+  String get readingLogLast90 => '最近 90 天';
 
   @override
-  String get readingLogThisYear => 'This year';
+  String get readingLogThisYear => '今年';
 
   @override
-  String get readingLogAllFormats => 'All formats';
+  String get readingLogAllFormats => '所有格式';
 
   @override
-  String get readingLogSortBy => 'Sort by';
+  String get readingLogSortBy => '排序方式';
 
   @override
-  String get readingLogSortDay => 'Day';
+  String get readingLogSortDay => '日期';
 
   @override
-  String get readingLogSortLength => 'Length';
+  String get readingLogSortLength => '时长';
 
   @override
-  String get readingLogSortChange => 'Change';
+  String get readingLogSortChange => '变化';
 
   @override
-  String get readingLogSortReached => 'Reached';
+  String get readingLogSortReached => '到达位置';
 
   @override
-  String get readingLogNewestFirst => 'Newest first';
+  String get readingLogNewestFirst => '最新优先';
 
   @override
-  String get readingLogOldestFirst => 'Oldest first';
+  String get readingLogOldestFirst => '最早优先';
 
   @override
-  String get readingLogMostFirst => 'Most first';
+  String get readingLogMostFirst => '最多优先';
 
   @override
-  String get readingLogLeastFirst => 'Least first';
+  String get readingLogLeastFirst => '最少优先';
 
   @override
-  String get readingLogDeleteTitle => 'Delete this session?';
+  String get readingLogDeleteTitle => '删除此会话？';
 
   @override
-  String get readingLogDeleteBody =>
-      'It comes off the book\'s reading log and your stats on BookOrbit.';
+  String get readingLogDeleteBody => '它会从这本书的阅读记录和你在 BookOrbit 上的统计中移除。';
 
   @override
-  String get readingLogDeleteFailed => 'Couldn\'t delete the session';
+  String get readingLogDeleteFailed => '无法删除会话';
 
   @override
-  String get readingLogLoadFailed => 'Couldn\'t load the reading log';
+  String get readingLogLoadFailed => '无法加载阅读记录';
 
   @override
-  String get navHoldServerScan => 'Server scan';
+  String get navHoldServerScan => '服务器扫描';
 
   @override
-  String get navHoldScanAll => 'Scan all libraries';
+  String get navHoldScanAll => '扫描所有媒体库';
 
   @override
   String navHoldScanLibrary(String name) {
-    return 'Scan $name';
+    return '扫描 $name';
   }
 
   @override
-  String get navHoldScanStarted => 'Scan started';
+  String get navHoldScanStarted => '扫描已开始';
 
   @override
-  String get navHoldScanFailed => 'Could not start the scan';
+  String get navHoldScanFailed => '无法开始扫描';
 
   @override
-  String get navHoldAdminLogs => 'Server logs';
+  String get navHoldAdminLogs => '服务器日志';
 
   @override
   String navHoldAdminPage(String page) {
-    return 'Admin: $page';
+    return '管理：$page';
   }
 
   @override
-  String get navHoldNothingPlaying => 'Nothing to play yet';
+  String get navHoldNothingPlaying => '还没有可播放的内容';
 
   @override
-  String get navHoldReadBook => 'Read current book';
+  String get navHoldReadBook => '阅读当前书籍';
 
   @override
-  String get navHoldBookDetails => 'Current book details';
+  String get navHoldBookDetails => '当前书籍详情';
 
   @override
-  String get syncSourceTitle => 'Which copy should sync keep?';
+  String get syncSourceTitle => '同步应保留哪一份？';
 
   @override
   String get syncSourceBody =>
-      'This backup turned settings sync on. Use the server\'s last sync, or make this backup the source of truth? Choosing the backup replaces the copy on the server for all your synced devices.';
+      '此备份开启了设置同步。要使用服务器上次的同步内容，还是让此备份成为准则？选择备份会替换服务器上的副本，并影响你所有已同步的设备。';
 
   @override
-  String get syncSourceUseServer => 'Server\'s last sync';
+  String get syncSourceUseServer => '服务器上次的同步';
 
   @override
-  String get syncSourceUseBackup => 'This backup';
+  String get syncSourceUseBackup => '此备份';
 
   @override
   String get syncSettingsWhatTravels =>
-      'Your preferences, per-book speeds, home layout, Absorbing order, notes and ebook highlights travel. Logins, download folders, auto-download switches, reader looks and anything not yet sent to your server stay on this device.';
+      '你的偏好设置、每本书的速度、首页布局、收听顺序、笔记和电子书高亮会同步。登录信息、下载文件夹、自动下载开关、阅读器外观，以及尚未发送到服务器的内容会留在这台设备上。';
 
   @override
-  String get syncSettingsDownloadWarnTitle =>
-      'Replace this device\'s settings?';
+  String get syncSettingsDownloadWarnTitle => '替换这台设备的设置？';
 
   @override
-  String get syncSettingsDownloadWarnBody =>
-      'The synced copy will overwrite the settings on this device.';
+  String get syncSettingsDownloadWarnBody => '已同步的副本会覆盖这台设备上的设置。';
 
   @override
-  String get syncSettingsDownloadWarnConfirm => 'Replace';
+  String get syncSettingsDownloadWarnConfirm => '替换';
 
   @override
-  String get readerCopied => 'Copied to clipboard';
+  String get syncFirstTitle => 'Your server already has settings';
 
   @override
-  String get dictionaryNotFound => 'No definition found for this word.';
+  String get syncFirstBody =>
+      'Another device has synced settings for this account. Download them to this device, or replace them with the settings on this device? Replacing changes them on every synced device.';
 
   @override
-  String get dictionaryError =>
-      'Couldn\'t reach the dictionary. Check your connection.';
+  String get syncFirstDownload => 'Download';
 
   @override
-  String get dictionaryRetry => 'Retry';
+  String get syncFirstUseDevice => 'Use this device';
 
   @override
-  String get dictionarySearchWeb => 'Search the web';
+  String get syncHistoryTitle => 'Earlier settings';
 
   @override
-  String get readerTooltipCopy => 'Copy';
+  String get syncHistoryBody =>
+      'This device keeps its settings from before a sync changed them, so you can go back. Lists, notes and highlights are not included.';
 
   @override
-  String get readerTooltipSearch => 'Search';
+  String get syncHistoryKeep => 'Copies to keep';
 
   @override
-  String get readerTooltipDefine => 'Define';
+  String get syncHistoryEmpty => 'Nothing kept yet';
 
   @override
-  String get readerTooltipTranslate => 'Translate';
+  String get syncHistoryBeforeSync => 'Before a sync';
 
   @override
-  String get readerSearchHint => 'Search this book…';
+  String get syncHistoryBeforeDownload => 'Before a download';
+
+  @override
+  String get syncHistoryBeforeGoBack => 'Before going back';
+
+  @override
+  String get syncHistoryGoBack => 'Go back';
+
+  @override
+  String get syncHistoryGoBackTitle => 'Go back to these settings?';
+
+  @override
+  String syncHistoryGoBackBody(String when) {
+    return 'This device goes back to its settings from $when. Your other devices get them on their next sync.';
+  }
+
+  @override
+  String get syncHistoryRestored => 'Settings restored';
+
+  @override
+  String get readerCopied => '已复制到剪贴板';
+
+  @override
+  String get dictionaryNotFound => '没有找到这个词的释义。';
+
+  @override
+  String get dictionaryError => '无法连接词典。请检查网络连接。';
+
+  @override
+  String get dictionaryRetry => '重试';
+
+  @override
+  String get dictionarySearchWeb => '在网上搜索';
+
+  @override
+  String get readerTooltipCopy => '复制';
+
+  @override
+  String get readerTooltipSearch => '搜索';
+
+  @override
+  String get readerTooltipDefine => '释义';
+
+  @override
+  String get readerTooltipTranslate => '翻译';
+
+  @override
+  String get readerSearchHint => '在这本书中搜索…';
 
   @override
   String readerSearchMatches(int count, String query) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count matches for \"$query\"',
-      one: '$count match for \"$query\"',
+      other: '“$query”有 $count 个匹配项',
     );
     return '$_temp0';
   }
 
   @override
-  String get readerSearchEmpty => 'Type a word or phrase and tap search.';
+  String get readerSearchEmpty => '输入一个词或短语，然后点击搜索。';
 
   @override
   String readerSearchNoResults(String query) {
-    return 'No matches for \"$query\".';
+    return '没有“$query”的匹配项。';
   }
 
   @override
-  String get transcriptionTitle => 'Transcription';
+  String get transcriptionTitle => '转录';
 
   @override
-  String get transcriptionAdvancedSubtitle =>
-      'For transcribing bookmarks and finding your spot between audiobook and ebook';
+  String get transcriptionAdvancedSubtitle => '用于转录书签，以及在有声书和电子书之间找到你的位置';
 
   @override
-  String get transcriptionEnable => 'Enable transcription';
+  String get transcriptionEnable => '启用转录';
 
   @override
   String get transcriptionEnableSubtitle =>
-      'Adds Transcribe to bookmarks, Find position in ebook to the player, and Find in audiobook to the reader';
+      '为书签添加“转录”，为播放器添加“在电子书中定位”，为阅读器添加“在有声书中定位”';
 
   @override
   String get transcriptionDisclaimer =>
-      'Runs entirely on your device, nothing is sent anywhere. It uses extra battery and processing while it works, and only downloaded books can be transcribed.';
+      '完全在你的设备上运行，不会向任何地方发送数据。运行时会额外消耗电量和处理能力，并且只有已下载的书才能转录。';
 
   @override
-  String get transcriptionNeedModelHint =>
-      'Download a model below to start transcribing.';
+  String get transcriptionNeedModelHint => '请在下方下载一个模型，以开始转录。';
 
   @override
-  String get transcriptionModelSection => 'Models';
+  String get transcriptionModelSection => '模型';
 
   @override
-  String get transcriptionModelTiny => 'Tiny';
+  String get transcriptionModelTiny => '微型';
 
   @override
-  String get transcriptionModelTinyDesc =>
-      'Quickest, less accurate. About 31 MB.';
+  String get transcriptionModelTinyDesc => '最快，但准确度较低。约 31 MB。';
 
   @override
-  String get transcriptionModelBase => 'Base';
+  String get transcriptionModelBase => '基础';
 
   @override
-  String get transcriptionModelBaseDesc => 'A good middle ground. About 57 MB.';
+  String get transcriptionModelBaseDesc => '不错的折中选择。约 57 MB。';
 
   @override
-  String get transcriptionModelSmall => 'Small';
+  String get transcriptionModelSmall => '小型';
 
   @override
-  String get transcriptionModelSmallDesc =>
-      'Slower but most accurate - best on a high-end phone. About 182 MB.';
+  String get transcriptionModelSmallDesc => '较慢，但最准确，在高端手机上效果最佳。约 182 MB。';
 
   @override
   String get transcriptionAutoHint =>
-      'With more than one downloaded, each job picks between them. Books with an ebook get the quickest one, since the exact words come from the ebook anyway. Books without one get the most accurate - except read along, which stays below Small so it can keep up with the narration.';
+      '如果下载了多个模型，每个任务会在它们之间自动选择。带电子书的书会用最快的那个，因为准确的文字本来就来自电子书。没有电子书的书会用最准确的那个，跟读除外，它会使用比“小型”更小的模型，以便跟上旁白。';
 
   @override
-  String get transcriptionDownload => 'Download';
+  String get transcriptionDownload => '下载';
 
   @override
-  String get transcriptionDownloadFailed =>
-      'Download failed. Check your connection and try again.';
+  String get transcriptionDownloadFailed => '下载失败。请检查网络连接后重试。';
 
   @override
-  String get transcribe => 'Transcribe';
+  String get transcribe => '转录';
 
   @override
-  String get transcribing => 'Transcribing...';
+  String get transcribing => '正在转录...';
 
   @override
-  String get transcriptionResultTitle => 'Transcript';
+  String get transcriptionResultTitle => '文字稿';
 
   @override
-  String get transcriptionSaveToNote => 'Save to note';
+  String get transcriptionSaveToNote => '保存到笔记';
 
   @override
-  String get transcriptionSavedToNote => 'Saved to bookmark note';
+  String get transcriptionSavedToNote => '已保存到书签笔记';
 
   @override
-  String get transcriptionDisabledHint =>
-      'Turn on bookmark transcription in Settings, under Advanced.';
+  String get transcriptionDisabledHint => '请在设置的“高级”中开启书签转录。';
 
   @override
-  String get transcriptionNoModelDownloaded =>
-      'Download a transcription model in Settings first.';
+  String get transcriptionNoModelDownloaded => '请先在设置中下载一个转录模型。';
 
   @override
-  String get transcriptionNotDownloadedBook =>
-      'Download this book or connect to your server to transcribe it.';
+  String get transcriptionNotDownloadedBook => '请先下载这本书，或连接到服务器，才能转录它。';
 
   @override
-  String get transcriptionNoMetadataMsg =>
-      'Can\'t locate this spot in the download. Try re-downloading the book.';
+  String get transcriptionNoMetadataMsg => '无法在下载内容中定位此处。请尝试重新下载这本书。';
 
   @override
-  String get transcriptionBusyMsg =>
-      'Already transcribing something. Give it a moment.';
+  String get transcriptionBusyMsg => '正在转录其他内容。请稍等片刻。';
 
   @override
-  String get transcriptionEmptyMsg => 'No speech was found at this spot.';
+  String get transcriptionEmptyMsg => '此处没有检测到语音。';
 
   @override
-  String get transcriptionFailedMsg =>
-      'Couldn\'t transcribe this spot. Please try again.';
+  String get transcriptionFailedMsg => '无法转录此处。请重试。';
 
   @override
-  String get transcriptionPlaySnippet => 'Listen';
+  String get transcriptionPlaySnippet => '收听';
 
   @override
-  String get transcriptionPauseSnippet => 'Pause';
+  String get transcriptionPauseSnippet => '暂停';
 
   @override
   String get transcriptionIntroBody =>
-      'This listens to the chosen amount of audio, starting just before the bookmark, and turns it into text on your device. Longer clips take longer, and transcription isn\'t 100% accurate. The text is saved into the bookmark\'s note when it\'s done, ready to fix up or share.';
+      '这会收听你选定长度的音频，从书签稍前一点开始，并在你的设备上把它转成文字。越长的片段耗时越长，而且转录并非 100% 准确。完成后，文字会保存到书签的笔记中，方便你修改或分享。';
 
   @override
-  String get transcriptionUseEbookText =>
-      'Use the ebook\'s exact text when it can be matched';
+  String get transcriptionUseEbookText => '能匹配时使用电子书的准确文字';
 
   @override
-  String get lyricsMode => 'Live transcript';
+  String get lyricsMode => '实时文字稿';
 
   @override
-  String get lyricsListeningAhead => 'Listening ahead...';
+  String get lyricsListeningAhead => '正在提前收听...';
 
   @override
-  String get lyricsDisplaySection => 'Live transcript';
+  String get lyricsFindingWords => '正在打开书籍...';
 
   @override
-  String get lyricsFontSize => 'Line size';
+  String get lyricsAudioUnreadable => '实时文字稿已停止。无法加载这本书的音频。';
 
   @override
-  String get lyricsMaxLines => 'Lines shown';
+  String get lyricsNoWords => '无法加载这本书的文字';
 
   @override
-  String get lyricsFullCover => 'Use the whole cover';
+  String get cardShowCover => '封面';
 
   @override
-  String get lyricsFullCoverHint =>
-      'Shows the transcript in place of the artwork while it runs, fitting as many lines as there is room for.';
+  String get lyricsDisplaySection => '实时文字稿';
+
+  @override
+  String get lyricsFontSize => '行大小';
+
+  @override
+  String get readAlongSettingsSubtitle => '所需条件，以及文字的显示方式';
+
+  @override
+  String get readAlongNeedsOne => '跟读需要以下其中一项';
+
+  @override
+  String get readAlongNeedsThis => '跟读需要此项';
+
+  @override
+  String get readAlongNeedsEpub => '朗读版 EPUB';
+
+  @override
+  String get readAlongNeedsEpubHint => '旁白及其时间信息已包含在书中，无需任何设置。';
+
+  @override
+  String get readAlongNeedsWhisper => '转录';
+
+  @override
+  String get readAlongNeedsWhisperHint => '对于其他有声书，Whisper 会在此设备上边听边写出文字。';
+
+  @override
+  String get readAlongWhisperReady => '已就绪';
+
+  @override
+  String get readAlongWhisperSetUp => '设置';
+
+  @override
+  String get readAlongOpens => '跟读打开位置';
+
+  @override
+  String get readAlongOpensHint => '卡片会在你收听时用文字代替封面显示。阅读器会打开完整的电子书。';
+
+  @override
+  String get readAlongOpensCard => '在卡片上';
+
+  @override
+  String get readAlongOpensReader => '在阅读器中';
 
   @override
   String get lyricsBatteryInfo =>
-      'Live transcript and read along use extra battery and processing while they run. On phones with slower processors, lines can take longer to appear.';
+      '实时文字稿和跟读在运行时会额外消耗电量和处理能力。在处理器较慢的手机上，文字行可能需要更长时间才会出现。';
 
   @override
-  String get lyricsClearCache => 'Clear transcript cache';
+  String get lyricsClearCache => '清除文字稿缓存';
 
   @override
   String lyricsClearCacheHint(String size) {
-    return '$size of saved transcript lines. Cleared books and episodes are transcribed again as you listen.';
+    return '已保存的文字稿行共 $size。清除后，相关的书和单集会在你收听时重新转录。';
   }
 
   @override
-  String get lyricsClearCacheConfirm =>
-      'Delete the saved transcripts for every book and episode? They rebuild automatically as you listen.';
+  String get lyricsClearCacheConfirm => '删除所有书籍和单集已保存的文字稿？它们会在你收听时自动重建。';
 
   @override
-  String get lyricsCacheCleared => 'Transcript cache cleared';
+  String get lyricsCacheCleared => '文字稿缓存已清除';
 
   @override
   String get lyricsIntroBody =>
-      'This listens a little ahead of the narration and shows each line as it is spoken, transcribed on your phone - nothing leaves the device. After turning it on, hold off on pressing play for a few seconds while it gets ahead. The transcript appears once its head start is ready, and starting paused gives it the smoothest run. It uses extra battery and processing while it runs.';
+      '这会比旁白稍微提前一点收听，并在每一行被说出时显示出来，转录在你的手机上完成，不会有任何内容离开设备。开启后，请先等几秒再按播放，让它提前跑到前面。等它的提前量准备好后，文字稿才会出现，暂停状态下开始能让它运行得最顺畅。运行时会额外消耗电量和处理能力。';
 
   @override
   String lyricsBuildingLead(String percent) {
-    return 'Getting ahead of the narration... $percent';
+    return '正在赶在旁白之前... $percent';
   }
 
   @override
   String lyricsCantKeepUp(String speed) {
-    return 'Can\'t transcribe as fast as you\'re listening at $speed';
+    return '在 $speed 速度下，转录跟不上你的收听速度';
   }
 
   @override
-  String get lyricsTurnOn => 'Turn on';
+  String get lyricsTurnOn => '开启';
 
   @override
-  String get readAlong => 'Read along';
+  String get readAlong => '跟读';
 
   @override
-  String get readAlongNeedsPlaying => 'Play this book\'s audiobook first';
+  String get readAlongNeedsPlaying => '请先播放这本书的有声书';
 
   @override
-  String get narrationListen => 'Listen';
+  String get narrationListen => '收听';
 
   @override
-  String get narrationPlayFromHere => 'Play from here';
+  String get narrationPlayFromHere => '从这里播放';
 
   @override
-  String get narrationPreparing => 'Getting the narration ready';
+  String get narrationPreparing => '正在准备朗读音频';
 
   @override
-  String get narrationNone => 'This ebook has no narration to play';
+  String get narrationNone => '这本电子书没有可播放的朗读音频';
 
   @override
-  String get narrationDownloadTitle => 'Download to listen';
+  String get narrationDownloadTitle => '下载后收听';
 
   @override
   String get narrationDownloadBody =>
-      'This book is an EPUB3 that reads itself aloud. Audiobookshelf can\'t stream its narration, so the audio needs to be downloaded before it plays.';
+      '这本书是会自己朗读的 EPUB3。Audiobookshelf 无法流式播放它的朗读音频，所以需要先下载音频才能播放。';
 
   @override
-  String get narrationDownloadStarted =>
-      'Downloading the narration. Tap Absorb when it finishes.';
+  String get narrationDownloadStarted => '正在下载朗读音频。完成后点击“收听”。';
 
   @override
   String get narrationTextBody =>
-      'This book\'s EPUB has its own words for every moment of the audio, so the text is copied straight from the book. Pick how much to add to the bookmark\'s note.';
+      '这本书的 EPUB 为音频的每一刻都提供了对应的文字，所以文字直接取自书中。请选择要添加到书签笔记中的内容量。';
 
   @override
-  String get narrationTextLoading => 'Getting the words from the book';
+  String get narrationTextLoading => '正在从书中获取文字';
 
   @override
-  String get downloadToAbsorb => 'Download to Absorb';
+  String get downloadToAbsorb => '下载到 Absorb';
 
   @override
-  String get narrationUpNextTitle => 'Download what\'s up next';
+  String get narrationUpNextTitle => '下载接下来的内容';
 
   @override
   String narrationUpNextBody(String title) {
-    return '$title is next in your queue. It\'s an EPUB3 that reads itself aloud, so it needs to be downloaded before it can play.';
+    return '$title 是你队列中的下一项。它是会自己朗读的 EPUB3，所以需要先下载才能播放。';
   }
 
   @override
   String narrationQueueStopped(String title) {
-    return 'Stopped before $title. Download it to keep going.';
+    return '已在 $title 之前停止。下载后即可继续。';
   }
 
   @override
-  String get transcriptionNeedsDownload =>
-      'This needs the audio on your phone. Download it now?';
+  String get transcriptionNeedsDownload => '这需要手机上有音频。现在下载吗？';
 
   @override
-  String get transcriptionDownloadStarted =>
-      'Downloading. Turn this on again when it finishes';
+  String get transcriptionDownloadStarted => '正在下载。完成后请再次开启此项';
 
   @override
-  String get readAlongFollow => 'Read along follows';
+  String get readAlongFollow => '跟读高亮单位';
 
   @override
-  String get syncReadingListening => 'Keep reading and listening in sync';
+  String get syncReadingListening => '保持阅读和收听同步';
 
   @override
   String get syncReadingListeningHint =>
-      'For books with an audiobook and an ebook. When you stop listening, the ebook moves to where you stopped. When you leave the reader, the audiobook moves to your page. Only moves forward.';
+      '适用于同时有有声书和电子书的书籍。停止收听时，电子书会移到你停下的位置。离开阅读器时，有声书会移到你读到的页面。只会向前移动。';
 
   @override
-  String get syncEbookMoved => 'Ebook moved to where you stopped listening';
+  String get syncEbookMoved => '电子书已移到你停止收听的位置';
 
   @override
-  String get syncAudioMoved => 'Audiobook moved to where you stopped reading';
+  String get syncAudioMoved => '有声书已移到你停止阅读的位置';
 
   @override
-  String get syncAudioOffer => 'Tap to jump to where you stopped reading';
+  String get syncAudioOffer => '点击即可跳到你停止阅读的位置';
 
   @override
-  String get syncFindingAudio => 'Finding your page in the audiobook';
+  String get syncFindingAudio => '正在有声书中查找你读到的页面';
 
   @override
-  String get syncFindingEbook => 'Finding your spot in the ebook';
+  String get syncFindingEbook => '正在电子书中查找你的位置';
 
   @override
-  String get syncFailed => 'Couldn\'t sync your place';
+  String get syncFailed => '无法同步你的位置';
 
   @override
-  String get syncAlreadyTogether => 'Already in sync';
+  String get syncAlreadyTogether => '已同步';
 
   @override
-  String get syncPosition => 'Sync position';
+  String get syncPosition => '同步位置';
 
   @override
-  String get readAlongFollowHint =>
-      'Word timing is worked out between the transcript\'s timestamps, so it can drift slightly inside a sentence.';
+  String get readAlongFollowHint => '逐词时间是在文字稿的时间戳之间推算出来的，所以在一个句子内部可能会有轻微偏差。';
 
   @override
-  String get readAlongFollowWord => 'Word';
+  String get readAlongFollowWord => '词';
 
   @override
-  String get readAlongFollowSentence => 'Sentence';
+  String get readAlongFollowSentence => '句子';
 
   @override
-  String get readAlongColor => 'Read along color';
+  String get readAlongStyle => '高亮样式';
 
   @override
-  String get readAlongLost => 'Can\'t find the narration on the page';
+  String get readAlongStyleHint =>
+      '“经典”会在朗读到词时给它们上色。“渐隐墨迹”会在朗读到词时把它们写到页面上，并在身后淡去';
 
   @override
-  String get readAlongBackToNarration => 'Back to narration';
+  String get readAlongStyleClassic => '经典';
 
   @override
-  String get findInEbook => 'Find in ebook';
+  String get readAlongStyleInk => '渐隐墨迹';
 
   @override
-  String get findInEbookSearching => 'Finding this spot in the ebook...';
+  String get readAlongAsReading => '将跟读计为阅读时间';
 
   @override
-  String get findInEbookNotFound => 'Couldn\'t find this spot in the ebook.';
+  String get readAlongAsReadingHint => '关闭时，它会在统计中计为收听时间。';
 
   @override
-  String get findInEbookNeedsEpub => 'Find in ebook needs an EPUB ebook.';
+  String get readAlongColor => '跟读颜色';
 
   @override
-  String get findInEbookNoEbook => 'This book doesn\'t have an ebook.';
+  String get readAlongLost => '在页面上找不到对应的旁白';
 
   @override
-  String get findInAudiobook => 'Find in audiobook';
+  String get readAlongBackToNarration => '回到旁白位置';
 
   @override
-  String get findInAudiobookSearching =>
-      'Finding this spot in the audiobook...';
+  String get findInEbook => '在电子书中定位';
 
   @override
-  String get findInAudiobookStillSearching =>
-      'Still searching the audio for this spot...';
+  String get findInEbookSearching => '正在电子书中查找此处...';
 
   @override
-  String get findInAudiobookSearchingLong =>
-      'Long chapter, still searching. This can take a minute or two...';
+  String get findInEbookNotFound => '在电子书中找不到此处。';
 
   @override
-  String get findInAudiobookNotFound =>
-      'Couldn\'t find this spot in the audiobook.';
+  String get findInEbookNeedsEpub => '在电子书中定位需要 EPUB 格式的电子书。';
+
+  @override
+  String get findInEbookNoEbook => '这本书没有电子书。';
+
+  @override
+  String get findInAudiobook => '在有声书中定位';
+
+  @override
+  String get findInAudiobookSearching => '正在有声书中查找此处...';
+
+  @override
+  String get findInAudiobookStillSearching => '仍在音频中查找此处...';
+
+  @override
+  String get findInAudiobookSearchingLong => '章节较长，仍在查找。这可能需要一两分钟...';
+
+  @override
+  String get findInAudiobookNotFound => '在有声书中找不到此处。';
 
   @override
   String get transcriptionWhisperInfo =>
-      'Transcription is powered by Whisper, an open speech recognition model that listens to the narration and writes out the words - all on this device.';
+      '转录由 Whisper 提供支持，这是一个开放的语音识别模型，会听取旁白并写出文字，全程在这台设备上完成。';
 
   @override
-  String get transcriptionWhisperLearnMore => 'Learn more about Whisper';
+  String get transcriptionWhisperLearnMore => '了解更多关于 Whisper 的信息';
 
   @override
   String get findInAudiobookIntroBody =>
-      'This listens to the audiobook near where you\'re reading and matches it to this passage, all on your device. It can take up to a minute. If the spot can\'t be matched confidently, nothing moves.';
+      '这会收听你正在阅读位置附近的有声书，并把它与这段文字匹配，全程在你的设备上完成，最多可能需要一分钟。如果无法确定地匹配到该位置，就不会移动任何内容。';
 
   @override
-  String get findInAudiobookAfterLabel => 'When the spot is found';
+  String get findInAudiobookAfterLabel => '找到位置之后';
 
   @override
-  String get findInAudiobookStay => 'Keep reading';
+  String get findInAudiobookStay => '继续阅读';
 
   @override
-  String get findInAudiobookGoPlayer => 'Open the player';
+  String get findInAudiobookGoPlayer => '打开播放器';
 
   @override
-  String get findInAudiobookPlaying => 'Playing this passage in the audiobook';
+  String get findInAudiobookPlaying => '正在播放有声书中的这一段';
 
   @override
-  String get catchUpAudioAhead =>
-      'The audiobook is further along. Tap to go there.';
+  String get catchUpAudioAhead => '有声书进度更靠前。点击前往。';
 
   @override
-  String get catchUpPageAhead =>
-      'This page is ahead of the audiobook. Tap to move the audiobook here.';
+  String get catchUpPageAhead => '此页比有声书更靠前。点击让有声书移到这里。';
 
   @override
-  String get readerShortcutButton => 'Shortcut button';
+  String get readerShortcutButton => '快捷按钮';
 
   @override
-  String get keepScreenOn => 'Keep screen on';
+  String get keepScreenOn => '保持屏幕常亮';
 
   @override
-  String get keepScreenOnActive => 'Screen stays on';
+  String get keepScreenOnActive => '屏幕保持常亮';
 
   @override
-  String get keepScreenOnUntilClosed =>
-      'Screen stays on until you close the app';
+  String get keepScreenOnUntilClosed => '在你关闭应用之前，屏幕保持常亮';
 
   @override
-  String get keepScreenOnOff => 'Screen can turn off again';
+  String get keepScreenOnOff => '屏幕可以再次熄灭';
 
   @override
-  String get keepScreenOnOffUntilRestart =>
-      'Off until the app restarts. The Settings switch stays on';
+  String get keepScreenOnOffUntilRestart => '关闭，直到应用重启。设置中的开关保持开启';
 
   @override
-  String get keepScreenOnPlayer => 'Keep the screen on in the player';
+  String get keepScreenOnPlayer => '在播放器中保持屏幕常亮';
 
   @override
-  String get keepScreenOnPlayerSubtitle =>
-      'The screen stays on while the player is open';
+  String get keepScreenOnPlayerSubtitle => '播放器打开时屏幕保持常亮';
 
   @override
-  String get keepScreenOnCarMode => 'Keep the screen on in car mode';
+  String get keepScreenOnCarMode => '在车载模式下保持屏幕常亮';
 
   @override
-  String get keepScreenOnCarModeSubtitle =>
-      'The screen stays on while car mode is open';
+  String get keepScreenOnCarModeSubtitle => '车载模式打开时屏幕保持常亮';
 
   @override
-  String get loginServerType => 'Server type';
+  String get loginServerType => '服务器类型';
 
   @override
   String get authBookOrbitDefaultPassword =>
-      'This account still has its default password. Change it in BookOrbit, then sign in again.';
+      '此账户仍在使用默认密码。请在 BookOrbit 中修改后，再重新登录。';
 
   @override
-  String get authBookOrbitPasswordOff =>
-      'Password sign-in is turned off on this server. Sign in with a magic link or single sign-on.';
+  String get authBookOrbitPasswordOff => '此服务器已关闭密码登录。请使用魔法链接或单点登录。';
 
   @override
   String get authServerIsBookOrbit =>
-      'This is a BookOrbit server. Choose BookOrbit above the server address.';
+      '这是一台 BookOrbit 服务器。请在服务器地址上方选择 BookOrbit。';
 
   @override
   String get authServerIsAudiobookshelf =>
-      'This is an Audiobookshelf server. Choose Audiobookshelf above the server address.';
+      '这是一台 Audiobookshelf 服务器。请在服务器地址上方选择 Audiobookshelf。';
 
   @override
-  String get castNotAvailableBookOrbit =>
-      'Casting is not available with BookOrbit servers';
+  String get castNotAvailableBookOrbit => 'BookOrbit 服务器不支持投放';
 
   @override
-  String get loginMagicLink => 'Magic link';
+  String get loginMagicLink => '魔法链接';
 
   @override
-  String get loginMagicLinkDescription =>
-      'Sign in with a BookOrbit magic link, or paste a password link to set your password.';
+  String get loginMagicLinkDescription => '使用 BookOrbit 魔法链接登录，或粘贴密码链接来设置你的密码。';
 
   @override
-  String get collectionPublicTitle => 'Public';
+  String get collectionPublicTitle => '公开';
 
   @override
-  String get collectionPublicSubtitle =>
-      'Everyone on this server can see this collection';
+  String get collectionPublicSubtitle => '此服务器上的所有人都能看到这个收藏集';
 
   @override
   String loginSignInWithProvider(String provider) {
-    return 'Sign in with $provider';
+    return '使用 $provider 登录';
   }
 
   @override
-  String get loginSignInWithSso => 'Sign in with SSO';
+  String get loginSignInWithSso => '通过单点登录 (SSO) 登录';
 
   @override
-  String get loginChooseSsoProvider => 'Choose how to sign in';
+  String get loginChooseSsoProvider => '选择登录方式';
 
   @override
   String get loginRedirectUriBookOrbit =>
-      'Redirect URI: bookorbit://oauth2-callback';
+      '重定向 URI: bookorbit://oauth2-callback';
 
   @override
-  String get readStatusTitle => 'Reading status';
+  String get readStatusTitle => '阅读状态';
 
   @override
-  String get readStatusHint =>
-      'Listening to or reading the book can change this again.';
+  String get readStatusHint => '收听或阅读这本书可能会再次改变此状态。';
 
   @override
-  String get readStatusUnread => 'Unread';
+  String get readStatusUnread => '未读';
 
   @override
-  String get readStatusWantToRead => 'Want to read';
+  String get readStatusWantToRead => '想读';
 
   @override
-  String get readStatusReading => 'Reading';
+  String get readStatusReading => '在读';
 
   @override
-  String get readStatusOnHold => 'On hold';
+  String get readStatusOnHold => '搁置';
 
   @override
-  String get readStatusRereading => 'Rereading';
+  String get readStatusRereading => '重读';
 
   @override
-  String get readStatusRead => 'Read';
+  String get readStatusRead => '已读';
 
   @override
-  String get readStatusSkimmed => 'Skimmed';
+  String get readStatusSkimmed => '略读';
 
   @override
-  String get readStatusAbandoned => 'Abandoned';
+  String get readStatusAbandoned => '弃读';
 
   @override
-  String get personalNoteTitle => 'Your note';
+  String get personalNoteTitle => '你的笔记';
 
   @override
-  String get personalNoteAdd => 'Add a private note';
+  String get personalNoteAdd => '添加私人笔记';
 
   @override
-  String get personalNoteHint => 'Only you can see this note.';
+  String get personalNoteHint => '只有你能看到这条笔记。';
 
   @override
-  String get moreLikeThis => 'More like this';
+  String get moreLikeThis => '更多类似内容';
 
   @override
-  String get coverSlotAudiobook => 'Audiobook cover';
+  String get coverSlotAudiobook => '有声书封面';
 
   @override
-  String get coverSlotBook => 'Book cover';
+  String get coverSlotBook => '书籍封面';
 
   @override
-  String get cardButtonFill => 'Button background';
+  String get cardButtonShape => '按钮形状';
 
   @override
-  String get cardButtonFillSubtitle =>
-      'How the buttons on the player card are filled';
+  String get cardButtonShapeSubtitle => '网格中的宽胶囊按钮，或名称显示在下方的圆形按钮';
 
   @override
-  String get cardButtonFillClear => 'Clear';
+  String get cardButtonShapePills => '胶囊';
 
   @override
-  String get cardButtonFillSubtle => 'Subtle';
+  String get cardButtonShapeRound => '圆形';
 
   @override
-  String get cardButtonFillSolid => 'Solid';
+  String get cardButtonShapeBar => '条形';
 
   @override
-  String get loginBookOrbitPreview =>
-      'BookOrbit support is new. Playback, downloads and browsing work, but some screens may still look or act like Audiobookshelf. Follow the progress on GitHub, and let us know if something seems off.';
+  String get cardButtonFill => '按钮背景';
 
   @override
-  String get signedOutTapToSignIn => 'Signed out. Tap to sign in again.';
+  String get cardButtonFillSubtitle => '播放器卡片上按钮的填充方式';
 
   @override
-  String get authSignedOutKeepListening =>
-      'You\'ve been signed out. Downloads still play. Tap the red cloud to sign in again.';
+  String get cardButtonFillClear => '透明';
+
+  @override
+  String get cardButtonFillSubtle => '淡色';
+
+  @override
+  String get cardButtonFillSolid => '纯色';
+
+  @override
+  String get signedOutTapToSignIn => '已退出登录。点击重新登录。';
+
+  @override
+  String get authSignedOutKeepListening => '你已退出登录。已下载的内容仍可播放。点击红色云朵图标可重新登录。';
 
   @override
   String signedOutSyncNote(String username, String server) {
-    return 'What you listen to while signed out is kept on this phone and syncs when you sign back in as $username on $server. Any way of signing in to that account works.';
+    return '退出登录期间你收听的内容会保存在这部手机上，等你以 $username 的身份重新登录 $server 后同步。任何登录该账户的方式都可以。';
   }
 
   @override
-  String get comicReadingDirection => 'Reading direction';
+  String get comicReadingDirection => '阅读方向';
 
   @override
   String comicPageNumber(int page) {
-    return 'Page $page';
+    return '第 $page 页';
   }
 
   @override
-  String get comicBookmarkRemoveFailed =>
-      'Couldn\'t remove the bookmark from the server. Try again when you\'re online.';
+  String get comicBookmarkRemoveFailed => '无法从服务器移除书签。请在联网后重试。';
 
   @override
-  String get comicLeftToRight => 'Left to right';
+  String get comicLeftToRight => '从左到右';
 
   @override
-  String get comicRightToLeft => 'Right to left (manga)';
+  String get comicRightToLeft => '从右到左（日漫）';
 
   @override
-  String get comicNeedsConnection =>
-      'This comic opens page by page from your server, so it needs a connection.';
+  String get readerDirection => '方向';
 
   @override
-  String get comicNoPages => 'No pages found in this comic.';
+  String get comicNeedsConnection => '这本漫画需要从你的服务器逐页打开，因此需要联网。';
 
   @override
-  String get boAdminTitle => 'Server admin';
+  String get comicNoPages => '这本漫画中没有找到页面。';
 
   @override
-  String get boAdminSubtitle => 'Users and libraries on this BookOrbit server';
+  String get boAdminTitle => '服务器管理';
 
   @override
-  String get boAdminUsers => 'Users';
+  String get boAdminSubtitle => '这台 BookOrbit 服务器上的用户和媒体库';
 
   @override
-  String get boAdminLibraries => 'Libraries';
+  String get boAdminUsers => '用户';
+
+  @override
+  String get boAdminLibraries => '媒体库';
 
   @override
   String boAdminUserCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count people',
-      one: '1 person',
+      other: '$count 人',
     );
     return '$_temp0';
   }
@@ -11653,851 +12478,824 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count libraries',
-      one: '1 library',
+      other: '$count 个媒体库',
     );
     return '$_temp0';
   }
 
   @override
-  String get boAdminSaved => 'Saved';
+  String get boAdminSaved => '已保存';
 
   @override
-  String get boAdminFailed => 'That didn\'t work. Try again.';
+  String get boAdminFailed => '操作没有成功。请重试。';
 
   @override
-  String get boAdminOffline => 'Couldn\'t reach the server.';
+  String get boAdminOffline => '无法连接到服务器。';
 
   @override
-  String get boUsersSearch => 'Search users';
+  String get boUsersSearch => '搜索用户';
 
   @override
-  String get boUsersNone => 'No users here';
+  String get boUsersNone => '这里没有用户';
 
   @override
-  String get boUsersFilterAll => 'All';
+  String get boUsersFilterAll => '全部';
 
   @override
-  String get boUsersFilterAdmins => 'Admins';
+  String get boUsersFilterAdmins => '管理员';
 
   @override
-  String get boUsersFilterActive => 'Active';
+  String get boUsersFilterActive => '已启用';
 
   @override
-  String get boUsersFilterInactive => 'Inactive';
+  String get boUsersFilterInactive => '未启用';
 
   @override
-  String get boUsersFilterAttention => 'Needs attention';
+  String get boUsersFilterAttention => '需要关注';
 
   @override
-  String get boUserBadgeAdmin => 'Admin';
+  String get boUserBadgeAdmin => '管理员';
 
   @override
-  String get boUserBadgeInactive => 'Inactive';
+  String get boUserBadgeInactive => '未启用';
 
   @override
-  String get boUserBadgeLocked => 'Locked';
+  String get boUserBadgeLocked => '已锁定';
 
   @override
-  String get boUserBadgeNoPassword => 'No password yet';
+  String get boUserBadgeNoPassword => '尚未设置密码';
 
   @override
   String boUserLastActive(String date) {
-    return 'Last active $date';
+    return '最后活跃于 $date';
   }
 
   @override
-  String get boUserNeverSignedIn => 'Never signed in';
+  String get boUserNeverSignedIn => '从未登录';
 
   @override
-  String get boUserNew => 'New user';
+  String get boUserNew => '新用户';
 
   @override
-  String get boUserCreate => 'Create';
+  String get boUserCreate => '创建';
 
   @override
-  String get boUserUsername => 'Username';
+  String get boUserUsername => '用户名';
 
   @override
-  String get boUserUsernameHint =>
-      'At least 3 characters. It cannot be changed later.';
+  String get boUserUsernameHint => '至少 3 个字符。之后无法更改。';
 
   @override
-  String get boUserName => 'Name';
+  String get boUserName => '姓名';
 
   @override
-  String get boUserEmail => 'Email';
+  String get boUserEmail => '邮箱';
 
   @override
-  String get boUserEmailInvalid => 'Enter a valid email address';
+  String get boUserEmailInvalid => '请输入有效的邮箱地址';
 
   @override
-  String get boUserActive => 'Active';
+  String get boUserActive => '启用';
 
   @override
-  String get boUserActiveSubtitle => 'Inactive users can\'t sign in';
+  String get boUserActiveSubtitle => '未启用的用户无法登录';
 
   @override
-  String get boUserAdmin => 'Administrator';
+  String get boUserAdmin => '管理员';
 
   @override
-  String get boUserAdminSubtitle => 'Full access to everything on the server';
+  String get boUserAdminSubtitle => '拥有服务器上所有内容的完全访问权限';
 
   @override
-  String get boUserAdminHasAll =>
-      'Administrators have every permission and see every library.';
+  String get boUserAdminHasAll => '管理员拥有所有权限，并能看到所有媒体库。';
 
   @override
-  String get boUserPermissions => 'Permissions';
+  String get boUserPermissions => '权限';
 
   @override
-  String get boUserPresetNone => 'None';
+  String get boUserPresetNone => '无';
 
   @override
-  String get boUserPresetStandard => 'Standard';
+  String get boUserPresetStandard => '标准';
 
   @override
-  String get boUserPresetEverything => 'Everything';
+  String get boUserPresetEverything => '全部';
 
   @override
-  String get boUserLibraries => 'Libraries';
+  String get boUserLibraries => '媒体库';
 
   @override
-  String get boUserLibrariesHint => 'The libraries this person can see.';
+  String get boUserLibrariesHint => '此人可以看到的媒体库。';
 
   @override
-  String get boUserPasswordLink => 'Send password link';
+  String get boUserPasswordLink => '发送密码链接';
 
   @override
-  String get boUserPasswordLinkSubtitle =>
-      'A link to set a new password, valid for 15 minutes';
+  String get boUserPasswordLinkSubtitle => '用于设置新密码的链接';
 
   @override
-  String get boUserExternal =>
-      'Signs in through single sign-on, so the password is managed there.';
+  String get boUserExternal => '使用单点登录，因此密码在那边管理。';
 
   @override
-  String get boUserUnlock => 'Unlock account';
+  String get boUserUnlock => '解锁账户';
 
   @override
-  String get boUserUnlocked => 'Account unlocked';
+  String get boUserUnlocked => '账户已解锁';
 
   @override
-  String get boUserDelete => 'Delete user';
+  String get boUserDelete => '删除用户';
 
   @override
   String boUserDeleteTitle(String name) {
-    return 'Delete $name?';
+    return '删除 $name？';
   }
 
   @override
-  String get boUserDeleteBody =>
-      'Their account and everything they have on this server are removed. This cannot be undone.';
+  String get boUserDeleteBody => '他们的账户和他们在此服务器上的所有内容都会被移除。此操作无法撤销。';
 
   @override
-  String get boUserDeleted => 'User deleted';
+  String get boUserDeleted => '用户已删除';
 
   @override
-  String get boUserLinkTitle => 'Password link';
+  String get boUserLinkTitle => '密码链接';
 
   @override
   String boUserLinkBody(String name) {
-    return 'Share this link with $name. It lets them set a password and works for 15 minutes.';
+    return '把此链接分享给 $name。通过它可以设置密码，15 分钟内有效。';
   }
 
   @override
-  String get boPasswordRules =>
-      'At least 8 characters, with an uppercase letter, a lowercase letter and a number.';
+  String boUserLinkBodyUntil(String name, String time) {
+    return '把此链接分享给 $name。通过它可以设置密码，有效期至 $time。';
+  }
 
   @override
-  String get boSetPasswordTitle => 'Set your password';
+  String get boPasswordRules => '至少 8 个字符，包含大写字母、小写字母和数字。';
 
   @override
-  String get boSetPasswordSubmit => 'Set password and sign in';
+  String get boSetPasswordTitle => '设置你的密码';
+
+  @override
+  String get boSetPasswordSubmit => '设置密码并登录';
 
   @override
   String boSetPasswordLinkBody(String username, String server) {
-    return 'Choose a password for $username on $server.';
+    return '为 $server 上的 $username 选择一个密码。';
   }
 
   @override
   String boSetPasswordLinkBodyNoName(String server) {
-    return 'Choose a password for your account on $server.';
+    return '为你在 $server 上的账户选择一个密码。';
   }
 
   @override
-  String get boSetPasswordStartingBody =>
-      'This account still has the password it was created with. Choose a new one to finish signing in.';
+  String get boSetPasswordStartingBody => '此账户仍在使用创建时的密码。请选择一个新密码来完成登录。';
 
   @override
-  String get boSetPasswordTrust =>
-      'Only continue if you trust who sent this link.';
+  String get boSetPasswordTrust => '只有在你信任链接发送者时才继续。';
 
   @override
-  String get boPasswordLinkExpired =>
-      'This link has expired or was already used. Ask your server admin for a new one.';
+  String get boPasswordLinkExpired => '此链接已过期或已被使用。请向你的服务器管理员索取新的链接。';
 
   @override
   String boPasswordSetSignInFailed(String error) {
-    return 'Your password is set, but signing in failed: $error';
+    return '你的密码已设置，但登录失败：$error';
   }
 
   @override
-  String get boChangePasswordSubtitle => 'Update your BookOrbit password';
+  String get boChangePasswordSubtitle => '更新你的 BookOrbit 密码';
 
   @override
-  String get boPasswordChangeEffect =>
-      'Changing your password signs out your other BookOrbit sessions. This device stays signed in.';
+  String get boPasswordChangeEffect => '修改密码会让你在 BookOrbit 上的其他会话退出登录。此设备保持登录。';
 
   @override
-  String get boPasswordChanged =>
-      'Password changed. Other signed-in devices were signed out.';
+  String get boPasswordChanged => '密码已修改。其他已登录的设备已退出登录。';
 
   @override
   String boPasswordShareDescription(String username) {
-    return 'Send this link or have $username scan the QR code to choose a password and sign in to Absorb. It works for 15 minutes.';
+    return '发送此链接，或让 $username 扫描二维码，即可选择密码并登录 Absorb。15 分钟内有效。';
+  }
+
+  @override
+  String boPasswordShareDescriptionUntil(String username, String time) {
+    return '发送此链接，或让 $username 扫描二维码，即可选择密码并登录 Absorb。有效期至 $time。';
   }
 
   @override
   String boPasswordShareWarning(String username) {
-    return 'Anyone with this link can choose the password for $username until it is used or expires.';
+    return '在此链接被使用或过期之前，任何拿到它的人都可以为 $username 选择密码。';
   }
 
   @override
-  String get setupLinkCopyWebLink => 'Copy web link';
+  String get setupLinkCopyWebLink => '复制网页链接';
 
   @override
-  String get boUserLinkCopy => 'Copy link';
+  String get boUserLinkCopy => '复制链接';
 
   @override
-  String get boUserLinkCopied => 'Link copied';
+  String get boUserLinkCopied => '链接已复制';
 
   @override
-  String get boUserLinkShare => 'Share';
+  String get boUserLinkShare => '分享';
 
   @override
-  String get boUserNoLink =>
-      'The user was added, but the server sent no password link. Send one from their page.';
+  String get boUserNoLink => '用户已添加，但服务器没有发送密码链接。请在其页面上发送一个。';
 
   @override
-  String get boPermGroupLibrary => 'Library and books';
+  String get boPermGroupLibrary => '媒体库和书籍';
 
   @override
-  String get boPermGroupRequests => 'Book requests';
+  String get boPermGroupRequests => '书籍请求';
 
   @override
-  String get boPermGroupDevices => 'Devices';
+  String get boPermGroupDevices => '设备';
 
   @override
-  String get boPermGroupIntegrations => 'Reading integrations';
+  String get boPermGroupIntegrations => '阅读集成';
 
   @override
   String get boPermGroupDock => 'Book Dock';
 
   @override
-  String get boPermGroupEmail => 'Email and notifications';
+  String get boPermGroupEmail => '邮件和通知';
 
   @override
-  String get boPermGroupAdmin => 'Administration';
+  String get boPermGroupAdmin => '管理';
 
   @override
-  String get boPermLibraryDownload => 'Download books';
+  String get boPermLibraryDownload => '下载书籍';
 
   @override
-  String get boPermLibraryUpload => 'Upload books';
+  String get boPermLibraryUpload => '上传书籍';
 
   @override
-  String get boPermLibraryEditMetadata => 'Edit metadata';
+  String get boPermLibraryEditMetadata => '编辑元数据';
 
   @override
-  String get boPermLibraryDeleteBooks => 'Delete books';
+  String get boPermLibraryDeleteBooks => '删除书籍';
 
   @override
-  String get boPermBookRequestAccess => 'Request books';
+  String get boPermBookRequestAccess => '请求书籍';
 
   @override
-  String get boPermBookRequestAutoApprove => 'Requests approved automatically';
+  String get boPermBookRequestAutoApprove => '请求自动获批';
 
   @override
-  String get boPermBookRequestSelfFulfill =>
-      'Download requested books directly';
+  String get boPermBookRequestSelfFulfill => '直接下载所请求的书籍';
 
   @override
-  String get boPermManageBookRequests => 'Manage book requests';
+  String get boPermManageBookRequests => '管理书籍请求';
 
   @override
-  String get boPermKoboSync => 'Kobo sync';
+  String get boPermKoboSync => 'Kobo 同步';
 
   @override
-  String get boPermKoreaderSync => 'KOReader sync';
+  String get boPermKoreaderSync => 'KOReader 同步';
 
   @override
-  String get boPermOpdsAccess => 'OPDS access';
+  String get boPermOpdsAccess => 'OPDS 访问';
 
   @override
-  String get boPermHardcoverSync => 'Hardcover sync';
+  String get boPermHardcoverSync => 'Hardcover 同步';
 
   @override
-  String get boPermReadwiseSync => 'Readwise sync';
+  String get boPermReadwiseSync => 'Readwise 同步';
 
   @override
-  String get boPermStorygraphSync => 'StoryGraph sync';
+  String get boPermStorygraphSync => 'StoryGraph 同步';
 
   @override
-  String get boPermBookDockAccess => 'Use the Book Dock';
+  String get boPermBookDockAccess => '使用 Book Dock';
 
   @override
-  String get boPermManageBookDock => 'Manage the Book Dock';
+  String get boPermManageBookDock => '管理 Book Dock';
 
   @override
-  String get boPermEmailSend => 'Send books by email';
+  String get boPermEmailSend => '通过邮件发送书籍';
 
   @override
-  String get boPermNotificationAccess => 'Notifications';
+  String get boPermNotificationAccess => '通知';
 
   @override
-  String get boPermManageEmail => 'Manage email';
+  String get boPermManageEmail => '管理邮件';
 
   @override
-  String get boPermManageLibraries => 'Manage libraries';
+  String get boPermManageLibraries => '管理媒体库';
 
   @override
-  String get boPermManageMetadataConfig => 'Metadata settings';
+  String get boPermManageMetadataConfig => '元数据设置';
 
   @override
-  String get boPermManageIcons => 'Manage icons';
+  String get boPermManageIcons => '管理图标';
 
   @override
-  String get boPermManageUsers => 'Manage users';
+  String get boPermManageUsers => '管理用户';
 
   @override
-  String get boPermViewUserActivity => 'View user activity';
+  String get boPermViewUserActivity => '查看用户活动';
 
   @override
-  String get boPermViewAuditLog => 'View the audit log';
+  String get boPermViewAuditLog => '查看审计日志';
 
   @override
-  String get boPermManageAppSettings => 'App settings';
+  String get boPermManageAppSettings => '应用设置';
 
   @override
-  String get boLibsNone => 'No libraries yet';
+  String get boLibsNone => '还没有媒体库';
 
   @override
   String boLibBookCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books',
-      one: '1 book',
+      other: '$count 本书',
     );
     return '$_temp0';
   }
 
   @override
-  String get boLibScanNow => 'Scan now';
+  String get boLibScanNow => '立即扫描';
 
   @override
-  String get boLibScanStarted => 'Scan started';
+  String get boLibScanStarted => '扫描已开始';
 
   @override
-  String get boLibScanning => 'Scanning';
+  String get boLibScanning => '正在扫描';
 
   @override
   String boLibLastScan(String date, int added, int updated, int missing) {
-    return 'Scanned $date: $added added, $updated updated, $missing missing';
+    return '扫描于 $date：新增 $added，更新 $updated，缺失 $missing';
   }
 
   @override
-  String get boLibScanFailed => 'The last scan failed';
+  String get boLibScanFailed => '上次扫描失败';
 
   @override
-  String get boLibNeverScanned => 'Not scanned yet';
+  String get boLibNeverScanned => '尚未扫描';
 
   @override
-  String get boLibNew => 'New library';
+  String get boLibNew => '新建媒体库';
 
   @override
-  String get boLibName => 'Name';
+  String get boLibName => '名称';
 
   @override
-  String get boLibNeedName => 'Give the library a name';
+  String get boLibNeedName => '请为媒体库取个名称';
 
   @override
-  String get boLibIcon => 'Icon';
+  String get boLibIcon => '图标';
 
   @override
-  String get boLibFolders => 'Folders';
+  String get boLibFolders => '文件夹';
 
   @override
-  String get boLibFoldersHint =>
-      'Folders on the server where this library\'s books live.';
+  String get boLibFoldersHint => '此媒体库的书籍所在的服务器文件夹。';
 
   @override
-  String get boLibNeedFolder => 'Add at least one folder';
+  String get boLibNeedFolder => '请至少添加一个文件夹';
 
   @override
-  String get boLibAddFolder => 'Add folder';
+  String get boLibAddFolder => '添加文件夹';
 
   @override
   String boLibFolderFiles(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files',
-      one: '1 file',
+      other: '$count 个文件',
     );
     return '$_temp0';
   }
 
   @override
   String boLibFolderInUse(String library) {
-    return 'Already in $library';
+    return '已在 $library 中';
   }
 
   @override
-  String get boLibFolderUnreadable => 'The server can\'t read this folder';
+  String get boLibFolderUnreadable => '服务器无法读取此文件夹';
 
   @override
-  String get boLibFolderRescan => 'Changing the folders rescans the library.';
+  String get boLibFolderRescan => '更改文件夹会重新扫描媒体库。';
 
   @override
-  String get boLibOrganization => 'Books are stored as';
+  String get boLibOrganization => '书籍的存放方式';
 
   @override
-  String get boLibPerFolder => 'One book per folder';
+  String get boLibPerFolder => '每个文件夹一本书';
 
   @override
-  String get boLibPerFile => 'One book per file';
+  String get boLibPerFile => '每个文件一本书';
 
   @override
-  String get boLibOrganizationFixed =>
-      'This cannot be changed after the library is created.';
+  String get boLibOrganizationFixed => '媒体库创建后无法更改。';
 
   @override
-  String get boLibWatch => 'Watch for changes';
+  String get boLibWatch => '监视变化';
 
   @override
-  String get boLibWatchSubtitle =>
-      'Pick up new and changed files as they appear';
+  String get boLibWatchSubtitle => '新增和变动的文件出现时自动识别';
 
   @override
-  String get boLibSchedule => 'Scheduled scan';
+  String get boLibSchedule => '定时扫描';
 
   @override
-  String get boLibScheduleOff => 'Off';
+  String get boLibScheduleOff => '关闭';
 
   @override
-  String get boLibScheduleDaily => 'Daily';
+  String get boLibScheduleDaily => '每天';
 
   @override
-  String get boLibScheduleWeekly => 'Weekly';
+  String get boLibScheduleWeekly => '每周';
 
   @override
   String boLibScheduleCustom(String cron) {
-    return 'Custom ($cron)';
+    return '自定义 ($cron)';
   }
 
   @override
-  String get boLibScheduleHint => 'Runs at 3 AM server time.';
+  String get boLibScheduleHint => '在服务器时间凌晨 3 点运行。';
 
   @override
-  String get boLibCovers => 'Cover shape';
+  String get boLibCovers => '封面形状';
 
   @override
-  String get boLibCoverBook => 'Book (2:3)';
+  String get boLibCoverBook => '书籍 (2:3)';
 
   @override
-  String get boLibCoverSquare => 'Square (1:1)';
+  String get boLibCoverSquare => '方形 (1:1)';
 
   @override
-  String get boLibAccess => 'Who can see it';
+  String get boLibAccess => '谁可以看到';
 
   @override
-  String get boLibAccessHint =>
-      'Administrators see every library. Others need access here.';
+  String get boLibAccessHint => '管理员能看到所有媒体库。其他人需要在这里获得访问权限。';
 
   @override
-  String get boLibAccessNone => 'Only administrators so far';
+  String get boLibAccessNone => '目前只有管理员';
 
   @override
-  String get boLibAccessAdd => 'Add person';
+  String get boLibAccessAdd => '添加人员';
 
   @override
-  String get boLibAccessEveryoneHas => 'Everyone already has access';
+  String get boLibAccessEveryoneHas => '所有人都已有访问权限';
 
   @override
-  String get boLibLevelViewer => 'Viewer';
+  String get boLibLevelViewer => '查看者';
 
   @override
-  String get boLibLevelEditor => 'Editor';
+  String get boLibLevelEditor => '编辑者';
 
   @override
-  String get boLibLevelOwner => 'Owner';
+  String get boLibLevelOwner => '所有者';
 
   @override
-  String get boLibAccessRemove => 'Remove access';
+  String get boLibAccessRemove => '移除访问权限';
 
   @override
-  String get boLibDelete => 'Delete library';
+  String get boLibDelete => '删除媒体库';
 
   @override
   String boLibDeleteTitle(String name) {
-    return 'Delete $name?';
+    return '删除 $name？';
   }
 
   @override
   String get boLibDeleteBody =>
-      'The library is removed from BookOrbit, with its books\' progress and highlights. The files on the server stay where they are.';
+      '该媒体库会从 BookOrbit 中移除，其中书籍的进度和高亮也会一并移除。服务器上的文件会保留在原处。';
 
   @override
-  String get boLibDeleted => 'Library deleted';
+  String get boLibDeleted => '媒体库已删除';
 
   @override
-  String get boFolderPickTitle => 'Choose a folder';
+  String get boFolderPickTitle => '选择文件夹';
 
   @override
-  String get boFolderUseThis => 'Use this folder';
+  String get boFolderUseThis => '使用此文件夹';
 
   @override
-  String get boFolderEmpty => 'No folders inside';
+  String get boFolderEmpty => '里面没有文件夹';
 
   @override
-  String get statsTotalTime => 'TOTAL TIME';
+  String get statsTotalTime => '总时长';
 
   @override
-  String get statsTotalReadingTime => 'TOTAL READING TIME';
+  String get statsTotalReadingTime => '总阅读时长';
 
   @override
   String statsDaysOfTime(String days) {
-    return 'That\'s $days days';
+    return '即 $days 天';
   }
 
   @override
   String statsHoursOfTime(String hours) {
-    return 'That\'s $hours hours';
+    return '即 $hours 小时';
   }
 
   @override
-  String get statsMediaAll => 'All';
+  String get statsMediaAll => '全部';
 
   @override
-  String get statsMediaListening => 'Listening';
+  String get statsMediaListening => '收听';
 
   @override
-  String get statsMediaReading => 'Reading';
+  String get statsMediaReading => '阅读';
 
   @override
   String statsZoneMismatch(String server, String phone) {
-    return 'BookOrbit counts your days in $server, but this phone is set to $phone. Time late in the day can land on the wrong day.';
+    return 'BookOrbit 按 $server 计算你的日期，而这部手机设置为 $phone。一天中较晚的时间可能会被算到错误的日期。';
   }
 
   @override
   String statsZoneUse(String zone) {
-    return 'Use $zone';
+    return '使用 $zone';
   }
 
   @override
   String statsZoneSaved(String zone) {
-    return 'BookOrbit now uses $zone. Older days can take a few minutes to catch up.';
+    return 'BookOrbit 现在使用 $zone。之前的日期可能需要几分钟才会更新。';
   }
 
   @override
-  String get statsZoneFailed => 'Couldn\'t change the time zone on BookOrbit';
+  String get statsZoneFailed => '无法更改 BookOrbit 上的时区';
 
   @override
-  String get statsTimeOfDay => 'Time of day';
+  String get statsTimeOfDay => '一天中的时段';
 
   @override
   String statsBusiestAround(String time) {
-    return 'Busiest around $time';
+    return '最活跃的时间在 $time 前后';
   }
 
   @override
-  String get statsFinishedByMonth => 'Books finished by month';
+  String get statsFinishedByMonth => '每月完成的书籍';
 
   @override
   String statsFinishedLast12(int count) {
-    return '$count in the last 12 months';
+    return '最近 12 个月共 $count 本';
   }
 
   @override
-  String get statsWhereTitle => 'Where you listen and read';
+  String get statsWhereTitle => '你在哪里收听和阅读';
 
   @override
-  String get statsLast12Months => 'Last 12 months';
+  String get statsLast12Months => '最近 12 个月';
 
   @override
-  String get statsHabits => 'Habits';
+  String get statsHabits => '习惯';
 
   @override
-  String get statsTypicalSession => 'Typical session';
+  String get statsTypicalSession => '典型会话';
 
   @override
-  String get statsProgressPerSession => 'Progress per session';
+  String get statsProgressPerSession => '每次会话的进度';
 
   @override
-  String get statsTimeToFinish => 'Time to finish';
+  String get statsTimeToFinish => '读完所需时间';
 
   @override
   String statsDayCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count days',
-      one: '1 day',
+      other: '$count 天',
     );
     return '$_temp0';
   }
 
   @override
-  String get statsBooksStarted => 'Books started';
+  String get statsBooksStarted => '已开始的书籍';
 
   @override
-  String get statsBooksInProgress => 'In progress';
+  String get statsBooksInProgress => '进行中';
 
   @override
-  String get statsAverageProgress => 'Average progress';
+  String get statsAverageProgress => '平均进度';
 
   @override
-  String get statsTopBooks => 'Top books';
+  String get statsTopBooks => '热门书籍';
 
   @override
-  String get statsYearRead => 'Read';
+  String get statsYearRead => '已读';
 
   @override
   String boNotificationsUnread(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count unread',
-      one: '1 unread',
-      zero: 'Nothing new',
+      other: '$count 条未读',
+      zero: '没有新通知',
     );
     return '$_temp0';
   }
 
   @override
-  String get boNotificationsMarkAllRead => 'Mark all read';
+  String get boNotificationsMarkAllRead => '全部标为已读';
 
   @override
-  String get boNotificationsClearAll => 'Clear all';
+  String get boNotificationsClearAll => '全部清除';
 
   @override
-  String get boNotificationsClearTitle => 'Clear all notifications?';
+  String get boNotificationsClearTitle => '清除所有通知？';
 
   @override
-  String get boNotificationsClearBody =>
-      'This removes every notification from your BookOrbit account.';
+  String get boNotificationsClearBody => '这会移除你 BookOrbit 账户中的所有通知。';
 
   @override
-  String get boNotificationsEmpty => 'No notifications yet';
+  String get boNotificationsEmpty => '暂无通知';
 
   @override
-  String get boNotificationsLoadFailed => 'Couldn\'t load notifications';
+  String get boNotificationsLoadFailed => '无法加载通知';
 
   @override
-  String get boNotificationsUpdateFailed =>
-      'Couldn\'t update notifications on BookOrbit';
+  String get boNotificationsUpdateFailed => '无法更新 BookOrbit 上的通知';
 
   @override
   String boNotificationsOccurrences(int count) {
-    return 'Happened $count times';
+    return '发生了 $count 次';
   }
 
   @override
-  String get boNotificationsSettings => 'Notification settings';
+  String get boNotificationsSettings => '通知设置';
 
   @override
-  String get boNotificationsSettingsIntro =>
-      'Choose which notifications BookOrbit keeps for you.';
+  String get boNotificationsSettingsIntro => '选择 BookOrbit 为你保留哪些通知。';
 
   @override
-  String get boNotificationsProblemsHint =>
-      'Problems only notifies you when something fails or needs attention.';
+  String get boNotificationsProblemsHint => '“仅问题”只会在出现失败或需要关注的情况时通知你。';
 
   @override
-  String get boNotificationLevelOff => 'Off';
+  String get boNotificationLevelOff => '关闭';
 
   @override
-  String get boNotificationLevelProblems => 'Problems';
+  String get boNotificationLevelProblems => '仅问题';
 
   @override
-  String get boNotificationLevelAll => 'All';
+  String get boNotificationLevelAll => '全部';
 
   @override
-  String get boNotificationsSaved => 'Notification settings saved';
+  String get boNotificationsSaved => '通知设置已保存';
 
   @override
-  String get boNotificationsSaveFailed =>
-      'Couldn\'t save notification settings';
+  String get boNotificationsSaveFailed => '无法保存通知设置';
 
   @override
-  String get boNotificationGroupLibrary => 'Library';
+  String get boNotificationGroupLibrary => '媒体库';
 
   @override
-  String get boNotificationGroupFiles => 'Files';
+  String get boNotificationGroupFiles => '文件';
 
   @override
-  String get boNotificationGroupIntegrations => 'Integrations';
+  String get boNotificationGroupIntegrations => '集成';
 
   @override
-  String get boNotificationGroupPersonal => 'Personal';
+  String get boNotificationGroupPersonal => '个人';
 
   @override
-  String get boNotifyScanning => 'Library scanning';
+  String get boNotifyScanning => '媒体库扫描';
 
   @override
-  String get boNotifyScanningDesc =>
-      'When a library scan finishes, fails, or finds missing books.';
+  String get boNotifyScanningDesc => '媒体库扫描完成、失败或发现缺失书籍时。';
 
   @override
-  String get boNotifyMetadata => 'Metadata fetching';
+  String get boNotifyMetadata => '元数据获取';
 
   @override
-  String get boNotifyMetadataDesc =>
-      'When metadata lookups for your books finish or fail.';
+  String get boNotifyMetadataDesc => '你的书籍的元数据查找完成或失败时。';
 
   @override
-  String get boNotifyAuthorEnrichment => 'Author details';
+  String get boNotifyAuthorEnrichment => '作者详情';
 
   @override
-  String get boNotifyAuthorEnrichmentDesc =>
-      'When author biographies and photos finish downloading.';
+  String get boNotifyAuthorEnrichmentDesc => '作者简介和照片下载完成时。';
 
   @override
-  String get boNotifyFileWriteBack => 'Saving to files';
+  String get boNotifyFileWriteBack => '保存到文件';
 
   @override
-  String get boNotifyFileWriteBackDesc =>
-      'When edited details are saved into the book files on disk.';
+  String get boNotifyFileWriteBackDesc => '编辑后的详情被保存到磁盘上的书籍文件中时。';
 
   @override
-  String get boNotifyFileRename => 'File renaming';
+  String get boNotifyFileRename => '文件重命名';
 
   @override
-  String get boNotifyFileRenameDesc =>
-      'When a book file is renamed to match your naming pattern.';
+  String get boNotifyFileRenameDesc => '书籍文件按你的命名规则重命名时。';
 
   @override
-  String get boNotifyBulkRename => 'Bulk renaming';
+  String get boNotifyBulkRename => '批量重命名';
 
   @override
-  String get boNotifyBulkRenameDesc =>
-      'When renaming many books, or moving books between libraries, finishes or fails.';
+  String get boNotifyBulkRenameDesc => '批量重命名多本书，或在媒体库之间移动书籍完成或失败时。';
 
   @override
-  String get boNotifyMigration => 'Imports';
+  String get boNotifyMigration => '导入';
 
   @override
-  String get boNotifyMigrationDesc =>
-      'When an import from another library app finishes or fails.';
+  String get boNotifyMigrationDesc => '从其他媒体库应用导入完成或失败时。';
 
   @override
   String get boNotifyBookDock => 'Book Dock';
 
   @override
-  String get boNotifyBookDockDesc =>
-      'When Book Dock finishes adding books or runs into problems.';
+  String get boNotifyBookDockDesc => 'Book Dock 添加书籍完成或遇到问题时。';
 
   @override
-  String get boNotifyBookRequests => 'Book requests';
+  String get boNotifyBookRequests => '书籍请求';
 
   @override
-  String get boNotifyBookRequestsDesc =>
-      'When a book request is submitted or decided, or the book becomes available.';
+  String get boNotifyBookRequestsDesc => '书籍请求被提交或被决定，或这本书变为可用时。';
 
   @override
-  String get boNotifyEmail => 'Email delivery';
+  String get boNotifyEmail => '邮件投递';
 
   @override
-  String get boNotifyEmailDesc =>
-      'When sending a book by email works or fails.';
+  String get boNotifyEmailDesc => '通过邮件发送书籍成功或失败时。';
 
   @override
-  String get boNotifyAchievements => 'Achievements';
+  String get boNotifyAchievements => '成就';
 
   @override
-  String get boNotifyAchievementsDesc => 'When you unlock a new achievement.';
+  String get boNotifyAchievementsDesc => '你解锁新成就时。';
 
   @override
-  String get achievementsTitle => 'Achievements';
+  String get achievementsTitle => '成就';
 
   @override
   String achievementsEarnedSummary(int earned, int total) {
-    return '$earned of $total earned';
+    return '已获得 $earned / $total';
   }
 
   @override
-  String get achievementsFilterAll => 'All';
+  String get achievementsFilterAll => '全部';
 
   @override
-  String get achievementsFilterEarned => 'Earned';
+  String get achievementsFilterEarned => '已获得';
 
   @override
-  String get achievementsFilterInProgress => 'In progress';
+  String get achievementsFilterInProgress => '进行中';
 
   @override
-  String get achievementsFilterLocked => 'Locked';
+  String get achievementsFilterLocked => '未解锁';
 
   @override
-  String get achievementsCategoryReading => 'Reading';
+  String get achievementsCategoryReading => '阅读';
 
   @override
-  String get achievementsCategoryLibrary => 'Library';
+  String get achievementsCategoryLibrary => '媒体库';
 
   @override
-  String get achievementsCategoryExploration => 'Exploration';
+  String get achievementsCategoryExploration => '探索';
 
   @override
-  String get achievementsCategoryDedication => 'Dedication';
+  String get achievementsCategoryDedication => '坚持';
 
   @override
-  String get achievementsCategoryDevices => 'Devices';
+  String get achievementsCategoryDevices => '设备';
 
   @override
-  String get achievementsRarityCommon => 'Common';
+  String get achievementsRarityCommon => '普通';
 
   @override
-  String get achievementsRarityRare => 'Rare';
+  String get achievementsRarityRare => '稀有';
 
   @override
-  String get achievementsRarityEpic => 'Epic';
+  String get achievementsRarityEpic => '史诗';
 
   @override
-  String get achievementsRarityLegendary => 'Legendary';
+  String get achievementsRarityLegendary => '传说';
 
   @override
-  String get achievementsLoadFailed => 'Couldn\'t load achievements';
+  String get achievementsLoadFailed => '无法加载成就';
 
   @override
-  String get achievementsNoneMatch => 'No achievements match this filter';
+  String get achievementsNoneMatch => '没有符合此筛选条件的成就';
 
   @override
-  String get achievementsSecretName => 'Secret achievement';
+  String get achievementsSecretName => '隐藏成就';
 
   @override
-  String get achievementsSecretHint => 'Keep reading to reveal this one.';
+  String get achievementsSecretHint => '继续阅读，揭晓这一项。';
 
   @override
   String achievementsEarnedOn(String date) {
-    return 'Earned $date';
+    return '获得于 $date';
   }
 
   @override
   String achievementsWhileReading(String title) {
-    return 'While reading $title';
+    return '阅读《$title》时';
   }
 
   @override
   String achievementsTierOf(int earned, int total) {
-    return 'Tier $earned of $total';
+    return '第 $earned 级，共 $total 级';
   }
 
   @override
-  String get achievementsTiers => 'Tiers';
+  String get achievementsTiers => '等级';
 
   @override
-  String get achievementsAllTiers => 'Every tier earned';
+  String get achievementsAllTiers => '已获得所有等级';
 
   @override
   String achievementsProgress(String current, String threshold) {
@@ -12506,54 +13304,53 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String achievementsProgressBooks(String current, String threshold) {
-    return '$current / $threshold books';
+    return '$current / $threshold 本书';
   }
 
   @override
   String achievementsProgressPages(String current, String threshold) {
-    return '$current / $threshold pages';
+    return '$current / $threshold 页';
   }
 
   @override
   String achievementsProgressHours(String current, String threshold) {
-    return '$current / $threshold hours';
+    return '$current / $threshold 小时';
   }
 
   @override
   String achievementsProgressAnnotations(String current, String threshold) {
-    return '$current / $threshold highlights and notes';
+    return '$current / $threshold 条高亮和笔记';
   }
 
   @override
   String achievementsProgressRatings(String current, String threshold) {
-    return '$current / $threshold ratings';
+    return '$current / $threshold 个评分';
   }
 
   @override
   String achievementsProgressGenres(String current, String threshold) {
-    return '$current / $threshold genres';
+    return '$current / $threshold 个分类';
   }
 
   @override
   String achievementsProgressLanguages(String current, String threshold) {
-    return '$current / $threshold languages';
+    return '$current / $threshold 种语言';
   }
 
   @override
   String achievementsProgressDays(String current, String threshold) {
-    return '$current / $threshold days';
+    return '$current / $threshold 天';
   }
 
   @override
-  String get achievementsHowToGetIt => 'How to get it';
+  String get achievementsHowToGetIt => '如何获得';
 
   @override
   String achievementsHintReadingPace(int count, int days) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'You read $count hours in the last $days days.',
-      one: 'You read 1 hour in the last $days days.',
+      other: '最近 $days 天里你阅读了 $count 小时。',
     );
     return '$_temp0';
   }
@@ -12563,8 +13360,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'About $count days at this pace.',
-      one: 'About 1 day at this pace.',
+      other: '按这个速度大约还需 $count 天。',
     );
     return '$_temp0';
   }
@@ -12574,8 +13370,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'About $count weeks at this pace.',
-      one: 'About 1 week at this pace.',
+      other: '按这个速度大约还需 $count 周。',
     );
     return '$_temp0';
   }
@@ -12585,8 +13380,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'About $count months at this pace.',
-      one: 'About 1 month at this pace.',
+      other: '按这个速度大约还需 $count 个月。',
     );
     return '$_temp0';
   }
@@ -12596,8 +13390,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books from the ${decade}s are waiting on your shelves.',
-      one: '1 book from the ${decade}s is waiting on your shelves.',
+      other: '你的书架上还有 $count 本 $decade 年代的书等着你。',
     );
     return '$_temp0';
   }
@@ -12607,32 +13400,30 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books from the ${century}s are waiting on your shelves.',
-      one: '1 book from the ${century}s is waiting on your shelves.',
+      other: '你的书架上还有 $count 本 $century 年代的书等着你。',
     );
     return '$_temp0';
   }
 
   @override
   String achievementsHintStalled(String title, String percent, String date) {
-    return '$title is $percent read and was started on $date.';
+    return '《$title》已读 $percent，开始于 $date。';
   }
 
   @override
   String achievementsHintStalledNoProgress(String title, String date) {
-    return '$title was started on $date.';
+    return '《$title》开始于 $date。';
   }
 
   @override
-  String get achievementsHintUntitledBook => 'A book in progress';
+  String get achievementsHintUntitledBook => '一本正在读的书';
 
   @override
   String achievementsHintNearlyFinished(int count, String percent) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books in progress are past $percent.',
-      one: '1 book in progress is past $percent.',
+      other: '有 $count 本在读的书已超过 $percent。',
     );
     return '$_temp0';
   }
@@ -12642,8 +13433,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books you finished have no rating yet.',
-      one: '1 book you finished has no rating yet.',
+      other: '你读完的书中有 $count 本还没有评分。',
     );
     return '$_temp0';
   }
@@ -12653,8 +13443,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books under $pages pages are waiting on your shelves.',
-      one: '1 book under $pages pages is waiting on your shelves.',
+      other: '你的书架上还有 $count 本不到 $pages 页的书等着你。',
     );
     return '$_temp0';
   }
@@ -12664,8 +13453,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count are already in progress.',
-      one: '1 is already in progress.',
+      other: '其中 $count 本已经在读了。',
     );
     return '$_temp0';
   }
@@ -12675,9 +13463,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count books of $pages pages or more are waiting on your shelves.',
-      one: '1 book of $pages pages or more is waiting on your shelves.',
+      other: '你的书架上还有 $count 本 $pages 页或以上的书等着你。',
     );
     return '$_temp0';
   }
@@ -12687,15 +13473,14 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books published before $year are waiting on your shelves.',
-      one: '1 book published before $year is waiting on your shelves.',
+      other: '你的书架上还有 $count 本 $year 年之前出版的书等着你。',
     );
     return '$_temp0';
   }
 
   @override
   String achievementsHintAuthorUnread(String author, int finished, int count) {
-    return '$author: $finished finished, $count more on your shelves.';
+    return '$author：已读完 $finished 本，书架上还有 $count 本。';
   }
 
   @override
@@ -12703,8 +13488,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books in $language are waiting on your shelves.',
-      one: '1 book in $language is waiting on your shelves.',
+      other: '你的书架上还有 $count 本$language的书等着你。',
     );
     return '$_temp0';
   }
@@ -12714,8 +13498,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'You have read in $count months of $year so far.',
-      one: 'You have read in 1 month of $year so far.',
+      other: '$year 年到目前为止，你有 $count 个月读过书。',
     );
     return '$_temp0';
   }
@@ -12725,20 +13508,19 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$months are left.',
-      one: '$months is left.',
+      other: '还剩 $months。',
     );
     return '$_temp0';
   }
 
   @override
   String achievementsHintNoLongBook(String pages) {
-    return 'No book on your shelves has $pages pages or more yet.';
+    return '你的书架上还没有 $pages 页或以上的书。';
   }
 
   @override
   String achievementsHintNothingBefore(String year) {
-    return 'Nothing on your shelves was published before $year.';
+    return '你的书架上没有 $year 年之前出版的书。';
   }
 
   @override
@@ -12746,8 +13528,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Your shelves span only $count decades so far.',
-      one: 'Your shelves span only 1 decade so far.',
+      other: '你的书架目前只跨越 $count 个年代。',
     );
     return '$_temp0';
   }
@@ -12757,115 +13538,163 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Your shelves span only $count centuries so far.',
-      one: 'Your shelves span only 1 century so far.',
+      other: '你的书架目前只跨越 $count 个世纪。',
     );
     return '$_temp0';
   }
 
   @override
   String achievementsHintMissedMonth(String month, String year) {
-    return 'You did not read in $month, so $year is out of reach. The count starts again in January.';
+    return '你在 $month 没有读书，所以 $year 年已无法达成。计数会在 1 月重新开始。';
   }
 
   @override
-  String get achievementsSwitch => 'Achievements';
+  String get achievementsSwitch => '成就';
 
   @override
-  String get achievementsSwitchSubtitle =>
-      'Track achievements on BookOrbit. Turning this off hides them here and on the web.';
+  String get achievementsSwitchSubtitle => '在 BookOrbit 上追踪成就。关闭后会在这里和网页端隐藏它们。';
 
   @override
-  String get achievementsTurnedOn => 'Achievements turned on';
+  String get achievementsTurnedOn => '成就已开启';
 
   @override
-  String get achievementsTurnedOff => 'Achievements turned off';
+  String get achievementsTurnedOff => '成就已关闭';
 
   @override
-  String get achievementsSwitchFailed =>
-      'Couldn\'t change achievements on BookOrbit';
+  String get achievementsSwitchFailed => '无法更改 BookOrbit 上的成就';
 
   @override
-  String get boNotifyReadAlong => 'Read alongs';
+  String get boLibraryVisibilityTitle => '媒体库可见性';
 
   @override
-  String get boNotifyReadAlongDesc =>
-      'When a read along you started is ready, needs a look, or fails.';
+  String get boLibraryVisibilityIntro =>
+      '可以在以下任意位置隐藏某个媒体库。它仍会保留在媒体库列表、搜索和它自己的页面中。此设置保存在你的账户上，所以网页端也会跟随。';
 
   @override
-  String get readAlongCreate => 'Create read along';
+  String get boLibraryVisibilityShelves => '书架';
 
   @override
-  String get readAlongLoadFailed =>
-      'Couldn\'t check whether a read along can be made for this book.';
+  String get boLibraryVisibilityShelvesDesc => '“继续阅读”、“继续收听”、“系列下一本”和“发现新书”。';
 
   @override
-  String get readAlongCheckAgain => 'Check again';
+  String get boLibraryVisibilitySeries => '系列';
 
   @override
-  String get readAlongWhyWorkerOffline =>
-      'BookOrbit\'s read along worker is offline right now.';
+  String get boLibraryVisibilitySeriesDesc =>
+      '系列页面。分散在多个媒体库中的系列，会保留仍在显示的媒体库里的书。';
 
   @override
-  String get readAlongWhyWorkerOutdated =>
-      'BookOrbit\'s read along worker needs an update to work with this server.';
+  String get boLibraryVisibilityStats => '统计';
 
   @override
-  String get readAlongWhyFilesMissing =>
-      'Restore this book\'s missing files to make a read along.';
+  String get boLibraryVisibilityStatsDesc =>
+      '统计、阅读历史和年度回顾。阅读仍会被记录，所以重新显示该媒体库后，它的数据会回来。';
 
   @override
-  String get readAlongWhyNoEpub =>
-      'Add a plain EPUB to this book to make a read along.';
+  String get boLibraryVisibilitySaveFailed => '无法保存媒体库可见性';
 
   @override
-  String get readAlongWhyNoEpubHasOne =>
-      'This book already has a read along and no plain EPUB to make another from.';
+  String get readAlongPaused => '已暂停';
 
   @override
-  String get readAlongWhyTooManyTracks =>
-      'This audiobook has more files than a read along can be made from.';
+  String get readAlongPausedHint => '它会保留当前位置，恢复后再继续。';
 
   @override
-  String get readAlongWhyEpubNotAllowed =>
-      'This library doesn\'t take EPUB files, so a read along can\'t be added.';
+  String get readAlongPause => '暂停';
 
   @override
-  String get readAlongWhyNotMounted =>
-      'BookOrbit\'s read along worker can\'t reach this library\'s folder.';
+  String get readAlongResume => '继续';
 
   @override
-  String get readAlongWhyRunning =>
-      'A read along is already being made for this book.';
+  String boQuickMatchStillRunning(int count) {
+    return '服务器仍在匹配 ($count)';
+  }
 
   @override
-  String get readAlongWhyUnknown =>
-      'A read along can\'t be made for this book right now.';
+  String get boQuickMatchBusy => '服务器上等待中的匹配已经太多。请在一些完成后再试。';
 
   @override
-  String get readAlongSheetTitle => 'Create a read along';
+  String get boNotifyStoryGuides => '故事指南';
+
+  @override
+  String get boNotifyStoryGuidesDesc => '你开始制作的故事指南就绪或失败时。';
+
+  @override
+  String get boNotifyBulkActions => '批量操作';
+
+  @override
+  String get boNotifyBulkActionsDesc => '你开始的批量操作在你离开后完成、停止，或因重启而中断时。';
+
+  @override
+  String get boNotifyReadAlong => '跟读';
+
+  @override
+  String get boNotifyReadAlongDesc => '你开始制作的跟读就绪、需要查看或失败时。';
+
+  @override
+  String get readAlongCreate => '创建跟读';
+
+  @override
+  String get readAlongLoadFailed => '无法检查这本书是否可以制作跟读。';
+
+  @override
+  String get readAlongCheckAgain => '重新检查';
+
+  @override
+  String get readAlongWhyWorkerOffline => 'BookOrbit 的跟读处理程序目前处于离线状态。';
+
+  @override
+  String get readAlongWhyWorkerOutdated => 'BookOrbit 的跟读处理程序需要更新，才能配合此服务器使用。';
+
+  @override
+  String get readAlongWhyFilesMissing => '请恢复这本书缺失的文件，才能制作跟读。';
+
+  @override
+  String get readAlongWhyNoEpub => '请为这本书添加一个普通 EPUB，才能制作跟读。';
+
+  @override
+  String get readAlongWhyNoEpubHasOne => '这本书已经有一个跟读，也没有可用来制作另一个的普通 EPUB。';
+
+  @override
+  String get readAlongWhyTooManyTracks => '这本有声书的文件数量超过了跟读可处理的范围。';
+
+  @override
+  String get readAlongWhyEpubNotAllowed => '此媒体库不接受 EPUB 文件，所以无法添加跟读。';
+
+  @override
+  String get readAlongWhyNotMounted => 'BookOrbit 的跟读处理程序无法访问此媒体库的文件夹。';
+
+  @override
+  String get readAlongWhyReadOnly => '此媒体库是只读的，所以 BookOrbit 无法向其中添加跟读。';
+
+  @override
+  String get readAlongWhyRunning => '这本书的跟读正在制作中。';
+
+  @override
+  String get readAlongWhyUnknown => '目前无法为这本书制作跟读。';
+
+  @override
+  String get readAlongSheetTitle => '创建跟读';
 
   @override
   String get readAlongSheetIntro =>
-      'BookOrbit matches the narration to the ebook text and adds an EPUB that highlights along with the audio.';
+      'BookOrbit 会把旁白与电子书文字匹配起来，并添加一个会随音频一起高亮的 EPUB。';
 
   @override
-  String get readAlongEbook => 'Ebook';
+  String get readAlongEbook => '电子书';
 
   @override
-  String get readAlongEbookHint =>
-      'Pick the plain EPUB that matches the narration.';
+  String get readAlongEbookHint => '选择与旁白相符的普通 EPUB。';
 
   @override
-  String get readAlongAudio => 'Audiobook';
+  String get readAlongAudio => '有声书';
 
   @override
   String readAlongTracks(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count tracks',
-      one: '1 track',
+      other: '$count 个音轨',
     );
     return '$_temp0';
   }
@@ -12875,15 +13704,14 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'This book already has $count read alongs',
-      one: 'This book already has a read along',
+      other: '这本书已经有 $count 个跟读',
     );
     return '$_temp0';
   }
 
   @override
   String readAlongReplace(String name) {
-    return 'Replace $name';
+    return '替换 $name';
   }
 
   @override
@@ -12891,278 +13719,265 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Keep all of them',
-      one: 'Keep both',
+      other: '全部保留',
+      one: '两个都保留',
     );
     return '$_temp0';
   }
 
   @override
-  String get readAlongKeepHint =>
-      'The new read along is added as another file.';
+  String get readAlongKeepHint => '新的跟读会作为另一个文件添加。';
 
   @override
-  String get readAlongReplaceHint =>
-      'The old file is only replaced once the new one passes its checks, and reading spots carry over.';
+  String get readAlongReplaceHint => '只有在新文件通过检查后，旧文件才会被替换，阅读位置会保留。';
 
   @override
-  String get readAlongReplaceNotAllowed =>
-      'Replacing a read along needs permission to delete books, so the new one is added as another file.';
+  String get readAlongReplaceNotAllowed => '替换跟读需要删除书籍的权限，所以新的会作为另一个文件添加。';
 
   @override
-  String get readAlongMadeByBookOrbit => 'Made by BookOrbit';
+  String get readAlongMadeByBookOrbit => '由 BookOrbit 制作';
 
   @override
-  String get readAlongImported => 'Imported';
+  String get readAlongImported => '已导入';
 
   @override
-  String get readAlongLanguage => 'Narration language';
+  String get readAlongLanguage => '旁白语言';
 
   @override
-  String get readAlongPickLanguage => 'Choose a language';
+  String get readAlongPickLanguage => '选择语言';
 
   @override
   String readAlongLanguageUnsupported(String language) {
-    return 'The speech model doesn\'t know this book\'s language ($language).';
+    return '语音模型不认识这本书的语言 ($language)。';
   }
 
   @override
-  String get readAlongLanguageFromBook => 'From this book\'s details.';
+  String get readAlongLanguageFromBook => '来自这本书的详情。';
 
   @override
-  String get readAlongLanguageIsDefault => 'Your default language.';
+  String get readAlongLanguageIsDefault => '你的默认语言。';
 
   @override
-  String get readAlongLanguageSaved => 'Saved as your default language.';
+  String get readAlongLanguageSaved => '已保存为你的默认语言。';
 
   @override
-  String get readAlongSetDefault => 'Set as default';
+  String get readAlongSetDefault => '设为默认';
 
   @override
-  String get readAlongDefaultFailed => 'Couldn\'t save your default language.';
+  String get readAlongDefaultFailed => '无法保存你的默认语言。';
 
   @override
-  String get readAlongHighlighting => 'Highlighting';
+  String get readAlongHighlighting => '高亮';
 
   @override
-  String get readAlongSentence => 'Sentence';
+  String get readAlongSentence => '句子';
 
   @override
-  String get readAlongSentenceHint =>
-      'Highlights one sentence at a time. Recommended.';
+  String get readAlongSentenceHint => '一次高亮一个句子。推荐。';
 
   @override
-  String get readAlongWord => 'Word';
+  String get readAlongWord => '词';
 
   @override
-  String get readAlongWordHint =>
-      'Highlights each word. Takes longer and makes a bigger file. Still experimental.';
+  String get readAlongWordHint => '高亮每个词。耗时更长，文件也更大。仍处于实验阶段。';
 
   @override
   String readAlongEstimatedSize(String size) {
-    return 'Estimated size: $size';
+    return '预计大小：$size';
   }
 
   @override
   String get readAlongBackgroundNote =>
-      'Runs on the server, so you can close this. Long audiobooks can take hours, and the first run for a language downloads its speech model.';
+      '在服务器上运行，所以你可以关闭此页面。较长的有声书可能需要数小时，而且某种语言首次运行时会下载其语音模型。';
 
   @override
   String readAlongLowDisk(String needed, String free) {
-    return 'Low disk space: this needs about $needed of working space on the worker, which has $free free.';
+    return '磁盘空间不足：这需要处理程序上约 $needed 的工作空间，而它只剩 $free 可用。';
   }
 
   @override
-  String get readAlongStart => 'Start';
+  String get readAlongStart => '开始';
 
   @override
-  String get readAlongStartFailed =>
-      'The read along couldn\'t be started. Try again.';
+  String get readAlongStartFailed => '无法开始制作跟读。请重试。';
 
   @override
-  String get readAlongStartInvalid =>
-      'Some of the picked files are no longer on this book. Check them and try again.';
+  String get readAlongStartInvalid => '所选的部分文件已不在这本书中。请检查后重试。';
 
   @override
-  String get readAlongStartOffline =>
-      'BookOrbit\'s read along worker is offline. Try again later.';
+  String get readAlongStartOffline => 'BookOrbit 的跟读处理程序已离线。请稍后再试。';
 
   @override
-  String get readAlongNotAllowed => 'You don\'t have permission to do that.';
+  String get readAlongNotAllowed => '你没有执行此操作的权限。';
 
   @override
-  String get readAlongGone => 'This read along job is gone.';
+  String get readAlongGone => '这个跟读任务已不存在。';
 
   @override
-  String get readAlongMovedOn =>
-      'This job had already moved on. It now shows where it is.';
+  String get readAlongMovedOn => '这个任务已经进入下一步。现在显示的是它当前的状态。';
 
   @override
-  String get readAlongActionFailed => 'That didn\'t go through. Try again.';
+  String get readAlongActionFailed => '操作没有成功。请重试。';
 
   @override
   String readAlongStartedBy(String name) {
-    return 'Started by $name';
+    return '发起人：$name';
   }
 
   @override
-  String get readAlongStartedByOther => 'Started by another user';
+  String get readAlongStartedByOther => '由其他用户发起';
 
   @override
-  String get readAlongWaiting => 'Waiting to start';
+  String get readAlongWaiting => '等待开始';
 
   @override
-  String get readAlongNextInLine => 'Next in line';
+  String get readAlongNextInLine => '下一个';
 
   @override
   String readAlongJobsAhead(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count jobs ahead',
-      one: '1 job ahead',
+      other: '前面还有 $count 个任务',
     );
     return '$_temp0';
   }
 
   @override
-  String get readAlongStopping => 'Stopping';
+  String get readAlongStopping => '正在停止';
 
   @override
-  String get readAlongStoppingHint =>
-      'Finishing the current step, then it stops. Nothing will be added to this book.';
+  String get readAlongStoppingHint => '完成当前步骤后停止。不会向这本书添加任何内容。';
 
   @override
-  String get readAlongStagePreparingAudio => 'Preparing the audio';
+  String get readAlongStagePreparingAudio => '正在准备音频';
 
   @override
-  String get readAlongStageDownloadingModel => 'Downloading the speech model';
+  String get readAlongStageDownloadingModel => '正在下载语音模型';
 
   @override
-  String get readAlongStageListening => 'Listening to the narration';
+  String get readAlongStageListening => '正在收听旁白';
 
   @override
-  String get readAlongStageMarkingUp => 'Marking up the ebook text';
+  String get readAlongStageMarkingUp => '正在标记电子书文字';
 
   @override
-  String get readAlongStageAligning => 'Matching the text to the narration';
+  String get readAlongStageAligning => '正在把文字与旁白匹配';
 
   @override
-  String get readAlongStageChecking => 'Checking the result';
+  String get readAlongStageChecking => '正在检查结果';
 
   @override
-  String get readAlongStagePublishing => 'Adding the read along to this book';
+  String get readAlongStagePublishing => '正在把跟读添加到这本书';
 
   @override
-  String get readAlongStageWorking => 'Working';
+  String get readAlongStageWorking => '处理中';
 
   @override
   String readAlongFileOf(int current, int total) {
-    return 'File $current of $total';
+    return '第 $current / $total 个文件';
   }
 
   @override
   String readAlongTrackOf(int current, int total) {
-    return 'Track $current of $total';
+    return '第 $current / $total 个音轨';
   }
 
   @override
   String readAlongChapterOf(int current, int total) {
-    return 'Chapter $current of $total';
+    return '第 $current / $total 章';
   }
 
   @override
   String readAlongStepOf(int current, int total) {
-    return 'Step $current of $total';
+    return '第 $current / $total 步';
   }
 
   @override
-  String get readAlongFirstRun => 'First run for this language';
+  String get readAlongFirstRun => '此语言的首次运行';
 
   @override
-  String get readAlongJustStarted => 'Just started';
+  String get readAlongJustStarted => '刚刚开始';
 
   @override
   String readAlongRunningFor(String duration) {
-    return 'Running for $duration';
+    return '已运行 $duration';
   }
 
   @override
-  String get readAlongStepAudio => 'Audio';
+  String get readAlongStepAudio => '音频';
 
   @override
-  String get readAlongStepSpeech => 'Speech';
+  String get readAlongStepSpeech => '语音';
 
   @override
-  String get readAlongStepText => 'Text';
+  String get readAlongStepText => '文字';
 
   @override
-  String get readAlongStepAlign => 'Align';
+  String get readAlongStepAlign => '对齐';
 
   @override
-  String get readAlongStepCheck => 'Check';
+  String get readAlongStepCheck => '检查';
 
   @override
-  String get readAlongStepAdd => 'Add';
+  String get readAlongStepAdd => '添加';
 
   @override
-  String get readAlongReviewTitle => 'Ready for review';
+  String get readAlongReviewTitle => '等待审核';
 
   @override
   String readAlongReviewMatched(String percent) {
-    return '$percent of the text matched the narration. Check it before adding it to the book.';
+    return '$percent 的文字与旁白匹配。添加到书中之前请先检查。';
   }
 
   @override
-  String get readAlongReviewPlain => 'Check it before adding it to the book.';
+  String get readAlongReviewPlain => '添加到书中之前请先检查。';
 
   @override
-  String get readAlongReviewWeb =>
-      'To leave chapters out and match again, open this book in BookOrbit on the web.';
+  String get readAlongReviewWeb => '如果要排除某些章节并重新匹配，请在网页版 BookOrbit 中打开这本书。';
 
   @override
   String readAlongReviewExpires(String date) {
-    return 'Thrown away on its own on $date unless you review it.';
+    return '如果不审核，将在 $date 自动丢弃。';
   }
 
   @override
-  String get readAlongAddAnyway => 'Add it anyway';
+  String get readAlongAddAnyway => '仍然添加';
 
   @override
-  String get readAlongDiscard => 'Discard';
+  String get readAlongDiscard => '丢弃';
 
   @override
-  String get readAlongDiscardPrompt => 'Discard this read along?';
+  String get readAlongDiscardPrompt => '丢弃这个跟读？';
 
   @override
-  String get readAlongKeepIt => 'Keep it';
+  String get readAlongKeepIt => '保留';
 
   @override
-  String get readAlongReady => 'Read along ready';
+  String get readAlongReady => '跟读已就绪';
 
   @override
-  String get readAlongReadyWarnings => 'Read along ready, with warnings';
+  String get readAlongReadyWarnings => '跟读已就绪，但有警告';
 
   @override
-  String get readAlongAdded => 'Added to this book as a new EPUB.';
+  String get readAlongAdded => '已作为新的 EPUB 添加到这本书。';
 
   @override
-  String get readAlongReplaced =>
-      'Replaced the old read along. Reading spots carry over.';
+  String get readAlongReplaced => '已替换旧的跟读。阅读位置会保留。';
 
   @override
   String readAlongMatchedSentences(String matched, String total) {
-    return '$matched of $total sentences matched the narration';
+    return '$total 个句子中有 $matched 个与旁白匹配';
   }
 
   @override
   String readAlongAudioUsed(String percent) {
-    return '$percent of the audio used';
+    return '使用了 $percent 的音频';
   }
 
   @override
   String readAlongOutside(String chapters) {
-    return 'Not in the narration, so left without audio: $chapters.';
+    return '不在旁白中，因此没有音频：$chapters。';
   }
 
   @override
@@ -13170,386 +13985,365 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count more chapters',
-      one: '1 more chapter',
+      other: '另外还有 $count 章',
     );
     return '$_temp0';
   }
 
   @override
-  String get readAlongWarnUnaligned =>
-      'One or more audio tracks couldn\'t be matched.';
+  String get readAlongWarnUnaligned => '有一个或多个音轨无法匹配。';
 
   @override
-  String get readAlongWarnUnmatched =>
-      'A noticeable amount of the ebook text wasn\'t matched to the narration.';
+  String get readAlongWarnUnmatched => '电子书文字中有相当一部分没有与旁白匹配。';
 
   @override
-  String get readAlongWarnInterpolated =>
-      'Some text timing was estimated between confident matches.';
+  String get readAlongWarnInterpolated => '部分文字的时间是在可靠匹配之间估算出来的。';
 
   @override
-  String get readAlongWarnDropped =>
-      'Some ebook text was left out of the highlighting.';
+  String get readAlongWarnDropped => '部分电子书文字没有参与高亮。';
 
   @override
-  String get readAlongFailed => 'Read along failed';
+  String get readAlongFailed => '跟读失败';
 
   @override
-  String get readAlongCancelled => 'Read along cancelled';
+  String get readAlongCancelled => '跟读已取消';
 
   @override
-  String get readAlongDiscarded => 'Read along thrown away';
+  String get readAlongDiscarded => '跟读已丢弃';
 
   @override
-  String get readAlongNothingAdded => 'Nothing was added to this book.';
+  String get readAlongNothingAdded => '没有向这本书添加任何内容。';
 
   @override
-  String get readAlongExpired =>
-      'It wasn\'t reviewed within 14 days, so nothing was added to this book.';
+  String get readAlongExpired => '14 天内没有审核，所以没有向这本书添加任何内容。';
 
   @override
   String readAlongRetryUntil(String date) {
-    return 'Retry picks up from the last finished step until $date.';
+    return '重试会从上一个已完成的步骤继续，截止到 $date。';
   }
 
   @override
-  String get readAlongStartOver => 'Start over';
+  String get readAlongStartOver => '重新开始';
 
   @override
-  String get readAlongCancel => 'Cancel read along';
+  String get readAlongCancel => '取消跟读';
 
   @override
-  String get readAlongCancelPrompt => 'Cancel this read along?';
+  String get readAlongCancelPrompt => '取消这个跟读？';
 
   @override
-  String get readAlongKeepRunning => 'Keep running';
+  String get readAlongKeepRunning => '继续运行';
 
   @override
-  String get readAlongErrorWorkerOffline =>
-      'BookOrbit couldn\'t reach its read along worker.';
+  String get readAlongErrorWorkerOffline => 'BookOrbit 无法连接到它的跟读处理程序。';
 
   @override
-  String get readAlongErrorWorkerCrashed =>
-      'The read along worker stopped unexpectedly.';
+  String get readAlongErrorWorkerCrashed => '跟读处理程序意外停止。';
 
   @override
-  String get readAlongErrorSourceMissing => 'A picked file is no longer there.';
+  String get readAlongErrorSourceMissing => '所选的某个文件已不存在。';
 
   @override
-  String get readAlongErrorSourceChanged =>
-      'A picked file changed after the job started.';
+  String get readAlongErrorSourceChanged => '任务开始后，所选的某个文件发生了变化。';
 
   @override
-  String get readAlongErrorInvalidSource =>
-      'The EPUB or audiobook couldn\'t be read.';
+  String get readAlongErrorInvalidSource => '无法读取 EPUB 或有声书。';
 
   @override
-  String get readAlongErrorLanguage =>
-      'The speech model doesn\'t know the picked language.';
+  String get readAlongErrorLanguage => '语音模型不认识所选的语言。';
 
   @override
-  String get readAlongErrorStorage =>
-      'There isn\'t enough free disk space on the worker to finish.';
+  String get readAlongErrorStorage => '处理程序上的可用磁盘空间不足，无法完成。';
 
   @override
-  String get readAlongErrorAudio => 'The audiobook couldn\'t be prepared.';
+  String get readAlongErrorAudio => '无法准备有声书。';
 
   @override
-  String get readAlongErrorModel => 'The speech model couldn\'t be downloaded.';
+  String get readAlongErrorModel => '无法下载语音模型。';
 
   @override
-  String get readAlongErrorListening =>
-      'Speech recognition failed while listening to the narration.';
+  String get readAlongErrorListening => '收听旁白时语音识别失败。';
 
   @override
-  String get readAlongErrorMarkup =>
-      'The ebook text couldn\'t be prepared for matching.';
+  String get readAlongErrorMarkup => '无法准备用于匹配的电子书文字。';
 
   @override
-  String get readAlongErrorAlignment =>
-      'The text couldn\'t be matched to the narration.';
+  String get readAlongErrorAlignment => '无法把文字与旁白匹配。';
 
   @override
-  String get readAlongErrorOutput => 'The new EPUB failed its checks.';
+  String get readAlongErrorOutput => '新的 EPUB 没有通过检查。';
 
   @override
-  String get readAlongErrorPublish =>
-      'The new EPUB couldn\'t be added to this book.';
+  String get readAlongErrorPublish => '无法把新的 EPUB 添加到这本书。';
 
   @override
-  String get readAlongErrorDiscarded => 'It was thrown away at review.';
+  String get readAlongErrorDiscarded => '它在审核时被丢弃了。';
 
   @override
-  String get readAlongErrorCancelled => 'It was cancelled.';
+  String get readAlongErrorCancelled => '它已被取消。';
 
   @override
-  String get readAlongErrorUnknown =>
-      'Something went wrong while making the read along.';
+  String get readAlongErrorUnknown => '制作跟读时出了点问题。';
 
   @override
-  String get fileInfoNoAudiobook => 'No audiobook yet';
+  String get fileInfoNoAudiobook => '还没有有声书';
 
   @override
-  String get fileInfoNoEbook => 'No e-book yet';
+  String get fileInfoNoEbook => '还没有电子书';
 
   @override
-  String get fileInfoRequestedBySomeone => 'Requested by someone else';
+  String get fileInfoRequestedBySomeone => '已被其他人请求';
 
   @override
-  String get fileInfoOwnedSeparately => 'In your library as a separate book';
+  String get fileInfoOwnedSeparately => '作为单独的一本书在你的媒体库中';
 
   @override
-  String get fileInfoCopyPath => 'Copy path';
+  String get fileInfoCopyPath => '复制路径';
 
   @override
-  String get fileInfoDeleteTitle => 'Delete file?';
+  String get fileInfoSave => '保存副本';
+
+  @override
+  String get fileInfoSaveFailed => '无法保存文件';
+
+  @override
+  String get fileInfoDeleteTitle => '删除文件？';
 
   @override
   String fileInfoDeletePrompt(String name) {
-    return '\"$name\" will be deleted from the server. This can\'t be undone.';
+    return '“$name”将从服务器上删除。此操作无法撤销。';
   }
 
   @override
-  String get fileInfoDeleteLast =>
-      'It\'s the book\'s last audio or e-book file, so the book will show as missing.';
+  String get fileInfoDeleteLast => '这是这本书的最后一个音频或电子书文件，所以这本书会显示为缺失。';
 
   @override
-  String get fileInfoDeleteNotAllowed =>
-      'You don\'t have permission to delete files';
+  String get fileInfoDeleteNotAllowed => '你没有删除文件的权限';
 
   @override
-  String get chapterSourceEmbedded => 'Read from the audio files';
+  String get chapterSourceEmbedded => '从音频文件中读取';
 
   @override
-  String get chapterSourceTracks => 'One chapter per audio file, not saved';
+  String get chapterSourceTracks => '每个音频文件一章，未保存';
 
   @override
-  String get chapterSourceProvider => 'From fetched metadata';
+  String get chapterSourceProvider => '来自获取的元数据';
 
   @override
-  String get chapterSourceMigration => 'Imported from Audiobookshelf';
+  String get chapterSourceMigration => '从 Audiobookshelf 导入';
 
   @override
-  String get chapterSourceManual => 'Edited in BookOrbit';
+  String get chapterSourceManual => '在 BookOrbit 中编辑';
 
   @override
   String chapterSourceManualBy(String name) {
-    return 'Edited by $name';
+    return '由 $name 编辑';
   }
 
   @override
-  String get chapterSourceNone => 'No chapters yet';
+  String get chapterSourceNone => '还没有章节';
 
   @override
-  String get chapterProtected => 'Protected from rescans';
+  String get chapterProtected => '不受重新扫描影响';
 
   @override
-  String get chapterNotProtected => 'A rescan can replace these';
+  String get chapterNotProtected => '重新扫描可能会替换这些章节';
 
   @override
-  String get chapterProtectOnSave => 'Protect from rescans';
+  String get chapterProtectOnSave => '不受重新扫描影响';
 
   @override
-  String get chapterGetFrom => 'Get Chapters From';
+  String get chapterGetFrom => '获取章节来源';
 
   @override
-  String get chapterFromFiles => 'The audio files';
+  String get chapterFromFiles => '音频文件';
 
   @override
-  String get chapterFromEbookToc => 'The e-book\'s contents';
+  String get chapterFromEbookToc => '电子书的目录';
 
   @override
-  String get chapterFromReadAlong => 'The read along';
+  String get chapterFromReadAlong => '跟读';
 
   @override
-  String get chapterFromHistory => 'Earlier versions';
+  String get chapterFromHistory => '早期版本';
 
   @override
-  String get chapterHistoryTitle => 'Earlier versions';
+  String get chapterHistoryTitle => '早期版本';
 
   @override
-  String get chapterHistoryEmpty => 'Saved versions show up here.';
+  String get chapterHistoryEmpty => '已保存的版本会显示在这里。';
 
   @override
   String chapterHistoryBy(String source, String name) {
-    return '$source by $name';
+    return '$source，由 $name 编辑';
   }
 
   @override
-  String get chapterReadingFiles => 'Reading the audio files...';
+  String get chapterReadingFiles => '正在读取音频文件...';
 
   @override
-  String get chapterRevertToFiles => 'Revert to Files';
+  String get chapterRevertToFiles => '恢复为文件中的章节';
 
   @override
-  String get chapterRevertTitle => 'Go back to the chapters in the files?';
+  String get chapterRevertTitle => '恢复为文件中的章节？';
 
   @override
   String get chapterRevertMessage =>
-      'BookOrbit reads the chapters in the audio files again and stops protecting them from rescans. Unsaved edits are lost. The current list stays in the earlier versions.';
+      'BookOrbit 会重新读取音频文件中的章节，并不再保护它们免受重新扫描影响。未保存的编辑会丢失。当前的列表会保留在早期版本中。';
 
   @override
-  String get chapterReverted => 'Chapters set back to the audio files';
+  String get chapterReverted => '章节已恢复为音频文件中的内容';
 
   @override
-  String get chapterWriteFiles => 'Write to Files';
+  String get chapterWriteFiles => '写入文件';
 
   @override
-  String get chapterWriteTitle => 'Write the chapters into the audio files?';
+  String get chapterWriteTitle => '把章节写入音频文件？';
 
   @override
   String chapterWriteMessage(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'This rewrites the book\'s $count audio files with these chapters.',
-      one: 'This rewrites the book\'s audio file with these chapters.',
+      other: '这会用这些章节重写这本书的 $count 个音频文件。',
     );
-    return '$_temp0 The audio itself is copied unchanged. Phones that already downloaded the book keep their copy until it\'s downloaded again.';
+    return '$_temp0音频本身会原样复制。已经下载了这本书的手机会保留原来的副本，直到重新下载。';
   }
 
   @override
-  String get chapterWriteConfirm => 'Write';
+  String get chapterWriteConfirm => '写入';
 
   @override
-  String get chapterWriting => 'Writing the chapters into the audio files...';
+  String get chapterWriting => '正在把章节写入音频文件...';
 
   @override
   String chapterWritten(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Chapters written into all $count audio files',
-      one: 'Chapters written into the audio file',
+      other: '章节已写入全部 $count 个音频文件',
     );
     return '$_temp0';
   }
 
   @override
   String chapterWrittenPartly(int written, int total) {
-    return 'Chapters written into $written of $total files. The rest were left as they were.';
+    return '章节已写入 $total 个文件中的 $written 个。其余文件保持原样。';
   }
 
   @override
-  String get chapterStaleTitle => 'These chapters changed';
+  String get chapterStaleTitle => '这些章节已发生变化';
 
   @override
   String get chapterStaleMessage =>
-      'Someone else saved these chapters after you opened them. Reload to see their version. Your edits stay until you do.';
+      '在你打开之后，有其他人保存了这些章节。请重新加载以查看他们的版本。在此之前，你的编辑会保留。';
 
   @override
-  String get chapterReload => 'Reload';
+  String get chapterReload => '重新加载';
 
   @override
-  String get chapterKeepEditing => 'Keep editing';
+  String get chapterKeepEditing => '继续编辑';
 
   @override
-  String get matchExplicitYes => 'Marked explicit';
+  String get matchExplicitYes => '已标记为含不宜内容';
 
   @override
-  String get matchExplicitNo => 'Not explicit';
+  String get matchExplicitNo => '不含不宜内容';
 
   @override
-  String get matchAbridgedYes => 'Abridged';
+  String get matchAbridgedYes => '删节版';
 
   @override
-  String get matchAbridgedNo => 'Unabridged';
+  String get matchAbridgedNo => '未删节版';
 
   @override
   String boQuickMatchBody(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'these $count books',
-      one: 'this book',
+      other: '这 $count 本书',
     );
-    return 'BookOrbit looks up $_temp0 and fills in what it finds, following its metadata settings.';
+    return 'BookOrbit 会按照元数据设置查找$_temp0，并填入找到的内容。';
   }
 
   @override
-  String get boQuickMatchIgnoreCache => 'Ask every source again';
+  String get boQuickMatchIgnoreCache => '重新询问每个来源';
 
   @override
-  String get boQuickMatchIgnoreCacheHint =>
-      'Skips saved answers. Slower, and uses more of each source\'s request limit.';
+  String get boQuickMatchIgnoreCacheHint => '跳过已保存的结果。速度较慢，并且会占用每个来源更多的请求额度。';
 
   @override
   String boAdminServerCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count mail servers',
-      one: '1 mail server',
-      zero: 'None yet',
+      other: '$count 台邮件服务器',
+      zero: '暂无',
     );
     return '$_temp0';
   }
 
   @override
-  String get boEmailTitle => 'Send by email';
+  String get boEmailTitle => '通过邮件发送';
 
   @override
-  String get boEmailSubtitle =>
-      'Devices, mail servers and templates for sending books';
+  String get boEmailSubtitle => '用于发送书籍的设备、邮件服务器和模板';
 
   @override
-  String get boEmailTabDevices => 'Devices';
+  String get boEmailTabDevices => '设备';
 
   @override
-  String get boEmailTabServers => 'Mail servers';
+  String get boEmailTabServers => '邮件服务器';
 
   @override
-  String get boEmailTabTemplates => 'Templates';
+  String get boEmailTabTemplates => '模板';
 
   @override
-  String get boEmailTabHistory => 'History';
+  String get boEmailTabHistory => '历史';
 
   @override
-  String get boEmailName => 'Name';
+  String get boEmailName => '名称';
 
   @override
   String boEmailDeleteTitle(String name) {
-    return 'Delete $name?';
+    return '删除 $name？';
   }
 
   @override
-  String get boEmailMakeDefault => 'Make default';
+  String get boEmailMakeDefault => '设为默认';
 
   @override
-  String get boEmailBadgeDefault => 'Default';
+  String get boEmailBadgeDefault => '默认';
 
   @override
-  String get boEmailBadgeShared => 'Shared';
+  String get boEmailBadgeShared => '已共享';
 
   @override
-  String get boEmailBadgeSystem => 'Password resets';
+  String get boEmailBadgeSystem => '密码重置';
 
   @override
-  String get boEmailBadgeBuiltIn => 'Built in';
+  String get boEmailBadgeBuiltIn => '内置';
 
   @override
-  String get boEmailDevicesEmpty =>
-      'No devices yet. Add your e-reader\'s email address to send it books.';
+  String get boEmailDevicesEmpty => '还没有设备。添加你的电子阅读器的邮箱地址，即可向它发送书籍。';
 
   @override
-  String get boEmailAddDevice => 'Add device';
+  String get boEmailAddDevice => '添加设备';
 
   @override
-  String get boEmailNewDevice => 'New device';
+  String get boEmailNewDevice => '新设备';
 
   @override
-  String get boEmailDeviceNameHint => 'My Kindle';
+  String get boEmailDeviceNameHint => '我的 Kindle';
 
   @override
-  String get boEmailDeviceAddress => 'Email address';
+  String get boEmailDeviceAddress => '邮箱地址';
 
   @override
-  String get boEmailDeviceType => 'Device';
+  String get boEmailDeviceType => '设备';
 
   @override
-  String get boEmailDeviceNone => 'Person or inbox';
+  String get boEmailDeviceNone => '个人或收件箱';
 
   @override
   String get boEmailDeviceKindle => 'Kindle';
@@ -13558,961 +14352,1686 @@ class AppLocalizationsZh extends AppLocalizations {
   String get boEmailDeviceKobo => 'Kobo';
 
   @override
-  String get boEmailDeviceOther => 'Other e-reader';
+  String get boEmailDeviceOther => '其他电子阅读器';
 
   @override
   String get boEmailKindleHint =>
-      'Kindle gets the subject \"convert\" and only takes EPUB and PDF by email.';
+      'Kindle 会收到主题为“convert”的邮件，并且通过邮件只接受 EPUB 和 PDF。';
 
   @override
   String boEmailKindleApprove(String address) {
-    return 'Kindle drops mail from addresses it doesn\'t know. In Amazon\'s Personal Document Settings, add $address to the approved list.';
+    return 'Kindle 会丢弃来自它不认识的地址的邮件。请在亚马逊的“个人文档设置”中，把 $address 加入已批准列表。';
   }
 
   @override
-  String get boEmailKindleApproveNoServer =>
-      'Add a mail server first to see the address Kindle needs to approve.';
+  String get boEmailKindleApproveNoServer => '请先添加一台邮件服务器，才能看到 Kindle 需要批准的地址。';
 
   @override
-  String get boEmailFormat => 'Format';
+  String get boEmailFormat => '格式';
 
   @override
-  String get boEmailFormatPrimary => 'Book\'s main file';
+  String get boEmailFormatPrimary => '书籍的主文件';
 
   @override
-  String get boEmailFormatHint =>
-      'A book without this format gets its main file.';
+  String get boEmailFormatHint => '没有此格式的书会发送它的主文件。';
 
   @override
-  String get boEmailReadAlong => 'Read along books';
+  String get boEmailReadAlong => '跟读书籍';
 
   @override
-  String get boEmailReadAlongAuto => 'Automatic';
+  String get boEmailReadAlongAuto => '自动';
 
   @override
-  String get boEmailReadAlongAutoHint =>
-      'Text only when a copy can be made, otherwise the original.';
+  String get boEmailReadAlongAutoHint => '能制作副本时只发送文字，否则发送原文件。';
 
   @override
-  String get boEmailReadAlongText => 'Text only';
+  String get boEmailReadAlongText => '仅文字';
 
   @override
-  String get boEmailReadAlongTextHint =>
-      'Narration removed. Small enough for email.';
+  String get boEmailReadAlongTextHint => '已去除旁白。小到可以通过邮件发送。';
 
   @override
-  String get boEmailReadAlongOriginal => 'With narration';
+  String get boEmailReadAlongOriginal => '含旁白';
 
   @override
   String get boEmailReadAlongOriginalHint =>
-      'Keeps the narration. Often 100 MB or more, over most mail servers\' limits.';
+      '保留旁白。通常有 100 MB 或更大，超出大多数邮件服务器的限制。';
 
   @override
-  String get boEmailTemplate => 'Template';
+  String get boEmailTemplate => '模板';
 
   @override
-  String get boEmailTemplateYourDefault => 'Your default';
+  String get boEmailTemplateYourDefault => '你的默认模板';
 
   @override
-  String get boEmailTemplateKindleHint =>
-      'Kindle never shows the message, so it skips the template.';
+  String get boEmailTemplateKindleHint => 'Kindle 从不显示邮件内容，所以会跳过模板。';
 
   @override
-  String get boEmailDefaultDevice => 'Default device';
+  String get boEmailDefaultDevice => '默认设备';
 
   @override
-  String get boEmailDefaultDeviceHint => 'Picked first when you send a book.';
+  String get boEmailDefaultDeviceHint => '发送书籍时会优先选中。';
 
   @override
-  String get boEmailSendTest => 'Send a test email';
+  String get boEmailSendTest => '发送测试邮件';
 
   @override
-  String get boEmailTestSubject => 'Test email from Absorb';
+  String get boEmailTestSubject => '来自 Absorb 的测试邮件';
 
   @override
   String boEmailTestBody(String name) {
-    return 'This is a test from Absorb. If you can read it, books sent to $name will arrive here too.';
+    return '这是来自 Absorb 的测试邮件。如果你能读到它，发送给 $name 的书籍也能送达这里。';
   }
 
   @override
   String boEmailTestSent(String name) {
-    return 'Test email sent to $name';
+    return '测试邮件已发送给 $name';
   }
 
   @override
   String boEmailTestFailed(String error) {
-    return 'The test email didn\'t go out: $error';
+    return '测试邮件没有发出：$error';
   }
 
   @override
-  String get boEmailDeleteDevice => 'Delete device';
+  String get boEmailDeleteDevice => '删除设备';
 
   @override
-  String get boEmailDeleteDeviceBody => 'Its send history stays.';
+  String get boEmailDeleteDeviceBody => '它的发送历史会保留。';
 
   @override
-  String get boEmailDeviceRequired => 'Enter a name and an email address';
+  String get boEmailDeviceRequired => '请输入名称和邮箱地址';
 
   @override
-  String get boEmailLastSendFailed => 'Last send failed';
+  String get boEmailLastSendFailed => '上次发送失败';
 
   @override
-  String get boEmailGroups => 'Groups';
+  String get boEmailGroups => '分组';
 
   @override
-  String get boEmailGroupsHint => 'Send to several devices at once.';
+  String get boEmailGroupsHint => '一次发送到多台设备。';
 
   @override
-  String get boEmailNewGroup => 'New group';
+  String get boEmailNewGroup => '新分组';
 
   @override
-  String get boEmailGroupNameHint => 'Book club';
+  String get boEmailGroupNameHint => '读书会';
 
   @override
-  String get boEmailGroupMembers => 'Devices in this group';
+  String get boEmailGroupMembers => '此分组中的设备';
 
   @override
-  String get boEmailGroupMembersEmpty => 'Add a device first.';
+  String get boEmailGroupMembersEmpty => '请先添加一台设备。';
 
   @override
   String boEmailGroupMemberCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count devices',
-      one: '1 device',
-      zero: 'No devices',
+      other: '$count 台设备',
+      zero: '没有设备',
     );
     return '$_temp0';
   }
 
   @override
-  String get boEmailDeleteGroup => 'Delete group';
+  String get boEmailDeleteGroup => '删除分组';
 
   @override
-  String get boEmailDeleteGroupBody => 'The devices in it stay.';
+  String get boEmailDeleteGroupBody => '其中的设备会保留。';
 
   @override
-  String get boEmailGroupRequired => 'Enter a group name';
+  String get boEmailGroupRequired => '请输入分组名称';
 
   @override
-  String get boEmailServersEmptyManage =>
-      'No mail servers yet. Add one to start sending books.';
+  String get boEmailServersEmptyManage => '还没有邮件服务器。添加一台，即可开始发送书籍。';
 
   @override
-  String get boEmailServersEmpty =>
-      'No mail servers yet. Ask an admin to add one.';
+  String get boEmailServersEmpty => '还没有邮件服务器。请让管理员添加一台。';
 
   @override
-  String get boEmailAddServer => 'Add mail server';
+  String get boEmailAddServer => '添加邮件服务器';
 
   @override
-  String get boEmailNewServer => 'New mail server';
+  String get boEmailNewServer => '新邮件服务器';
 
   @override
-  String get boEmailServerPresetOther => 'Other';
+  String get boEmailServerPresetOther => '其他';
 
   @override
-  String get boEmailServerPresetHint =>
-      'A preset fills in the host, port and security. You can still change them.';
+  String get boEmailServerPresetHint => '预设会填入主机、端口和安全设置。你仍然可以修改。';
 
   @override
-  String get boEmailServerHost => 'Host';
+  String get boEmailServerHost => '主机';
 
   @override
-  String get boEmailServerPort => 'Port';
+  String get boEmailServerPort => '端口';
 
   @override
-  String get boEmailServerSecurity => 'Security';
+  String get boEmailServerSecurity => '安全性';
 
   @override
-  String get boEmailServerSecurityNone => 'None';
+  String get boEmailServerSecurityNone => '无';
 
   @override
-  String get boEmailServerSecurityHint =>
-      'STARTTLS on port 587, SSL/TLS on 465.';
+  String get boEmailServerSecurityHint => '587 端口使用 STARTTLS，465 端口使用 SSL/TLS。';
 
   @override
-  String get boEmailServerNeedsPassword => 'Signs in with a password';
+  String get boEmailServerNeedsPassword => '使用密码登录';
 
   @override
-  String get boEmailServerUsername => 'Username';
+  String get boEmailServerUsername => '用户名';
 
   @override
-  String get boEmailServerPassword => 'Password';
+  String get boEmailServerPassword => '密码';
 
   @override
-  String get boEmailServerAppPassword => 'App password';
+  String get boEmailServerAppPassword => '应用专用密码';
 
   @override
-  String get boEmailServerPasswordKeep => 'Saved. Type to replace it';
+  String get boEmailServerPasswordKeep => '已保存。输入内容即可替换';
 
   @override
   String get boEmailServerAppPasswordHint =>
-      'Gmail and iCloud need an app password, not your account password.';
+      'Gmail 和 iCloud 需要应用专用密码，而不是你的账户密码。';
 
   @override
-  String get boEmailServerFromName => 'From name';
+  String get boEmailServerFromName => '发件人名称';
 
   @override
-  String get boEmailServerFromAddress => 'From address';
+  String get boEmailServerFromAddress => '发件地址';
 
   @override
-  String get boEmailServerFromAddressHint =>
-      'Kindle owners need to approve this address.';
+  String get boEmailServerFromAddressHint => 'Kindle 用户需要批准此地址。';
 
   @override
-  String get boEmailServerShare => 'Share with everyone';
+  String get boEmailServerShare => '与所有人共享';
 
   @override
-  String get boEmailServerShareHint =>
-      'Other people can send books through this server without seeing the password.';
+  String get boEmailServerShareHint => '其他人可以通过这台服务器发送书籍，而看不到密码。';
 
   @override
-  String get boEmailServerSystem => 'Send password resets and sign-in links';
+  String get boEmailServerSystem => '发送密码重置和登录链接';
 
   @override
-  String get boEmailServerSystemHint =>
-      'The server BookOrbit uses for its own mail.';
+  String get boEmailServerSystemHint => 'BookOrbit 自己发邮件时使用的服务器。';
 
   @override
-  String get boEmailServerVerifyTls => 'Check the server\'s certificate';
+  String get boEmailServerVerifyTls => '检查服务器的证书';
 
   @override
-  String get boEmailServerVerifyTlsHint =>
-      'Turn this off only for a server on your own network with a self-signed certificate.';
+  String get boEmailServerVerifyTlsHint => '只有在你自己网络里使用自签名证书的服务器时才关闭此项。';
 
   @override
-  String get boEmailServerTest => 'Test connection';
+  String get boEmailServerTest => '测试连接';
 
   @override
-  String get boEmailServerTestSaveFirst => 'Save first, then test';
+  String get boEmailServerTestSaveFirst => '请先保存，再测试';
 
   @override
-  String get boEmailServerTestOk => 'Connected';
+  String get boEmailServerTestOk => '已连接';
 
   @override
   String boEmailServerTestFailed(String error) {
-    return 'Can\'t connect: $error';
+    return '无法连接：$error';
   }
 
   @override
-  String get boEmailServerDelete => 'Delete mail server';
+  String get boEmailServerDelete => '删除邮件服务器';
 
   @override
-  String get boEmailServerDeleteBody => 'Everyone it\'s shared with loses it.';
+  String get boEmailServerDeleteBody => '与它共享的所有人都会失去它。';
 
   @override
-  String get boEmailServerSystemFirst =>
-      'Turn off password resets on this server before deleting it.';
+  String get boEmailServerSystemFirst => '请先在这台服务器上关闭密码重置，再删除它。';
 
   @override
-  String get boEmailServerRequired => 'Enter a name and a host';
+  String get boEmailServerRequired => '请输入名称和主机';
 
   @override
-  String get boEmailServerNotYours =>
-      'Someone else added this server. Only they can change it.';
+  String get boEmailServerNotYours => '这台服务器是其他人添加的。只有他们可以修改。';
 
   @override
-  String get boEmailTemplatesEmpty => 'No templates yet.';
+  String get boEmailTemplatesEmpty => '还没有模板。';
 
   @override
-  String get boEmailNewTemplate => 'New template';
+  String get boEmailNewTemplate => '新模板';
 
   @override
-  String get boEmailTemplateSubject => 'Subject';
+  String get boEmailTemplateSubject => '主题';
 
   @override
-  String get boEmailTemplateMessage => 'Message';
+  String get boEmailTemplateMessage => '正文';
 
   @override
-  String get boEmailTemplateInsert => 'Insert';
+  String get boEmailTemplateInsert => '插入';
 
   @override
-  String get boEmailTemplateInsertHint =>
-      'Goes in where the cursor is. Details a book doesn\'t have print nothing.';
+  String get boEmailTemplateInsertHint => '插入到光标所在位置。书籍没有的详情不会输出任何内容。';
 
   @override
-  String get boEmailVarBook => 'Book';
+  String get boEmailVarBook => '书籍';
 
   @override
-  String get boEmailVarFile => 'File';
+  String get boEmailVarFile => '文件';
 
   @override
-  String get boEmailVarOther => 'Other';
+  String get boEmailVarOther => '其他';
 
   @override
-  String get boEmailTemplatePreview => 'Preview';
+  String get boEmailTemplatePreview => '预览';
 
   @override
-  String get boEmailTemplatePreviewNone =>
-      'Send a book once to preview a template with it.';
+  String get boEmailTemplatePreviewNone => '发送一次书籍后，即可用它预览模板。';
 
   @override
   String boEmailTemplateAttached(String name) {
-    return 'Attached: $name';
+    return '附件：$name';
   }
 
   @override
-  String get boEmailTemplateBuiltIn => 'Built in. Only an admin can change it.';
+  String get boEmailTemplateBuiltIn => '内置。只有管理员可以修改。';
 
   @override
-  String get boEmailTemplateKindleNote =>
-      'Kindle never shows a template. It always gets the subject \"convert\".';
+  String get boEmailTemplateKindleNote => 'Kindle 从不显示模板。它收到的主题始终是“convert”。';
 
   @override
-  String get boEmailTemplateDelete => 'Delete template';
+  String get boEmailTemplateDelete => '删除模板';
 
   @override
-  String get boEmailTemplateDeleteBody =>
-      'Devices that use it go back to your default template.';
+  String get boEmailTemplateDeleteBody => '使用它的设备会改回你的默认模板。';
 
   @override
-  String get boEmailTemplateRequired => 'Enter a name and a subject';
+  String get boEmailTemplateRequired => '请输入名称和主题';
 
   @override
-  String get boEmailHistoryEmpty => 'Nothing sent yet.';
+  String get boEmailHistoryEmpty => '还没有发送过任何内容。';
 
   @override
-  String get boEmailHistoryAll => 'All';
+  String get boEmailHistoryAll => '全部';
 
   @override
-  String get boEmailHistoryEveryone => 'Everyone';
+  String get boEmailHistoryEveryone => '所有人';
 
   @override
-  String get boEmailStatusSent => 'Sent';
+  String get boEmailStatusSent => '已发送';
 
   @override
-  String get boEmailStatusSending => 'Sending';
+  String get boEmailStatusSending => '正在发送';
 
   @override
   String boEmailStatusRetrying(int attempt) {
-    return 'Trying again ($attempt)';
+    return '正在重试 ($attempt)';
   }
 
   @override
-  String get boEmailStatusFailed => 'Failed';
+  String get boEmailStatusFailed => '失败';
 
   @override
   String boEmailTo(String name) {
-    return 'To $name';
+    return '发给 $name';
   }
 
   @override
-  String get boEmailResend => 'Send again';
+  String get boEmailResend => '再次发送';
 
   @override
-  String get boEmailResent => 'Sending again';
+  String get boEmailResent => '正在再次发送';
 
   @override
-  String get boEmailForget => 'Remove from history';
+  String get boEmailForget => '从历史中移除';
 
   @override
-  String get boEmailLoadMore => 'Load more';
+  String get boEmailLoadMore => '加载更多';
 
   @override
-  String get boEmailUnknownBook => 'Deleted book';
+  String get boEmailUnknownBook => '已删除的书籍';
 
   @override
-  String get boEmailSendNoServer =>
-      'No mail server is set up on this server yet.';
+  String get boEmailSendNoServer => '这台服务器上还没有设置邮件服务器。';
 
   @override
-  String get boEmailSendAskAdmin => 'Ask an admin to add one.';
+  String get boEmailSendAskAdmin => '请让管理员添加一台。';
 
   @override
-  String get boEmailSendNoDevices => 'Add a device to send this book to.';
+  String get boEmailSendNoDevices => '请添加一台设备，用来发送这本书。';
 
   @override
-  String get boEmailSendOptions => 'Options';
+  String get boEmailSendOptions => '选项';
 
   @override
-  String get boEmailSendFormatEach => 'Each device\'s own';
+  String get boEmailSendFormatEach => '各设备自己的格式';
 
   @override
-  String get boEmailSendServer => 'Mail server';
+  String get boEmailSendServer => '邮件服务器';
 
   @override
-  String get boEmailSendButton => 'Send';
+  String get boEmailSendButton => '发送';
 
   @override
   String boEmailSendGets(String format, String size) {
-    return 'Gets $format · $size';
+    return '收到 $format · $size';
   }
 
   @override
   String boEmailSendMissing(String format, String got) {
-    return 'No $format, gets the $got';
+    return '没有 $format，将收到 $got';
   }
 
   @override
   String boEmailSendKindleRejects(String format) {
-    return 'Kindle doesn\'t take $format by email';
+    return 'Kindle 不接受通过邮件发送的 $format';
   }
 
   @override
   String boEmailSendOverKindle(String size) {
-    return '$size, over Kindle\'s 50 MB limit';
+    return '$size，超出 Kindle 的 50 MB 限制';
   }
 
   @override
   String boEmailSendOverGmail(String size) {
-    return '$size, over Gmail\'s 25 MB limit';
+    return '$size，超出 Gmail 的 25 MB 限制';
   }
 
   @override
+  String get boEmailSendTextOnly => '将收到仅文字的 EPUB，不含旁白';
+
+  @override
   String boEmailSendNarrated(String size) {
-    return 'Gets the narrated copy · $size';
+    return '将收到含旁白的副本 · $size';
   }
 
   @override
   String boEmailSendHanding(String server) {
-    return 'Sending through $server';
+    return '正在通过 $server 发送';
   }
 
   @override
   String boEmailSendAccepted(String server) {
-    return 'Sent through $server';
+    return '已通过 $server 发送';
   }
 
   @override
   String boEmailSendFailedLine(String error) {
-    return 'Didn\'t send: $error';
+    return '没有发送出去：$error';
   }
 
   @override
-  String get boEmailSendStillGoing =>
-      'Still sending. You\'ll get a notification when it\'s done.';
+  String get boEmailSendStillGoing => '仍在发送。完成后你会收到通知。';
 
   @override
-  String get boEmailKindleOriginal =>
-      'A Kindle can\'t take the narrated copy. Set it to text only.';
+  String get boEmailKindleOriginal => 'Kindle 无法接收含旁白的副本。请改选“仅文字”。';
 
   @override
-  String get boEmailNoCopy => 'Couldn\'t make a copy without the narration.';
+  String get boEmailNoCopy => '无法制作不含旁白的副本。';
 
   @override
-  String get boForgotLink => 'Forgot password?';
+  String get boForgotLink => '忘记密码？';
 
   @override
-  String get boForgotTitle => 'Reset your password';
+  String get boForgotTitle => '重置你的密码';
 
   @override
-  String get boForgotBody =>
-      'Enter the email on your account and the server will send you a link to choose a new password.';
+  String get boForgotBody => '输入你账户上的邮箱，服务器会给你发送一个用来选择新密码的链接。';
 
   @override
-  String get boForgotSend => 'Send link';
+  String get boForgotSend => '发送链接';
 
   @override
-  String get boForgotSent =>
-      'If that email is on an account, a link is on its way. Open it to choose a new password, then sign in here.';
+  String get boForgotSent => '如果该邮箱属于某个账户，链接已在发送途中。打开链接选择新密码，然后在这里登录。';
 
   @override
-  String get boForgotNotSetUp =>
-      'This server isn\'t set up to send email. Ask whoever runs it for a password link.';
+  String get boForgotNotSetUp => '这台服务器没有设置发送邮件。请向管理员索取密码链接。';
 
   @override
-  String get boForgotTooMany => 'Too many tries. Wait a while and try again.';
+  String get boForgotTooMany => '尝试次数过多。请稍等一会儿再试。';
 
   @override
-  String get boActivityTitle => 'Reading activity';
+  String get boActivityTitle => '阅读动态';
 
   @override
-  String get boActivityPrivate => 'Keeps their reading activity private';
+  String get boActivityPrivate => '不公开他们的阅读动态';
 
   @override
-  String get boActivitySharesSummary =>
-      'Shares a summary. They can see when you view it.';
+  String get boActivitySharesSummary => '分享摘要。你查看时他们能看到。';
 
   @override
-  String get boActivitySharesDetails =>
-      'Shares details, including books. They can see when you view it.';
+  String get boActivitySharesDetails => '分享详情，包括书籍。你查看时他们能看到。';
 
   @override
-  String get boActivityNotice => 'This person can see that you viewed this.';
+  String get boActivityNotice => '对方可以看到你查看过这里。';
 
   @override
-  String get boActivityNowPrivate =>
-      'This person isn\'t sharing their reading activity anymore.';
+  String get boActivityNowPrivate => '此人不再分享他们的阅读动态了。';
 
   @override
-  String get boActivityLoadFailed => 'Couldn\'t load reading activity.';
+  String get boActivityLoadFailed => '无法加载阅读动态。';
 
   @override
-  String get boActivityEmpty => 'No reading in this period';
+  String get boActivityEmpty => '这段时间没有阅读记录';
 
   @override
-  String get boActivityReadingTime => 'Reading time';
+  String get boActivityReadingTime => '阅读时长';
 
   @override
-  String get boActivitySessions => 'Sessions';
+  String get boActivitySessions => '会话';
 
   @override
-  String get boActivityActiveDays => 'Active days';
+  String get boActivityActiveDays => '活跃天数';
 
   @override
-  String get boActivityStarted => 'Books started';
+  String get boActivityStarted => '已开始的书籍';
 
   @override
-  String get boActivityFinished => 'Books finished';
+  String get boActivityFinished => '已完成的书籍';
 
   @override
-  String get boActivityTrend => 'Daily reading';
+  String get boActivityTrend => '每日阅读';
 
   @override
-  String get boActivitySources => 'Read on';
+  String get boActivitySources => '阅读平台';
 
   @override
-  String get boActivityFormats => 'Formats';
+  String get boActivityFormats => '格式';
 
   @override
-  String get boActivityGenres => 'Genres';
+  String get boActivityGenres => '分类';
 
   @override
-  String get boActivityTopBooks => 'Most read';
+  String get boActivityTopBooks => '读得最多';
 
   @override
-  String get boActivityRecentBooks => 'Recently read';
+  String get boActivityRecentBooks => '最近阅读';
 
   @override
-  String get boActivityTopAuthors => 'Top authors';
+  String get boActivityTopAuthors => '热门作者';
 
   @override
-  String get boActivityTopGenres => 'Top genres';
+  String get boActivityTopGenres => '热门分类';
 
   @override
-  String get boActivityTopSeries => 'Top series';
+  String get boActivityTopSeries => '热门系列';
 
   @override
-  String get boActivityTopNarrators => 'Top narrators';
+  String get boActivityTopNarrators => '热门旁白';
 
   @override
-  String get boActivityUntitled => 'Untitled book';
+  String get boActivityUntitled => '无标题的书';
 
   @override
-  String get boActivitySourceWeb => 'Web reader';
+  String get boActivitySourceWeb => '网页阅读器';
 
   @override
-  String get boActivitySourceIos => 'iOS app';
+  String get boActivitySourceIos => 'iOS 应用';
 
   @override
   String get boActivitySourceWatch => 'Apple Watch';
 
   @override
-  String get boActivitySourceAndroid => 'Android app';
+  String get boActivitySourceAndroid => 'Android 应用';
 
   @override
-  String get boActivitySourceManual => 'Manual';
+  String get boActivitySourceManual => '手动';
 
   @override
-  String get boActivitySourceUnknown => 'Unknown';
+  String get boActivitySourceUnknown => '未知';
 
   @override
-  String get boActivityGenreSciFi => 'Science fiction';
+  String get boActivityGenreSciFi => '科幻';
 
   @override
-  String get boActivityGenreFantasy => 'Fantasy';
+  String get boActivityGenreFantasy => '奇幻';
 
   @override
-  String get boActivityGenreMystery => 'Mystery and thriller';
+  String get boActivityGenreMystery => '悬疑与惊悚';
 
   @override
-  String get boActivityGenreRomance => 'Romance';
+  String get boActivityGenreRomance => '言情';
 
   @override
-  String get boActivityGenreHorror => 'Horror';
+  String get boActivityGenreHorror => '恐怖';
 
   @override
-  String get boActivityGenreHistory => 'History and biography';
+  String get boActivityGenreHistory => '历史与传记';
 
   @override
-  String get boActivityGenreScience => 'Science and technology';
+  String get boActivityGenreScience => '科学与技术';
 
   @override
-  String get boActivityGenreBusiness => 'Business and economics';
+  String get boActivityGenreBusiness => '商业与经济';
 
   @override
-  String get boActivityGenreSelf => 'Self-development';
+  String get boActivityGenreSelf => '自我提升';
 
   @override
-  String get boActivityGenreSociety => 'Society and culture';
+  String get boActivityGenreSociety => '社会与文化';
 
   @override
-  String get boActivityGenreChildren => 'Children and young adult';
+  String get boActivityGenreChildren => '儿童与青少年';
 
   @override
-  String get boActivityGenreComics => 'Comics and graphic novels';
+  String get boActivityGenreComics => '漫画与图像小说';
 
   @override
-  String get boActivityGenrePoetry => 'Poetry';
+  String get boActivityGenrePoetry => '诗歌';
 
   @override
-  String get boActivityGenreOther => 'Other';
+  String get boActivityGenreOther => '其他';
 
   @override
   String boActivityDays(int count) {
-    return '$count days';
+    return '$count 天';
   }
 
   @override
   String boActivityMinutes(int count) {
-    return '$count min';
+    return '$count 分钟';
   }
 
   @override
   String boActivityHours(double count) {
-    return '$count h';
+    return '$count 小时';
   }
 
   @override
-  String get loginBoKeyOrLink => 'API key or magic link';
+  String get loginBoKeyOrLink => 'API 密钥或魔法链接';
 
   @override
   String get loginBoKeyOrLinkDescription =>
-      'Sign in with an API key from BookOrbit, a magic link, or paste a password link to set your password.';
+      '使用 BookOrbit 的 API 密钥或魔法链接登录，或粘贴密码链接来设置你的密码。';
 
   @override
-  String get boPermLibraryMergeBooks => 'Merge and link books';
+  String get boPermLibraryMergeBooks => '合并和关联书籍';
 
   @override
-  String get boPermLibraryGenerateReadAloud => 'Generate read-aloud books';
+  String get boPermLibraryGenerateReadAloud => '生成跟读书籍';
 
   @override
-  String get boPermApiKeys => 'Create API keys';
+  String get boPermApiKeys => '创建 API 密钥';
 
   @override
-  String get boAdminApiKeysSubtitle =>
-      'Allow keys on this server and cap how long they last';
+  String get boAdminApiKeysSubtitle => '允许此服务器使用密钥，并限制其有效时长';
 
   @override
-  String get boAccountApiKeysSubtitle =>
-      'Keys that sign in without your password';
+  String get boAccountApiKeysSubtitle => '无需密码即可登录的密钥';
 
   @override
-  String get boAccountKeySession => 'Signed in with an API key';
+  String get boAccountKeySession => '已使用 API 密钥登录';
 
   @override
-  String get boAccountKeySessionSubtitle =>
-      'Password, sessions and keys are managed from a password sign-in';
+  String get boAccountKeySessionSubtitle => '修改密码或密钥时，会先要求用密码登录';
 
   @override
-  String get boAccountKeyReadOnly =>
-      'This key is read only, so nothing you do is saved to the server';
+  String get boAccountKeyReadOnly => '此密钥是只读的，所以你的任何操作都不会保存到服务器';
 
   @override
-  String get boUserApiKeysSubtitle =>
-      'Issue a key that signs this person in to Absorb, or revoke theirs';
+  String get boUserApiKeysSubtitle => '为此人签发一个用于登录 Absorb 的密钥，或撤销他们的密钥';
 
   @override
-  String get boApiKeysTitle => 'API keys';
+  String get boApiKeysTitle => 'API 密钥';
 
   @override
   String boApiKeysForUser(String name) {
-    return 'API keys for $name';
+    return '$name 的 API 密钥';
   }
 
   @override
   String get boApiKeysIntro =>
-      'A key signs in without your password, for a script or another Absorb. It can do no more than you can, and you can narrow it further.';
+      '密钥可以在不使用你的密码的情况下登录，用于脚本或另一个 Absorb。它能做的事不会超过你，你还可以进一步缩小它的范围。';
 
   @override
   String boApiKeysIntroAdmin(String name) {
-    return 'A key signs $name in without their password. It can do no more than they can, and runs as them.';
+    return '密钥可以让 $name 不用密码登录。它能做的事不会超过他们，并以他们的身份运行。';
   }
 
   @override
-  String get boApiKeysDisabled => 'API keys are turned off on this server';
+  String get boApiKeysDisabled => '此服务器已关闭 API 密钥';
 
   @override
-  String get boApiKeysNoPermission =>
-      'Your account is not allowed to create API keys. An administrator can grant that, or issue one for you.';
+  String get boApiKeysNoPermission => '你的账户无权创建 API 密钥。管理员可以授予你权限，或为你签发一个。';
 
   @override
   String boApiKeysLimit(int count) {
-    return 'A person can have $count active keys at most. Revoke one to make room.';
+    return '每个人最多可以有 $count 个有效密钥。请先撤销一个，腾出名额。';
   }
 
   @override
-  String get boApiKeysEmpty => 'No API keys yet';
+  String get boApiKeysEmpty => '还没有 API 密钥';
 
   @override
-  String get boApiKeyCreate => 'New key';
+  String get boApiKeyCreate => '新建密钥';
 
   @override
-  String get boApiKeyIssue => 'Issue a key';
+  String get boApiKeyIssue => '签发密钥';
 
   @override
   String boApiKeyIssueFor(String name) {
-    return 'Issue a key for $name';
+    return '为 $name 签发密钥';
   }
 
   @override
-  String get boApiKeyCreateHint =>
-      'The key is shown once, right after it is made.';
+  String get boApiKeyCreateHint => '密钥只会在创建后显示一次。';
 
   @override
-  String get boApiKeyName => 'Name';
+  String get boApiKeyName => '名称';
 
   @override
-  String get boApiKeyNameHint => 'What is this key for?';
+  String get boApiKeyNameHint => '这个密钥是做什么用的？';
 
   @override
-  String get boApiKeyAccess => 'Access';
+  String get boApiKeyAccess => '访问权限';
 
   @override
-  String get boApiKeyAccessRead => 'Read';
+  String get boApiKeyAccessRead => '只读';
 
   @override
-  String get boApiKeyAccessWrite => 'Read and write';
+  String get boApiKeyAccessWrite => '读写';
 
   @override
-  String get boApiKeyAccessReadHint =>
-      'Can look things up but change nothing. Absorb cannot save progress with a read key.';
+  String get boApiKeyAccessReadHint => '可以查看内容，但不能更改任何东西。Absorb 无法用只读密钥保存进度。';
 
   @override
-  String get boApiKeyAccessWriteHint =>
-      'What Absorb needs to save progress, bookmarks and settings.';
+  String get boApiKeyAccessWriteHint => 'Absorb 保存进度、书签和设置所需的权限。';
 
   @override
-  String get boApiKeyExpires => 'Expires';
+  String get boApiKeyExpires => '有效期';
 
   @override
-  String get boApiKeyExpiryNever => 'Never';
+  String get boApiKeyExpiryNever => '永不过期';
 
   @override
   String boApiKeyExpiryDays(int count) {
-    return '$count days';
+    return '$count 天';
   }
 
   @override
   String boApiKeyExpiryCapped(int count) {
-    return 'This server caps keys at $count days.';
+    return '此服务器将密钥的有效期限制为 $count 天。';
   }
 
   @override
-  String get boApiKeyAdmin => 'Administrator access';
+  String get boApiKeyAdmin => '管理员权限';
 
   @override
-  String get boApiKeyAdminHint =>
-      'The key can do everything an administrator can. It cannot be limited to libraries.';
+  String get boApiKeyAdminHint => '此密钥可以做管理员能做的一切，且无法限制在特定媒体库内。';
 
   @override
-  String get boApiKeyPermissions => 'Permissions';
+  String get boApiKeyPermissions => '权限';
 
   @override
-  String get boApiKeyPermissionsHint =>
-      'Pick what the key may use. With none, it can still read the libraries and personal data.';
+  String get boApiKeyPermissionsHint => '选择密钥可以使用的权限。如果一项都不选，它仍然可以读取媒体库和个人数据。';
 
   @override
-  String get boApiKeyAdminHasAll =>
-      'An administrator key has every permission.';
+  String get boApiKeyAdminHasAll => '管理员密钥拥有所有权限。';
 
   @override
-  String get boApiKeyNoGrantable =>
-      'The account has no permissions a key could carry.';
+  String get boApiKeyNoGrantable => '此账户没有可以交给密钥的权限。';
 
   @override
-  String get boApiKeyLibraries => 'Libraries';
+  String get boApiKeyLibraries => '媒体库';
 
   @override
-  String get boApiKeyAllLibraries => 'All libraries';
+  String get boApiKeyAllLibraries => '所有媒体库';
 
   @override
-  String get boApiKeyRename => 'Rename';
+  String get boApiKeyRename => '重命名';
 
   @override
-  String get boApiKeyRegenerate => 'Regenerate';
+  String get boApiKeyRegenerate => '重新生成';
 
   @override
-  String get boApiKeyRegenerateTitle => 'Regenerate this key?';
+  String get boApiKeyRegenerateTitle => '重新生成此密钥？';
 
   @override
   String boApiKeyRegenerateBody(String name) {
-    return '\"$name\" gets a new secret and the old one stops working at once. Anything using the old one has to be updated.';
+    return '“$name”会获得新的密钥值，旧的会立即失效。使用旧密钥的所有地方都需要更新。';
   }
 
   @override
-  String get boApiKeyRevoke => 'Revoke';
+  String get boApiKeyRevoke => '撤销';
 
   @override
-  String get boApiKeyRevokeTitle => 'Revoke this key?';
+  String get boApiKeyRevokeTitle => '撤销此密钥？';
 
   @override
   String boApiKeyRevokeBody(String name) {
-    return '\"$name\" stops working at once. Anything signed in with it is signed out.';
+    return '“$name”会立即失效。用它登录的所有会话都会退出登录。';
   }
 
   @override
-  String get boApiKeyRevoked => 'Key revoked';
+  String get boApiKeyRevoked => '密钥已撤销';
 
   @override
-  String get boApiKeyRevokeAll => 'Revoke all';
+  String get boApiKeyRevokeAll => '全部撤销';
 
   @override
-  String get boApiKeyRevokeAllTitle => 'Revoke every key?';
+  String get boApiKeyRevokeAllTitle => '撤销所有密钥？';
 
   @override
   String boApiKeyRevokeAllBody(int count) {
-    return '$count keys stop working at once. Anything signed in with them is signed out.';
+    return '$count 个密钥会立即失效。用它们登录的所有会话都会退出登录。';
   }
 
   @override
   String boApiKeyRevokedCount(int count) {
-    return '$count keys revoked';
+    return '已撤销 $count 个密钥';
   }
 
   @override
   String boApiKeyRevokedOn(String date) {
-    return 'Revoked $date';
+    return '撤销于 $date';
   }
 
   @override
   String boApiKeyExpiredOn(String date) {
-    return 'Expired $date';
+    return '过期于 $date';
   }
 
   @override
   String boApiKeyExpiresSoon(String date) {
-    return 'Expires soon, on $date';
+    return '即将过期，日期为 $date';
   }
 
   @override
   String boApiKeyExpiresOn(String date) {
-    return 'Expires $date';
+    return '过期时间：$date';
   }
 
   @override
-  String get boApiKeyNeverExpires => 'Never expires';
+  String get boApiKeyNeverExpires => '永不过期';
 
   @override
-  String get boApiKeyNeverUsed => 'Never used';
+  String get boApiKeyNeverUsed => '从未使用';
 
   @override
   String boApiKeyLastUsed(String date) {
-    return 'Last used $date';
+    return '最后使用于 $date';
   }
 
   @override
   String boApiKeyLastUsedFrom(String date, String ip) {
-    return 'Last used $date from $ip';
+    return '最后使用于 $date，来自 $ip';
   }
 
   @override
   String boApiKeyLibrariesOnly(String names) {
-    return 'Only $names';
+    return '仅限 $names';
   }
 
   @override
   String boApiKeyIssuedBy(String name) {
-    return 'Issued by $name';
+    return '签发人：$name';
   }
 
   @override
-  String get boApiKeyAdminBadge => 'Admin';
+  String get boApiKeyAdminBadge => '管理员';
 
   @override
-  String get boApiKeyExpiringBadge => 'Expiring';
+  String get boApiKeyExpiringBadge => '即将过期';
 
   @override
-  String get boApiKeyExpiredBadge => 'Expired';
+  String get boApiKeyExpiredBadge => '已过期';
 
   @override
-  String get boApiKeyRevokedBadge => 'Revoked';
+  String get boApiKeyRevokedBadge => '已撤销';
 
   @override
-  String get boApiKeyRevealHint =>
-      'Copy it now or send it to the other device. It is not shown again.';
+  String get boApiKeyRevealHint => '请现在复制，或发送到另一台设备。之后不会再显示。';
 
   @override
-  String get boApiKeyCopy => 'Copy key';
+  String get boApiKeyCopy => '复制密钥';
 
   @override
-  String get boApiKeyCopied => 'Key copied';
+  String get boApiKeyCopied => '密钥已复制';
 
   @override
-  String get boApiKeySignInElsewhere => 'Sign in on another device';
+  String get boApiKeySignInElsewhere => '在另一台设备上登录';
 
   @override
-  String get boApiKeyRevealWarning =>
-      'This is the only time the key is shown. If it is lost, regenerate it.';
+  String get boApiKeyRevealWarning => '密钥只会显示这一次。如果丢失，请重新生成。';
 
   @override
   String boApiKeyShareDescription(String username) {
-    return 'Open this link or scan the QR code on the other device to sign in to Absorb as $username with this key.';
+    return '在另一台设备上打开此链接或扫描二维码，即可用此密钥以 $username 的身份登录 Absorb。';
   }
 
   @override
   String boApiKeyShareWarning(String name) {
-    return 'Anyone with this link can use the key \"$name\" until it is revoked.';
+    return '在被撤销之前，任何拿到此链接的人都可以使用密钥“$name”。';
   }
 
   @override
-  String get boApiKeyErrorExpiryCap =>
-      'That lifetime is longer than this server allows';
+  String get boApiKeyErrorExpiryCap => '该有效期比此服务器允许的更长';
 
   @override
-  String get boApiKeyErrorOwner =>
-      'This account cannot hold keys right now: it is suspended or not allowed to create them';
+  String get boApiKeyErrorOwner => '此账户目前无法持有密钥：它已被暂停，或无权创建密钥';
 
   @override
-  String get boApiKeyErrorAdminLibraries =>
-      'An administrator key cannot be limited to libraries';
+  String get boApiKeyErrorAdminLibraries => '管理员密钥无法限制在特定媒体库内';
 
   @override
-  String get boApiKeyErrorScope => 'The key asked for more than its owner has';
+  String get boApiKeyErrorScope => '该密钥请求的权限超出了其所有者拥有的范围';
 
   @override
-  String get boApiKeyErrorKeySession =>
-      'Keys cannot be managed from a session that signed in with a key';
+  String get boApiKeyErrorKeySession => '不能在用密钥登录的会话中管理密钥';
 
   @override
-  String get boApiKeySettingsSaved => 'API key settings saved';
+  String get boPasswordSessionTitle => '请登录以继续';
 
   @override
-  String get boApiKeySettingsIntro => 'These apply to every key on the server.';
+  String get boPasswordSessionBody =>
+      'BookOrbit 不允许用 API 密钥执行此操作。登录一次，Absorb 会为下次保存。';
 
   @override
-  String get boApiKeySettingsEnabled => 'Allow API keys';
+  String get boPasswordSessionSignIn => '登录';
 
   @override
-  String get boApiKeySettingsEnabledHint =>
-      'Off turns every key away without revoking any, and stops new ones being made';
+  String boPasswordSessionWith(String provider) {
+    return '使用 $provider 登录';
+  }
 
   @override
-  String get boApiKeySettingsMaxLifetime => 'Longest lifetime';
+  String get boPasswordSessionWrongPassword => '密码不对';
+
+  @override
+  String get boPasswordSessionOtherAccount => '这是另一个账户';
+
+  @override
+  String get boPasswordSessionFailed => '无法登录';
+
+  @override
+  String get boPasswordSessionNoMethods => '此服务器没有可用于登录的密码或单点登录';
+
+  @override
+  String get boPasswordSessionUsed => '正在使用你的密码登录';
+
+  @override
+  String boPasswordSessionUsedWith(String provider) {
+    return '正在使用你的 $provider 登录';
+  }
+
+  @override
+  String get boPasswordSessionNeeded => '这需要用密码登录';
+
+  @override
+  String get coverNotSavedYet => '点击“保存”即可使用此封面';
+
+  @override
+  String get boApiKeySettingsSaved => 'API 密钥设置已保存';
+
+  @override
+  String get boApiKeySettingsIntro => '这些设置适用于服务器上的每一个密钥。';
+
+  @override
+  String get boApiKeySettingsEnabled => '允许 API 密钥';
+
+  @override
+  String get boApiKeySettingsEnabledHint => '关闭后会拒绝所有密钥但不撤销它们，并且不能再创建新的';
+
+  @override
+  String get boApiKeySettingsMaxLifetime => '最长有效期';
 
   @override
   String get boApiKeySettingsMaxLifetimeHint =>
-      'New and regenerated keys cannot last longer than this. Existing keys keep their expiry.';
+      '新建和重新生成的密钥有效期不能超过此值。现有密钥保持原来的有效期。';
 
   @override
-  String get boApiKeySettingsNoLimit => 'No limit';
+  String get boApiKeySettingsNoLimit => '无限制';
 
   @override
-  String get boApiKeySettingsCustom => 'Other';
+  String get boApiKeySettingsCustom => '其他';
 
   @override
-  String get boApiKeySettingsCustomDays => 'Days';
+  String get boApiKeySettingsCustomDays => '天数';
 
   @override
   String boApiKeySettingsCustomRange(int max) {
-    return 'Between 1 and $max days';
+    return '介于 1 到 $max 天之间';
   }
 
   @override
-  String get boUserKeyLink => 'Sign-in link with an API key';
+  String get boUserKeyLink => '带 API 密钥的登录链接';
 
   @override
-  String get boUserKeyLinkSubtitle =>
-      'Makes a key with everything this person has and shows a QR code that signs them in to Absorb';
+  String get boUserKeyLinkSubtitle => '生成一个拥有此人全部权限的密钥，并显示可让他们登录 Absorb 的二维码';
 
   @override
-  String get boApiKeyLinkName => 'Absorb sign-in';
+  String get boApiKeyLinkName => 'Absorb 登录';
 
   @override
   String boApiKeyLinkFor(String name) {
-    return 'Sign-in link for $name';
+    return '$name 的登录链接';
+  }
+
+  @override
+  String get tvSignInTitle => '用手机登录';
+
+  @override
+  String get tvSignInStep1 => '用手机摄像头对准此二维码';
+
+  @override
+  String get tvSignInStep2 => '点击“Open in Absorb”，然后点击“登录电视”';
+
+  @override
+  String get tvSignInNeedsPhone => '手机上的 Absorb 需要已登录，并且和这台电视连着同一个 Wi-Fi。';
+
+  @override
+  String get tvSignInHere => '改为在电视上登录';
+
+  @override
+  String get tvSignInNoNetwork => '这台电视没有联网。请连接 Wi-Fi，以便用手机登录。';
+
+  @override
+  String get tvSignInRetry => '重试';
+
+  @override
+  String get tvHomeEmpty => '还没有可继续的内容。在媒体库或搜索中找点内容，它就会显示在这里。';
+
+  @override
+  String get signInTvTitle => '登录你的电视';
+
+  @override
+  String get signInTvKeyNote =>
+      '电视会获得一个名为 Absorb TV 的专用 API 密钥。你之后可以在“API 密钥”中移除它。';
+
+  @override
+  String get signInTvPasswordNote => '输入你的密码来登录电视。密码会直接发送给电视，不会保存在这部手机上。';
+
+  @override
+  String get signInTvSameKeyNote =>
+      'The TV signs in with the same key as this phone.';
+
+  @override
+  String get signInTvButton => '登录电视';
+
+  @override
+  String get signInTvDone => '你的电视已登录';
+
+  @override
+  String get signInTvNotSignedIn => '请先在这部手机上登录，然后重新扫描电视上的二维码。';
+
+  @override
+  String get signInTvRefused => '电视拒绝了此请求。请重新扫描电视上的二维码。';
+
+  @override
+  String get signInTvBusy => '电视正在登录中';
+
+  @override
+  String get signInTvNoAnswer => '电视没有响应';
+
+  @override
+  String get signInTvUnreachable => '无法连接到电视。请检查这部手机是否在同一个 Wi-Fi 下。';
+
+  @override
+  String get signInTvFailed => '电视无法登录';
+
+  @override
+  String get signInTvKeyFailed => '无法为电视创建密钥';
+
+  @override
+  String get signInTvKeyName => 'Absorb TV';
+
+  @override
+  String signInTvAs(String server, String username) {
+    return '$server，用户 $username';
+  }
+
+  @override
+  String get tvHome => '首页';
+
+  @override
+  String get tvLibrary => '媒体库';
+
+  @override
+  String get tvSearch => '搜索';
+
+  @override
+  String get tvLibraries => '媒体库';
+
+  @override
+  String get tvSortAdded => '最近添加';
+
+  @override
+  String get tvSortTitle => '标题';
+
+  @override
+  String get tvSortAuthor => '作者';
+
+  @override
+  String get tvSortListened => '最近收听';
+
+  @override
+  String get tvNothingHere => '这里没有内容';
+
+  @override
+  String get tvSearchHint => '搜索此媒体库';
+
+  @override
+  String get tvPlay => '播放';
+
+  @override
+  String get tvContinue => '继续';
+
+  @override
+  String get tvNoAudio => '无音频';
+
+  @override
+  String get tvSignedInAs => '已登录';
+
+  @override
+  String get tvSignOut => '退出登录';
+
+  @override
+  String tvBookCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 本书',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tvNowPlayingHint => '长按确认键打开';
+
+  @override
+  String get tvStartOver => '从头开始';
+
+  @override
+  String get tvFinished => '已听完';
+
+  @override
+  String tvNarratedBy(String name) {
+    return '朗读者：$name';
+  }
+
+  @override
+  String tvTimeLeft(String time) {
+    return '剩余 $time';
+  }
+
+  @override
+  String get tvNightMode => '夜间模式';
+
+  @override
+  String get tvAccounts => '账户';
+
+  @override
+  String get tvLayoutHint => '长按确认键拿起一个按钮，用上下键移动，再按确认键放下';
+
+  @override
+  String get tvRead => '阅读';
+
+  @override
+  String get tvOpenInReader => 'Open in reader';
+
+  @override
+  String get tvRefreshed => '已与服务器同步到最新';
+
+  @override
+  String get tvStop => '停止';
+
+  @override
+  String tvSignOutQuestion(String name) {
+    return '在这台电视上让 $name 退出登录？';
+  }
+
+  @override
+  String get tvBooks => '书籍';
+
+  @override
+  String get tvLists => '列表';
+
+  @override
+  String get tvMoreInSeries => '系列中的更多内容';
+
+  @override
+  String get tvPlayback => '播放';
+
+  @override
+  String tvSkipBack(int seconds) {
+    return '快退 $seconds 秒';
+  }
+
+  @override
+  String tvSkipForward(int seconds) {
+    return '快进 $seconds 秒';
+  }
+
+  @override
+  String get tvSleep => '睡眠';
+
+  @override
+  String get tvRewindOff => '恢复播放时不倒回';
+
+  @override
+  String get tvAutoSleepOn => '自动睡眠定时器已开启';
+
+  @override
+  String get tvAutoSleepOff => '自动睡眠定时器已关闭';
+
+  @override
+  String get tvAutoNightOff => '睡眠定时器运行时不启用夜间模式';
+
+  @override
+  String get tvAutoNightHint => '睡眠定时器运行时，遥控器静置这么久后会开启夜间模式。';
+
+  @override
+  String tvDefaultSpeed(String speed) {
+    return '新书的速度 ${speed}x';
+  }
+
+  @override
+  String tvRewindOnResume(int seconds) {
+    return '恢复播放时倒回 $seconds 秒';
+  }
+
+  @override
+  String tvSleepDefault(int minutes) {
+    return '睡眠定时器 $minutes 分钟';
+  }
+
+  @override
+  String tvAutoSleepFrom(String time) {
+    return '从 $time 起';
+  }
+
+  @override
+  String tvAutoSleepUntil(String time) {
+    return '到 $time 为止';
+  }
+
+  @override
+  String tvAutoNightAfter(int minutes) {
+    return '$minutes 分钟后进入夜间模式';
+  }
+
+  @override
+  String get tvLoginTitle => '在这台电视上登录';
+
+  @override
+  String get tvLoginServerHint => '服务器地址，例如 192.168.1.10:13378';
+
+  @override
+  String get tvLoginUsername => '用户名';
+
+  @override
+  String get tvLoginFillIn => '请输入服务器地址和你的用户名';
+
+  @override
+  String tvPodcastCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个播客',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tvPodcastDetails => '播客详情';
+
+  @override
+  String get settingsGroupSpeed => '速度';
+
+  @override
+  String get settingsGroupSkipping => '快进快退';
+
+  @override
+  String get settingsGroupRewind => '恢复播放时倒回';
+
+  @override
+  String playbackSummary(String speed, int back, int forward) {
+    return '${speed}x，快退 $back 秒，快进 $forward 秒';
+  }
+
+  @override
+  String get settingsGroupApp => '应用';
+
+  @override
+  String get settingsGroupLook => '外观';
+
+  @override
+  String get settingsGroupColor => '颜色';
+
+  @override
+  String get settingsGroupCoversAndText => '封面和文字';
+
+  @override
+  String get settingsGroupGoals => '目标';
+
+  @override
+  String get settingsGroupCharts => '图表';
+
+  @override
+  String get settingsGroupPlayer => '播放器';
+
+  @override
+  String get settingsGroupQueue => '队列';
+
+  @override
+  String get settingsGroupLockScreen => '通知和锁屏';
+
+  @override
+  String get settingsGroupSorting => '排序';
+
+  @override
+  String get settingsGroupSleepTriggers => '摇一摇和按键';
+
+  @override
+  String get settingsGroupSleepEnd => '定时结束时';
+
+  @override
+  String get settingsGroupSleepSchedule => '计划';
+
+  @override
+  String get settingsGroupDownloading => '下载';
+
+  @override
+  String get settingsGroupAutoDownloads => '自动下载';
+
+  @override
+  String get settingsGroupStorage => '存储';
+
+  @override
+  String get settingsGroupBrowsing => '浏览';
+
+  @override
+  String get settingsGroupBadges => '标记和按钮';
+
+  @override
+  String get settingsGroupLibraries => '媒体库';
+
+  @override
+  String get settingsGroupHelp => '帮助';
+
+  @override
+  String get settingsGroupContact => '联系我们';
+
+  @override
+  String get settingsGroupLogs => '日志';
+
+  @override
+  String get settingsGroupConnection => '连接';
+
+  @override
+  String get settingsGroupTools => '工具';
+
+  @override
+  String get trueCoverColorsLabel => '真实封面颜色';
+
+  @override
+  String get trueCoverColorsSubtitle => '让每本书的颜色贴近它的封面，而不是做柔化处理';
+
+  @override
+  String get sectionGeneral => '通用';
+
+  @override
+  String get settingsGroupGlow => '光晕';
+
+  @override
+  String get settingsGroupStyle => '样式';
+
+  @override
+  String get settingsGroupPlayerCard => '播放卡片';
+
+  @override
+  String get settingsClassicWording => '经典用语';
+
+  @override
+  String get settingsClassicWordingOnSubtitle =>
+      '使用“Play”“Now Playing”“Finished”';
+
+  @override
+  String get settingsClassicWordingOffSubtitle => '使用“收听”“正在收听”“已完成”';
+
+  @override
+  String get settingsLockRotation => '锁定旋转';
+
+  @override
+  String get settingsLockRotationOnSubtitle => '屏幕保持竖屏';
+
+  @override
+  String get settingsLockRotationOffSubtitle => '屏幕可随设备旋转';
+
+  @override
+  String get settingsDuckInterruptions => '短暂打断时降低音量';
+
+  @override
+  String get settingsDuckInterruptionsOnSubtitle => '通知和提示会降低音量，而不是暂停';
+
+  @override
+  String get settingsDuckInterruptionsOffSubtitle => '通知和提示会暂停播放';
+
+  @override
+  String get settingsAutoDownloadSeries => '自动下载系列';
+
+  @override
+  String get settingsAutoDownloadSeriesOnSubtitle => '开始收听系列中的一本书后，会保持下载后续的书';
+
+  @override
+  String get settingsAutoDownloadSeriesOffSubtitle => '在系列菜单中手动开启系列下载';
+
+  @override
+  String get settingsAutoDownloadShows => 'Auto-download podcasts';
+
+  @override
+  String get settingsAutoDownloadShowsOnSubtitle =>
+      'Starting an episode keeps that podcast\'s next episodes downloaded';
+
+  @override
+  String get settingsAutoDownloadShowsOffSubtitle =>
+      'Turn on downloads yourself from each podcast\'s episode list';
+
+  @override
+  String get backgroundLabel => '背景';
+
+  @override
+  String get expressiveShapesLabel => 'Expressive 形状';
+
+  @override
+  String get expressiveShapesOnSubtitle => '更圆润的形状，按下时会被挤压';
+
+  @override
+  String get expressiveShapesOffSubtitle => '标准的按钮和形状';
+
+  @override
+  String get backgroundPlain => '纯色';
+
+  @override
+  String get glowStrengthLabel => '光晕强度';
+
+  @override
+  String get appColorLabel => '应用颜色';
+
+  @override
+  String get appColorSoftCover => '柔和封面色';
+
+  @override
+  String get appColorTrueCover => '真实封面色';
+
+  @override
+  String get appColorMine => '我的颜色';
+
+  @override
+  String get appColorSoftCoverDescription => '跟随正在播放的书的封面，颜色经过柔化';
+
+  @override
+  String get appColorTrueCoverDescription => '跟随正在播放的书的封面，贴近它的真实颜色';
+
+  @override
+  String get appColorMineDescription => '你选的一种颜色，无论播放什么都不变';
+
+  @override
+  String get appColorCover => '封面';
+
+  @override
+  String get appColorCoverDescription => '跟随正在播放的书的封面。色调强度决定显示多少它的颜色';
+
+  @override
+  String get bookDockJoinTitle => '新书，还是你已有的书？';
+
+  @override
+  String get bookDockJoinHint => '添加到你已有的书中，会把这个文件作为另一种格式放进那本书的文件夹。';
+
+  @override
+  String get bookDockJoinNewBook => '添加为新书';
+
+  @override
+  String get bookDockJoinSameIsbn => '相同 ISBN';
+
+  @override
+  String get bookDockJoinSameTitle => '相同的标题和作者';
+
+  @override
+  String get bookDockJoinLooksSame => '看起来是同一本书';
+
+  @override
+  String bookDockJoinSearch(String library) {
+    return '搜索 $library';
+  }
+
+  @override
+  String get bookDockJoinSearchFailed => '无法搜索此媒体库';
+
+  @override
+  String get bookDockJoinNoMatch => '没有匹配的书';
+
+  @override
+  String bookDockJoined(String title) {
+    return '已作为另一种格式添加到 $title';
+  }
+
+  @override
+  String get breqHoldForReview => '等待审核';
+
+  @override
+  String get breqHoldForReviewHint => '等你检查后再处理，而不是直接进入媒体库';
+
+  @override
+  String get breqGrabbedHeld => '下载已开始。完成后会等待你检查';
+
+  @override
+  String get boSettingsSaved => '设置已保存';
+
+  @override
+  String get boDestinationNone => '无';
+
+  @override
+  String get boDestinationPick => '选择媒体库';
+
+  @override
+  String get boReqSettingsTitle => '请求设置';
+
+  @override
+  String get boReqSettingsSubtitle => '下载、检查，以及请求的去向';
+
+  @override
+  String get boReqAutoSection => '无需询问直接下载';
+
+  @override
+  String get boReqAutoGrab => '无需询问直接下载';
+
+  @override
+  String get boReqAutoGrabHint => '获批的请求会交给 BookOrbit 找到的最佳版本，无需任何人挑选';
+
+  @override
+  String boReqAutoGrabScore(int score) {
+    return '下载所需的最低得分：$score';
+  }
+
+  @override
+  String get boReqAutoRetry => '某个版本失败时尝试下一个';
+
+  @override
+  String boReqAttempts(int count) {
+    return '每个请求的尝试次数：$count';
+  }
+
+  @override
+  String get boReqSearchSection => '再次查找';
+
+  @override
+  String get boReqAutoSearch => '找不到时继续查找';
+
+  @override
+  String get boReqAutoSearchHint => '只有在开启“无需询问直接下载”时才有作用';
+
+  @override
+  String boReqSearchInterval(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours 小时',
+    );
+    return '每 $_temp0再查找一次';
+  }
+
+  @override
+  String boReqSearchMaxAge(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days 天',
+    );
+    return '$_temp0后停止查找';
+  }
+
+  @override
+  String get boReqVerifySection => '检查下载内容';
+
+  @override
+  String get boReqVerify => '对照请求检查下载内容';
+
+  @override
+  String get boReqVerifyHint => '匹配度较低的内容会留在 Book Dock 中，而不是进入媒体库';
+
+  @override
+  String boReqVerifyThreshold(int percent) {
+    return '添加所需的匹配度：$percent%';
+  }
+
+  @override
+  String get boReqFormatsSection => '包含多种格式的下载';
+
+  @override
+  String get boReqFormatsAll => '保留所有格式';
+
+  @override
+  String get boReqFormatsPreferred => '只保留首选格式';
+
+  @override
+  String get boReqDestSection => '请求的去向';
+
+  @override
+  String get boReqDestHint => '在没有人为请求选择媒体库时使用';
+
+  @override
+  String get boReqDestEbooks => '电子书';
+
+  @override
+  String get boReqDestAudiobooks => '有声书';
+
+  @override
+  String get boReqProfilesNote => '版本配置文件需要在 BookOrbit 网页上设置。';
+
+  @override
+  String get boDockSettingsTitle => 'Book Dock 设置';
+
+  @override
+  String get boDockSettingsSubtitle => '文件进入 Book Dock 后会如何处理';
+
+  @override
+  String get boDockPaused => '暂停 Book Dock';
+
+  @override
+  String get boDockPausedHint => '在你关闭此项之前，不再接收和添加文件';
+
+  @override
+  String get boDockFolder => '服务器上的文件夹';
+
+  @override
+  String get boDockLookUp => '在网上查找详情';
+
+  @override
+  String get boDockLookUpHint => '文件到达时搜索其详情';
+
+  @override
+  String get boDockAutoSection => '无需询问直接添加到媒体库';
+
+  @override
+  String get boDockAutoFile => '无需询问直接添加匹配良好的文件';
+
+  @override
+  String get boDockAutoFileHint => '关闭后，每个文件都会留在 Book Dock 中，直到你手动添加';
+
+  @override
+  String boDockAutoThreshold(int percent) {
+    return '所需匹配度：$percent%';
+  }
+
+  @override
+  String get boDockAutoLibrary => '没有目标位置的文件所放入的媒体库';
+
+  @override
+  String get boDockAutoLibraryNone => '无，它们会等你处理';
+
+  @override
+  String get boDockModeSection => '使用的详情';
+
+  @override
+  String get boDockModeSafe => '优先使用找到的详情，其余使用文件自带的';
+
+  @override
+  String get boDockModeFound => '仅使用在网上找到的详情';
+
+  @override
+  String get boDockModeFile => '仅使用文件自带的详情';
+
+  @override
+  String get boDockModeFileHint => '无论匹配程度如何，都会添加每个就绪的文件';
+
+  @override
+  String get boDockUnsortedSection => '没有媒体库的文件';
+
+  @override
+  String get boDockAutoJoin => '添加到匹配的书中';
+
+  @override
+  String get boDockAutoJoinHint =>
+      '只有在它们的 ISBN、ASIN 或提供方 ID 相同时才会添加。仅有标题和作者相同不算。';
+
+  @override
+  String get boDockKeepOriginal => '保留原始文件';
+
+  @override
+  String get boDockKeepOriginalHint => '把文件留在 Book Dock 的文件夹中，供仍在做种的下载客户端使用';
+
+  @override
+  String get upcomingReleasesBulkRescanDates => '重新扫描日期';
+
+  @override
+  String upcomingReleasesBulkDatesChecked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已检查 $count 个日期',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String upcomingReleasesBulkDatesFailed(int count) {
+    return '$count 个失败';
+  }
+
+  @override
+  String get audibleSeriesBulkAddUpcoming => '添加到“即将上架”';
+
+  @override
+  String audibleSeriesBulkAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已将 $count 项添加到“即将上架”',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteFinishedElsewhere => '在其他地方听完时也删除';
+
+  @override
+  String get deleteFinishedElsewhereSubtitle => '在网页端或其他设备上听完后，删除对应的下载';
+
+  @override
+  String lpDeletedFinishedElsewhere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已删除 $count 个在其他地方听完的下载',
+    );
+    return '$_temp0';
   }
 
   @override

@@ -190,6 +190,19 @@ class TranscriptLineStore {
     return out;
   }
 
+  /// The line that begins at [start] with up to [before] lines ahead of it
+  /// and [after] following, silence placeholders left out.
+  List<TranscriptLine> around(String key, double start, int before, int after) {
+    final lines = _cache[key];
+    final idx = lines?.indexWhere((l) => l.start == start) ?? -1;
+    if (lines == null || idx < 0) return const [];
+    final out = <TranscriptLine>[];
+    for (var i = idx - 1; i >= 0 && out.length < before; i--) {
+      if (lines[i].text.trim().isNotEmpty) out.insert(0, lines[i]);
+    }
+    return out..addAll(fromLine(key, start, after + 1));
+  }
+
   /// Total seconds of this item that have been transcribed, gaps excluded.
   /// Silence placeholders count - that stretch is done with either way.
   double preparedSeconds(String key) {

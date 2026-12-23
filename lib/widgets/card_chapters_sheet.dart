@@ -6,10 +6,14 @@ import '../providers/library_provider.dart';
 import '../screens/app_shell.dart';
 import '../services/audio_player_service.dart';
 import '../services/chromecast_service.dart';
+import '../services/jump_undo.dart';
 import '../services/sponsor_skip_service.dart';
 import 'absorbing_shared.dart';
 import 'adaptive_modal.dart';
+import 'expressive.dart';
 import 'overlay_toast.dart';
+import 'tints.dart';
+import 'tonal_book_theme.dart';
 
 void showChaptersSheet({
   required BuildContext context,
@@ -49,7 +53,8 @@ void showChaptersSheet({
     builder: (ctx, sc) {
       if (currentIdx > 0) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          final target = currentIdx * 48.0 - 48;
+          final row = 48.0 + ExpressiveListItem.extraHeight;
+          final target = currentIdx * row - row;
           if (sc.hasClients)
             sc.jumpTo(target.clamp(0, sc.position.maxScrollExtent));
         });
@@ -57,15 +62,15 @@ void showChaptersSheet({
       final l = AppLocalizations.of(ctx)!;
       return Container(
         decoration: BoxDecoration(
-          color: Theme.of(context).bottomSheetTheme.backgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          color: PopupCover.themeFor(context).bottomSheetTheme.backgroundColor,
+          borderRadius: sheetCorners(ctx),
           border: Border(
-            top: BorderSide(color: accent.withValues(alpha: 0.2), width: 1),
+            top: BorderSide(color: PopupCover.themeFor(context).colorScheme.outlineVariant.withValues(alpha: 0.2), width: 1),
           ),
         ),
         child: Column(
           children: [
-            Padding(
+            SheetHandle(child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Container(
                 width: 40,
@@ -77,7 +82,7 @@ void showChaptersSheet({
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-            ),
+            )),
             if (isPlaybackActive && player.currentEpisodeId != null)
               ListenableBuilder(
                 listenable: player,
@@ -87,11 +92,14 @@ void showChaptersSheet({
                   return Expanded(
                     child: Column(
                       children: [
-                        Text(
-                          liveChapters.isNotEmpty
-                              ? l.chaptersCount(liveChapters.length)
-                              : l.podcastSponsorBlockSheetTitle,
-                          style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                        SheetHeader(
+                          centered: true,
+                          child: Text(
+                            liveChapters.isNotEmpty
+                                ? l.chaptersCount(liveChapters.length)
+                                : l.podcastSponsorBlockSheetTitle,
+                            style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                          ),
                         ),
                         _SponsorBlockStatusBar(player: player, accent: accent),
                         const SizedBox(height: 8),
@@ -124,11 +132,14 @@ void showChaptersSheet({
                 },
               )
             else ...[
-              Text(
-                chapters.isNotEmpty
-                    ? l.chaptersCount(chapters.length)
-                    : l.podcastSponsorBlockSheetTitle,
-                style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              SheetHeader(
+                centered: true,
+                child: Text(
+                  chapters.isNotEmpty
+                      ? l.chaptersCount(chapters.length)
+                      : l.podcastSponsorBlockSheetTitle,
+                  style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                ),
               ),
               const SizedBox(height: 8),
               Expanded(
@@ -178,6 +189,15 @@ class CardChaptersList extends StatelessWidget {
   final ScrollController? scrollController;
   final bool closeOnSelection;
 
+  /// Just the chapter's name and length on each row.
+  final bool plain;
+
+  /// Called once a chapter has been picked.
+  final VoidCallback? onSelected;
+
+  /// The height of one row, for scrolling the list to a chapter.
+  static double get rowHeight => 48.0 + ExpressiveListItem.extraHeight;
+
   const CardChaptersList({
     super.key,
     required this.accent,
@@ -191,6 +211,8 @@ class CardChaptersList extends StatelessWidget {
     this.itemId,
     this.scrollController,
     this.closeOnSelection = false,
+    this.plain = false,
+    this.onSelected,
   });
 
   @override
@@ -214,9 +236,14 @@ class CardChaptersList extends StatelessWidget {
         final tt = Theme.of(context).textTheme;
         final cs = Theme.of(context).colorScheme;
         final l = AppLocalizations.of(context)!;
+        final accent = popupAccent(context, this.accent);
 
         return ListView.builder(
           controller: scrollController,
+          // The pop-up list opens scrolled to the current chapter, so its
+          // rows are held to the height that scroll is worked out with. A
+          // desktop draws list rows shorter than a phone does.
+          itemExtent: plain ? rowHeight : null,
           itemCount: chapters.length,
           itemBuilder: (_, i) {
             final chapter = chapters[i] as Map<String, dynamic>;
@@ -224,8 +251,9 @@ class CardChaptersList extends StatelessWidget {
                 chapter['title'] as String? ?? l.chapterNumber(i + 1);
             final start = (chapter['start'] as num?)?.toDouble() ?? 0;
             final end = (chapter['end'] as num?)?.toDouble() ?? 0;
-            final isCurrent =
-                isPlaybackActive && position >= start && position < end;
+            final isCurrent = (isPlaybackActive || plain) &&
+                position >= start &&
+                position < end;
             final isFinished = isPlaybackActive && position >= end;
             final percent = totalDuration > 0
                 ? (end / totalDuration * 100).round()
@@ -239,11 +267,16 @@ class CardChaptersList extends StatelessWidget {
                     ) !=
                     null;
 
-            return ListTile(
+            return ExpressiveListItem(
+              index: i,
+              count: chapters.length,
+              selected: isCurrent,
+              accent: accent,
+              child: ListTile(
               dense: true,
               selected: isCurrent,
-              selectedTileColor: accent.withValues(alpha: 0.1),
-              leading: SizedBox(
+              selectedTileColor: ExpressiveListItem.on ? Colors.transparent : accent.withValues(alpha: Tints.faint),
+              leading: plain ? null : SizedBox(
                 width: 28,
                 child: isFinished
                     ? Icon(
@@ -264,6 +297,8 @@ class CardChaptersList extends StatelessWidget {
               ),
               title: Text(
                 chapterTitle,
+                maxLines: plain ? 1 : null,
+                overflow: plain ? TextOverflow.ellipsis : null,
                 style: tt.bodyMedium?.copyWith(
                   fontWeight: isCurrent ? FontWeight.w600 : FontWeight.w400,
                   color: isCurrent
@@ -284,7 +319,7 @@ class CardChaptersList extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                   ],
-                  Text(
+                  if (!plain) Text(
                     '$percent%',
                     style: tt.labelSmall?.copyWith(
                       color: isCurrent
@@ -294,7 +329,7 @@ class CardChaptersList extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  if (!plain) const SizedBox(width: 8),
                   Text(
                     fmtDur((end - start) / displaySpeed),
                     style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
@@ -306,7 +341,7 @@ class CardChaptersList extends StatelessWidget {
                 chapterTitle: chapterTitle,
                 start: start,
               ),
-            );
+            ));
           },
         );
       },
@@ -321,11 +356,12 @@ class CardChaptersList extends StatelessWidget {
     final seekPosition = Duration(seconds: start.round());
     if (isPlaybackActive) {
       if (isCastingThis) {
-        ChromecastService().seekTo(seekPosition);
+        JumpUndo.around(() => ChromecastService().seekTo(seekPosition), casting: true);
       } else {
-        player.seekTo(seekPosition);
+        JumpUndo.around(() => player.seekTo(seekPosition));
       }
       if (closeOnSelection && context.mounted) Navigator.pop(context);
+      onSelected?.call();
       return;
     }
 
@@ -353,6 +389,7 @@ class CardChaptersList extends StatelessWidget {
     final auth = context.read<AuthProvider>();
     final lib = context.read<LibraryProvider>();
     if (closeOnSelection) Navigator.pop(context);
+    onSelected?.call();
     final api = auth.apiService;
     if (api == null) return;
 

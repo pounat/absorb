@@ -98,7 +98,12 @@ class NowPlayingLayout {
         break;
       }
     }
-    return (title: title, subtitle: line(secondPieces));
+    // An episode with no chapters gives its own name as the chapter too.
+    final shown = {title, for (final piece in top) values.textFor(piece)};
+    return (
+      title: title,
+      subtitle: line(secondPieces.where((p) => !shown.contains(values.textFor(p)))),
+    );
   }
 
   String toJson() => jsonEncode({

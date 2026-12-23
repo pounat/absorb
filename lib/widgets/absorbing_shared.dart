@@ -1,5 +1,9 @@
 import 'dart:math' as math;
-import 'dart:ui';
+import 'dart:io';
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
+    show ImageRenderMethodForWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
@@ -8,7 +12,9 @@ import '../providers/library_provider.dart';
 import '../services/download_service.dart';
 import '../services/playback_history_service.dart';
 import '../utils/app_platform.dart';
+import '../utils/local_path.dart';
 import '../services/player_settings.dart';
+import 'action_pill.dart';
 import 'overlay_toast.dart';
 
 String dateLabel(DateTime dt, [AppLocalizations? l]) {
@@ -181,9 +187,36 @@ class CoverPlaceholder extends StatelessWidget {
   }
 }
 
+/// The cover at [url] decoded only a few pixels across, for the fill behind a
+/// cover that doesn't fill its box. Stretched out under the scrim it reads as
+/// a blur, without a real blur's cost on every frame something moves.
+Widget softCover(String url, {Map<String, String>? headers, String? cacheKey}) {
+  const across = 32;
+  if (isLocalFilePath(url)) {
+    return Image.file(File(url),
+        fit: BoxFit.cover,
+        cacheWidth: across,
+        filterQuality: FilterQuality.medium,
+        gaplessPlayback: true,
+        errorBuilder: (_, __, ___) => const SizedBox.shrink());
+  }
+  return CachedNetworkImage(
+    imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
+    imageUrl: url,
+    cacheKey: cacheKey,
+    httpHeaders: headers,
+    fit: BoxFit.cover,
+    memCacheWidth: across,
+    filterQuality: FilterQuality.medium,
+    fadeInDuration: Duration.zero,
+    fadeOutDuration: Duration.zero,
+    errorWidget: (_, __, ___) => const SizedBox.shrink(),
+  );
+}
+
 /// Shows [child] with BoxFit.contain; when the image doesn't fill the square,
-/// a blurred copy of the cover is drawn behind it to fill the empty sides.
-/// Set [enabled] to false to skip the blur and just render [child] directly.
+/// a soft copy of the cover ([softCover]) fills the empty sides behind it.
+/// Set [enabled] to false to skip the fill and just render [child] directly.
 class BlurPaddedCover extends StatelessWidget {
   final Widget child;
   final Widget blurChild;
@@ -196,13 +229,7 @@ class BlurPaddedCover extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Blurred background fill
-        SizedBox.expand(
-          child: ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 24, sigmaY: 24, tileMode: TileMode.clamp),
-            child: blurChild,
-          ),
-        ),
+        SizedBox.expand(child: blurChild),
         // Darkening scrim so the foreground cover pops
         Container(color: Colors.black.withValues(alpha: 0.15)),
         // Actual cover, contained (no crop)
@@ -220,7 +247,10 @@ class DownloadWideButton extends StatefulWidget {
   final String title;
   final String? author;
   final Color accent;
-  const DownloadWideButton({super.key, required this.itemId, this.coverUrl, required this.title, this.author, required this.accent});
+
+  /// Draws the download its own way, such as one tile among others.
+  final Widget Function(BuildContext context, ActionPillData download)? builder;
+  const DownloadWideButton({super.key, required this.itemId, this.coverUrl, required this.title, this.author, required this.accent, this.builder});
   @override State<DownloadWideButton> createState() => _DownloadWideButtonState();
 }
 
@@ -229,7 +259,7 @@ class _DownloadWideButtonState extends State<DownloadWideButton> {
 
   @override void initState() {
     super.initState();
-    if (!AppPlatform.lacksPhonePlugins) {
+    if (!AppPlatform.lacksDownloads) {
       _dl = DownloadService()..addListener(_rebuild);
     }
   }
@@ -266,6 +296,20 @@ class _DownloadWideButtonState extends State<DownloadWideButton> {
       color = Theme.of(context).colorScheme.onSurfaceVariant;
     }
 
+    final builder = widget.builder;
+    if (builder != null) {
+      return builder(
+        context,
+        ActionPillData(
+          id: 'download',
+          icon: icon,
+          label: label,
+          tint: downloaded || downloading ? color : null,
+          fill: downloading ? progress : null,
+          onTap: () => _handleTap(context),
+        ),
+      );
+    }
     return GestureDetector(
       onTap: () => _handleTap(context),
       child: Container(
@@ -461,4 +505,58 @@ class _WavePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WavePainter old) => old.phase != phase;
+}
+
+/// A rounded box's drop shadow, drawn only outside the box. A plain
+/// [BoxShadow] is painted under the box too, and the box's smoothed edge
+/// picked up that dark color: a thin black rim around white covers.
+class OutsideShadowDecoration extends Decoration {
+  final BorderRadius borderRadius;
+  final BoxShadow shadow;
+
+  const OutsideShadowDecoration({required this.borderRadius, required this.shadow});
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) => _OutsideShadowPainter(this);
+
+  @override
+  Path getClipPath(Rect rect, TextDirection textDirection) =>
+      Path()..addRRect(borderRadius.toRRect(rect));
+
+  @override
+  bool operator ==(Object other) =>
+      other is OutsideShadowDecoration &&
+      other.borderRadius == borderRadius &&
+      other.shadow == shadow;
+
+  @override
+  int get hashCode => Object.hash(borderRadius, shadow);
+}
+
+class _OutsideShadowPainter extends BoxPainter {
+  final OutsideShadowDecoration decoration;
+  _OutsideShadowPainter(this.decoration);
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final size = configuration.size;
+    if (size == null || size.isEmpty) return;
+    final rect = offset & size;
+    final box = decoration.borderRadius.toRRect(rect);
+    final s = decoration.shadow;
+    final reach = s.blurRadius * 2 + s.spreadRadius.abs() + s.offset.distance;
+    canvas.save();
+    // A pixel of room past the box, so its smoothed edge sits on whatever is
+    // behind the box rather than on the shadow.
+    canvas.clipPath(
+      Path.combine(
+        PathOperation.difference,
+        Path()..addRect(rect.inflate(reach)),
+        Path()..addRRect(box.inflate(1)),
+      ),
+      doAntiAlias: false,
+    );
+    canvas.drawRRect(box.shift(s.offset).inflate(s.spreadRadius), s.toPaint());
+    canvas.restore();
+  }
 }

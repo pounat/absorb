@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 import '../widgets/expressive.dart';
 import '../widgets/glass_look.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/scheduler.dart' show Ticker, TickerCallback;
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
@@ -14,9 +16,12 @@ import '../services/queue_download_policy.dart';
 import '../services/scoped_prefs.dart';
 import '../widgets/absorb_page_header.dart';
 import '../main.dart'
-    show flatNotifier, gradientIntensityNotifier, rootNavigatorKey;
+    show flatNotifier, rootNavigatorKey;
 import '../widgets/absorbing_card.dart';
+import '../widgets/book_details_card.dart';
 import '../widgets/card_chapters_sheet.dart';
+import '../services/full_screen.dart';
+import '../services/mini_window.dart';
 import '../widgets/offline_status_icon.dart';
 import '../widgets/overlay_toast.dart';
 import '../widgets/series_books_sheet.dart';
@@ -25,7 +30,13 @@ import '../widgets/collection_detail_sheet.dart';
 import '../widgets/episode_list_sheet.dart';
 import '../l10n/app_localizations.dart';
 import '../services/wording.dart';
+import '../utils/absorbing_list.dart';
 import '../utils/desktop_workspace.dart';
+import '../utils/phone_sideways.dart';
+import '../widgets/cover_glow.dart';
+import '../widgets/adaptive_modal.dart';
+import '../widgets/refresh_spin_icon.dart';
+import '../utils/haptics.dart';
 
 const double _kAbsorbingDesktopPanelRailWidth = 48;
 const double _kAbsorbingDesktopPanelDividerWidth = 1;
@@ -34,23 +45,11 @@ const double _kAbsorbingDesktopPlayerHorizontalPadding = 24;
 double absorbingQueuePaneWidth(double paneWidth) =>
     (paneWidth * 0.32).clamp(340.0, 400.0).toDouble();
 
-double absorbingDesktopPlayerLayoutWidth(double paneWidth) =>
-    (paneWidth -
-            absorbingQueuePaneWidth(paneWidth) -
-            _kAbsorbingDesktopPanelRailWidth -
-            _kAbsorbingDesktopPanelDividerWidth -
-            _kAbsorbingDesktopPlayerHorizontalPadding)
-        .clamp(0.0, double.infinity)
-        .toDouble();
+/// The least width the player keeps beside a pinned side panel. With less
+/// than this left over the panel floats over the player instead.
+const double kAbsorbingDesktopPlayerMinWidth = 420;
 
-bool shouldUseCompactAbsorbingSidePanel(double paneWidth) =>
-    absorbingDesktopPlayerLayoutWidth(paneWidth) <
-    kAbsorbingDesktopRowLayoutWidth;
-
-bool shouldOpenAbsorbingSidePanelByDefault(double paneWidth) =>
-    !shouldUseCompactAbsorbingSidePanel(paneWidth);
-
-enum DesktopAbsorbingPanelTab { chapters, queue }
+enum DesktopAbsorbingPanelTab { absorbing, chapters, queue }
 
 class AbsorbingScreen extends StatefulWidget {
   const AbsorbingScreen({super.key});
@@ -86,6 +85,19 @@ class AbsorbingScreen extends StatefulWidget {
     }
   }
 
+  /// Put what is playing back in the desktop player, in place of an item
+  /// picked from the Absorbing list to look at.
+  /// Puts a card still on its way to the front there at once, for when
+  /// something is covering the move.
+  static void landFront() {
+    final state = globalKey.currentState;
+    if (state == null || state._movingKey == null) return;
+    state._frontMove.stop();
+    state._finishFrontMove();
+  }
+
+  static void showPlaying() => globalKey.currentState?._showPlayingOnDesktop();
+
   @override
   State<AbsorbingScreen> createState() => _AbsorbingScreenState();
 }
@@ -95,7 +107,30 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
   // viewportFraction is fixed at construction time, so we swap controllers
   // when orientation changes (preserving the current page index).
   PageController _pageController = PageController(viewportFraction: 0.92);
-  Orientation? _lastOrientation;
+
+  final GlobalKey _cardAreaKey = GlobalKey();
+  int _cardCount = 0;
+
+  /// The middle card's place, for a book's details to open in.
+  Rect? _cardSlot() {
+    if (!mounted) return null;
+    final box = _cardAreaKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    final area = box.localToGlobal(Offset.zero) & box.size;
+    if (PhoneSideways.of(context)) return area;
+    final edgeToEdge = _pageController.viewportFraction > 0.92;
+    final width = _cardCount == 1 ? area.width : area.width * _pageController.viewportFraction;
+    final vPad = edgeToEdge ? 0.0 : (area.height * 0.01).clamp(2.0, 16.0);
+    return Rect.fromCenter(
+      center: area.center,
+      width: width - (edgeToEdge ? 0 : 8),
+      height: area.height - vPad * 2,
+    );
+  }
+
+  Rect _sidewaysCard(BuildContext context) =>
+      PhoneSideways.card(MediaQuery.sizeOf(context), SidewaysScope.paddingOf(context));
+
   final _cardKeys = <String, GlobalKey<AbsorbingCardState>>{};
 
   GlobalKey<AbsorbingCardState> _cardKey(String absorbingKey) {
@@ -119,6 +154,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
   @override
   void initState() {
     super.initState();
+    PlayerCardSlot.measure = _cardSlot;
     _lastSeenHasBook = _player.hasBook;
     _lastSeenIsPlaying = _player.isPlaying;
     _player.addListener(_rebuild);
@@ -127,15 +163,20 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     PlayerSettings.settingsChanged.addListener(_loadSwipeStyle);
     _loadSwipeStyle();
     _restoreLastFinished();
+    _prefsReloaded = context.read<LibraryProvider>().prefsReloaded..addListener(_restoreLastFinished);
     _loadMergeLibraries();
     _loadQueueMode();
+    _loadDesktopPanel();
   }
 
+  Listenable? _prefsReloaded;
+
+  /// Also run after a sync or a restore, which can take the saved card away.
   Future<void> _restoreLastFinished() async {
     final saved = await ScopedPrefs.getString('absorbing_last_finished');
-    if (saved != null && saved.isNotEmpty && mounted) {
-      setState(() => _lastFinishedId = saved);
-    }
+    final id = saved != null && saved.isNotEmpty ? saved : null;
+    if (!mounted || id == _lastFinishedId) return;
+    setState(() => _lastFinishedId = id);
   }
 
   Future<void> _loadMergeLibraries() async {
@@ -229,7 +270,8 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     final queueOrder = lib.absorbingBookIds.join(',');
     final stamp =
         '$_queueMode|$_bookQueueMode|$_podcastQueueMode|$_mergeLibraries'
-        '|$_queuePlaylistId|$_queueCollectionName|$currentId|$queueOrder';
+        '|$_queuePlaylistId|$_queueCollectionName|$currentId|$queueOrder'
+        '|${lib.upNextRevision}';
     if (stamp == _upNextComputedFor) return;
     _upNextComputedFor = stamp;
     final label = await lib.peekUpNext(currentItemId: currentId);
@@ -241,23 +283,127 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
   @override
   void dispose() {
     _player.removeListener(_rebuild);
+    if (PlayerCardSlot.measure == _cardSlot) PlayerCardSlot.measure = null;
     _cast.removeListener(_rebuild);
     PlayerSettings.settingsChanged.removeListener(_loadQueueMode);
     PlayerSettings.settingsChanged.removeListener(_loadSwipeStyle);
+    _prefsReloaded?.removeListener(_restoreLastFinished);
+    _frontMove.dispose();
     _pageController.dispose();
     _desktopQueueScrollController.dispose();
+    _desktopAbsorbingScrollController.dispose();
+    _desktopChapterScroll?.dispose();
     super.dispose();
   }
 
+  static const _desktopPanelPinnedKey = 'desktop_absorbing_panel_pinned';
+  static const _desktopPanelOpenKey = 'desktop_absorbing_panel_open';
+
   final _desktopQueueScrollController = ScrollController();
-  bool? _desktopPanelOpen;
-  DesktopAbsorbingPanelTab _desktopPanelTab = DesktopAbsorbingPanelTab.chapters;
+  final _desktopAbsorbingScrollController = ScrollController();
+  bool _desktopPanelOpen = false;
+  // Pinned, the panel sits beside the player and stays until it is closed.
+  // Otherwise it floats over the player and a click outside closes it.
+  bool _desktopPanelPinned = false;
+  DesktopAbsorbingPanelTab _desktopPanelTab = DesktopAbsorbingPanelTab.queue;
   AbsorbingChapterData? _desktopChapterData;
   String? _desktopVisibleItemKey;
 
+  // The item picked from the Absorbing list, shown in the player without
+  // starting it. Let go of once something else starts playing.
+  String? _desktopShownKey;
+  String? _desktopShownWhilePlaying;
+
+  // A paused book keeps its place in the list, so it is named here rather
+  // than counted on to be first.
+  void _showPlayingOnDesktop() {
+    if (!mounted || !isDesktopWorkspace(context)) return;
+    final key = _player.hasBook ? _currentPlayerKey : null;
+    if (_desktopShownKey == key) return;
+    setState(() {
+      _desktopShownKey = key;
+      _desktopShownWhilePlaying = _currentPlayerKey;
+    });
+  }
+
+  void _showOnDesktop(String key) {
+    setState(() {
+      _desktopShownKey = key;
+      _desktopShownWhilePlaying = _currentPlayerKey;
+    });
+  }
+
+  ScrollController? _desktopChapterScroll;
+  int _desktopChapterListShown = 0;
+  final _desktopPanelGroup = Object();
+
+  Future<void> _loadDesktopPanel() async {
+    final prefs = await SharedPreferences.getInstance();
+    final pinned = prefs.getBool(_desktopPanelPinnedKey) ?? false;
+    if (!mounted || !pinned) return;
+    setState(() {
+      _desktopPanelPinned = true;
+      _desktopPanelOpen = prefs.getBool(_desktopPanelOpenKey) ?? true;
+    });
+  }
+
+  Future<void> _saveDesktopPanel() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_desktopPanelPinnedKey, _desktopPanelPinned);
+    await prefs.setBool(_desktopPanelOpenKey, _desktopPanelOpen);
+  }
+
   void _handleDesktopChapterData(AbsorbingChapterData data) {
     if (!mounted || data.itemKey != _desktopVisibleItemKey) return;
-    setState(() => _desktopChapterData = data);
+    // Another book, or a paused book whose place moved (its progress came
+    // in, or it was changed somewhere else): the list starts again there.
+    final old = _desktopChapterData;
+    final moved = old == null ||
+        old.itemKey != data.itemKey ||
+        (!data.isPlaybackActive &&
+            _desktopCurrentChapter(old) != _desktopCurrentChapter(data));
+    setState(() {
+      _desktopChapterData = data;
+      if (moved) _showDesktopChaptersFromCurrent();
+    });
+  }
+
+  /// The chapter list starts again at the current chapter the next time it
+  /// is built.
+  void _showDesktopChaptersFromCurrent() {
+    final old = _desktopChapterScroll;
+    _desktopChapterScroll = null;
+    _desktopChapterListShown++;
+    if (old != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
+  }
+
+  void _setDesktopPanelOpen(bool open, {DesktopAbsorbingPanelTab? tab}) {
+    setState(() {
+      if (tab != null) _desktopPanelTab = tab;
+      if (open && (!_desktopPanelOpen || tab != null)) {
+        _showDesktopChaptersFromCurrent();
+      }
+      _desktopPanelOpen = open;
+    });
+    unawaited(_saveDesktopPanel());
+  }
+
+  int _desktopCurrentChapter(AbsorbingChapterData data) {
+    final position = data.isCastingThis
+        ? _cast.castPosition.inMilliseconds / 1000.0
+        : data.isPlaybackActive
+            ? _player.position.inMilliseconds / 1000.0
+            : data.currentPosition;
+    for (var i = 0; i < data.chapters.length; i++) {
+      final chapter = data.chapters[i];
+      if (chapter is! Map) continue;
+      final start = (chapter['start'] as num?)?.toDouble() ?? 0;
+      final end = (chapter['end'] as num?)?.toDouble() ?? 0;
+      if (position >= start && position < end) return i;
+    }
+    return 0;
   }
 
   String? _lastPlayingId;
@@ -271,6 +417,242 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
   // Used during the slide-to-front animation so the user sees their book smoothly
   // slide to the beginning rather than the list instantly reordering underneath them.
   bool _suppressReorder = false;
+
+  // A book that starts playing travels up to the front of the row: it rides
+  // above the other cards, the ones it passes slide over a place to make
+  // room, and the row follows it there. Then the list takes its new order,
+  // with everything already where that puts it. The ticker keeps going when
+  // the full player covers the page, so the move is done behind it.
+  late final AnimationController _frontMove = AnimationController(
+    vsync: const _UncoveredTickerProvider(),
+    duration: const Duration(milliseconds: 560),
+  )
+    ..addListener(_followFrontMove)
+    ..addStatusListener((status) {
+      if (status == AnimationStatus.completed) _finishFrontMove();
+    });
+  String? _movingKey;
+  double _moveFromPage = 0;
+
+  double get _frontMoveT =>
+      _movingKey == null ? 0 : Curves.easeInOutCubic.transform(_frontMove.value);
+
+  /// The row's page right now, or null before it has been laid out.
+  double? get _livePage {
+    if (_pageController.hasClients &&
+        _pageController.positions.length == 1 &&
+        _pageController.position.haveDimensions) {
+      return _pageController.page ?? _pageController.initialPage.toDouble();
+    }
+    return null;
+  }
+
+  void _startFrontMove(String key, int fromIndex) {
+    if (_movingKey != null) {
+      // Another book started while one was still moving: that one lands
+      // first, then this one sets off.
+      _frontMove.stop();
+      _finishFrontMove(holdOrder: true);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToActiveCard());
+      return;
+    }
+    _movingKey = key;
+    _moveFromPage = _livePage ?? 0;
+    _frontMove.forward(from: 0);
+    setState(() {});
+  }
+
+  void _followFrontMove() {
+    if (_movingKey == null || _moveFromPage <= 0 || !_pageController.hasClients) return;
+    final pos = _pageController.position;
+    if (!pos.haveDimensions) return;
+    // Cards set wider apart than the screen start with the first one's margin
+    // already scrolled away.
+    final fraction = _pageController.viewportFraction;
+    final start = math.max(0.0, pos.viewportDimension * (fraction - 1) / 2);
+    pos.jumpTo(start + _moveFromPage * (1 - _frontMoveT) * pos.viewportDimension * fraction);
+  }
+
+  void _finishFrontMove({bool holdOrder = false}) {
+    final key = _movingKey;
+    if (key == null) return;
+    _movingKey = null;
+    _suppressReorder = holdOrder;
+    if (!mounted) return;
+    context.read<LibraryProvider>().moveAbsorbingToFront(key);
+    if (_pageController.hasClients) _pageController.jumpToPage(0);
+    setState(() {});
+  }
+
+  /// The row of cards, with the card that is moving to the front riding
+  /// above it.
+  Widget _cardRow(List<Map<String, dynamic>> books, bool isPhoneLandscape) {
+    return LayoutBuilder(
+      builder: (context, viewport) {
+        final cardWidth = viewport.maxWidth * _pageController.viewportFraction;
+        final vPad = isPhoneLandscape
+            ? 0.0
+            : (viewport.maxHeight * 0.01).clamp(2.0, 16.0);
+        final hPad = PhoneSideways.of(context)
+            ? math.max(0.0, (cardWidth - viewport.maxWidth) / 2)
+            : (isPhoneLandscape ? 0.0 : 4.0);
+        final motion = Listenable.merge([_pageController, _frontMove]);
+        final movingIdx = _movingKey == null
+            ? -1
+            : books.indexWhere((b) => _absorbingKey(b) == _movingKey);
+        final row = PageView.builder(
+          controller: _pageController,
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          // Keeps the cards just off screen built while the row is moving,
+          // so none of the ones sliding over appears late.
+          allowImplicitScrolling: movingIdx > 0,
+          physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
+          itemCount: books.length,
+          itemBuilder: (_, i) {
+            if (i == movingIdx) return const SizedBox.expand();
+            return AnimatedBuilder(
+              animation: motion,
+              builder: (context, child) {
+                final shift = movingIdx > 0 && i < movingIdx ? _frontMoveT : 0.0;
+                final page = _livePage;
+                final card = _styleCard(
+                  rawDist: page == null ? 0 : page - (i + shift),
+                  cardWidth: cardWidth,
+                  hPad: hPad,
+                  vPad: vPad,
+                  child: child!,
+                );
+                return shift == 0
+                    ? card
+                    : Transform.translate(offset: Offset(shift * cardWidth, 0), child: card);
+              },
+              child: RepaintBoundary(
+                child: AbsorbingCard(
+                  key: _cardKey(_absorbingKey(books[i])),
+                  item: books[i],
+                  player: _player,
+                ),
+              ),
+            );
+          },
+        );
+        final moving = movingIdx > 0 ? books[movingIdx] : null;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(child: row),
+            if (moving != null)
+              AnimatedBuilder(
+                animation: motion,
+                builder: (context, child) {
+                  final at = movingIdx * (1 - _frontMoveT);
+                  final page = _livePage ?? at;
+                  return Positioned(
+                    left: (viewport.maxWidth - cardWidth) / 2 + (at - page) * cardWidth,
+                    top: 0,
+                    width: cardWidth,
+                    height: viewport.maxHeight,
+                    child: _styleCard(
+                      rawDist: page - at,
+                      cardWidth: cardWidth,
+                      hPad: hPad,
+                      vPad: vPad,
+                      child: child!,
+                    ),
+                  );
+                },
+                child: RepaintBoundary(
+                  child: AbsorbingCard(
+                    key: _cardKey(_absorbingKey(moving)),
+                    item: moving,
+                    player: _player,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// A card shaped for how far it is from the middle of the row, in the
+  /// chosen swipe style. [rawDist] is negative when it is to the right.
+  Widget _styleCard({
+    required double rawDist,
+    required double cardWidth,
+    required double hPad,
+    required double vPad,
+    required Widget child,
+  }) {
+    final distFromCenter = rawDist.abs();
+    final padding = EdgeInsets.symmetric(horizontal: hPad, vertical: vPad);
+    if (_swipeStyle == 'stack') {
+      // Stack: a card that has been passed stays put in the middle and sinks
+      // back a little, and the next one slides in from the side to land on
+      // top of it.
+      final under = rawDist.clamp(0.0, 2.0);
+      final sink = Curves.easeOut.transform(under.clamp(0.0, 1.0));
+      return Transform(
+        alignment: Alignment.center,
+        transform: Matrix4.identity()
+          ..translate(under * cardWidth - sink * 10, sink * 6, 0.0)
+          ..scale(1 - 0.07 * sink, 1 - 0.07 * sink, 1.0),
+        child: Padding(
+          padding: padding,
+          child: Opacity(opacity: 1 - 0.35 * sink, child: child),
+        ),
+      );
+    }
+    if (_swipeStyle == 'carousel') {
+      // Carousel: a card leaving the middle narrows into a rounded sliver
+      // that shows its own centre, and the one arriving widens out of a
+      // sliver. The card is never squashed or laid out again: a window over
+      // it changes width.
+      final open = Curves.easeOut.transform((1.0 - distFromCenter).clamp(0.0, 1.0));
+      final full = cardWidth - hPad * 2;
+      final sliver = full * 0.22;
+      final width = sliver + (full - sliver) * open;
+      // Each card keeps to the edge nearest the middle, so neighbours stay
+      // side by side as they trade widths.
+      final alignment = rawDist > 0
+          ? Alignment.centerRight
+          : (rawDist < 0 ? Alignment.centerLeft : Alignment.center);
+      return Padding(
+        padding: padding,
+        child: Align(
+          alignment: alignment,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(softCardCorners ? 34 : 24),
+            child: SizedBox(
+              width: width,
+              height: double.infinity,
+              child: OverflowBox(minWidth: full, maxWidth: full, child: child),
+            ),
+          ),
+        ),
+      );
+    }
+    final double scaleX;
+    if (distFromCenter >= 1.0) {
+      scaleX = 0.85;
+    } else {
+      final t = Curves.easeOut.transform(1.0 - distFromCenter);
+      scaleX = 0.85 + (t * 0.15);
+    }
+    // Pull the card toward the middle by about half the space the squeeze
+    // frees up.
+    final freedSpace = cardWidth - cardWidth * scaleX;
+    final direction = rawDist > 0 ? 1.0 : (rawDist < 0 ? -1.0 : 0.0);
+    final translateX = direction * freedSpace * 0.45;
+    return Transform(
+      alignment: Alignment.center,
+      transform: Matrix4.identity()
+        ..translate(translateX, 0.0, 0.0)
+        ..scale(scaleX, 1.0, 1.0),
+      child: Padding(padding: padding, child: child),
+    );
+  }
   bool _mergeLibraries = false;
   bool? _lastSeenHasBook;
   bool? _lastSeenIsPlaying;
@@ -318,12 +700,9 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
         // Persist so this item stays at front even if the app is killed
         _lastFinishedId = playingKey;
         ScopedPrefs.setString('absorbing_last_finished', playingKey);
-        // Suppress the list reorder if we're not already at page 0, so the
-        // animation slides the current view to the front instead of jumping.
-        final currentPage = _pageController.hasClients
-            ? (_pageController.page ?? 0).round()
-            : 0;
-        _suppressReorder = currentPage > 0;
+        // Hold the list order while the playing card travels to the front,
+        // so it moves there instead of popping into place.
+        _suppressReorder = _pageController.hasClients;
         if (!_suppressReorder) {
           // No animation needed — persist the move-to-front immediately.
           lib.moveAbsorbingToFront(playingKey);
@@ -347,7 +726,9 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
 
     // Track cast state — when casting starts, scroll to the card;
     // when it stops/disconnects, keep that card at front.
-    final nowCasting = _cast.isCasting;
+    // A cast picked up from a device that was already playing can be live
+    // before the app knows which book it is.
+    final nowCasting = _cast.isCasting && _cast.castingItemId != null;
     if (nowCasting && !_wasCasting) {
       // Casting just started — move cast card to front, same as local playback
       _lastCastItemId = _cast.castingItemId;
@@ -359,10 +740,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
       lib.unblockFromAbsorbing(castKey);
       _lastFinishedId = castKey;
       ScopedPrefs.setString('absorbing_last_finished', castKey);
-      final currentPage = _pageController.hasClients
-          ? (_pageController.page ?? 0).round()
-          : 0;
-      _suppressReorder = currentPage > 0;
+      _suppressReorder = _pageController.hasClients;
       if (!_suppressReorder) {
         lib.moveAbsorbingToFront(castKey);
       }
@@ -408,7 +786,9 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     final lib = context.read<LibraryProvider>();
     final books = _getAbsorbingBooks(lib);
     final idx = books.indexWhere((b) => _absorbingKey(b) == playingKey);
-    if (idx >= 0 && _pageController.hasClients) {
+    if (idx > 0 && _suppressReorder && _pageController.hasClients) {
+      _startFrontMove(playingKey, idx);
+    } else if (idx >= 0 && _pageController.hasClients) {
       if (_suppressReorder) {
         // Animate from the current page to 0 while keeping the original list order.
         // After the animation lands at 0, release suppression so the list properly
@@ -477,205 +857,16 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     await lib.refresh();
   }
 
-  /// Derive the absorbing key for an item map: compound "itemId-episodeId" for
-  /// podcast episodes, plain "itemId" for books.
-  String _absorbingKey(Map<String, dynamic> item) {
-    // Explicit key stored by _updateAbsorbingCache
-    final explicit = item['_absorbingKey'] as String?;
-    if (explicit != null) return explicit;
-    final itemId = item['id'] as String? ?? '';
-    final re = item['recentEpisode'] as Map<String, dynamic>?;
-    final epId = re?['id'] as String?;
-    if (epId != null) return '$itemId-$epId';
-    return itemId;
-  }
+  String _absorbingKey(Map<String, dynamic> item) => absorbingKeyOf(item);
 
-  List<Map<String, dynamic>> _getAbsorbingBooks(LibraryProvider lib) {
-    final removes = lib.manualAbsorbRemoves;
-    final cache = lib.absorbingItemCache;
-
-    // Quick lookup of fresh data — only from the in-progress sections.
-    // For podcast episodes, key by compound "itemId-episodeId".
-    const allowedSections = {
-      'continue-listening',
-      'continue-series',
-      'downloaded-books',
-    };
-    final sectionLookup = <String, Map<String, dynamic>>{};
-    for (final section in lib.personalizedSections) {
-      final sectionId = section['id'] as String? ?? '';
-      if (!allowedSections.contains(sectionId)) continue;
-      for (final e in (section['entities'] as List<dynamic>? ?? [])) {
-        if (e is Map<String, dynamic>) {
-          final itemId = e['id'] as String?;
-          if (itemId == null) continue;
-          final re = e['recentEpisode'] as Map<String, dynamic>?;
-          final epId = re?['id'] as String?;
-          final key = epId != null ? '$itemId-$epId' : itemId;
-          sectionLookup[key] = e;
-        }
-      }
-    }
-
-    // Build list from the persisted local absorbing set.
-    // Books stay here even after the server removes them from continue-listening.
-    // absorbingBookIds now contains compound keys for podcast episodes.
-    final selectedLibraryId = lib.selectedLibraryId;
-    final items = <Map<String, dynamic>>[];
-    final skippedKeys = <String, String>{};
-    for (final key in lib.absorbingBookIds) {
-      if (removes.contains(key)) {
-        skippedKeys[key] = 'removed';
-        continue;
-      }
-      // Prefer fresh data from current library's sections
-      final fromSection = sectionLookup[key];
-      if (fromSection != null) {
-        items.add(fromSection);
-        continue;
-      }
-      // Cache fallback — include if it matches the current library (or merge is on)
-      final cached = cache[key];
-      if (cached != null) {
-        final itemLibId = cached['libraryId'] as String?;
-        final mediaType = cached['mediaType'] as String?;
-        final isPodItem = mediaType == 'podcast' || key.length > 36;
-        if (_mergeLibraries ||
-            selectedLibraryId == null ||
-            (itemLibId != null
-                ? itemLibId == selectedLibraryId
-                : isPodItem == lib.isPodcastLibrary)) {
-          items.add(cached);
-        } else {
-          skippedKeys[key] =
-              'wrong library (item=$itemLibId, selected=$selectedLibraryId)';
-        }
-      } else {
-        skippedKeys[key] = 'not in section or cache';
-      }
-    }
-    // Offline-only fallback: surface all downloads that aren't already in the
-    // absorbing list. Online we keep Absorbing focused on started/queued items;
-    // offline the user has no other way to reach unstarted downloads, so we
-    // merge them in. Started ones already appear via the absorbingBookIds path.
-    if (lib.isOffline) {
-      final seenKeys = items.map(_absorbingKey).toSet();
-      for (final section in lib.personalizedSections) {
-        if ((section['id'] as String?) != 'downloaded-books') continue;
-        for (final e in (section['entities'] as List<dynamic>? ?? [])) {
-          if (e is! Map<String, dynamic>) continue;
-          final itemId = e['id'] as String?;
-          if (itemId == null) continue;
-          final re = e['recentEpisode'] as Map<String, dynamic>?;
-          final epId = re?['id'] as String?;
-          final key = epId != null ? '$itemId-$epId' : itemId;
-          if (seenKeys.contains(key)) continue;
-          if (removes.contains(key)) continue;
-          items.add(e);
-          seenKeys.add(key);
-        }
-      }
-    }
-
-    // If the currently playing/casting item isn't in the list, add it at the front.
-    // For podcast episodes, match by compound key.
-    // Skip if the playing item belongs to a different library type.
-    final isPod = lib.isPodcastLibrary;
-
-    // Determine active item — local player takes priority, then Chromecast
-    String? activeId;
-    String? activeEpId;
-    String? activeTitle;
-    String? activeAuthor;
-    String? activeEpTitle;
-    double activeDuration = 0;
-    List<dynamic> activeChapters = [];
-
-    if (_player.hasBook && _player.currentItemId != null) {
-      activeId = _player.currentItemId;
-      activeEpId = _player.currentEpisodeId;
-      activeTitle = _player.currentTitle;
-      activeAuthor = _player.currentAuthor;
-      activeEpTitle = _player.currentEpisodeTitle;
-      activeDuration = _player.totalDuration;
-      activeChapters = _player.chapters;
-    } else if (_cast.isCasting && _cast.castingItemId != null) {
-      activeId = _cast.castingItemId;
-      activeTitle = _cast.castingTitle;
-      activeAuthor = _cast.castingAuthor;
-      activeDuration = _cast.castingDuration;
-      activeChapters = _cast.castingChapters;
-    }
-
-    if (activeId != null) {
-      final activeIsPodcast = activeEpId != null;
-      // Only show if the active item matches the current library type (or merge is on)
-      if (_mergeLibraries || activeIsPodcast == isPod) {
-        final activeKey = activeEpId != null
-            ? '$activeId-$activeEpId'
-            : activeId;
-
-        final existingIdx = items.indexWhere(
-          (b) => _absorbingKey(b) == activeKey,
-        );
-        // Only pull the active item to the top while it's actually playing.
-        // When paused, leave the queue order alone so a freshly-queued
-        // "beginning" episode stays first instead of being bumped to 2nd.
-        final activePlaying = _player.hasBook
-            ? _player.isPlaying
-            : _cast.isCasting;
-        if (!_suppressReorder && existingIdx > 0 && activePlaying) {
-          final item = items.removeAt(existingIdx);
-          items.insert(0, item);
-        } else if (existingIdx < 0) {
-          // Synthesize entry for the currently active item
-          final entry = <String, dynamic>{
-            'id': activeId,
-            'media': {
-              'metadata': {'title': activeTitle, 'authorName': activeAuthor},
-              'duration': activeDuration,
-              'chapters': activeChapters,
-            },
-          };
-          if (activeEpId != null) {
-            entry['recentEpisode'] = {
-              'id': activeEpId,
-              'title': activeEpTitle ?? activeTitle,
-              'duration': activeDuration,
-            };
-            entry['_absorbingKey'] = activeKey;
-          }
-          items.insert(0, entry);
-        }
-      }
-    }
-
-    // When nothing is playing, keep the last-finished item at the front
-    // Only if it matches the current library type
-    if (!_player.hasBook &&
-        !_cast.isCasting &&
-        _lastFinishedId != null &&
-        !removes.contains(_lastFinishedId)) {
-      // Compound podcast keys are "uuid-uuid" (>36 chars); plain book UUIDs are 36.
-      final finishedIsPodcast = _lastFinishedId!.length > 36;
-      if (_mergeLibraries || finishedIsPodcast == isPod) {
-        final finishedIdx = items.indexWhere(
-          (b) => _absorbingKey(b) == _lastFinishedId,
-        );
-        // Don't pull the last-finished item over a brand-new "beginning"
-        // episode that's deliberately sitting at the top.
-        final freshOnTop =
-            items.isNotEmpty &&
-            _absorbingKey(items[0]) == lib.freshQueuedFrontKey;
-        if (finishedIdx > 0 && !freshOnTop) {
-          final item = items.removeAt(finishedIdx);
-          items.insert(0, item);
-        }
-      }
-    }
-
-    return items;
-  }
+  List<Map<String, dynamic>> _getAbsorbingBooks(LibraryProvider lib) => buildAbsorbingList(
+        lib,
+        player: _player,
+        cast: _cast,
+        mergeLibraries: _mergeLibraries,
+        suppressReorder: _suppressReorder,
+        lastFinishedId: _lastFinishedId,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -686,7 +877,6 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
     final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
-    final lowerFade = Color.lerp(cs.surface, scaffoldBg, 0.55) ?? scaffoldBg;
     final lib = context.watch<LibraryProvider>();
     final mq = MediaQuery.of(context);
     final isTablet = mq.size.shortestSide >= 600;
@@ -695,7 +885,12 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
 
     // Swap the PageController when orientation changes so we can go nearly
     // edge-to-edge on phone landscape while keeping the side peek in portrait.
-    if (_lastOrientation != null && _lastOrientation != mq.orientation) {
+    final sideways = PhoneSideways.of(context);
+    final card = sideways ? _sidewaysCard(context) : Rect.zero;
+    // On its side the next card waits past the tabs, which stand beside the
+    // row with nothing between them and the page.
+    final fraction = sideways ? 1 + (mq.size.width - card.width + 8) / card.width : (isPhoneLandscape ? 0.95 : 0.92);
+    if ((_pageController.viewportFraction - fraction).abs() > 0.001) {
       final currentPage = _pageController.hasClients
           ? (_pageController.page ?? _pageController.initialPage.toDouble())
                 .round()
@@ -703,13 +898,12 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
       final oldController = _pageController;
       _pageController = PageController(
         initialPage: currentPage,
-        viewportFraction: isPhoneLandscape ? 0.95 : 0.92,
+        viewportFraction: fraction,
       );
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => oldController.dispose(),
       );
     }
-    _lastOrientation = mq.orientation;
 
     // Reset carousel to first card when library changes
     if (lib.selectedLibraryId != _lastSeenLibraryId &&
@@ -743,6 +937,8 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
       }).toList();
     }
 
+    _cardCount = books.length;
+
     final showBlockingLoader =
         lib.isLoading &&
         books.isEmpty &&
@@ -755,32 +951,16 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     final subtleBorder = cs.onSurface.withValues(alpha: 0.08);
 
     return Scaffold(
-      backgroundColor: scaffoldBg,
+      backgroundColor: DesktopWorkspaceScope.pageColorOf(context) ?? scaffoldBg,
       body: Stack(
         children: [
           if (!flatNotifier.value)
-            Positioned.fill(
-              child: RepaintBoundary(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: const [0.0, 0.22, 0.72, 1.0],
-                      colors: [
-                        cs.primary.withValues(
-                          alpha: gradientIntensityNotifier.value,
-                        ),
-                        cs.surface,
-                        lowerFade,
-                        scaffoldBg,
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            const Positioned.fill(child: CoverGlow()),
           SafeArea(
+            left: !sideways,
+            right: !sideways,
+            top: !sideways,
+            bottom: !sideways,
             child: Builder(
               builder: (context) {
                 final desktopWorkspace = isDesktopWorkspace(context);
@@ -834,12 +1014,17 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                   color: muted,
                                 ),
                               const SizedBox(width: 4),
-                              Text(
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
                                 l.absorbingStop,
                                 style: TextStyle(
                                   color: muted,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,
+                                ),
+                              ),
                                 ),
                               ),
                             ],
@@ -863,24 +1048,59 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                           shape: BoxShape.circle,
                           border: Border.all(color: subtleBorder),
                         ),
-                        child: _isSyncing
-                            ? SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: AdaptiveSpinner(
-                                  strokeWidth: 1.5,
-                                  color: muted,
-                                ),
-                              )
-                            : Icon(
-                                Icons.refresh_rounded,
-                                size: 18,
-                                color: muted,
-                              ),
+                        child: RefreshSpinIcon(
+                          busy: _isSyncing,
+                          size: 18,
+                          color: muted,
+                        ),
                       ),
                     ),
-                  if (!desktopWorkspace && books.isNotEmpty) ...[
-                    const SizedBox(width: 8),
+                  if (desktopWorkspace && FullScreen.supported)
+                    ValueListenableBuilder<bool>(
+                      valueListenable: FullScreen.active,
+                      builder: (context, on, _) => Tooltip(
+                        message: on ? l.fullScreenLeave : l.fullScreenWindow,
+                        child: GestureDetector(
+                          key: const ValueKey('desktop-full-screen-button'),
+                          onTap: FullScreen.toggle,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: subtleBg,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: subtleBorder),
+                            ),
+                            child: Icon(
+                              on ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
+                              size: 18,
+                              color: muted,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (desktopWorkspace && MiniWindow.supported)
+                    Tooltip(
+                      message: l.miniPlayer,
+                      child: GestureDetector(
+                        key: const ValueKey('desktop-mini-player-button'),
+                        onTap: MiniWindow.enter,
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: subtleBg,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: subtleBorder),
+                          ),
+                          child: Icon(
+                            Icons.picture_in_picture_alt_rounded,
+                            size: 18,
+                            color: muted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (!desktopWorkspace && books.isNotEmpty)
                     GestureDetector(
                       onTap: () => _showReorderSheet(context, lib, books),
                       child: Container(
@@ -929,7 +1149,6 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                         ),
                       ),
                     ),
-                  ],
                 ];
 
                 final pageDots = books.length > 1
@@ -939,40 +1158,86 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                       )
                     : null;
 
-                // Compact landscape header: one row containing the ABSORB branding,
-                // offline icon, page dots, and actions. Skips the large "Absorbing"
-                // title row to give the card more vertical breathing room.
+                // What plays next, shown inside the header's own lines so the
+                // cards below don't move when it appears. Hidden when the
+                // session is stopped (not merely paused): hasActiveSession
+                // stays true while paused but goes false once the engine is
+                // stopped, so a stopped session with items still in the queue
+                // won't show a confusing "Nothing is up next".
+                const upNextStyle = TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                );
+                // The line's place is held whenever the label is turned on,
+                // so the cards stay put as it comes and goes.
+                final holdUpNextLine = _showUpNextLabel && _queueMode != 'off';
+                Widget? upNextLine;
+                if (_player.hasActiveSession &&
+                    _showUpNextLabel &&
+                    _queueMode != 'off' &&
+                    books.isNotEmpty) {
+                  final isDark = Theme.of(context).brightness == Brightness.dark;
+                  final hasNext = _upNextLabel != null;
+                  upNextLine = Text(
+                    hasNext ? l.upNext(_upNextLabel!) : l.nothingUpNext,
+                    style: upNextStyle.copyWith(
+                      color: hasNext
+                          ? (isDark ? Colors.greenAccent[400] : Colors.green.shade700)
+                          : (isDark ? Colors.redAccent[200] : Colors.red.shade700),
+                    ),
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  );
+                }
+
+                // Compact landscape header: one row containing the page name in
+                // small type, offline icon, page dots, and actions, to give the
+                // card more vertical breathing room.
                 final landscapeHeader = Padding(
                   padding: const EdgeInsets.fromLTRB(20, 6, 20, 2),
                   child: Row(
                     children: [
                       Text(
-                        l.appTitle,
-                        style: tt.labelSmall?.copyWith(
-                          color: cs.onSurfaceVariant,
-                          letterSpacing: 4,
-                          fontWeight: FontWeight.w300,
+                        Wording.of(context).absorbingTitle,
+                        style: tt.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 4),
                       offlineIcon,
-                      if (pageDots != null) ...[
-                        const SizedBox(width: 12),
-                        Expanded(child: pageDots),
-                        const SizedBox(width: 12),
-                      ] else
-                        const Spacer(),
-                      ...headerActions,
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, middle) => Row(
+                            children: [
+                              Expanded(child: pageDots ?? const SizedBox.shrink()),
+                              if (upNextLine != null)
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(maxWidth: middle.maxWidth / 2),
+                                  child: upNextLine,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Row(mainAxisSize: MainAxisSize.min, spacing: 12, children: headerActions),
                     ],
                   ),
                 );
 
                 final portraitHeader = AbsorbPageHeader(
                   title: Wording.of(context).absorbingTitle,
-                  showBranding: !desktopWorkspace,
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                   trailing: offlineIcon,
                   actions: headerActions,
+                  actionsCaption: desktopWorkspace
+                      ? null
+                      : upNextLine ??
+                          (holdUpNextLine
+                              ? const Text(' ', style: upNextStyle)
+                              : null),
                 );
 
                 if (desktopWorkspace) {
@@ -999,27 +1264,37 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                     );
                                   }
 
-                                  final currentKey = _absorbingKey(books[0]);
+                                  if (_desktopShownKey != null &&
+                                      (_desktopShownWhilePlaying !=
+                                              _currentPlayerKey ||
+                                          !books.any((b) =>
+                                              _absorbingKey(b) ==
+                                              _desktopShownKey))) {
+                                    _desktopShownKey = null;
+                                  }
+                                  final shown = _desktopShownKey == null
+                                      ? books[0]
+                                      : books.firstWhere((b) =>
+                                          _absorbingKey(b) ==
+                                          _desktopShownKey);
+                                  final currentKey = _absorbingKey(shown);
                                   _desktopVisibleItemKey = currentKey;
-                                  final panelOpen = _desktopPanelOpen ??=
-                                      shouldOpenAbsorbingSidePanelByDefault(
-                                        constraints.maxWidth,
-                                      );
+                                  final panelOpen = _desktopPanelOpen;
                                   final panelWidth = absorbingQueuePaneWidth(
                                     constraints.maxWidth,
                                   );
-                                  final playerLayoutWidth =
-                                      absorbingDesktopPlayerLayoutWidth(
-                                        constraints.maxWidth,
-                                      );
-                                  final compactPanel =
-                                      shouldUseCompactAbsorbingSidePanel(
-                                        constraints.maxWidth,
-                                      );
                                   final chapterData =
                                       _desktopChapterData?.itemKey == currentKey
                                       ? _desktopChapterData
                                       : null;
+                                  // Beside the player when pinned and there
+                                  // is room for both; over it otherwise.
+                                  final docked = _desktopPanelPinned &&
+                                      constraints.maxWidth -
+                                              panelWidth -
+                                              _kAbsorbingDesktopPanelRailWidth -
+                                              _kAbsorbingDesktopPanelDividerWidth >=
+                                          kAbsorbingDesktopPlayerMinWidth;
                                   final playerPane = Expanded(
                                     child: Padding(
                                       padding: const EdgeInsets.fromLTRB(
@@ -1032,13 +1307,10 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                       ),
                                       child: AbsorbingCard(
                                         key: _cardKey(currentKey),
-                                        item: books[0],
+                                        item: shown,
                                         player: _player,
                                         presentation:
                                             AbsorbingCardPresentation.desktop,
-                                        spaciousDesktopLayout:
-                                            playerLayoutWidth >=
-                                            kAbsorbingSpaciousDesktopLayoutWidth,
                                         onChapterDataChanged:
                                             _handleDesktopChapterData,
                                       ),
@@ -1050,23 +1322,61 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                       alignment: Alignment.topCenter,
                                       child: Padding(
                                         padding: const EdgeInsets.only(top: 20),
-                                        child: IconButton(
-                                          key: const ValueKey(
-                                            'desktop-absorbing-panel-toggle',
-                                          ),
-                                          tooltip: panelOpen
-                                              ? MaterialLocalizations.of(
-                                                  context,
-                                                ).closeButtonTooltip
-                                              : l.absorbingManageQueue,
-                                          onPressed: () => setState(
-                                            () =>
-                                                _desktopPanelOpen = !panelOpen,
-                                          ),
-                                          icon: Icon(
-                                            panelOpen
-                                                ? Icons.chevron_right_rounded
-                                                : Icons.chevron_left_rounded,
+                                        child: TapRegion(
+                                          groupId: _desktopPanelGroup,
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              IconButton(
+                                                key: const ValueKey(
+                                                  'desktop-absorbing-panel-toggle',
+                                                ),
+                                                tooltip: panelOpen
+                                                    ? MaterialLocalizations.of(
+                                                        context,
+                                                      ).closeButtonTooltip
+                                                    : l.absorbingManageQueue,
+                                                onPressed: () =>
+                                                    _setDesktopPanelOpen(
+                                                      !panelOpen,
+                                                    ),
+                                                icon: Icon(
+                                                  panelOpen
+                                                      ? Icons
+                                                          .chevron_right_rounded
+                                                      : Icons
+                                                          .queue_music_rounded,
+                                                ),
+                                              ),
+                                              if (panelOpen)
+                                                IconButton(
+                                                  key: const ValueKey(
+                                                    'desktop-absorbing-panel-pin',
+                                                  ),
+                                                  tooltip: _desktopPanelPinned
+                                                      ? l.absorbingPanelUnpin
+                                                      : l.absorbingPanelPin,
+                                                  onPressed: () {
+                                                    setState(
+                                                      () => _desktopPanelPinned =
+                                                          !_desktopPanelPinned,
+                                                    );
+                                                    unawaited(
+                                                      _saveDesktopPanel(),
+                                                    );
+                                                  },
+                                                  icon: Icon(
+                                                    _desktopPanelPinned
+                                                        ? Icons.push_pin_rounded
+                                                        : Icons
+                                                            .push_pin_outlined,
+                                                    size: 20,
+                                                    color: _desktopPanelPinned
+                                                        ? cs.primary
+                                                        : cs.onSurfaceVariant,
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                         ),
                                       ),
@@ -1092,7 +1402,8 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                             CrossAxisAlignment.stretch,
                                         children: [
                                           playerPane,
-                                          SizedBox(width: visibleWidth),
+                                          if (docked)
+                                            SizedBox(width: visibleWidth),
                                           const SizedBox(
                                             width:
                                                 _kAbsorbingDesktopPanelDividerWidth,
@@ -1131,8 +1442,27 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                     },
                                     child: _buildDesktopSidePanel(
                                       context,
-                                      opaque: compactPanel,
+                                      docked: docked,
                                       chapterData: chapterData,
+                                      absorbingPanel: _AbsorbingQueuePanel(
+                                        embedded: true,
+                                        showHeader: false,
+                                        listOnly: true,
+                                        shownKey: currentKey,
+                                        onShow: _showOnDesktop,
+                                        keys: books.map(_absorbingKey).toList(),
+                                        books: books,
+                                        lib: lib,
+                                        scrollController:
+                                            _desktopAbsorbingScrollController,
+                                        absorbingKeyFn: _absorbingKey,
+                                        queueMode: _queueMode,
+                                        isMerged: _mergeLibraries,
+                                        isPodcast: lib.isPodcastLibrary,
+                                        currentItemId: _currentPlayerKey,
+                                        onQueueModeChanged: (mode) =>
+                                            _handleQueueModeChanged(lib, mode),
+                                      ),
                                       queuePanel: _AbsorbingQueuePanel(
                                         embedded: true,
                                         showHeader: false,
@@ -1158,52 +1488,40 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                   );
                 }
 
+                if (sideways) {
+                  return _sidewaysPage(
+                    card: card,
+                    offlineIcon: offlineIcon,
+                    actions: headerActions,
+                    upNext: upNextLine,
+                    dots: showBlockingLoader ? null : pageDots,
+                    child: showBlockingLoader
+                        ? Center(
+                            child: AdaptiveSpinner(
+                              strokeWidth: 2,
+                              color: cs.onSurface.withValues(alpha: 0.24),
+                            ),
+                          )
+                        : books.isEmpty
+                        ? _emptyState(cs, tt, effectiveOffline, l)
+                        : books.length == 1
+                        ? RepaintBoundary(
+                            child: AbsorbingCard(
+                              key: _cardKey(_absorbingKey(books[0])),
+                              item: books[0],
+                              player: _player,
+                            ),
+                          )
+                        : _cardRow(books, isPhoneLandscape),
+                  );
+                }
+
                 return Column(
                   children: [
                     // ── Header ──
                     // Phone landscape uses the compact single-row header; everything
                     // else (portrait, tablets in any orientation) keeps the full header.
                     if (isPhoneLandscape) landscapeHeader else portraitHeader,
-                    // Hide Up Next when the session is stopped (not merely paused) -
-                    // hasActiveSession stays true while paused but goes false once the
-                    // engine is stopped, so a stopped session with items still in the
-                    // queue won't show a confusing "Nothing is up next".
-                    if (_player.hasActiveSession &&
-                        _showUpNextLabel &&
-                        _queueMode != 'off' &&
-                        books.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 2),
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: Builder(
-                            builder: (context) {
-                              final isDark =
-                                  Theme.of(context).brightness ==
-                                  Brightness.dark;
-                              final greenColor = isDark
-                                  ? Colors.greenAccent[400]
-                                  : Colors.green.shade700;
-                              final redColor = isDark
-                                  ? Colors.redAccent[200]
-                                  : Colors.red.shade700;
-                              final hasNext = _upNextLabel != null;
-                              return Text(
-                                hasNext
-                                    ? l.upNext(_upNextLabel!)
-                                    : l.nothingUpNext,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: hasNext ? greenColor : redColor,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              );
-                            },
-                          ),
-                        ),
-                      ),
                     // ── Page Dots (compact header inlines them in phone landscape) ──
                     if (!isPhoneLandscape && pageDots != null)
                       Padding(
@@ -1212,6 +1530,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                       ),
                     // ── Cards (refreshable) ──
                     Expanded(
+                      key: _cardAreaKey,
                       child: showBlockingLoader
                           ? Center(
                               child: AdaptiveSpinner(
@@ -1246,176 +1565,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                                 );
                               },
                             )
-                          : PageView.builder(
-                              controller: _pageController,
-                              scrollDirection: Axis.horizontal,
-                              clipBehavior: Clip.none,
-                              physics: const PageScrollPhysics(
-                                parent: ClampingScrollPhysics(),
-                              ),
-                              itemCount: books.length,
-                              itemBuilder: (_, i) => LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final cardWidth = constraints.maxWidth;
-                                  final vPad = isPhoneLandscape
-                                      ? 0.0
-                                      : (constraints.maxHeight * 0.01).clamp(
-                                          2.0,
-                                          16.0,
-                                        );
-                                  final hPad = isPhoneLandscape ? 0.0 : 4.0;
-                                  return AnimatedBuilder(
-                                    animation: _pageController,
-                                    builder: (context, child) {
-                                      double distFromCenter = 0.0;
-                                      double rawDist = 0.0;
-                                      if (_pageController.hasClients &&
-                                          _pageController.positions.length ==
-                                              1 &&
-                                          _pageController
-                                              .position
-                                              .haveDimensions) {
-                                        final page =
-                                            _pageController.page ??
-                                            _pageController.initialPage
-                                                .toDouble();
-                                        rawDist =
-                                            page -
-                                            i; // negative = card is to the right
-                                        distFromCenter = rawDist.abs();
-                                      }
-                                      final padding = EdgeInsets.symmetric(
-                                        horizontal: hPad,
-                                        vertical: vPad,
-                                      );
-                                      if (_swipeStyle == 'stack') {
-                                        // Stack: a card that has been passed
-                                        // stays put in the middle and sinks
-                                        // back a little, and the next one
-                                        // slides in from the side to land on
-                                        // top of it.
-                                        final under = rawDist.clamp(0.0, 2.0);
-                                        final sink =
-                                            Curves.easeOut.transform(
-                                              under.clamp(0.0, 1.0),
-                                            );
-                                        return Transform(
-                                          alignment: Alignment.center,
-                                          transform: Matrix4.identity()
-                                            ..translate(
-                                              under * cardWidth - sink * 10,
-                                              sink * 6,
-                                              0.0,
-                                            )
-                                            ..scale(
-                                              1 - 0.07 * sink,
-                                              1 - 0.07 * sink,
-                                              1.0,
-                                            ),
-                                          child: Padding(
-                                            padding: padding,
-                                            child: Opacity(
-                                              opacity: 1 - 0.35 * sink,
-                                              child: child,
-                                            ),
-                                          ),
-                                        );
-                                      }
-                                      if (_swipeStyle == 'carousel') {
-                                        // Carousel: a card leaving
-                                        // the middle narrows into a rounded
-                                        // sliver that shows its own centre,
-                                        // and the one arriving widens out of
-                                        // a sliver. The card is never
-                                        // squashed or laid out again: a
-                                        // window over it changes width.
-                                        final open = Curves.easeOut.transform(
-                                          (1.0 - distFromCenter).clamp(0.0, 1.0),
-                                        );
-                                        final full = cardWidth - hPad * 2;
-                                        final sliver = full * 0.22;
-                                        final width =
-                                            sliver + (full - sliver) * open;
-                                        // Each card keeps to the edge nearest
-                                        // the middle, so neighbours stay
-                                        // side by side as they trade widths.
-                                        final alignment = rawDist > 0
-                                            ? Alignment.centerRight
-                                            : (rawDist < 0
-                                                  ? Alignment.centerLeft
-                                                  : Alignment.center);
-                                        return Padding(
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: hPad,
-                                            vertical: vPad,
-                                          ),
-                                          child: Align(
-                                            alignment: alignment,
-                                            child: ClipRRect(
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                    softCardCorners ? 34 : 24,
-                                                  ),
-                                              child: SizedBox(
-                                                width: width,
-                                                height: double.infinity,
-                                                child: OverflowBox(
-                                                  minWidth: full,
-                                                  maxWidth: full,
-                                                  child: child,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                      }
-                                      final double scaleX;
-                                      if (distFromCenter >= 1.0) {
-                                        scaleX = 0.85;
-                                      } else {
-                                        // Use easeOut curve for smoother transition
-                                        final t = Curves.easeOut.transform(
-                                          1.0 - distFromCenter,
-                                        );
-                                        scaleX =
-                                            0.85 + (t * 0.15); // 0.85 → 1.0
-                                      }
-                                      // Calculate how much space the squeeze frees up, then translate toward center
-                                      final squeezedWidth = cardWidth * scaleX;
-                                      final freedSpace =
-                                          cardWidth - squeezedWidth;
-                                      // Pull card toward center by half the freed space
-                                      final direction = rawDist > 0
-                                          ? 1.0
-                                          : (rawDist < 0 ? -1.0 : 0.0);
-                                      final translateX =
-                                          direction * freedSpace * 0.45;
-
-                                      return Transform(
-                                        alignment: Alignment.center,
-                                        transform: Matrix4.identity()
-                                          ..translate(translateX, 0.0, 0.0)
-                                          ..scale(scaleX, 1.0, 1.0),
-                                        child: Padding(
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: hPad,
-                                            vertical: vPad,
-                                          ),
-                                          child: child,
-                                        ),
-                                      );
-                                    },
-                                    child: RepaintBoundary(
-                                      child: AbsorbingCard(
-                                        key: _cardKey(_absorbingKey(books[i])),
-                                        item: books[i],
-                                        player: _player,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
+                          : _cardRow(books, isPhoneLandscape),
                     ),
                   ],
                 );
@@ -1424,6 +1574,62 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// The page on a phone turned on its side: the card has all of it, with
+  /// what is above the cards otherwise on its right half, over the controls.
+  Widget _sidewaysPage({
+    required Rect card,
+    required Widget offlineIcon,
+    required List<Widget> actions,
+    required Widget? upNext,
+    required Widget? dots,
+    required Widget child,
+  }) {
+    final screen = MediaQuery.sizeOf(context);
+    final inset = PhoneSideways.into(
+      PhoneSideways.covered(SidewaysScope.paddingOf(context)),
+      card,
+      screen,
+    );
+    final controls = Rect.fromLTRB(
+      (card.left + inset.left + card.right - inset.right) / 2,
+      card.top,
+      card.right - inset.right,
+      card.bottom,
+    );
+    return Stack(
+      children: [
+        Positioned.fromRect(
+          rect: card,
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              padding: inset.copyWith(bottom: 0),
+              viewPadding: inset.copyWith(bottom: 0),
+            ),
+            child: KeyedSubtree(key: _cardAreaKey, child: child),
+          ),
+        ),
+        Positioned(
+          left: controls.left + 20,
+          width: controls.width - 40,
+          top: controls.top + 8,
+          height: 32,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            spacing: 12,
+            children: [if (upNext != null) Flexible(child: upNext), offlineIcon, ...actions],
+          ),
+        ),
+        if (dots != null)
+          Positioned(
+            left: controls.left + 20,
+            width: controls.width - 40,
+            bottom: screen.height - controls.bottom,
+            child: Center(child: dots),
+          ),
+      ],
     );
   }
 
@@ -1520,37 +1726,56 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
       ? '${_player.currentItemId}-${_player.currentEpisodeId}'
       : _player.currentItemId;
 
+  /// The queue floats over the player, which keeps its place and size
+  /// under it. A click anywhere else puts it away.
   Widget _buildDesktopSidePanel(
     BuildContext context, {
-    required bool opaque,
+    required bool docked,
     required AbsorbingChapterData? chapterData,
+    required Widget absorbingPanel,
     required Widget queuePanel,
   }) {
     final cs = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
-    final chaptersPanel = chapterData == null
-        ? Center(
-            child: AdaptiveSpinner(
-              strokeWidth: 2,
-              color: cs.onSurface.withValues(alpha: 0.24),
-            ),
-          )
-        : chapterData.chapters.isEmpty
-        ? Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                chapterData.episodeId == null
-                    ? l.noChaptersBook
-                    : l.noChaptersPodcast,
-                textAlign: TextAlign.center,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-              ),
-            ),
-          )
-        : CardChaptersList(
+    final Widget chaptersPanel;
+    if (chapterData == null) {
+      chaptersPanel = Center(
+        child: AdaptiveSpinner(
+          strokeWidth: 2,
+          color: cs.onSurface.withValues(alpha: 0.24),
+        ),
+      );
+    } else if (chapterData.chapters.isEmpty) {
+      chaptersPanel = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            chapterData.episodeId == null
+                ? l.noChaptersBook
+                : l.noChaptersPodcast,
+            textAlign: TextAlign.center,
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium
+                ?.copyWith(color: cs.onSurfaceVariant),
+          ),
+        ),
+      );
+    } else {
+      chaptersPanel = LayoutBuilder(
+        builder: (context, box) {
+          // Opens with the current chapter second from the top.
+          final row = CardChaptersList.rowHeight;
+          final furthest = (chapterData.chapters.length * row - box.maxHeight)
+              .clamp(0.0, double.infinity);
+          final scroll = _desktopChapterScroll ??= ScrollController(
+            initialScrollOffset:
+                ((_desktopCurrentChapter(chapterData) - 1) * row)
+                    .clamp(0.0, furthest)
+                    .toDouble(),
+          );
+          return CardChaptersList(
+            key: ValueKey('desktop-chapters-$_desktopChapterListShown'),
             accent: cs.primary,
             chapters: chapterData.chapters,
             totalDuration: chapterData.totalDuration,
@@ -1560,74 +1785,123 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
             displaySpeed: chapterData.displaySpeed,
             player: _player,
             itemId: chapterData.itemId,
+            scrollController: scroll,
+            plain: true,
           );
+        },
+      );
+    }
 
-    return Material(
-      color: opaque
-          ? cs.surface.withValues(alpha: 0.98)
-          : cs.surfaceContainerLow.withValues(alpha: 0.88),
-      elevation: opaque ? 10 : 2,
-      shadowColor: Colors.black.withValues(alpha: 0.35),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.42)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-            child: SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<DesktopAbsorbingPanelTab>(
-                key: const ValueKey('desktop-absorbing-panel-tabs'),
-                segments: [
-                  ButtonSegment(
-                    value: DesktopAbsorbingPanelTab.chapters,
-                    icon: const Icon(Icons.format_list_numbered_rounded),
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(l.chapters, maxLines: 1),
+    // Floating with the frosted look on, the card blurs the player under it.
+    final frosted = !docked && DesktopWorkspaceScope.frostOf(context);
+    return TapRegion(
+      groupId: _desktopPanelGroup,
+      onTapOutside: (_) {
+        if (!_desktopPanelOpen || docked) return;
+        if (ModalRoute.of(context)?.isCurrent == false) return;
+        _setDesktopPanelOpen(false);
+      },
+      child: Material(
+        // Pinned, it is part of the page: no card around it. The card look
+        // is for when it floats over the player.
+        color: docked || frosted
+            ? Colors.transparent
+            : cs.surface.withValues(alpha: 0.98),
+        elevation: docked || frosted ? 0 : 10,
+        shadowColor: Colors.black.withValues(alpha: 0.35),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: docked
+              ? BorderSide.none
+              : BorderSide(color: cs.outlineVariant.withValues(alpha: 0.42)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: _frostIf(frosted, cs.surface, Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<DesktopAbsorbingPanelTab>(
+                  key: const ValueKey('desktop-absorbing-panel-tabs'),
+                  segments: [
+                    ButtonSegment(
+                      value: DesktopAbsorbingPanelTab.absorbing,
+                      icon: const Icon(Icons.view_list_rounded, size: 16),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          Wording.of(context).absorbingTitle,
+                          maxLines: 1,
+                        ),
+                      ),
                     ),
-                  ),
-                  ButtonSegment(
-                    value: DesktopAbsorbingPanelTab.queue,
-                    icon: const Icon(Icons.queue_music_rounded),
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(l.absorbingManageQueue, maxLines: 1),
+                    ButtonSegment(
+                      value: DesktopAbsorbingPanelTab.chapters,
+                      icon: const Icon(
+                        Icons.format_list_numbered_rounded,
+                        size: 16,
+                      ),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(l.chapters, maxLines: 1),
+                      ),
                     ),
+                    ButtonSegment(
+                      value: DesktopAbsorbingPanelTab.queue,
+                      icon: const Icon(Icons.queue_music_rounded, size: 16),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(l.settingsGroupQueue, maxLines: 1),
+                      ),
+                    ),
+                  ],
+                  selected: {_desktopPanelTab},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (selection) {
+                    if (selection.isEmpty) return;
+                    _setDesktopPanelOpen(true, tab: selection.first);
+                  },
+                  // Same size and edges as the queue's own row under it.
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                ],
-                selected: {_desktopPanelTab},
-                showSelectedIcon: false,
-                onSelectionChanged: (selection) {
-                  if (selection.isEmpty) return;
-                  setState(() => _desktopPanelTab = selection.first);
-                },
+                ),
               ),
             ),
-          ),
-          Divider(height: 1, color: cs.outlineVariant.withValues(alpha: 0.45)),
-          Expanded(
-            child: IndexedStack(
-              index: _desktopPanelTab.index,
-              children: [
-                KeyedSubtree(
-                  key: const ValueKey('desktop-absorbing-chapters-panel'),
-                  child: chaptersPanel,
-                ),
-                KeyedSubtree(
-                  key: const ValueKey('desktop-absorbing-queue-panel'),
-                  child: queuePanel,
-                ),
-              ],
+            if (!docked)
+              Divider(
+                height: 1,
+                color: cs.outlineVariant.withValues(alpha: 0.45),
+              ),
+            Expanded(
+              child: IndexedStack(
+                index: _desktopPanelTab.index,
+                children: [
+                  KeyedSubtree(
+                    key: const ValueKey('desktop-absorbing-list-panel'),
+                    child: absorbingPanel,
+                  ),
+                  KeyedSubtree(
+                    key: const ValueKey('desktop-absorbing-chapters-panel'),
+                    child: chaptersPanel,
+                  ),
+                  KeyedSubtree(
+                    key: const ValueKey('desktop-absorbing-queue-panel'),
+                    child: queuePanel,
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        )),
       ),
     );
   }
+
+  Widget _frostIf(bool frosted, Color fill, Widget child) =>
+      frosted ? FrostedPanel(fill: fill, child: child) : child;
 
   void _showReorderSheet(
     BuildContext context,
@@ -1638,7 +1912,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     final media = MediaQuery.of(context);
     final needsMoreRoom =
         media.size.height < 600 || media.textScaler.scale(1) > 1.2;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -1758,7 +2032,16 @@ class _AbsorbingQueuePanel extends StatefulWidget {
   /// True when the panel lives inline in the desktop workspace instead of a
   /// bottom sheet: no sheet chrome, no self-pops, reorders commit instantly.
   final bool embedded;
+
+  /// Off where the panel around it already says what this is.
   final bool showHeader;
+
+  /// Just the Absorbing items in their order, without the queue's settings.
+  final bool listOnly;
+
+  /// The item the player is showing, and what a click on a row does.
+  final String? shownKey;
+  final ValueChanged<String>? onShow;
 
   const _AbsorbingQueuePanel({
     required this.keys,
@@ -1773,6 +2056,9 @@ class _AbsorbingQueuePanel extends StatefulWidget {
     required this.currentItemId,
     this.embedded = false,
     this.showHeader = true,
+    this.listOnly = false,
+    this.shownKey,
+    this.onShow,
   });
 
   @override
@@ -1823,6 +2109,7 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
     _currentItemId = widget.currentItemId;
     _downloads = DownloadService()..addListener(_onDownloadsChanged);
     _player = AudioPlayerService()..addListener(_onPlayerChanged);
+    if (widget.listOnly) return;
     PlayerSettings.settingsChanged.addListener(_refreshMode);
     PlayerSettings.getShowUpNextLabel().then((v) {
       if (mounted) setState(() => _showUpNext = v);
@@ -1880,6 +2167,7 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
       _showItem = null;
       _showName = null;
     });
+    if (widget.listOnly) return;
     final showId = _currentPodcastShowId;
     if (showId != null) {
       PlayerSettings.getPodcastAdvanceDir(showId).then((value) {
@@ -2226,6 +2514,13 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
     final l = AppLocalizations.of(context)!;
     final bottomInset = MediaQuery.of(context).viewPadding.bottom;
 
+    if (widget.listOnly) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: _buildManualList(cs, tt, l, bottomInset),
+      );
+    }
+
     return Container(
       decoration: widget.embedded
           ? null
@@ -2250,9 +2545,8 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
                 ),
               ),
             ),
-          // Header
           if (widget.showHeader)
-            Padding(
+          Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
               child: Row(
                 children: [
@@ -2275,10 +2569,13 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
                 ],
               ),
             ),
-          // Queue mode toggle
+          // Queue mode toggle. In the side panel it runs edge to edge, in
+          // line with the tabs above it.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-            child: SegmentedButton<String>(
+            child: SizedBox(
+              width: widget.showHeader ? null : double.infinity,
+              child: SegmentedButton<String>(
               segments: [
                 ButtonSegment(
                   value: 'off',
@@ -2348,6 +2645,7 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
                 visualDensity: VisualDensity.compact,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
+            ),
             ),
           ),
           if (widget.embedded && _queueMode == 'manual')
@@ -2675,7 +2973,7 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            l.absorbingNothingAbsorbingYet,
+            Wording.from(l).absorbingNothingAbsorbingYet,
             style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
           ),
         ),
@@ -2708,7 +3006,7 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            l.absorbingNothingAbsorbingYet,
+            Wording.from(l).absorbingNothingAbsorbingYet,
             style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
           ),
         ),
@@ -2757,7 +3055,7 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            l.absorbingNothingAbsorbingYet,
+            Wording.from(l).absorbingNothingAbsorbingYet,
             style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
           ),
         ),
@@ -3035,7 +3333,7 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
     return ReorderableListView.builder(
       scrollController: widget.scrollController,
       buildDefaultDragHandles: false,
-      onReorderStart: (_) => HapticFeedback.mediumImpact(),
+      onReorderStart: (_) => Haptics.medium(),
       padding: EdgeInsets.only(bottom: bottomInset + 16),
       proxyDecorator: (child, index, animation) {
         return AnimatedBuilder(
@@ -3093,103 +3391,109 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: isFinished
-                    ? cs.onSurface.withValues(alpha: 0.03)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  // Queue position number
-                  SizedBox(
-                    width: 24,
-                    child: Text(
-                      '${i + 1}',
-                      style: tt.labelMedium?.copyWith(
-                        color: isFinished
-                            ? cs.onSurface.withValues(alpha: 0.3)
-                            : cs.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  // Progress indicator
-                  if (isFinished)
-                    Icon(
-                      Icons.check_circle_rounded,
-                      size: 16,
-                      color: Colors.green.withValues(alpha: 0.5),
-                    )
-                  else ...[
-                    () {
-                      final progress = widget.lib.getProgress(key);
-                      return progress > 0
-                          ? SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                value: progress,
-                                strokeWidth: 2.5,
-                                backgroundColor: cs.surfaceContainerHighest,
-                                color: cs.primary,
-                              ),
-                            )
-                          : Icon(
-                              Icons.circle_outlined,
-                              size: 16,
-                              color: cs.onSurface.withValues(alpha: 0.2),
-                            );
-                    }(),
-                  ],
-                  const SizedBox(width: 8),
-                  // Title + subtitle
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          epTitle ?? title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: tt.bodyMedium?.copyWith(
+            child: Material(
+              color: key == widget.shownKey && widget.onShow != null
+                  ? cs.primary.withValues(alpha: 0.12)
+                  : isFinished
+                      ? cs.onSurface.withValues(alpha: 0.03)
+                      : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: widget.onShow == null ? null : () => widget.onShow!(key),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  child: Row(
+                    children: [
+                      // Queue position number
+                      SizedBox(
+                        width: 24,
+                        child: Text(
+                          '${i + 1}',
+                          style: tt.labelMedium?.copyWith(
                             color: isFinished
-                                ? cs.onSurface.withValues(alpha: 0.4)
-                                : null,
+                                ? cs.onSurface.withValues(alpha: 0.3)
+                                : cs.primary,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                        if (epTitle != null)
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: tt.bodySmall?.copyWith(
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                        if (author.isNotEmpty && epTitle == null)
-                          Text(
-                            author,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: tt.bodySmall?.copyWith(
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
+                      ),
+                      // Progress indicator
+                      if (isFinished)
+                        Icon(
+                          Icons.check_circle_rounded,
+                          size: 16,
+                          color: Colors.green.withValues(alpha: 0.5),
+                        )
+                      else ...[
+                        () {
+                          final progress = widget.lib.getProgress(key);
+                          return progress > 0
+                              ? SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    value: progress,
+                                    strokeWidth: 2.5,
+                                    backgroundColor: cs.surfaceContainerHighest,
+                                    color: cs.primary,
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.circle_outlined,
+                                  size: 16,
+                                  color: cs.onSurface.withValues(alpha: 0.2),
+                                );
+                        }(),
                       ],
-                    ),
+                      const SizedBox(width: 8),
+                      // Title + subtitle
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              epTitle ?? title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: tt.bodyMedium?.copyWith(
+                                color: isFinished
+                                    ? cs.onSurface.withValues(alpha: 0.4)
+                                    : null,
+                              ),
+                            ),
+                            if (epTitle != null)
+                              Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: tt.bodySmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                            if (author.isNotEmpty && epTitle == null)
+                              Text(
+                                author,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: tt.bodySmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      _downloadStatus(key, cs),
+                      // Drag handle (long-press to avoid conflict with system home gesture)
+                      _DragHandle(
+                        index: i,
+                        color: cs.onSurface,
+                        immediate: widget.embedded,
+                      ),
+                    ],
                   ),
-                  _downloadStatus(key, cs),
-                  // Drag handle (long-press to avoid conflict with system home gesture)
-                  _DragHandle(
-                    index: i,
-                    color: cs.onSurface,
-                    immediate: widget.embedded,
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -3228,7 +3532,7 @@ class _DragHandleState extends State<_DragHandle>
     _controller = AnimationController(vsync: this, duration: _holdDuration);
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted) {
-        HapticFeedback.mediumImpact();
+        Haptics.medium();
       }
     });
   }
@@ -3296,4 +3600,14 @@ class _DragHandleState extends State<_DragHandle>
       ),
     );
   }
+}
+
+/// Ticks even while the page is covered, unlike a State's own tickers, so a
+/// move started just before the full player opens over the page still
+/// finishes behind it.
+class _UncoveredTickerProvider implements TickerProvider {
+  const _UncoveredTickerProvider();
+
+  @override
+  Ticker createTicker(TickerCallback onTick) => Ticker(onTick);
 }

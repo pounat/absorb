@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'dart:async';
 
@@ -23,6 +22,7 @@ import 'player_settings.dart';
 import 'scoped_prefs.dart';
 import 'user_account_service.dart';
 import 'package:provider/provider.dart';
+import '../utils/app_platform.dart';
 
 /// Background new-episode notifications. On Android a WorkManager periodic job
 /// polls the subscribed shows and notifies about episodes it hasn't notified
@@ -38,6 +38,10 @@ class EpisodeNotificationService {
   static const bookOrbitChannelId = 'bookorbit_notifications';
   static const _iosChannel = MethodChannel('com.barnabas.absorb/background');
   static const _lastCheckKey = 'episodeNotifLastCheckMs';
+
+  /// True while iOS has woken the app for the episode check. iOS gives that
+  /// job its own time, so a token refresh inside it can finish.
+  static bool backgroundCheckRunning = false;
 
   static String notifiedKey(String showId) => 'notified_episodes_$showId';
 
@@ -92,7 +96,7 @@ class EpisodeNotificationService {
   /// Register/cancel the periodic job to match the setting. Called on app
   /// start (self-healing after OEM kills) and when the setting changes.
   static Future<void> syncRegistration() async {
-    if (Platform.isIOS) {
+    if (AppPlatform.isIOS) {
       try {
         final minutes = await PlayerSettings.getEpisodeNotifIntervalMinutes();
         await _iosChannel.invokeMethod('scheduleEpisodeCheck', {'minutes': minutes});
@@ -103,7 +107,7 @@ class EpisodeNotificationService {
       }
       return;
     }
-    if (!Platform.isAndroid) return;
+    if (!AppPlatform.isAndroid) return;
     try {
       final minutes = await PlayerSettings.getEpisodeNotifIntervalMinutes();
       if (minutes <= 0) {
@@ -128,11 +132,16 @@ class EpisodeNotificationService {
   /// Foreground notification-tap wiring. Safe to call once at startup; also
   /// resolves a cold start launched from a notification.
   static Future<void> initTapHandling() async {
-    if (!Platform.isAndroid && !Platform.isIOS) return;
-    if (Platform.isIOS) {
+    if (!AppPlatform.isAndroid && !AppPlatform.isIOS) return;
+    if (AppPlatform.isIOS) {
       _iosChannel.setMethodCallHandler((call) async {
         if (call.method != 'runEpisodeCheck') return null;
-        return checkInApp();
+        backgroundCheckRunning = true;
+        try {
+          return await checkInApp();
+        } finally {
+          backgroundCheckRunning = false;
+        }
       });
     }
     final plugin = FlutterLocalNotificationsPlugin();
@@ -156,7 +165,7 @@ class EpisodeNotificationService {
 
   /// Asks iOS to allow notifications. True when they are allowed.
   static Future<bool> requestIosPermission() async {
-    if (!Platform.isIOS) return true;
+    if (!AppPlatform.isIOS) return true;
     final ios = FlutterLocalNotificationsPlugin()
         .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
     return await ios?.requestPermissions(alert: true, sound: true) ?? false;

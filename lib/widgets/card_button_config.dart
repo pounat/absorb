@@ -44,11 +44,13 @@ String localizedCardButtonLabel(AppLocalizations l, CardButtonDef def) {
     case 'download':
       return l.download;
     case 'ebook':
-      return 'Read';
+      return l.readEbook;
     case 'findinebook':
       return l.findInEbook;
     case 'lyrics':
       return l.lyricsMode;
+    case 'night':
+      return l.tvNightMode;
   }
   return def.label;
 }
@@ -64,10 +66,22 @@ final Set<String> _hiddenButtons = {
   if (AppPlatform.lacksPhonePlugins || !AppPlatform.isIOS) 'airplay',
   if (AppPlatform.lacksPhonePlugins) ...{
     'car',
-    'download',
     'equalizer',
+    'wake',
   },
-  if (AppPlatform.isWeb) 'ebook',
+  if (AppPlatform.lacksDownloads) 'download',
+  if (!AppPlatform.isTv) 'night',
+  // On a TV: no casting from it, no car, nothing to type or read, nowhere
+  // to keep downloads, and night mode stands in for keep screen on.
+  if (AppPlatform.isTv) ...{
+    'cast',
+    'airplay',
+    'car',
+    'download',
+    'notes',
+    'wake',
+    'findinebook',
+  },
 };
 
 const _allCardButtons = [
@@ -88,7 +102,11 @@ const _allCardButtons = [
   CardButtonDef('ebook', 'Read', Icons.menu_book_rounded),
   CardButtonDef('findinebook', 'Find position in ebook', Icons.manage_search_rounded),
   CardButtonDef('lyrics', 'Live transcript', Icons.subtitles_rounded),
+  CardButtonDef('night', 'Night mode', Icons.bedtime_rounded),
 ];
+
+/// Every button there is, the ones this platform does not show included.
+final Set<String> everyCardButtonId = {for (final b in _allCardButtons) b.id};
 
 /// Card buttons filtered for the current platform.
 final List<CardButtonDef> allCardButtons =

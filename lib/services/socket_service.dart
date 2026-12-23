@@ -378,7 +378,8 @@ class SocketService {
   }
 
   void connect(String serverUrl, String token, {Map<String, String> customHeaders = const {}}) {
-    if (_socket != null) disconnect();
+    // Only the connection: the callbacks were set for this one just before.
+    softDisconnect();
 
     // BookOrbit has its own socket namespaces and no progress events, so
     // its accounts run on the refresh timers instead.

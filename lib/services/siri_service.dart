@@ -12,9 +12,11 @@ import 'api_service.dart';
 import 'audio_player_service.dart';
 import 'download_service.dart';
 import 'home_widget_service.dart';
+import 'metadata_override_service.dart';
 import 'progress_sync_service.dart';
 import 'siri_matcher.dart';
 import 'sleep_timer_service.dart';
+import '../utils/app_platform.dart';
 
 /// Siri on iOS. Native code forwards the media intent ("Play Dune on Absorb")
 /// and the App Shortcuts here; this side picks the book, plays it, keeps the
@@ -44,7 +46,7 @@ class SiriService {
   DateTime? _progressAt;
 
   Future<void> init() async {
-    if (_initialized || !Platform.isIOS) return;
+    if (_initialized || !AppPlatform.isIOS) return;
     _initialized = true;
     _channel.setMethodCallHandler(_onCall);
     try {
@@ -118,9 +120,9 @@ class SiriService {
       };
     }
     final prefs = await SharedPreferences.getInstance();
-    final itemId = prefs.getString('widget_item_id');
-    if (itemId == null) return {'status': 'none', 'items': const []};
-    final episodeId = prefs.getString('widget_episode_id');
+    final marker = HomeWidgetService.lastPlayedMarker(prefs);
+    if (marker == null) return {'status': 'none', 'items': const []};
+    final (:itemId, :episodeId) = marker;
     final key = episodeId != null ? '$itemId-$episodeId' : itemId;
     if (HomeWidgetService.lastPlayedIsFinished(await ProgressSyncService().getLocal(key))) {
       return {'status': 'none', 'items': const []};
@@ -397,7 +399,7 @@ class SiriService {
       episodeId: episodeId,
       title: player.currentTitle ?? '',
       author: player.currentAuthor ?? '',
-      coverPath: download?.localCoverPath,
+      coverPath: MetadataOverrideService().coverFileFor(itemId) ?? download?.localCoverPath,
     );
     if (entry.title.isEmpty) return;
     try {
@@ -496,7 +498,9 @@ class SiriService {
         final key = e.episodeId == null ? e.itemId : '${e.itemId}-${e.episodeId}';
         if (!downloadedKeys.contains(key)) return e;
         final info = downloads.getInfo(key);
-        return e.copyWith(downloaded: true, coverPath: e.coverPath ?? info.localCoverPath);
+        return e.copyWith(
+            downloaded: true,
+            coverPath: e.coverPath ?? MetadataOverrideService().coverFileFor(key) ?? info.localCoverPath);
       }).toList();
       final api = await auto.getApi();
       list = await _withProgress(list, api: api);
@@ -585,7 +589,7 @@ class SiriService {
   // Siri permission
 
   Future<String> authorizationStatus() async {
-    if (!Platform.isIOS) return 'unsupported';
+    if (!AppPlatform.isIOS) return 'unsupported';
     try {
       return await _channel.invokeMethod<String>('authorizationStatus') ?? 'notDetermined';
     } catch (_) {
@@ -594,7 +598,7 @@ class SiriService {
   }
 
   Future<String> requestAuthorization() async {
-    if (!Platform.isIOS) return 'unsupported';
+    if (!AppPlatform.isIOS) return 'unsupported';
     try {
       final status = await _channel.invokeMethod<String>('requestAuthorization') ?? 'notDetermined';
       if (status == 'authorized') scheduleCatalogUpdate(delay: Duration.zero);
@@ -742,7 +746,7 @@ class SiriService {
       title: title,
       author: d.author ?? '',
       downloaded: true,
-      coverPath: d.localCoverPath,
+      coverPath: MetadataOverrideService().coverFileFor(key) ?? d.localCoverPath,
     );
   }
 }

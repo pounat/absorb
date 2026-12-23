@@ -5,7 +5,9 @@ import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'narrated_books.dart';
 import 'scoped_prefs.dart';
+import '../utils/app_platform.dart';
 import '../widgets/card_button_config.dart';
+import '../widgets/reduce_motion.dart';
 
 typedef QueueModeSnapshot = ({
   String bookMode,
@@ -236,8 +238,9 @@ class PlayerSettings {
   static Future<void> setDeleteFromFileSystem(bool value) =>
       _set('deleteFromFileSystem', value);
 
+  // A computer on a cable is not on WiFi, and has no mobile data to save.
   static Future<bool> getWifiOnlyDownloads() =>
-      _get('wifiOnlyDownloads', false);
+      AppPlatform.isDesktop ? Future.value(false) : _get('wifiOnlyDownloads', false);
   static Future<void> setWifiOnlyDownloads(bool value) =>
       _set('wifiOnlyDownloads', value);
 
@@ -250,6 +253,13 @@ class PlayerSettings {
       _get('rollingDownloadDeleteFinished', false);
   static Future<void> setRollingDownloadDeleteFinished(bool value) =>
       _set('rollingDownloadDeleteFinished', value);
+
+  /// With delete-absorbed-downloads on, also delete a download once the server
+  /// says it was finished somewhere else.
+  static Future<bool> getDeleteFinishedElsewhere() =>
+      _get('deleteFinishedElsewhere', false);
+  static Future<void> setDeleteFinishedElsewhere(bool value) =>
+      _set('deleteFinishedElsewhere', value);
 
   static Future<bool> getQueueAutoDownload() =>
       _get('queueAutoDownload', false);
@@ -268,6 +278,12 @@ class PlayerSettings {
       _get('autoSeriesDownloadDefault', false);
   static Future<void> setAutoSeriesDownloadDefault(bool value) =>
       _set('autoSeriesDownloadDefault', value);
+
+  /// The same for podcasts: playing an episode switches its show on.
+  static Future<bool> getAutoShowDownloadDefault() =>
+      _get('autoShowDownloadDefault', false);
+  static Future<void> setAutoShowDownloadDefault(bool value) =>
+      _set('autoShowDownloadDefault', value);
 
   /// Bookmark sort: 'newest' (default) or 'position'
   static Future<String> getBookmarkSort() => _get('bookmarkSort', 'newest');
@@ -313,7 +329,8 @@ class PlayerSettings {
   /// Live transcript overlay: line font size and how many lines may wrap.
   static Future<double> getLyricsFontSize() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getDouble('lyricsFontSize') ?? 16;
+    final size = prefs.get('lyricsFontSize');
+    return size is num ? size.toDouble() : 16;
   }
   static Future<void> setLyricsFontSize(double value) async {
     final prefs = await SharedPreferences.getInstance();
@@ -353,6 +370,29 @@ class PlayerSettings {
     await prefs.setString('readAlongMode', value);
   }
 
+  /// How the words read along is on are lit: 'classic' colors them, and 'ink'
+  /// (Disappearing Ink) writes them onto a blank page and fades them behind.
+  /// Anything else that was once saved here counts as classic.
+  static Future<String> getReadAlongStyle() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('readAlongStyle') == 'ink' ? 'ink' : 'classic';
+  }
+  static Future<void> setReadAlongStyle(String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('readAlongStyle', value);
+  }
+
+  /// Whether time spent reading along counts as reading instead of listening.
+  /// Only BookOrbit keeps the two apart.
+  static Future<bool> getReadAlongAsReading() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('readAlongAsReading') ?? false;
+  }
+  static Future<void> setReadAlongAsReading(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('readAlongAsReading', value);
+  }
+
   /// How far ahead of your ears the playhead runs, in milliseconds, so the
   /// transcript can be held back to match. Bluetooth adds a couple of hundred
   /// milliseconds that the phone's own speaker doesn't, so the two are
@@ -368,25 +408,10 @@ class PlayerSettings {
         bluetooth ? 'transcriptOffsetBt' : 'transcriptOffset', value);
   }
 
-  /// Whether the live transcript takes over the whole cover instead of
-  /// sitting in a strip across the bottom of it.
-  static Future<bool> getLyricsFullCover() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool('lyricsFullCover') ?? true;
-  }
-  static Future<void> setLyricsFullCover(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('lyricsFullCover', value);
-  }
-
-  static Future<int> getLyricsMaxLines() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getInt('lyricsMaxLines') ?? 3;
-  }
-  static Future<void> setLyricsMaxLines(int value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('lyricsMaxLines', value);
-  }
+  /// Whether Read along on the player card opens the ebook reader, instead of
+  /// showing the words on the card.
+  static Future<bool> getReadAlongInReader() => _get('readAlongInReader', false);
+  static Future<void> setReadAlongInReader(bool value) => _set('readAlongInReader', value);
 
   /// Where Find in audiobook lands on success: true = switch to the player,
   /// false = stay in the reader while the audio plays.
@@ -443,10 +468,28 @@ class PlayerSettings {
 
   // Android: Material 3 Expressive shapes in the tab bar, play button and
   // switches.
+  // Audiobookshelf casts fetch their audio through this phone instead of
+  // straight from the server.
+  static Future<bool> getCastThroughPhone() => _get('castThroughPhone', false);
+  static Future<void> setCastThroughPhone(bool value) =>
+      _set('castThroughPhone', value, notify: true);
+
   static Future<bool> getMaterialExpressive() =>
       _get('materialExpressive', false);
   static Future<void> setMaterialExpressive(bool value) =>
       _set('materialExpressive', value, notify: true);
+
+  /// The button style and the background (Glow, Tonal or Plain) are picked
+  /// apart, so any pair is kept. Settings saved with both Plain and Tonal on,
+  /// or brought over from another device, land on Plain, which is what shows.
+  static Future<void> settleLook() async {
+    if (AppPlatform.isTv) return;
+    final tonal = await getTonalBackground();
+    final flat = await getFlatBackground();
+    if (tonal && flat) await setTonalBackground(false);
+    // Tonal strength stands in for Soft and True cover on the Tonal background.
+    if (tonal && !flat && !await getTrueCoverColors()) await setTrueCoverColors(true);
+  }
 
   // Background new-episode notification checks, in minutes (0 = off).
   // WorkManager's floor for periodic jobs is 15 minutes.
@@ -1001,6 +1044,32 @@ class PlayerSettings {
     value ? CardScrubberMode.both : CardScrubberMode.chapter,
   );
 
+  /// Whether the book progress bar on the player card is cut where each
+  /// chapter ends.
+  static Future<bool> getBookBarChapterMarks() => _get('bookBarChapterMarks', false);
+  static Future<void> setBookBarChapterMarks(bool value) =>
+      _set('bookBarChapterMarks', value, notify: true);
+
+  /// Whether the previous and next chapter buttons sit at the ends of the
+  /// chapter bar instead of in the row of skip buttons.
+  /// Whether the card's skip and chapter buttons get a shape behind them
+  /// under the Expressive and iOS glass looks. Cached for builders.
+  // iOS draws its skip buttons as plain symbols, so that is where it starts.
+  static bool cardControlShapes = !AppPlatform.isIOS;
+  static Future<bool> getCardControlShapes() => _get('cardControlShapes', !AppPlatform.isIOS);
+  static Future<void> setCardControlShapes(bool value) async {
+    cardControlShapes = value;
+    await _set('cardControlShapes', value, notify: true);
+  }
+
+  static Future<bool> getCardTitleUnderCover() => _get('cardTitleUnderCover', false);
+  static Future<void> setCardTitleUnderCover(bool value) =>
+      _set('cardTitleUnderCover', value, notify: true);
+
+  static Future<bool> getChapterButtonsOnBar() => _get('chapterButtonsOnBar', false);
+  static Future<void> setChapterButtonsOnBar(bool value) =>
+      _set('chapterButtonsOnBar', value, notify: true);
+
   static Future<bool> getSpeedAdjustedTime() => _get('speedAdjustedTime', true);
   static Future<void> setSpeedAdjustedTime(bool value) =>
       _set('speedAdjustedTime', value, notify: true);
@@ -1153,6 +1222,9 @@ class PlayerSettings {
       _get('carEpisodesOldestFirst', false);
   static Future<void> setCarEpisodesOldestFirst(bool value) =>
       _set('carEpisodesOldestFirst', value);
+  static Future<bool> getCarGroupContinue() => _get('carGroupContinue', false);
+  static Future<void> setCarGroupContinue(bool value) =>
+      _set('carGroupContinue', value);
   static Future<void> setAutoplayOnCarConnect(bool value) =>
       _set('autoplayOnCarConnect', value);
 
@@ -1251,8 +1323,10 @@ class PlayerSettings {
       _set('hideEbookOnly', value, notify: true);
 
   /// Tapping a Continue Listening or Continue Reading card on Home opens its
-  /// details instead of picking up where it left off.
-  static Future<bool> getHomeCardsOpenDetails() => _get('homeCardsOpenDetails', false);
+  /// details instead of picking up where it left off. On unless turned off
+  /// in a browser, where a tap always opened details before the setting was
+  /// followed there.
+  static Future<bool> getHomeCardsOpenDetails() => _get('homeCardsOpenDetails', AppPlatform.lacksPhonePlugins);
   static Future<void> setHomeCardsOpenDetails(bool value) => _set('homeCardsOpenDetails', value, notify: true);
 
   static Future<bool> getCollapseSeries() => _get('collapseSeries', false);
@@ -1393,6 +1467,10 @@ class PlayerSettings {
   static Future<void> setSeriesSortAsc(bool value) =>
       _set('seriesSortAsc', value);
 
+  /// Workspace layout only: the library as rows in place of cover tiles.
+  static Future<bool> getLibraryListView() => _get('libraryListView', false);
+  static Future<void> setLibraryListView(bool value) => _set('libraryListView', value);
+
   static Future<String> getListsSort() => _get('listsSort', 'alphabetical');
   static Future<void> setListsSort(String value) => _set('listsSort', value);
 
@@ -1463,6 +1541,10 @@ class PlayerSettings {
 
   static Future<double> getEreaderAutoScrollWpm() => _get('ereaderAutoScrollWpm', 250.0);
   static Future<void> setEreaderAutoScrollWpm(double value) => _set('ereaderAutoScrollWpm', value);
+  /// What auto scroll looks like on a paged book: 'blind' rolls the next page
+  /// down over this one, 'ink' is Disappearing Ink at the reading speed.
+  static Future<String> getEreaderAutoScrollLook() => _get('ereaderAutoScrollLook', 'blind');
+  static Future<void> setEreaderAutoScrollLook(String value) => _set('ereaderAutoScrollLook', value);
   static Future<int> getEreaderAutoScrollSleepMinutes() => _get('ereaderAutoScrollSleepMinutes', 30);
   static Future<void> setEreaderAutoScrollSleepMinutes(int value) => _set('ereaderAutoScrollSleepMinutes', value);
 
@@ -1472,10 +1554,26 @@ class PlayerSettings {
   static Future<void> setLockPortrait(bool value) =>
       _set('lockPortrait', value);
 
-  static Future<bool> getSnappyTransitions() =>
-      _get('snappyTransitions', false);
-  static Future<void> setSnappyTransitions(bool value) =>
-      _set('snappyTransitions', value);
+  /// Taps back from the phone. Cached for [Haptics].
+  static bool haptics = true;
+  static Future<bool> getHaptics() => _get('haptics', true);
+  static Future<void> setHaptics(bool value) async {
+    haptics = value;
+    await _set('haptics', value);
+  }
+
+  /// The Animations setting. Older builds kept an on/off switch under
+  /// 'snappyTransitions', which still gets written so they read Off right.
+  static Future<MotionLevel> getMotionLevel() async {
+    final saved = await _get('motionLevel', '');
+    if (saved.isNotEmpty) return MotionLevel.fromName(saved);
+    return await _get('snappyTransitions', false) ? MotionLevel.off : MotionLevel.normal;
+  }
+
+  static Future<void> setMotionLevel(MotionLevel level) async {
+    await _set('motionLevel', level.name);
+    await _set('snappyTransitions', level == MotionLevel.off);
+  }
 
   static Future<bool> getClassicWording() => _get('classicWording', false);
   static Future<void> setClassicWording(bool value) =>
@@ -1570,16 +1668,31 @@ class PlayerSettings {
   static Future<void> setCoverPlayButton(bool value) =>
       _set('coverPlayButton', value, notify: true);
 
+  static const cardBackgrounds = {'blurred', 'gradient', 'hydrodip', 'soak', 'soakin', 'tonal', 'solid', 'off'};
+
   /// Absorbing-card background style: 'blurred' (cover blur, default), 'gradient'
-  /// (gradient from the extracted cover colors), or 'off' (plain theme surface).
-  static Future<String> getCardBackground() async =>
-      einkMode ? 'off' : await getCardBackgroundRaw();
+  /// (gradient from the extracted cover colors), a pattern drawn from them,
+  /// 'tonal' (the cover's color kept rich), 'solid' (a calm shade of it), or
+  /// 'off' (plain theme surface). A stored style this version
+  /// doesn't have comes back as the default.
+  static Future<String> getCardBackground() async {
+    if (einkMode) return 'off';
+    final stored = await getCardBackgroundRaw();
+    return cardBackgroundNow = cardBackgrounds.contains(stored) ? stored : 'blurred';
+  }
+
+  /// The card background as last read or set, for a card that draws before
+  /// it could ask: a details card opening with the player card's look.
+  static String cardBackgroundNow = 'blurred';
 
   /// The stored value, for backup/sync export - the plain getter reports
   /// 'off' while e-ink mode is on, which must not leak into synced settings.
   static Future<String> getCardBackgroundRaw() =>
       _get('cardBackground', 'blurred');
-  static Future<void> setCardBackground(String value) => _set('cardBackground', value, notify: true);
+  static Future<void> setCardBackground(String value) {
+    cardBackgroundNow = value;
+    return _set('cardBackground', value, notify: true);
+  }
 
   /// How the Absorbing cards move when swiped: 'classic' (side cards squeeze),
   /// 'carousel' (they narrow into slivers) or 'stack' (new cards land on a
@@ -1624,7 +1737,7 @@ class PlayerSettings {
 
   // ── Card button order ──
 
-  static const defaultButtonOrder = ['chapters', 'speed', 'sleep', 'bookmarks', 'details', 'ebook', 'findinebook', 'lyrics', 'equalizer', 'cast', 'airplay', 'history', 'remove', 'car', 'notes', 'wake', 'download'];
+  static const defaultButtonOrder = ['chapters', 'speed', 'sleep', 'night', 'bookmarks', 'details', 'ebook', 'findinebook', 'lyrics', 'equalizer', 'cast', 'airplay', 'history', 'remove', 'car', 'notes', 'wake', 'download'];
 
   static Future<List<String>> getCardButtonOrder() async {
     final stored = await ScopedPrefs.getStringList('card_button_order');
@@ -1643,9 +1756,41 @@ class PlayerSettings {
     return result;
   }
 
+  /// The saved order with the buttons this device does not show still in
+  /// their places, for a backup or a sync that another device will read.
+  static Future<List<String>> getCardButtonOrderForBackup() async {
+    final stored = await ScopedPrefs.getStringList('card_button_order');
+    return (stored.isEmpty ? defaultButtonOrder : stored)
+        .where((id) => everyCardButtonId.contains(id) || id == '_more')
+        .toList();
+  }
+
   static Future<void> setCardButtonOrder(List<String> order) async {
-    await ScopedPrefs.setStringList('card_button_order', order);
+    final before = await ScopedPrefs.getStringList('card_button_order');
+    await ScopedPrefs.setStringList('card_button_order', keepMissingButtons(before, order));
     _notify();
+  }
+
+  /// [order] with the buttons it leaves out put back where [before] had
+  /// them. A device only lists the buttons it shows, so an order saved on a
+  /// computer, which has no Cast or Car mode, would otherwise send those to
+  /// the end of the row on a phone.
+  @visibleForTesting
+  static List<String> keepMissingButtons(List<String> before, List<String> order) {
+    final result = [...order];
+    final have = result.toSet();
+    String? previous;
+    for (final id in before) {
+      if (have.contains(id)) {
+        previous = id;
+        continue;
+      }
+      if (!everyCardButtonId.contains(id)) continue;
+      result.insert(previous == null ? 0 : result.indexOf(previous) + 1, id);
+      have.add(id);
+      previous = id;
+    }
+    return result;
   }
 
   // ── Card button layout ──
@@ -1694,6 +1839,16 @@ class PlayerSettings {
     _notify();
   }
 
+  /// How the card's action buttons are drawn: 'pills' (the grid of wide
+  /// buttons) or 'round' (round buttons, up to five in a row, with their
+  /// names under them). Empty until one is picked: round on the desktop
+  /// player, pills everywhere else.
+  static Future<String> getCardButtonShape() => _get('card_button_shape', '');
+  static Future<void> setCardButtonShape(String v) async {
+    await _set('card_button_shape', v);
+    _notify();
+  }
+
   static Future<bool> getCardSingleRow() => _get('card_single_row', false);
   static Future<void> setCardSingleRow(bool v) async {
     await _set('card_single_row', v);
@@ -1737,6 +1892,16 @@ class PlayerSettings {
   static Future<bool> getFlatBackground() => _get('flatBackground', false);
   static Future<void> setFlatBackground(bool v) => _set('flatBackground', v);
 
+  /// The Tonal background: every surface a shade of the app color. Flat wins
+  /// when both are set.
+  static Future<bool> getTonalBackground() => _get('tonalBackground', false);
+  static Future<void> setTonalBackground(bool v) => _set('tonalBackground', v);
+
+  /// How much of the app color the Tonal style puts in the surfaces, 0 to 1.
+  /// The default is the middle, [tonalStrengthDefault] in tonal_scheme.dart.
+  static Future<double> getTonalStrength() => _get('tonalStrength', 0.5);
+  static Future<void> setTonalStrength(double v) => _set('tonalStrength', v);
+
   /// E-ink mode: an override layer for e-ink screens - light flat monochrome
   /// theme, no animations, plain cards, and the live socket stays down for
   /// battery. The user's individual appearance settings are left untouched so
@@ -1752,6 +1917,10 @@ class PlayerSettings {
       _get('manualSeedColor', 0xFF7C6FBF);
   static Future<void> setManualSeedColor(int v) => _set('manualSeedColor', v);
 
+  /// My color follows the system wallpaper color, on a device that has one.
+  static Future<bool> getManualSeedWallpaper() => _get('manualSeedWallpaper', false);
+  static Future<void> setManualSeedWallpaper(bool v) => _set('manualSeedWallpaper', v);
+
   /// Strength of the primary-tinted background gradient (top alpha, 0 = flat).
   static Future<double> getGradientIntensity() =>
       _get('gradientIntensity', 0.06);
@@ -1764,6 +1933,11 @@ class PlayerSettings {
       _get('useColorEverywhere', false);
   static Future<void> setUseColorEverywhere(bool v) =>
       _set('useColorEverywhere', v);
+
+  /// Cover colors kept as close to the cover as the theme allows, instead of
+  /// the softer default.
+  static Future<bool> getTrueCoverColors() => _get('trueCoverColors', false);
+  static Future<void> setTrueCoverColors(bool v) => _set('trueCoverColors', v);
 
   /// Default start screen tab index: 0=Home, 1=Library, 2=Absorbing, 3=Stats, 4=Settings
   static Future<int> getStartScreen() => _get('startScreen', 2);

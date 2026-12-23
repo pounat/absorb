@@ -2,7 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'app_platform.dart';
 
-const double kDesktopWorkspaceBreakpoint = 960;
+// Low enough that a window snapped to half of a 1440 wide screen keeps the
+// workspace layout. Anything narrower is phone shaped.
+const double kDesktopWorkspaceBreakpoint = 700;
+
+/// From here up the workspace layout shows however short the window is.
+/// Narrower than this, a window too short for the sidebar keeps the
+/// sideways layout a turned phone gets, with its tabs down one side.
+const double kWorkspaceAnyHeightBreakpoint = 960;
+const double kShortWindowHeight = 600;
 const double kStandardWorkspaceBreakpoint = 1200;
 const double kWideWorkspaceBreakpoint = 1440;
 
@@ -19,6 +27,13 @@ WorkspaceLayoutTier workspaceLayoutTierForWidth(double width) {
     return WorkspaceLayoutTier.standard;
   }
   return WorkspaceLayoutTier.wide;
+}
+
+WorkspaceLayoutTier workspaceLayoutTierFor(Size window) {
+  if (window.width < kWorkspaceAnyHeightBreakpoint && window.height < kShortWindowHeight) {
+    return WorkspaceLayoutTier.mobile;
+  }
+  return workspaceLayoutTierForWidth(window.width);
 }
 
 bool usesExtendedDesktopSidebar(WorkspaceLayoutTier tier) =>
@@ -69,14 +84,38 @@ abstract final class DesktopWorkspaceNavigator {
 }
 
 class DesktopWorkspaceScope extends InheritedWidget {
-  const DesktopWorkspaceScope({super.key, required super.child});
+  const DesktopWorkspaceScope({
+    super.key,
+    this.pageColor,
+    this.frost = false,
+    required super.child,
+  });
+
+  /// What the top-level pages paint behind themselves in place of the
+  /// theme's page color. Clear while a window material is on, so the pane's
+  /// tint and the material show through them.
+  final Color? pageColor;
+
+  /// Panels and headers that sit over the page blur what is under them.
+  final bool frost;
+
+  static bool frostOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<DesktopWorkspaceScope>()
+          ?.frost ??
+      false;
 
   static bool isActive(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<DesktopWorkspaceScope>() !=
       null;
 
+  static Color? pageColorOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<DesktopWorkspaceScope>()
+      ?.pageColor;
+
   @override
-  bool updateShouldNotify(DesktopWorkspaceScope oldWidget) => false;
+  bool updateShouldNotify(DesktopWorkspaceScope oldWidget) =>
+      oldWidget.pageColor != pageColor || oldWidget.frost != frost;
 }
 
 NavigatorState contentNavigator(BuildContext context) =>
@@ -86,13 +125,12 @@ NavigatorState contentNavigator(BuildContext context) =>
 /// Whether the app is showing the desktop web workspace (sidebar shell).
 /// Measures the window via the View, not MediaQuery: pages run inside a
 /// MediaQuery whose size is overridden to the content pane, which would
-/// disagree with the shell's own breakpoint between 960 and ~1208px.
+/// disagree with the shell's own breakpoint just above it.
 bool isDesktopWorkspace(BuildContext context) {
   if (!AppPlatform.lacksPhonePlugins) return false;
   if (DesktopWorkspaceScope.isActive(context)) return true;
   // Subscribe to size changes so callers rebuild on window resize.
   MediaQuery.sizeOf(context);
   final view = View.of(context);
-  final width = view.physicalSize.width / view.devicePixelRatio;
-  return workspaceLayoutTierForWidth(width) != WorkspaceLayoutTier.mobile;
+  return workspaceLayoutTierFor(view.physicalSize / view.devicePixelRatio) != WorkspaceLayoutTier.mobile;
 }

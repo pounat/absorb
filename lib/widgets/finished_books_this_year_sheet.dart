@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'adaptive_modal.dart';
 import 'expressive.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
@@ -15,6 +16,8 @@ import 'book_detail_sheet.dart';
 import 'books_sheet_shared.dart' show coverGridCount;
 import 'overlay_toast.dart';
 import 'stackable_sheet.dart';
+import '../utils/local_path.dart';
+import 'book_details_card.dart';
 
 /// Show a modal sheet listing every book the user has finished in the
 /// current calendar year. Loads full item metadata on demand so it can
@@ -165,7 +168,7 @@ class _FinishedBooksThisYearSheetState
     final l = AppLocalizations.of(context)!;
 
     return Column(children: [
-      Padding(
+      SheetHeader(child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: Row(children: [
           Icon(Icons.auto_stories_rounded, size: 20, color: cs.primary),
@@ -199,7 +202,7 @@ class _FinishedBooksThisYearSheetState
             ),
           ),
         ]),
-      ),
+      )),
       const SizedBox(height: 4),
       Expanded(
         child: _isLoading
@@ -258,7 +261,7 @@ class _FinishedBooksThisYearSheetState
                   AspectRatio(
                     aspectRatio: 1.0,
                     child: Stack(children: [
-                      Positioned.fill(child: _cover(coverUrl, lib, cs)),
+                      Positioned.fill(child: coverToGrowFrom(item, radius: 14, _cover(coverUrl, lib, cs))),
                       _finishedBadge(isDownloaded),
                     ]),
                   ),
@@ -343,7 +346,7 @@ class _FinishedBooksThisYearSheetState
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: Stack(children: [
-                    Positioned.fill(child: _cover(coverUrl, lib, cs)),
+                    Positioned.fill(child: coverToGrowFrom(item, radius: 10, _cover(coverUrl, lib, cs))),
                     _finishedBadge(isDownloaded),
                   ]),
                 ),
@@ -375,7 +378,7 @@ class _FinishedBooksThisYearSheetState
 
   Widget _cover(String? coverUrl, LibraryProvider lib, ColorScheme cs) {
     if (coverUrl == null) return _placeholder(cs);
-    if (coverUrl.startsWith('/')) {
+    if (isLocalFilePath(coverUrl)) {
       return Image.file(File(coverUrl),
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => _placeholder(cs));

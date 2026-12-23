@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'notification_cover.dart';
 import 'scoped_prefs.dart';
 import 'user_account_service.dart';
 
@@ -21,10 +23,15 @@ class MetadataOverrideService {
   /// so the library grid and absorbing card can apply the override too.
   final Map<String, String> _coverCache = {};
 
+  /// The account [_coverCache] was read for. Another account's picks never
+  /// show while its own are still loading.
+  String? _loadedScope;
+
   /// Synchronous lookup of a local cover override for an item, or null.
   /// Handles composite keys (e.g. `<itemId><episodeId>`) by also checking
   /// the 36-char base item id the override is stored under.
   String? coverUrlFor(String itemId) {
+    if (_loadedScope != UserAccountService().activeScopeKey) return null;
     final direct = _coverCache[itemId];
     if (direct != null && direct.isNotEmpty) return direct;
     if (itemId.length > 36) {
@@ -32,6 +39,31 @@ class MetadataOverrideService {
       if (base != null && base.isNotEmpty) return base;
     }
     return null;
+  }
+
+  /// The saved copy of an item's cover override, for what needs a file: the
+  /// notification, the car, the widget, and everything while offline. Null
+  /// when there is no override or its copy hasn't been saved yet.
+  String? coverFileFor(String itemId) {
+    final cover = coverUrlFor(itemId);
+    return cover == null ? null : NotificationCover.pickedFile(cover);
+  }
+
+  /// Saves the copy [coverFileFor] hands out. True once it is there.
+  Future<bool> saveCover(String itemId) async {
+    final cover = coverUrlFor(itemId);
+    return cover != null && await NotificationCover.savePicked(cover);
+  }
+
+  /// Saves the copies that are missing: covers picked before copies were
+  /// kept, or ones the system cleared. True when any was added.
+  Future<bool> saveMissingCovers() async {
+    var added = false;
+    for (final cover in _coverCache.values.toSet()) {
+      if (NotificationCover.pickedFile(cover) != null) continue;
+      if (await NotificationCover.savePicked(cover)) added = true;
+    }
+    return added;
   }
 
   /// Load every stored override's cover into [_coverCache]. Call on startup
@@ -42,6 +74,7 @@ class MetadataOverrideService {
     final scope = UserAccountService().activeScopeKey;
     final fullPrefix = scope.isEmpty ? _prefix : '$scope:$_prefix';
     _coverCache.clear();
+    _loadedScope = scope;
     for (final key in prefs.getKeys()) {
       if (!key.startsWith(fullPrefix)) continue;
       final itemId = key.substring(fullPrefix.length);
@@ -68,9 +101,11 @@ class MetadataOverrideService {
     merged.removeWhere((_, v) => v == null);
     await ScopedPrefs.setString('$_prefix$itemId', jsonEncode(merged));
     // Keep the sync cover cache in step so grid/card covers update at once.
+    if (_loadedScope != UserAccountService().activeScopeKey) await loadAll();
     final cover = merged['coverUrl'];
     if (cover != null && cover.toString().isNotEmpty) {
       _coverCache[itemId] = cover.toString();
+      unawaited(saveCover(itemId));
     } else {
       _coverCache.remove(itemId);
     }
@@ -139,11 +174,6 @@ class MetadataOverrideService {
     final updatedMedia = Map<String, dynamic>.from(media);
     updatedMedia['metadata'] = metadata;
     item['media'] = updatedMedia;
-
-    // Cover URL override (stored separately since it's not in metadata)
-    if (override['coverUrl'] != null) {
-      item['_localCoverUrl'] = override['coverUrl'];
-    }
 
     return item;
   }

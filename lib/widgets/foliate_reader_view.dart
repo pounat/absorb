@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'expressive.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
@@ -14,6 +13,11 @@ import '../services/progress_sync_service.dart';
 import '../services/foliate_book_server.dart';
 import '../services/volume_key_service.dart';
 import 'adaptive_modal.dart';
+import 'open_at_row.dart';
+import 'reader_dock.dart';
+import 'tints.dart';
+import '../services/narration_service.dart';
+import '../utils/app_platform.dart';
 
 /// A table-of-contents entry from foliate-js.
 class _TocItem {
@@ -68,7 +72,7 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
   double _progress = 0;
   String? _tocLabel;
   List<_TocItem> _toc = [];
-  bool _showControls = true;
+  bool _showControls = AppPlatform.isTv;
 
   // Tap handling. Taps arrive from a Flutter Listener (works on iOS) and a JS
   // click fallback (Android); both funnel through _readerTapAt, debounced so
@@ -88,7 +92,6 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _setFullscreen(true);
     _api = context.read<AuthProvider>().apiService;
     _lib = context.read<LibraryProvider>();
     _lib?.setReaderQuiet(true);
@@ -113,21 +116,9 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
     _lib?.setReaderQuiet(false);
     WidgetsBinding.instance.removeObserver(this);
     _volumeNav.detach();
-    _setFullscreen(false);
     _flushProgress();
     _server.stop();
     super.dispose();
-  }
-
-  void _setFullscreen(bool fullscreen) {
-    if (fullscreen) {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    } else {
-      SystemChrome.setEnabledSystemUIMode(
-        SystemUiMode.manual,
-        overlays: SystemUiOverlay.values,
-      );
-    }
   }
 
   void _loadInitialCfi() {
@@ -171,7 +162,7 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
         return;
       }
       _log('prepare ext=$_ext playing=${AudioPlayerService().isPlaying}');
-      final file = await fetchEbookToCache(api, widget.itemId, widget.ebookFile, widget.title);
+      final file = await NarrationService.instance.readerFile(api, widget.itemId, widget.ebookFile, widget.title);
       final ext = _ext.isEmpty ? '.epub' : _ext;
       _bookUrlName = 'book$ext';
       final port = await _server.start(bookFile: file, mime: _mimeFor(ext));
@@ -322,6 +313,7 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
       ),
     );
 
+    final opening = OpenAtRow();
     showAdaptiveActionMenu<void>(
       context: context,
       backgroundColor: cs.surface,
@@ -331,6 +323,7 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
+        opening.place();
         if (!ModalSurface.isDesktopOf(ctx)) {
           return SafeArea(
             child: Column(
@@ -340,7 +333,7 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
                 Flexible(
                   child: ListView(
                     shrinkWrap: true,
-                    children: _tocTiles(_toc, ctx, 0),
+                    children: _tocTiles(ctx, opening.anchor),
                   ),
                 ),
               ],
@@ -356,7 +349,7 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
                 Expanded(
                   child: ListView(
                     controller: scrollController,
-                    children: _tocTiles(_toc, ctx, 0),
+                    children: _tocTiles(ctx, opening.anchor),
                   ),
                 ),
               ],
@@ -367,28 +360,41 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
     );
   }
 
-  List<Widget> _tocTiles(List<_TocItem> items, BuildContext ctx, int depth) {
+  List<Widget> _tocTiles(BuildContext ctx, GlobalKey anchor) {
     final cs = Theme.of(ctx).colorScheme;
-    final out = <Widget>[];
-    for (final it in items) {
-      if (it.label.isNotEmpty) {
-        out.add(ListTile(
+    final rows = <({_TocItem item, int depth})>[];
+    void walk(List<_TocItem> items, int depth) {
+      for (final it in items) {
+        if (it.label.isNotEmpty) rows.add((item: it, depth: depth));
+        walk(it.subitems, depth + 1);
+      }
+    }
+
+    walk(_toc, 0);
+    final label = _tocLabel?.trim() ?? '';
+    final current = label.isEmpty ? -1 : rows.indexWhere((r) => r.item.label == label);
+    final anchorAt = OpenAtRow.rowAbove(current);
+    return [
+      for (var i = 0; i < rows.length; i++)
+        ListTile(
+          key: i == anchorAt ? anchor : null,
           dense: true,
-          contentPadding: EdgeInsets.only(left: 16.0 + depth * 16, right: 16),
-          title: Text(it.label, maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: cs.onSurface)),
+          selected: i == current,
+          selectedTileColor: cs.primary.withValues(alpha: Tints.soft),
+          contentPadding: EdgeInsets.only(left: 16.0 + rows[i].depth * 16, right: 16),
+          title: Text(rows[i].item.label, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  color: cs.onSurface,
+                  fontWeight: i == current ? FontWeight.w600 : null)),
           onTap: () {
             Navigator.pop(ctx);
-            final href = it.href;
+            final href = rows[i].item.href;
             if (href != null) {
               _controller?.evaluateJavascript(source: 'window.AbsorbReader.goTo(${jsonEncode(href)});');
             }
           },
-        ));
-      }
-      if (it.subitems.isNotEmpty) out.addAll(_tocTiles(it.subitems, ctx, depth + 1));
-    }
-    return out;
+        ),
+    ];
   }
 
   @override
@@ -448,87 +454,97 @@ class _FoliateReaderViewState extends State<FoliateReaderView> with WidgetsBindi
             ),
           ),
 
-          // Top bar
+          if (!AppPlatform.isTv) ...[
+            Positioned(
+              top: 0, left: 0, right: 0,
+              child: ReaderTopBar(
+                shown: _showControls,
+                bg: cs.surface,
+                fg: cs.onSurface,
+                accent: cs.primary,
+                title: widget.title,
+                onClose: () => Navigator.pop(context),
+                progress: _progress,
+                section: _tocLabel,
+                percent: '$pct%',
+              ),
+            ),
+            Positioned(
+              left: 0, right: 0, bottom: 0,
+              child: ReaderControls(
+                shown: _showControls,
+                bg: cs.surface,
+                fg: cs.onSurface,
+                onHide: () => setState(() => _showControls = false),
+                tools: [
+                  if (_toc.isNotEmpty)
+                    ReaderPanelTool(
+                      icon: Icons.list_rounded,
+                      label: l.readerChapters,
+                      onTap: _showToc,
+                      fg: cs.onSurface,
+                      accent: cs.primary,
+                    ),
+                ],
+              ),
+            ),
+          ],
+
+          // On a TV the controls stay bars along the edges for the remote.
+          if (AppPlatform.isTv)
           Positioned(
             top: 0, left: 0, right: 0,
-            child: AnimatedOpacity(
-              opacity: _showControls ? 1 : 0,
-              duration: const Duration(milliseconds: 200),
-              child: IgnorePointer(
-                ignoring: !_showControls,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                      colors: [cs.surface, cs.surface.withValues(alpha: 0)],
-                    ),
-                  ),
-                  child: SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                      child: Row(children: [
-                        IconButton(
-                          icon: Icon(Icons.arrow_back_rounded, color: cs.onSurface),
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                        Expanded(
-                          child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: tt.titleSmall?.copyWith(color: cs.onSurface)),
-                        ),
-                        if (_toc.isNotEmpty)
-                          IconButton(
-                            icon: Icon(Icons.list_rounded, color: cs.onSurface),
-                            onPressed: _showToc,
-                          ),
-                      ]),
-                    ),
-                  ),
+            child: ReaderEdgeBar(
+              top: true,
+              shown: _showControls,
+              bg: cs.surface,
+              fg: cs.onSurface,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: Row(children: [
+                IconButton(
+                  icon: Icon(Icons.arrow_back_rounded, color: cs.onSurface),
+                  onPressed: () => Navigator.pop(context),
                 ),
-              ),
+                Expanded(
+                  child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: tt.titleSmall?.copyWith(color: cs.onSurface)),
+                ),
+                if (_toc.isNotEmpty)
+                  IconButton(
+                    icon: Icon(Icons.list_rounded, color: cs.onSurface),
+                    onPressed: _showToc,
+                  ),
+              ]),
             ),
           ),
 
-          // Bottom bar
+          if (AppPlatform.isTv)
           Positioned(
             left: 0, right: 0, bottom: 0,
-            child: AnimatedOpacity(
-              opacity: _showControls ? 1 : 0,
-              duration: const Duration(milliseconds: 200),
-              child: IgnorePointer(
-                ignoring: !_showControls,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter, end: Alignment.topCenter,
-                      colors: [cs.surface, cs.surface.withValues(alpha: 0)],
-                    ),
-                  ),
-                  child: SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                      child: Row(children: [
-                        if (_tocLabel != null && _tocLabel!.isNotEmpty)
-                          Expanded(
-                            child: Text(_tocLabel!, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                          )
-                        else
-                          const Spacer(),
-                        const SizedBox(width: 12),
-                        Text('$pct%', style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      ]),
-                    ),
-                  ),
-                ),
-              ),
+            child: ReaderEdgeBar(
+              top: false,
+              shown: _showControls,
+              bg: cs.surface,
+              fg: cs.onSurface,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Row(children: [
+                if (_tocLabel != null && _tocLabel!.isNotEmpty)
+                  Expanded(
+                    child: Text(_tocLabel!, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                  )
+                else
+                  const Spacer(),
+                const SizedBox(width: 12),
+                Text('$pct%', style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+              ]),
             ),
           ),
         ],
       );
     }
 
-    return Scaffold(backgroundColor: cs.surface, body: body);
+    final page = Scaffold(backgroundColor: cs.surface, body: body);
+    return AppPlatform.isTv ? page : ReaderEscapeCloses(child: page);
   }
 }

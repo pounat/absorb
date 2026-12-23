@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'api_service.dart';
 import 'download_service.dart';
+import 'local_session_service.dart';
 import 'scoped_prefs.dart';
 import 'sync_logic.dart';
 
@@ -21,6 +22,7 @@ class ProgressSyncService {
   bool _flushAgain = false;
   Completer<void>? _flushCompleter;
   bool _isFlushingOfflineListening = false;
+  bool _localSessionsUnsupported = false;
   int _consecutiveFailures = 0;
   static const _maxConsecutiveFailures = 10;
 
@@ -101,17 +103,30 @@ class ProgressSyncService {
   /// [overridePending] is for the flush itself: it has just compared the
   /// pending entry against a fresh server read and decided the server wins,
   /// so the guard would only be refusing the very entry being resolved.
+  ///
+  /// [serverUpdate] is the server entry's own lastUpdate: an entry no newer
+  /// than this device's last save is refused, since a server list can be
+  /// read from a cache taken before that save went up.
   Future<bool> cacheServerProgress({
     required String itemId,
     required double currentTime,
     required double duration,
     bool isFinished = false,
     bool overridePending = false,
+    int? serverUpdate,
   }) async {
     final pendingList = await ScopedPrefs.getStringList('pending_syncs');
     if (!overridePending && pendingList.contains(itemId)) {
       debugPrint('[Sync] Skipping server cache for $itemId - pending local sync would be clobbered (isFinished=$isFinished)');
       return false;
+    }
+    if (serverUpdate != null) {
+      final savedAt = await getSavedTimestamp(itemId);
+      if (savedAt > 0 && serverUpdate <= savedAt) {
+        debugPrint('[Sync] Skipping server cache for $itemId - '
+            '${currentTime.toStringAsFixed(1)}s ($serverUpdate) is older than the save here ($savedAt)');
+        return false;
+      }
     }
     final data = {
       'itemId': itemId,
@@ -161,6 +176,129 @@ class ProgressSyncService {
     final pendingList = await ScopedPrefs.getStringList('pending_syncs');
     pendingList.remove(itemId);
     await ScopedPrefs.setStringList('pending_syncs', pendingList);
+    await (_seenWrites = _seenWrites.then((_) async {
+      final seen = await _seenPositions();
+      if (seen.remove(itemId) != null) {
+        await ScopedPrefs.setString(_seenKey, jsonEncode(seen));
+      }
+    }).catchError((Object e) => debugPrint('[Sync] Seen server position for $itemId not removed: $e')));
+    await clearUnknownStart(itemId);
+  }
+
+  static const _seenKey = 'server_positions';
+
+  Future<Map<String, dynamic>> _seenPositions() async {
+    final json = await ScopedPrefs.getString(_seenKey);
+    if (json == null) return {};
+    try {
+      return jsonDecode(json) as Map<String, dynamic>;
+    } catch (e) {
+      debugPrint('[Sync] Seen server positions unreadable, starting over: $e');
+      return {};
+    }
+  }
+
+  /// Keep the positions the server reports, with the server's own time, so a
+  /// start with no server to ask (offline, or after a restart) still knows
+  /// where a book was left on another device. Kept apart from this device's
+  /// own saves: nothing here is ever pushed. Written once, and only when
+  /// something changed.
+  Future<void> rememberServerProgress(Iterable<Map<String, dynamic>> entries) =>
+      _seenWrites = _seenWrites
+          .then((_) => _rememberServerProgress(entries.toList()))
+          .catchError((Object e) => debugPrint('[Sync] Seen server positions not saved: $e'));
+
+  // One read-modify-write of the stored map at a time.
+  Future<void> _seenWrites = Future.value();
+
+  Future<void> _rememberServerProgress(List<Map<String, dynamic>> entries) async {
+    final seen = await _seenPositions();
+    var changed = false;
+    for (final mp in entries) {
+      final itemId = mp['libraryItemId'] as String?;
+      if (itemId == null) continue;
+      final episodeId = mp['episodeId'] as String?;
+      final key = episodeId != null ? '$itemId-$episodeId' : itemId;
+      if (mp['isFinished'] == true) {
+        if (seen.remove(key) != null) changed = true;
+        continue;
+      }
+      // A percent with a currentTime of 0 is no place at all.
+      if (mp['positionUnknown'] == true) continue;
+      final time = (mp['currentTime'] as num?)?.toDouble() ?? 0;
+      final update = (mp['lastUpdate'] as num?)?.toInt() ?? 0;
+      if (time <= 0 || update <= 0) continue;
+      final old = seen[key] as Map<String, dynamic>?;
+      final oldUpdate = (old?['u'] as num?)?.toInt() ?? 0;
+      if (oldUpdate > update) continue;
+      if (oldUpdate == update && (old?['t'] as num?)?.toDouble() == time) continue;
+      seen[key] = {
+        't': time,
+        'd': (mp['duration'] as num?)?.toDouble() ?? 0,
+        'u': update,
+      };
+      changed = true;
+    }
+    if (changed) await ScopedPrefs.setString(_seenKey, jsonEncode(seen));
+  }
+
+  /// The last position the server reported for an item:
+  /// `{t: seconds, d: duration, u: server lastUpdate}`.
+  Future<Map<String, dynamic>?> getServerSeen(String itemId) async =>
+      (await _seenPositions())[itemId] as Map<String, dynamic>?;
+
+  /// Where to start when the server can't be asked: this device's own save
+  /// or the last position the server reported, decided the way a start that
+  /// does reach the server decides.
+  Future<double> bestKnownPosition(String itemId) async {
+    final local = await getLocal(itemId);
+    final localTime = (local?['currentTime'] as num?)?.toDouble() ?? 0;
+    final seen = await getServerSeen(itemId);
+    if (seen == null) return localTime;
+    return SyncLogic.resumeSpot(
+      localTime: localTime,
+      localTimestamp: (local?['timestamp'] as num?)?.toInt() ?? 0,
+      serverTime: (seen['t'] as num?)?.toDouble() ?? 0,
+      serverTimestamp: (seen['u'] as num?)?.toInt() ?? 0,
+      hasPendingSync: await hasPendingSync(itemId),
+      downloaded: true,
+    );
+  }
+
+  static const _unknownStartsKey = 'unknown_position_starts';
+
+  /// A book started with no server to ask and no position known for it, so
+  /// it began at the start. The server may hold a place this device never
+  /// saw; until that is checked, nothing from here is pushed over it.
+  Future<void> markUnknownStart(String itemId) async {
+    final list = await ScopedPrefs.getStringList(_unknownStartsKey);
+    if (list.contains(itemId)) return;
+    debugPrint('[Sync] $itemId started with no known position - '
+        'a further position on the server will not be pushed over');
+    await ScopedPrefs.setStringList(_unknownStartsKey, [...list, itemId]);
+  }
+
+  Future<void> clearUnknownStart(String itemId) async {
+    final list = await ScopedPrefs.getStringList(_unknownStartsKey);
+    if (!list.remove(itemId)) return;
+    await ScopedPrefs.setStringList(_unknownStartsKey, list);
+  }
+
+  Future<bool> isUnknownStart(String itemId) async =>
+      (await ScopedPrefs.getStringList(_unknownStartsKey)).contains(itemId);
+
+  /// For a book started with no known position: the server's progress row
+  /// when it holds a place further along than [localTime], which must not
+  /// be pushed over. A row at or behind it settles the question for good.
+  Future<Map<String, dynamic>?> serverAheadOfUnknownStart(
+      ApiService api, String itemId, double localTime) async {
+    if (!await isUnknownStart(itemId)) return null;
+    final row = await api.getItemProgress(itemId);
+    if (row == null) return null;
+    final serverTime = (row['currentTime'] as num?)?.toDouble() ?? 0;
+    if (row['isFinished'] == true || serverTime > localTime + 1.0) return row;
+    await clearUnknownStart(itemId);
+    return null;
   }
 
   /// The duration sent with a progress write becomes the divisor for the
@@ -231,6 +369,12 @@ class ProgressSyncService {
     debugPrint('[Sync] Syncing $itemId: currentTime=$currentTime, duration=$duration, isFinished=$isFinished, sessionId=$sessionId');
 
     try {
+      final ahead = await serverAheadOfUnknownStart(api, itemId, currentTime);
+      if (ahead != null) {
+        debugPrint('[Sync] Not sending $itemId: it started here with no known position and the server '
+            'is further along (${ahead['currentTime']}s) - kept for the next flush to settle');
+        return false;
+      }
       if (sessionId != null) {
         await api.syncPlaybackSession(
           sessionId,
@@ -326,14 +470,21 @@ class ProgressSyncService {
             final hasOfflineListening =
                 (await ScopedPrefs.getInt('offline_listening_$itemId') ?? 0) > 0;
 
-            if (SyncLogic.shouldPullServer(
-              serverTimestamp: serverTimestamp,
-              serverTime: serverTime,
-              localTimestamp: localTimestamp,
-              localTime: localTime,
-              hasOfflineListening: hasOfflineListening,
-            )) {
-              debugPrint('[Sync] Server is newer for $itemId: server=$serverTime s ($serverTimestamp) vs local=$localTime s ($localTimestamp) — pulling');
+            // Started here with nothing to go on: a further place on the
+            // server was never seen here, so it is not this device's to undo.
+            final keepServer = await isUnknownStart(itemId) &&
+                (serverProgress['isFinished'] == true || serverTime > localTime + 1.0);
+            if (keepServer ||
+                SyncLogic.shouldPullServer(
+                  serverTimestamp: serverTimestamp,
+                  serverTime: serverTime,
+                  localTimestamp: localTimestamp,
+                  localTime: localTime,
+                  hasOfflineListening: hasOfflineListening,
+                )) {
+              debugPrint(keepServer
+                  ? '[Sync] $itemId started here with no known position - keeping the server\'s $serverTime s over local $localTime s'
+                  : '[Sync] Server is newer for $itemId: server=$serverTime s ($serverTimestamp) vs local=$localTime s ($localTimestamp) — pulling');
               // The player may have saved again while the server read was in
               // flight. Then the entry we compared is gone: leave it pending
               // and let the next flush compare the new one, which will push.
@@ -404,6 +555,7 @@ class ProgressSyncService {
             break;
           }
           debugPrint('[Sync] Flushed $itemId via progress update: ${localTime}s');
+          await clearUnknownStart(itemId);
           // Reset backoff on success - a successful response proves
           // the server is reachable, so resume normal sync behaviour.
           if (_consecutiveFailures > 0) {
@@ -503,8 +655,9 @@ class ProgressSyncService {
       await _removePendingEbook(itemId);
       return;
     }
-    if (_isOnline && api.lastEbookProgressStatus == 404) {
-      debugPrint('[Sync] Not queueing the ebook position for $itemId: the server has no such book');
+    if (_isOnline && api.lastEbookProgressRefused) {
+      debugPrint('[Sync] Not queueing the ebook position for $itemId: the server has no such book or this account cannot open it');
+      await DownloadService().saveOtherAccountReadingSpot(itemId, location, progress);
       await _removePendingEbook(itemId);
       return;
     }
@@ -557,10 +710,11 @@ class ProgressSyncService {
       if (ok) {
         await _removePendingEbook(entry.key);
         _consecutiveFailures = 0;
-      } else if (api.lastEbookProgressStatus == 404) {
-        // Another server's download read here, or a book since deleted: this
-        // server will never take it, and retrying held up the rest.
-        debugPrint('[Sync] Dropping the queued ebook position for ${entry.key}: the server has no such book');
+      } else if (api.lastEbookProgressRefused) {
+        // Another server's download read here, a book since deleted, or one this
+        // account lost access to: the server will never take it, and retrying held up the rest.
+        debugPrint('[Sync] Dropping the queued ebook position for ${entry.key}: the server has no such book or this account cannot open it');
+        await DownloadService().saveOtherAccountReadingSpot(entry.key, loc, prog);
         await _removePendingEbook(entry.key);
       } else {
         // Server unreachable - let the existing backoff schedule the retry.
@@ -669,6 +823,58 @@ class ProgressSyncService {
     await _flushOfflineListeningTimeInternal(api: api);
   }
 
+  static const _weekdays = [
+    'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
+  ];
+
+  Map<String, dynamic> _listeningSession({
+    required String itemId,
+    required String? episodeId,
+    required double currentTime,
+    required double duration,
+    required int seconds,
+    required DateTime now,
+  }) {
+    final started = now.subtract(Duration(seconds: seconds));
+    String two(int v) => v.toString().padLeft(2, '0');
+    return {
+      'id': LocalSessionService().newSessionId(),
+      'libraryItemId': itemId,
+      'episodeId': episodeId,
+      'mediaType': episodeId != null ? 'podcast' : 'book',
+      'duration': duration,
+      'startTime': currentTime - seconds < 0 ? 0.0 : currentTime - seconds,
+      'currentTime': currentTime,
+      'timeListening': seconds,
+      'startedAt': started.millisecondsSinceEpoch,
+      'updatedAt': now.millisecondsSinceEpoch,
+      'date': '${now.year}-${two(now.month)}-${two(now.day)}',
+      'dayOfWeek': _weekdays[now.weekday - 1],
+    };
+  }
+
+  /// The server lists a session under the names it carries, the way its own
+  /// sessions show an episode under the show.
+  Future<void> _addTitles(ApiService api, Map<String, dynamic> session) async {
+    try {
+      final item = await api.getLibraryItem(session['libraryItemId'] as String);
+      final media = item?['media'] as Map<String, dynamic>?;
+      final meta = media?['metadata'] as Map<String, dynamic>?;
+      final epId = session['episodeId'];
+      if (epId == null) {
+        session['displayTitle'] = meta?['title'];
+        session['displayAuthor'] = meta?['authorName'];
+        return;
+      }
+      final episode = (media?['episodes'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .where((e) => e['id'] == epId)
+          .firstOrNull;
+      session['displayTitle'] = episode?['title'];
+      session['displayAuthor'] = meta?['title'];
+    } catch (_) {}
+  }
+
   Future<void> _flushOfflineListeningTimeInternal({required ApiService api}) async {
     // Guard against concurrent runs. Without this, "back online" triggers
     // both the external flushOfflineListeningTime and flushPendingSync's
@@ -681,11 +887,13 @@ class ProgressSyncService {
           await ScopedPrefs.getStringList('pending_offline_listening'));
       if (pending.isEmpty) return;
       final flushed = <String>{};
+      var refused = false;
 
       debugPrint('[Sync] Flushing offline listening time for ${pending.length} item(s)');
 
       for (final itemId in pending) {
         final key = 'offline_listening_$itemId';
+        final idKey = 'offline_session_id_$itemId';
         final seconds = await ScopedPrefs.getInt(key) ?? 0;
         if (seconds <= 0) {
           await ScopedPrefs.remove(key);
@@ -731,23 +939,61 @@ class ProgressSyncService {
           final apiItemId = isCompound ? itemId.substring(0, 36) : itemId;
           final episodeId = isCompound ? itemId.substring(37) : null;
 
-          final sessionData = episodeId != null
-              ? await api.startEpisodePlaybackSession(apiItemId, episodeId)
-              : await api.startPlaybackSession(apiItemId);
-
-          if (sessionData != null) {
-            final sid = sessionData['id'] as String?;
+          // Audiobookshelf closes every open session of this device when a
+          // new one starts, so opening one here cut off the stream the player
+          // had just started (GH #488). A phone-made session leaves it alone.
+          var sent = false;
+          if (api.isBookOrbit || !_localSessionsUnsupported) {
+            final session = _listeningSession(
+              itemId: apiItemId,
+              episodeId: episodeId,
+              currentTime: currentTime,
+              duration: duration,
+              seconds: reported,
+              now: DateTime.now(),
+            );
+            // The same id until it lands: one that got there but went
+            // unanswered is then updated by the next try, not doubled.
+            session['id'] = await ScopedPrefs.getString(idKey) ?? session['id'];
+            await ScopedPrefs.setString(idKey, session['id'] as String);
+            if (!api.isBookOrbit) await _addTitles(api, session);
+            // The batch route also lets go of a book BookOrbit no longer has.
+            final result = api.isBookOrbit
+                ? await api.syncLocalSessionsAll([session])
+                : await api.syncLocalSession(session);
+            if (result.serverTooOld) {
+              _localSessionsUnsupported = true;
+            } else {
+              sent = result.ok;
+              if (!sent) {
+                debugPrint('[Sync] Server did not take the offline listening for $itemId - keeping it');
+                _consecutiveFailures++;
+                break;
+              }
+            }
+          }
+          if (!sent) {
+            final sessionData = episodeId != null
+                ? await api.startEpisodePlaybackSession(apiItemId, episodeId)
+                : await api.startPlaybackSession(apiItemId);
+            final sid = sessionData?['id'] as String?;
             if (sid != null) {
-              await api.syncPlaybackSession(
+              sent = await api.syncPlaybackSession(
                 sid,
                 currentTime: currentTime,
                 duration: duration,
                 timeListened: reported,
               );
               await api.closePlaybackSession(sid);
-              debugPrint('[Sync] Flushed ${reported}s offline listening for $itemId');
             }
           }
+          if (!sent) {
+            debugPrint('[Sync] Server did not take the offline listening for $itemId - keeping it');
+            refused = true;
+            continue;
+          }
+          debugPrint('[Sync] Flushed ${reported}s offline listening for $itemId');
+          await ScopedPrefs.remove(idKey);
           // Subtract only what we actually synced. Any ticks added to the
           // key during the flush (e.g. a +60s tick that fired while the
           // server session was in flight) are preserved for the next run
@@ -773,6 +1019,8 @@ class ProgressSyncService {
           }
         }
       }
+
+      if (refused) _consecutiveFailures++;
 
       // Only remove successfully flushed items from pending list
       if (flushed.isNotEmpty) {

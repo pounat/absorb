@@ -1,17 +1,20 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'stats_screen.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import '../services/web_address.dart';
 import 'package:provider/provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:background_downloader/background_downloader.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:just_audio/just_audio.dart' show AudioPlayer;
 import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
 import '../services/sponsor_skip_service.dart';
 import '../services/download_service.dart';
+import '../services/home_widget_service.dart';
 import '../services/android_auto_service.dart';
 import '../services/siri_service.dart';
 import '../services/episode_notification_service.dart';
@@ -20,10 +23,12 @@ import '../services/user_account_service.dart';
 import '../services/log_service.dart';
 import '../services/scoped_prefs.dart';
 import '../services/socket_service.dart';
+import '../services/start_at_login.dart';
 import '../screens/login_screen.dart';
 import '../screens/app_shell.dart';
 import '../build_info.dart';
 import '../services/update_checker_service.dart';
+import '../services/window_backdrop.dart';
 import '../services/audiobookshelf_update_service.dart';
 import '../widgets/adaptive_modal.dart';
 import '../widgets/update_dialog.dart';
@@ -45,21 +50,29 @@ import '../screens/backup_sync_screen.dart';
 import '../services/settings_sync_service.dart';
 import '../screens/change_password_screen.dart';
 import '../screens/auth_sessions_screen.dart';
+import '../screens/read_along_settings_screen.dart';
 import '../screens/transcription_settings_screen.dart';
-import '../main.dart' show applyThemeMode, applyTrustAllCerts, applyFlatBackground, applyColorSource, applyManualSeed, applyGradientIntensity, applyUseColorEverywhere, applyEinkModeTheme, applyOrientationLock, localeNotifier, flatNotifier, gradientIntensityNotifier, snappyTransitionsNotifier;
+import '../main.dart' show applyThemeMode, applyTrustAllCerts, applyFlatBackground, applyTonalBackground, applyTonalStrength, applyColorSource, applyManualSeed, applyGradientIntensity, applyUseColorEverywhere, applyTrueCoverColors, applyEinkModeTheme, applyOrientationLock, localeNotifier, flatNotifier, tonalNotifier, einkModeNotifier;
 import '../services/wording.dart';
 import '../services/native_tab_bar.dart';
+import '../services/chromecast_service.dart';
 import '../widgets/expressive.dart';
 import '../utils/app_platform.dart';
+import '../utils/tonal_scheme.dart';
+import '../utils/wallpaper_color.dart';
 import '../utils/share_origin.dart';
 import '../widgets/settings_search.dart';
+import '../widgets/reduce_motion.dart';
+import '../widgets/settings_tiles.dart';
+import '../widgets/grow_in.dart';
+import '../services/frame_watch.dart';
 import 'settings_search_index.dart';
 import '../widgets/absorb_page_header.dart';
 import '../widgets/theme_presets.dart';
 import '../widgets/color_wheel_picker.dart';
 import '../widgets/absorb_slider.dart';
 import '../widgets/card_scrubber_mode_selector.dart';
-import '../widgets/collapsible_section.dart';
+import '../widgets/card_background_picker.dart';
 import '../widgets/overlay_toast.dart';
 import '../widgets/tips_sheet.dart';
 import '../widgets/feature_hint.dart';
@@ -72,6 +85,12 @@ import '../l10n/app_localizations.dart';
 import '../utils/desktop_workspace.dart';
 import '../widgets/desktop_wheel_scroll_region.dart';
 import '../widgets/sign_in_again.dart';
+import '../services/app_icon_service.dart';
+import '../widgets/app_icon_picker.dart';
+import 'bookorbit_library_visibility_screen.dart';
+import '../widgets/cover_glow.dart';
+import '../widgets/absorbing_card_preview.dart';
+import '../utils/haptics.dart';
 
 class _SettingsSectionDestination {
   final String id;
@@ -81,14 +100,15 @@ class _SettingsSectionDestination {
   const _SettingsSectionDestination(this.id, this.icon, this.label);
 }
 
-/// Desktop: a section list on the left as a table of contents, the
-/// settings on the right. Off the desktop workspace it is just [child].
+/// Desktop: a section list on the left, the picked section's settings on
+/// the right. Off the desktop workspace it is just [child].
 class _SettingsAdaptiveFrame extends StatelessWidget {
   final bool desktopMode;
   final String? selectedSection;
   final List<_SettingsSectionDestination> destinations;
   final ValueChanged<String> onSectionSelected;
   final ScrollController scrollController;
+  final List<Widget> footer;
   final Widget child;
 
   const _SettingsAdaptiveFrame({
@@ -97,6 +117,7 @@ class _SettingsAdaptiveFrame extends StatelessWidget {
     required this.destinations,
     required this.onSectionSelected,
     required this.scrollController,
+    this.footer = const [],
     required this.child,
   });
 
@@ -109,7 +130,7 @@ class _SettingsAdaptiveFrame extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          width: 224,
+          width: 248,
           child: Material(
             color: cs.surface.withValues(alpha: 0.38),
             child: ListView(
@@ -127,53 +148,22 @@ class _SettingsAdaptiveFrame extends StatelessWidget {
                   ),
                 ),
                 for (final destination in destinations)
+                  _SettingsSideRow(
+                    icon: destination.icon,
+                    label: destination.label,
+                    selected: selectedSection == destination.id,
+                    onTap: () => onSectionSelected(destination.id),
+                  ),
+                if (footer.isNotEmpty) ...[
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Material(
-                      color: selectedSection == destination.id
-                          ? cs.primary.withValues(alpha: 0.14)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(11),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () => onSectionSelected(destination.id),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 11,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                destination.icon,
-                                size: 19,
-                                color: selectedSection == destination.id
-                                    ? cs.primary
-                                    : cs.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 11),
-                              Expanded(
-                                child: Text(
-                                  destination.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: tt.bodyMedium?.copyWith(
-                                    color: selectedSection == destination.id
-                                        ? cs.onSurface
-                                        : cs.onSurfaceVariant,
-                                    fontWeight:
-                                        selectedSection == destination.id
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    child: Divider(
+                      height: 1,
+                      color: cs.outlineVariant.withValues(alpha: 0.35),
                     ),
                   ),
+                  ...footer,
+                ],
               ],
             ),
           ),
@@ -200,6 +190,65 @@ class _SettingsAdaptiveFrame extends StatelessWidget {
   }
 }
 
+class _SettingsSideRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _SettingsSideRow({
+    required this.icon,
+    required this.label,
+    this.selected = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: selected ? cs.primary.withValues(alpha: 0.14) : Colors.transparent,
+        borderRadius: BorderRadius.circular(11),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  size: 19,
+                  color: selected ? cs.primary : cs.onSurfaceVariant,
+                ),
+                const SizedBox(width: 11),
+                // A long name is drawn a little smaller instead of cut off.
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: tt.bodyMedium?.copyWith(
+                        color: selected ? cs.onSurface : cs.onSurfaceVariant,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -215,9 +264,15 @@ class SettingsScreenState extends State<SettingsScreen> {
   // no define, so it falls through here.
   static String get _flavorLabel => AppPlatform.isWeb
       ? 'Web'
-      : _isDevBuild
-          ? 'Dev'
-          : _isGithubBuild ? 'GitHub' : _isPlayStoreBuild ? 'Play Store' : 'F-Droid';
+      : AppPlatform.isWindows
+          ? 'Windows'
+          : AppPlatform.isMacOS
+              ? 'Mac'
+              : AppPlatform.isLinux
+                  ? 'Linux'
+                  : _isDevBuild
+                      ? 'Dev'
+                      : _isGithubBuild ? 'GitHub' : _isPlayStoreBuild ? 'Play Store' : 'F-Droid';
 
   String _versionLine(AppLocalizations l) {
     final base = AppPlatform.isIOS
@@ -229,8 +284,18 @@ class SettingsScreenState extends State<SettingsScreen> {
   AutoRewindSettings _rewindSettings = const AutoRewindSettings();
   double _defaultSpeed = 1.0;
 
+  // A section opened as its own page rebuilds off this whenever a setting
+  // changes here.
+  final _rev = ValueNotifier<int>(0);
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _rev.value++;
+  }
+
   void _setDefaultSpeed(double v) {
-    final s = ((v * 20).round() / 20.0).clamp(0.5, 3.0);
+    final s = ((v * 20).round() / 20.0).clamp(0.5, 5.0);
     setState(() => _defaultSpeed = s);
     PlayerSettings.setDefaultSpeed(s);
   }
@@ -239,6 +304,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _autoDownloadOnStream = false;
   int _rollingDownloadCount = 3;
   bool _rollingDownloadDeleteFinished = false;
+  bool _deleteFinishedElsewhere = false;
   CardScrubberMode _cardScrubberMode = CardScrubberMode.chapter;
   bool _notifChapterProgress = false;
   bool _notifSpeedBookmark = false;
@@ -251,10 +317,15 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _carBookSortReverse = false;
   String _carPodcastSort = 'title';
   bool _carEpisodesOldestFirst = false;
+  bool _carGroupContinue = false;
   String _siriStatus = 'notDetermined';
   bool _lockSeekBar = false;
   bool _mp3IndexSeeking = false;
   bool _speedAdjustedTime = true;
+  bool _bookBarChapterMarks = false;
+  bool _chapterButtonsOnBar = false;
+  bool _cardTitleUnderCover = false;
+  bool _cardControlShapes = true;
   int _forwardSkip = 30;
   int _backSkip = 10;
   bool _skipChapterBarrier = true;
@@ -304,6 +375,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _liquidGlassNav = false;
   bool _liquidGlassSupported = false;
   bool _materialExpressive = false;
+  bool _castThroughPhone = false;
   int _episodeNotifMinutes = 0;
   int _maxConcurrentDownloads = 1;
   bool _hideEbookOnly = false;
@@ -316,13 +388,19 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _fullScreenPlayer = false;
   bool _lockPortrait = false;
   bool _autoSeriesDownloadDefault = false;
+  bool _autoShowDownloadDefault = false;
   // card button layout is now managed in the edit sheet (more menu)
-  bool _snappyTransitions = false;
+  MotionLevel _motionLevel = MotionLevel.normal;
+  bool _haptics = true;
   bool _classicWording = false;
+  bool _startAtLogin = false;
+  bool _startAtLoginBusy = false;
+  AppLifecycleListener? _startAtLoginWatch;
   bool _rectangleCovers = false;
   bool _showSubtitles = false;
   String _coverSize = 'medium';
   String _cardButtonFill = 'subtle';
+  String _cardButtonShape = '';
   // Per-library overrides shown in the Library section, scoped to whichever
   // library is currently selected (scales to accounts with many libraries -
   // no giant list, just "whatever you're browsing right now").
@@ -340,11 +418,17 @@ class SettingsScreenState extends State<SettingsScreen> {
   double _progressTextScale = 1.0;
   String _themeMode = 'dark';
   bool _flatBackground = false;
+  bool _tonalBackground = false;
+  double _tonalStrength = tonalStrengthDefault;
   bool _einkMode = false;
   String _colorSource = 'dynamic';
   int _manualSeed = 0xFF7C6FBF;
+  bool _manualSeedWallpaper = false;
+  // Null on a device with no wallpaper color, which hides the choice.
+  Color? _wallpaperColor;
   double _gradientIntensity = 0.06;
   bool _useColorEverywhere = false;
+  bool _trueCoverColors = false;
   String _language = '';
   int _startScreen = 2;
   final Map<String, int> _statsGoalMinutes = {
@@ -434,6 +518,31 @@ class SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
+  Future<void> _readStartAtLogin() async {
+    if (_startAtLoginBusy) return;
+    final on = await StartAtLogin.isOn();
+    if (mounted && !_startAtLoginBusy && on != _startAtLogin) setState(() => _startAtLogin = on);
+  }
+
+  Future<void> _setStartAtLogin(bool on) async {
+    if (_startAtLoginBusy) return;
+    final before = _startAtLogin;
+    setState(() {
+      _startAtLoginBusy = true;
+      _startAtLogin = on;
+    });
+    final now = await StartAtLogin.set(on);
+    if (!mounted) return;
+    setState(() {
+      _startAtLoginBusy = false;
+      _startAtLogin = now ?? before;
+    });
+    if (now != on) {
+      showOverlayToast(context, AppLocalizations.of(context)!.startWithWindowsFailed,
+          icon: Icons.error_outline_rounded);
+    }
+  }
+
   Future<void> _setAchievementsOn(bool on) async {
     final api = context.read<AuthProvider>().apiService;
     if (api == null) return;
@@ -466,7 +575,7 @@ class SettingsScreenState extends State<SettingsScreen> {
             Badge(
               isLabelVisible: dot,
               smallSize: 8,
-              child: Icon(icon, color: cs.primary, size: 22),
+              child: Icon(icon, color: cs.onSurfaceVariant, size: 22),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -502,7 +611,10 @@ class SettingsScreenState extends State<SettingsScreen> {
   int _deviceAvailableBytes = 0;
   AutoSleepSettings _autoSleepSettings = const AutoSleepSettings();
   String _appVersion = '';
+  // The section whose page is open, for the desktop sidebar's highlight.
   String? _expandedSection;
+  Route<void>? _sectionRoute;
+  NavigatorState? _sectionNavigator;
   final Map<String, GlobalKey> _sectionKeys = {};
   final TextEditingController _settingsSearchController = TextEditingController();
   String _settingsQuery = '';
@@ -517,40 +629,35 @@ class SettingsScreenState extends State<SettingsScreen> {
 
   final _settingsScrollController = ScrollController();
 
-  /// The desktop sidebar: open the section and bring it into view.
-  void _jumpToSection(String section) {
-    setState(() => _expandedSection = section);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = _keyFor(section).currentContext;
-      if (!mounted || ctx == null) return;
-      Scrollable.ensureVisible(
-        ctx,
-        alignment: 0.02,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-      );
-    });
-  }
+  /// The desktop sidebar shows the section beside it.
+  void _jumpToSection(String section) => _openSection(section);
 
-  void _onSectionExpanded(String section, bool expanded) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      setState(() {
-        if (expanded) {
-          _expandedSection = section;
-        } else if (_expandedSection == section) {
-          _expandedSection = null;
-        }
-      });
-      if (expanded) {
-        Future.delayed(const Duration(milliseconds: 350), () {
-          final ctx = _keyFor(section).currentContext;
-          if (ctx != null && mounted) {
-            Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 250), curve: Curves.easeOut, alignment: 0.3);
-          }
-        });
-      }
-    });
+  String _desktopSection = 'General';
+
+  static const _addressSections = [
+    'General', 'Appearance', 'Customize Stats', 'Playback',
+    'Sleep Timer', 'Downloads & Storage', 'Library', 'Issues & Support', 'Advanced',
+  ];
+
+  /// The section's part of the page address in a browser, while the
+  /// sections sit beside their settings. General is the settings tab itself.
+  String? get addressSection =>
+      mounted && isDesktopWorkspace(context) && _desktopSection != 'General'
+          ? WebLocation.slug(_desktopSection)
+          : null;
+
+  /// Shows the section an address names; General when it names none.
+  void showAddressSection(String? slug) {
+    if (!mounted) return;
+    final id = slug == null
+        ? 'General'
+        : _addressSections.firstWhere((s) => WebLocation.slug(s) == slug, orElse: () => '');
+    if (id.isEmpty || _sectionPage(id) == null) return;
+    if (isDesktopWorkspace(context)) {
+      if (id != _desktopSection) _openSection(id);
+    } else if (slug != null) {
+      _openSection(id);
+    }
   }
 
   bool _whatsNewOn = true;
@@ -558,16 +665,49 @@ class SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    AppIconService.load();
     _localServerController = TextEditingController();
     _loadSettings();
+    if (StartAtLogin.supported) {
+      _readStartAtLogin();
+      // It can also be switched off in Windows while the app is open.
+      _startAtLoginWatch = AppLifecycleListener(onResume: _readStartAtLogin);
+    }
     WhatsNewPrompt.isEnabled().then((on) {
       if (mounted) setState(() => _whatsNewOn = on);
+    });
+    PlayerSettings.getDeleteFinishedElsewhere().then((on) {
+      if (mounted) setState(() => _deleteFinishedElsewhere = on);
     });
     _loadBookRequests();
     _loadAdminIssueCount();
     _refreshSyncStatus();
     SocketService().addItemsChangedListener(_onServerItemsChanged);
     PlayerSettings.settingsChanged.addListener(_onExternalSettingsChange);
+    // A sync or a restore changes the saved settings under this page.
+    _prefsReloaded = context.read<LibraryProvider>().prefsReloaded..addListener(_loadSettings);
+    _lookNotifiers.addListener(_onLookNotifiers);
+    expressiveNotifier.addListener(_onExpressiveNotifier);
+  }
+
+  // The look can change with this page open: the E-ink shortcut, a restore or
+  // a settings sync. The theme's own switches are what is on.
+  static final Listenable _lookNotifiers = Listenable.merge([einkModeNotifier, flatNotifier, tonalNotifier]);
+
+  void _onLookNotifiers() {
+    if (!mounted) return;
+    setState(() {
+      _einkMode = einkModeNotifier.value;
+      _flatBackground = flatNotifier.value;
+      _tonalBackground = tonalNotifier.value;
+    });
+  }
+
+  // E-ink turns the shapes off and a TV always has them, so neither says
+  // which button style is picked.
+  void _onExpressiveNotifier() {
+    if (!mounted || PlayerSettings.einkMode || AppPlatform.isTv) return;
+    setState(() => _materialExpressive = expressiveNotifier.value);
   }
 
   // Keep the Server Admin badge current: scans flag items missing/invalid
@@ -615,12 +755,26 @@ class SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
+    // A section's page is drawn from this screen, so it can't outlive it.
+    // The app builds a new shell when the account changes.
+    final route = _sectionRoute;
+    final navigator = _sectionNavigator;
+    if (route != null && navigator != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (route.isActive && navigator.mounted) navigator.removeRoute(route);
+      });
+    }
     SocketService().removeItemsChangedListener(_onServerItemsChanged);
     _issueBadgeDebounce?.cancel();
     PlayerSettings.settingsChanged.removeListener(_onExternalSettingsChange);
+    _prefsReloaded?.removeListener(_loadSettings);
+    _lookNotifiers.removeListener(_onLookNotifiers);
+    expressiveNotifier.removeListener(_onExpressiveNotifier);
     _localServerController.dispose();
+    _startAtLoginWatch?.dispose();
     _settingsSearchController.dispose();
     _settingsScrollController.dispose();
+    _rev.dispose();
     super.dispose();
   }
 
@@ -629,18 +783,11 @@ class SettingsScreenState extends State<SettingsScreen> {
     setState(() {
       _settingsSearchController.clear();
       _settingsQuery = '';
-      _expandedSection = entry.sectionId;
     });
-    // The section list re-appears and the target section expands; once the
-    // expansion animation and the section-level auto-scroll have settled,
-    // locate the tile by its rendered title text and pulse it.
-    Future.delayed(const Duration(milliseconds: 700), () {
-      if (!mounted) return;
-      final ctx = _keyFor(entry.sectionId).currentContext;
-      if (ctx == null) return;
-      highlightSettingInSection(sectionContext: ctx, title: entry.title);
-    });
+    _openSection(entry.sectionId, highlight: entry.title);
   }
+
+  Listenable? _prefsReloaded;
 
   String _sponsorBlockCategoryLabel(AppLocalizations l, String cat) {
     switch (cat) {
@@ -835,9 +982,13 @@ class SettingsScreenState extends State<SettingsScreen> {
     unawaited(context.read<LibraryProvider>().syncQueueAutoDownloads());
   }
 
-  void _setManualColor(int argb) {
-    setState(() => _manualSeed = argb);
+  void _setManualColor(int argb, {bool fromWallpaper = false}) {
+    setState(() {
+      _manualSeed = argb;
+      _manualSeedWallpaper = fromWallpaper;
+    });
     PlayerSettings.setManualSeedColor(argb);
+    PlayerSettings.setManualSeedWallpaper(fromWallpaper);
     applyManualSeed(argb);
   }
 
@@ -848,7 +999,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: tt.titleSmall),
+          Text(label, style: settingsRowTitleStyle(context)),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
@@ -879,10 +1030,18 @@ class SettingsScreenState extends State<SettingsScreen> {
       spacing: 12,
       runSpacing: 12,
       children: [
+        if (_wallpaperColor case final wallpaper?)
+          _swatch(
+            color: wallpaper,
+            selected: _manualSeedWallpaper,
+            tooltip: l.colorSourceWallpaper,
+            icon: Icons.wallpaper_rounded,
+            onTap: () => _setManualColor(wallpaper.toARGB32(), fromWallpaper: true),
+          ),
         for (final preset in kThemePresets)
           _swatch(
             color: preset.color,
-            selected: _manualSeed == preset.color.toARGB32(),
+            selected: !_manualSeedWallpaper && _manualSeed == preset.color.toARGB32(),
             tooltip: preset.name,
             onTap: () => _setManualColor(preset.color.toARGB32()),
           ),
@@ -911,8 +1070,15 @@ class SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _swatch({required Color color, required bool selected, required String tooltip, required VoidCallback onTap}) {
+  Widget _swatch({
+    required Color color,
+    required bool selected,
+    required String tooltip,
+    required VoidCallback onTap,
+    IconData? icon,
+  }) {
     final cs = Theme.of(context).colorScheme;
+    final onColor = ThemeData.estimateBrightnessForColor(color) == Brightness.dark ? Colors.white : Colors.black;
     return Tooltip(
       message: tooltip,
       child: InkWell(
@@ -930,9 +1096,8 @@ class SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           child: selected
-              ? Icon(Icons.check_rounded, size: 20,
-                  color: ThemeData.estimateBrightnessForColor(color) == Brightness.dark ? Colors.white : Colors.black)
-              : null,
+              ? Icon(Icons.check_rounded, size: 20, color: onColor)
+              : (icon == null ? null : Icon(icon, size: 18, color: onColor.withValues(alpha: 0.8))),
         ),
       ),
     );
@@ -1262,7 +1427,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       physics: const NeverScrollableScrollPhysics(),
       buildDefaultDragHandles: false,
       itemCount: order.length,
-      onReorderStart: (_) => HapticFeedback.mediumImpact(),
+      onReorderStart: (_) => Haptics.medium(),
       onReorder: (oldIndex, newIndex) {
         final list = List<String>.from(order);
         if (newIndex > oldIndex) newIndex--;
@@ -1421,7 +1586,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       PlayerSettings.getLoggingEnabled(),                     // 20
       PlayerSettings.getFullScreenPlayer(),                   // 21
       PlayerSettings.getThemeMode(),                          // 22
-      PlayerSettings.getSnappyTransitions(),                  // 23
+      PlayerSettings.getMotionLevel(),                        // 23
       DownloadService().downloadLocationLabel,                // 24
       DownloadService().totalDownloadSize,                    // 25
       DownloadService.getDeviceStorage(),                     // 26
@@ -1457,7 +1622,15 @@ class SettingsScreenState extends State<SettingsScreen> {
     final mp3IndexSeek = await PlayerSettings.getMp3IndexSeeking();
     final coverSize = await PlayerSettings.getCoverSize();
     final cardButtonFill = await PlayerSettings.getCardButtonFill();
+    final cardButtonShape = await PlayerSettings.getCardButtonShape();
+    final bookBarChapterMarks = await PlayerSettings.getBookBarChapterMarks();
+    final chapterButtonsOnBar = await PlayerSettings.getChapterButtonsOnBar();
+    final cardTitleUnderCover = await PlayerSettings.getCardTitleUnderCover();
+    final cardControlShapes = await PlayerSettings.getCardControlShapes();
     final flatBackground = await PlayerSettings.getFlatBackground();
+    final tonalStrength = await PlayerSettings.getTonalStrength();
+    final manualSeedWallpaper = await PlayerSettings.getManualSeedWallpaper();
+    final wallpaperColor = await WallpaperColor.read();
     final showAudibleRating = await PlayerSettings.getShowAudibleRating();
     final showSubtitles = await PlayerSettings.getShowSubtitles();
     final showEbookBadge = await PlayerSettings.getShowEbookBadge();
@@ -1466,6 +1639,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final manualSeed = await PlayerSettings.getManualSeedColor();
     final gradientIntensity = await PlayerSettings.getGradientIntensity();
     final useColorEverywhere = await PlayerSettings.getUseColorEverywhere();
+    final trueCoverColors = await PlayerSettings.getTrueCoverColors();
     final sleepButtonMode = await PlayerSettings.getSleepButtonMode();
     final statsGoalMinutes = <String, int>{
       for (final p in PlayerSettings.statsGoalPeriods)
@@ -1499,7 +1673,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final logging = results[20] as bool;
     final fullScreen = results[21] as bool;
     final theme = results[22] as String;
-    final snappyTrans = results[23] as bool;
+    final motionLevel = results[23] as MotionLevel;
     final dlLabel = results[24] as String;
     final dlSize = results[25] as int;
     final deviceStorage = results[26] as Map<String, int>?;
@@ -1534,6 +1708,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final sleepRewind = await PlayerSettings.getSleepRewindSeconds();
     final lockPortrait = await PlayerSettings.getLockPortrait();
     final autoSeriesDownload = await PlayerSettings.getAutoSeriesDownloadDefault();
+    final autoShowDownload = await PlayerSettings.getAutoShowDownloadDefault();
     final longSkipButtons = await PlayerSettings.getLongSkipButtons();
     final longFwd = await PlayerSettings.getLongForwardSkip();
     final longBack = await PlayerSettings.getLongBackSkip();
@@ -1542,6 +1717,8 @@ class SettingsScreenState extends State<SettingsScreen> {
     final statsTabShown = await PlayerSettings.getStatsTabShown();
     final liquidGlassNav = await PlayerSettings.getLiquidGlassNav();
     final materialExpressive = await PlayerSettings.getMaterialExpressive();
+    final tonalBackground = await PlayerSettings.getTonalBackground();
+    final castThroughPhone = await PlayerSettings.getCastThroughPhone();
     final liquidGlassSupported = await NativeTabBar.isSupported();
     final episodeNotifMinutes = await PlayerSettings.getEpisodeNotifIntervalMinutes();
     final duckBriefInterruptions = await PlayerSettings.getDuckBriefInterruptions();
@@ -1553,6 +1730,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final carBookSortReverse = await PlayerSettings.getCarBookSortReverse();
     final carPodcastSort = await PlayerSettings.getCarPodcastSort();
     final carEpisodesOldestFirst = await PlayerSettings.getCarEpisodesOldestFirst();
+    final carGroupContinue = await PlayerSettings.getCarGroupContinue();
     final podcastSponsorSkip = await PlayerSettings.getPodcastSponsorSkipEnabled();
     final podcastSponsorSkipIntroOutro = await PlayerSettings.getPodcastSponsorSkipIntroOutro();
     final podcastSponsorSkipNotify = await PlayerSettings.getPodcastSponsorSkipNotify();
@@ -1573,11 +1751,13 @@ class SettingsScreenState extends State<SettingsScreen> {
       _statsTabShown = statsTabShown;
       _liquidGlassNav = liquidGlassNav;
       _materialExpressive = materialExpressive;
+      _castThroughPhone = castThroughPhone;
       _liquidGlassSupported = liquidGlassSupported;
       _episodeNotifMinutes = episodeNotifMinutes;
       _sleepRewindSeconds = sleepRewind;
       _lockPortrait = lockPortrait;
       _autoSeriesDownloadDefault = autoSeriesDownload;
+      _autoShowDownloadDefault = autoShowDownload;
       _rmabBaseUrl = rmabBaseUrl;
       _rmabApiToken = rmabApiToken;
       _rewindSettings = s;
@@ -1598,6 +1778,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       _carBookSortReverse = carBookSortReverse;
       _carPodcastSort = carPodcastSort;
       _carEpisodesOldestFirst = carEpisodesOldestFirst;
+      _carGroupContinue = carGroupContinue;
       _lockSeekBar = lockSeek;
       _speedAdjustedTime = speedAdj;
       _forwardSkip = fwd;
@@ -1617,16 +1798,22 @@ class SettingsScreenState extends State<SettingsScreen> {
       _showGoodreadsButton = showGoodreads;
       _loggingEnabled = logging;
       _fullScreenPlayer = fullScreen;
-      _snappyTransitions = snappyTrans;
+      _motionLevel = motionLevel;
+      _haptics = PlayerSettings.haptics;
       _classicWording = classicWording;
       _mp3IndexSeeking = mp3IndexSeek;
       _themeMode = theme == 'oled' ? 'dark' : theme;
       _flatBackground = flatBackground;
+      _tonalBackground = tonalBackground;
+      _tonalStrength = tonalStrength.clamp(0.0, 1.0);
+      _manualSeedWallpaper = manualSeedWallpaper && wallpaperColor != null;
+      _wallpaperColor = wallpaperColor;
       _einkMode = einkMode;
       _colorSource = colorSource == 'manual' ? 'manual' : 'dynamic';
       _manualSeed = manualSeed;
       _gradientIntensity = gradientIntensity;
       _useColorEverywhere = useColorEverywhere;
+      _trueCoverColors = trueCoverColors;
       _downloadLocationLabel = dlLabel;
       _totalDownloadSizeBytes = dlSize;
       if (deviceStorage != null) {
@@ -1645,6 +1832,11 @@ class SettingsScreenState extends State<SettingsScreen> {
       _showSubtitles = showSubtitles;
       _coverSize = coverSize;
       _cardButtonFill = cardButtonFill;
+      _cardButtonShape = cardButtonShape;
+      _bookBarChapterMarks = bookBarChapterMarks;
+      _chapterButtonsOnBar = chapterButtonsOnBar;
+      _cardTitleUnderCover = cardTitleUnderCover;
+      _cardControlShapes = cardControlShapes;
       _coverPlayButton = coverPlay;
       _cardBackground = cardBg;
       _cardSwipeStyle = cardSwipeStyle;
@@ -1724,7 +1916,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
 
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -1793,7 +1985,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
 
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -1873,7 +2065,9 @@ class SettingsScreenState extends State<SettingsScreen> {
       case 'en': return 'English';
       case 'de': return 'Deutsch';
       case 'fr': return 'Français';
+      case 'ja': return '日本語';
       case 'pl': return 'Polski';
+      case 'ru': return 'Русский';
       case 'zh': return '中文';
       default: return l.languageSystemDefault;
     }
@@ -1883,9 +2077,9 @@ class SettingsScreenState extends State<SettingsScreen> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
-    const codes = ['', 'en', 'de', 'fr', 'pl', 'zh'];
+    const codes = ['', 'en', 'de', 'fr', 'ja', 'pl', 'ru', 'zh'];
 
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -1988,7 +2182,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                     sources.isEmpty
                         ? l.autoDownloadEnabledFor
                         : '${l.autoDownloadEnabledFor} (${sources.length})',
-                    style: tt.bodyMedium?.copyWith(color: cs.onSurface)),
+                    style: settingsRowTitleStyle(context)),
                 if (sources.isNotEmpty)
                   AnimatedRotation(
                     turns: _autoDownloadSourcesExpanded ? 0.5 : 0,
@@ -2033,18 +2227,22 @@ class SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  void _showInfo(String title, String content) {
+    final l = AppLocalizations.of(context)!;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(content),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.gotIt))],
+      ),
+    );
+  }
+
   Widget _infoIcon(String title, String content) {
     final cs = Theme.of(context).colorScheme;
-    final l = AppLocalizations.of(context)!;
     return GestureDetector(
-      onTap: () => showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(title),
-          content: Text(content),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.gotIt))],
-        ),
-      ),
+      onTap: () => _showInfo(title, content),
       child: Padding(
         padding: const EdgeInsets.only(left: 4),
         child: Icon(Icons.info_outline_rounded, size: 16, color: cs.onSurfaceVariant),
@@ -2083,7 +2281,9 @@ class SettingsScreenState extends State<SettingsScreen> {
   // On iPhone the switches are drawn the iOS way, which is green unless told
   // otherwise. This keeps them on the app's own accent color.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _switchTheme(context, Builder(builder: _buildSettings));
+
+  Widget _switchTheme(BuildContext context, Widget child) {
     final primary = Theme.of(context).colorScheme.primary;
     return SwitchTheme(
       data: SwitchTheme.of(context).copyWith(
@@ -2104,7 +2304,7 @@ class SettingsScreenState extends State<SettingsScreen> {
               )
             : null,
       ),
-      child: Builder(builder: _buildSettings),
+      child: child,
     );
   }
 
@@ -2143,49 +2343,52 @@ class SettingsScreenState extends State<SettingsScreen> {
     }
 
     final isDesktopSettings = isDesktopWorkspace(context);
-    // Media controls, downloads and permissions are phone matters; the rest
-    // is what the desktop sidebar lists.
+    // Media controls and permissions are phone matters; the rest is what
+    // the desktop sidebar lists.
     final destinations = <_SettingsSectionDestination>[
+      _SettingsSectionDestination('General', Icons.settings_outlined, l.sectionGeneral),
       _SettingsSectionDestination('Appearance', Icons.palette_outlined, l.sectionAppearance),
       _SettingsSectionDestination('Customize Stats', Icons.bar_chart_rounded, l.settingsCustomizeStats),
-      _SettingsSectionDestination('Absorbing Cards', Icons.style_rounded, Wording.of(context).sectionAbsorbingCards),
       _SettingsSectionDestination('Playback', Icons.play_circle_outline_rounded, l.sectionPlayback),
       _SettingsSectionDestination('Sponsor Skip', Icons.fast_forward_rounded, l.sectionSponsorSkip),
       _SettingsSectionDestination('Sleep Timer', Icons.bedtime_outlined, l.sectionSleepTimer),
+      if (AppPlatform.isWindows)
+        _SettingsSectionDestination('Downloads & Storage', Icons.download_outlined, l.sectionDownloadsAndStorage),
       _SettingsSectionDestination('Library', Icons.auto_stories_outlined, l.sectionLibrary),
       _SettingsSectionDestination('Issues & Support', Icons.support_agent_rounded, l.sectionIssuesAndSupport),
       _SettingsSectionDestination('Advanced', Icons.tune_rounded, l.sectionAdvanced),
     ];
     return Scaffold(
-      body: Container(
-        decoration: flatNotifier.value ? null : BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: const [0.0, 0.35, 1.0],
-            colors: [
-              cs.primary.withValues(alpha: gradientIntensityNotifier.value),
-              Theme.of(context).scaffoldBackgroundColor,
-              Theme.of(context).scaffoldBackgroundColor,
-            ],
-          ),
-        ),
-        child: SafeArea(
+      backgroundColor: DesktopWorkspaceScope.pageColorOf(context),
+      body: Stack(
+        children: [
+          if (!flatNotifier.value)
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: _settingsScrollController,
+                builder: (context, _) => CoverGlow(
+                  scrolled: _settingsScrollController.hasClients ? _settingsScrollController.offset : 0,
+                ),
+              ),
+            ),
+          SafeArea(
         // Under the glass tab bar the settings scroll beneath it.
-        bottom: !NativeTabBar.active.value,
+        bottom: !NativeTabBar.overPage,
         child: _SettingsAdaptiveFrame(
         desktopMode: isDesktopSettings,
-        selectedSection: _expandedSection,
+        selectedSection: isDesktopSettings ? _desktopSection : _expandedSection,
         destinations: destinations,
         scrollController: _settingsScrollController,
         onSectionSelected: _jumpToSection,
+        footer: isDesktopSettings ? _desktopSideLinks(context, auth) : const [],
         child: CustomScrollView(
         controller: _settingsScrollController,
         slivers: [
           SliverToBoxAdapter(
             child: AbsorbPageHeader(
-              title: l.settingsTitle,
-              showBranding: !isDesktopSettings,
+              title: isDesktopSettings
+                  ? _sectionPage(_desktopSection)?.$1 ?? l.settingsTitle
+                  : l.settingsTitle,
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
             ),
           ),
@@ -2241,29 +2444,29 @@ class SettingsScreenState extends State<SettingsScreen> {
                   child: GestureDetector(
                     onTap: () => showTipsSheet(context),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      padding: const EdgeInsets.fromLTRB(12, 14, 16, 14),
                       decoration: BoxDecoration(
-                        gradient: flatNotifier.value ? null : LinearGradient(
-                          colors: [cs.primaryContainer, cs.tertiaryContainer],
-                        ),
-                        color: flatNotifier.value ? cs.surfaceContainerHigh : null,
+                        color: cs.surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.auto_awesome_rounded, color: cs.onPrimaryContainer, size: 22),
-                          const SizedBox(width: 12),
+                          SizedBox(
+                            width: 40,
+                            child: Icon(Icons.auto_awesome_rounded, color: cs.onSurface, size: 22),
+                          ),
+                          const SizedBox(width: 14),
                           Expanded(child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(l.tipsAndHiddenFeatures, style: tt.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w600, color: cs.onPrimaryContainer)),
+                                fontWeight: FontWeight.w600, color: cs.onSurface)),
                               const SizedBox(height: 2),
                               Text(l.tipsSubtitle, style: tt.bodySmall?.copyWith(
-                                color: cs.onPrimaryContainer.withValues(alpha: 0.7))),
+                                color: cs.onSurfaceVariant)),
                             ],
                           )),
-                          Icon(Icons.chevron_right_rounded, color: cs.onPrimaryContainer.withValues(alpha: 0.5)),
+                          Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant.withValues(alpha: 0.7)),
                         ],
                       ),
                     ),
@@ -2278,27 +2481,20 @@ class SettingsScreenState extends State<SettingsScreen> {
                   child: GestureDetector(
                     onTap: () => auth.isSignedOut ? openSignInAgain(context) : _showAccountSheet(context),
                     child: Container(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.fromLTRB(12, 16, 16, 16),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(18),
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            cs.primary.withValues(alpha: 0.12),
-                            cs.primary.withValues(alpha: 0.04),
-                          ],
-                        ),
-                        border: Border.all(color: cs.primary.withValues(alpha: 0.15)),
+                        color: cs.surfaceContainerHigh,
+                        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.3)),
                       ),
                       child: Row(children: [
                         Container(
                           width: 40, height: 40,
                           decoration: BoxDecoration(
-                            color: cs.primary.withValues(alpha: 0.15),
+                            color: cs.onSurface.withValues(alpha: 0.06),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(Icons.person_rounded, size: 22, color: cs.primary),
+                          child: Icon(Icons.person_rounded, size: 22, color: cs.onSurface),
                         ),
                         const SizedBox(width: 14),
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2312,11 +2508,11 @@ class SettingsScreenState extends State<SettingsScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                                 decoration: BoxDecoration(
-                                  color: auth.isRoot ? Colors.amber.withValues(alpha: 0.12) : cs.primary.withValues(alpha: 0.12),
+                                  color: auth.isRoot ? Colors.amber.withValues(alpha: 0.12) : cs.onSurface.withValues(alpha: 0.06),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(auth.isRoot ? l.root : l.admin, style: tt.labelSmall?.copyWith(
-                                  color: auth.isRoot ? Colors.amber : cs.primary, fontWeight: FontWeight.w600, fontSize: 9)),
+                                  color: auth.isRoot ? Colors.amber : cs.onSurfaceVariant, fontWeight: FontWeight.w600, fontSize: 9)),
                               ),
                             ],
                           ]),
@@ -2331,13 +2527,17 @@ class SettingsScreenState extends State<SettingsScreen> {
                               style: tt.labelSmall?.copyWith(color: cs.error, fontWeight: FontWeight.w600)),
                           ],
                         ])),
-                        Icon(Icons.chevron_right_rounded, size: 20, color: cs.primary.withValues(alpha: 0.5)),
+                        Icon(Icons.chevron_right_rounded, size: 20, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
                       ]),
                     ),
                   ),
                 ),
 
-                if (auth.isBookOrbit && (_boNotificationsOn || _boAchievementsOn == true))
+                // On a computer every section is a page with this area over
+                // it, so the two tiles show on the first page only.
+                if (auth.isBookOrbit &&
+                    (_boNotificationsOn || _boAchievementsOn == true) &&
+                    (!isDesktopSettings || _desktopSection == 'General'))
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                     child: Row(children: [
@@ -2395,10 +2595,13 @@ class SettingsScreenState extends State<SettingsScreen> {
                           _loadAdminIssueCount();
                         },
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          padding: const EdgeInsets.fromLTRB(12, 14, 16, 14),
                           child: Row(
                             children: [
-                              Icon(Icons.admin_panel_settings_rounded, color: cs.primary, size: 22),
+                              SizedBox(
+                                width: 40,
+                                child: Icon(Icons.admin_panel_settings_rounded, color: cs.onSurfaceVariant, size: 22),
+                              ),
                               const SizedBox(width: 14),
                               Expanded(child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2416,6 +2619,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                                   updateTooltip: _serverUpdate == null
                                       ? ''
                                       : l.serverUpdateAvailable(_serverUpdate!.latestVersion),
+                                  releaseUrl: _serverUpdate?.releaseUrl,
                                 ),
                                 const SizedBox(width: 10),
                               ],
@@ -2439,10 +2643,13 @@ class SettingsScreenState extends State<SettingsScreen> {
                           builder: (_) => const BookOrbitAdminScreen(),
                         )),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          padding: const EdgeInsets.fromLTRB(12, 14, 16, 14),
                           child: Row(
                             children: [
-                              Icon(Icons.admin_panel_settings_rounded, color: cs.primary, size: 22),
+                              SizedBox(
+                                width: 40,
+                                child: Icon(Icons.admin_panel_settings_rounded, color: cs.onSurfaceVariant, size: 22),
+                              ),
                               const SizedBox(width: 14),
                               Expanded(child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2458,6 +2665,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                                   issueCount: 0,
                                   updateVersion: _serverUpdate!.latestVersion,
                                   updateTooltip: l.serverUpdateAvailable(_serverUpdate!.latestVersion),
+                                  releaseUrl: _serverUpdate!.releaseUrl,
                                 ),
                                 const SizedBox(width: 10),
                               ],
@@ -2471,2966 +2679,158 @@ class SettingsScreenState extends State<SettingsScreen> {
 
                 const SizedBox(height: 20),
 
+                // On desktop the sidebar lists the sections, so the one it
+                // picked is laid out here in place of the list of them.
+                if (isDesktopSettings)
+                  _switchTheme(
+                    context,
+                    Builder(
+                      builder: (sectionContext) => Column(
+                        key: _keyFor('body:$_desktopSection'),
+                        children: _sectionPage(_desktopSection)?.$2(sectionContext) ?? const [],
+                      ),
+                    ),
+                  )
+                else ...[
+                // ── General ──
+                SettingsSectionTile(
+                  key: _keyFor('General'),
+                  icon: Icons.settings_outlined,
+                  title: l.sectionGeneral,
+                  summary: _languageDisplayName(_language, l),
+                  onTap: () => _openSection('General'),
+                ),
+                const SizedBox(height: 16),
+
                 // ── Appearance ──
-                CollapsibleSection(
+                SettingsSectionTile(
                   key: _keyFor('Appearance'),
                   icon: Icons.palette_outlined,
                   title: l.sectionAppearance,
-                  cs: cs,
-                  isExpanded: _expandedSection == 'Appearance',
-                  onExpansionChanged: (v) => _onSectionExpanded('Appearance', v),
-                  children: [
-                    InkWell(
-                      onTap: _loaded ? () => _pickLanguage() : null,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                        child: Row(
-                          children: [
-                            Expanded(child: Text(l.languageLabel, style: tt.titleSmall)),
-                            Text(
-                              _languageDisplayName(_language, l),
-                              style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-                            ),
-                            Icon(Icons.chevron_right_rounded,
-                                color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l.themeLabel, style: tt.titleSmall),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: SegmentedButton<String>(
-                              showSelectedIcon: false,
-                              segments: [
-                                ButtonSegment(value: 'dark', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.themeDark, maxLines: 1))),
-                                ButtonSegment(value: 'light', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.themeLight, maxLines: 1))),
-                                ButtonSegment(value: 'system', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.themeAuto, maxLines: 1))),
-                              ],
-                              selected: {_themeMode},
-                              onSelectionChanged: _loaded ? (selected) {
-                                final mode = selected.first;
-                                setState(() => _themeMode = mode);
-                                PlayerSettings.setThemeMode(mode);
-                                applyThemeMode(mode);
-                              } : null,
-                              style: const ButtonStyle(
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            ),
-                          ),
-                          SwitchListTile.adaptive(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(l.flatBackgroundLabel, style: tt.bodyLarge),
-                            subtitle: Text(l.flatBackgroundSubtitle, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                            value: _flatBackground,
-                            onChanged: _loaded ? (v) {
-                              setState(() => _flatBackground = v);
-                              PlayerSettings.setFlatBackground(v);
-                              applyFlatBackground(v);
-                            } : null,
-                          ),
-                          if (AppPlatform.isAndroid)
-                            SwitchListTile.adaptive(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(l.materialExpressiveLabel, style: tt.bodyLarge),
-                              subtitle: Text(l.materialExpressiveSubtitle, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                              value: _materialExpressive,
-                              onChanged: _loaded ? (v) {
-                                setState(() => _materialExpressive = v);
-                                PlayerSettings.setMaterialExpressive(v);
-                                expressiveNotifier.value = v;
-                              } : null,
-                            ),
-                          if (_liquidGlassSupported)
-                            SwitchListTile.adaptive(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(l.liquidGlassNavLabel, style: tt.bodyLarge),
-                              subtitle: Text(l.liquidGlassNavSubtitle, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                              value: _liquidGlassNav,
-                              onChanged: _loaded ? (v) {
-                                setState(() => _liquidGlassNav = v);
-                                PlayerSettings.setLiquidGlassNav(v);
-                              } : null,
-                            ),
-                          SwitchListTile.adaptive(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(l.einkModeLabel, style: tt.bodyLarge),
-                            subtitle: Text(l.einkModeSubtitle, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                            value: _einkMode,
-                            onChanged: _loaded ? (v) async {
-                              if (v) {
-                                final ok = await showDialog<bool>(
-                                  context: context,
-                                  builder: (ctx) => AlertDialog(
-                                    title: Text(l.einkModeLabel),
-                                    content: Text(l.einkModeIntroBody),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () => Navigator.pop(ctx, false),
-                                        child: Text(l.cancel),
-                                      ),
-                                      FilledButton(
-                                        onPressed: () => Navigator.pop(ctx, true),
-                                        child: Text(l.einkModeIntroConfirm),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                                if (ok != true || !mounted) return;
-                              }
-                              setState(() => _einkMode = v);
-                              PlayerSettings.setEinkMode(v);
-                              applyEinkModeTheme(v);
-                              if (mounted) {
-                                context.read<LibraryProvider>().applyEinkMode(v);
-                              }
-                            } : null,
-                          ),
-                          if (!_flatBackground) ...[
-                            const SizedBox(height: 4),
-                            Text(l.backgroundIntensityLabel, style: tt.bodyMedium),
-                            Slider(
-                              value: _gradientIntensity.clamp(0.0, 0.45),
-                              min: 0.0,
-                              max: 0.45,
-                              onChanged: _loaded ? (v) {
-                                setState(() => _gradientIntensity = v);
-                                applyGradientIntensity(v);
-                              } : null,
-                              onChangeEnd: (v) => PlayerSettings.setGradientIntensity(v),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l.colorSourceLabel, style: tt.titleSmall),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: SegmentedButton<String>(
-                              showSelectedIcon: false,
-                              segments: [
-                                ButtonSegment(value: 'dynamic', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.colorSourceDynamic, maxLines: 1))),
-                                ButtonSegment(value: 'manual', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.colorSourceManual, maxLines: 1))),
-                              ],
-                              selected: {_colorSource},
-                              onSelectionChanged: _loaded ? (selected) {
-                                final src = selected.first;
-                                setState(() => _colorSource = src);
-                                PlayerSettings.setColorSource(src);
-                                applyColorSource(src);
-                              } : null,
-                              style: const ButtonStyle(
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _colorSource == 'manual' ? l.colorSourceManualDescription : l.colorSourceCoverDescription,
-                            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                          ),
-                          if (_colorSource == 'manual') ...[
-                            const SizedBox(height: 14),
-                            _buildColorSwatches(cs),
-                            SwitchListTile.adaptive(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(l.useColorEverywhereLabel, style: tt.bodyLarge),
-                              subtitle: Text(l.useColorEverywhereSubtitle, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                              value: _useColorEverywhere,
-                              onChanged: _loaded ? (v) {
-                                setState(() => _useColorEverywhere = v);
-                                PlayerSettings.setUseColorEverywhere(v);
-                                applyUseColorEverywhere(v);
-                              } : null,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l.startScreenLabel, style: tt.titleSmall),
-                          const SizedBox(height: 4),
-                          Text(
-                            l.startScreenSubtitle,
-                            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: SegmentedButton<int>(
-                              showSelectedIcon: false,
-                              segments: [
-                                ButtonSegment(value: 0, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.startScreenHome, maxLines: 1))),
-                                ButtonSegment(value: 1, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.startScreenLibrary, maxLines: 1))),
-                                ButtonSegment(value: 2, label: FittedBox(fit: BoxFit.scaleDown, child: Text(Wording.of(context).startScreenAbsorb, maxLines: 1))),
-                                if (_statsTabShown)
-                                  ButtonSegment(value: 3, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.startScreenStats, maxLines: 1))),
-                              ],
-                              selected: {_statsTabShown || _startScreen != 3 ? _startScreen : 0},
-                              onSelectionChanged: _loaded ? (selected) {
-                                final idx = selected.first;
-                                setState(() => _startScreen = idx);
-                                PlayerSettings.setStartScreen(idx);
-                              } : null,
-                              style: const ButtonStyle(
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l.progressTextSize, style: tt.titleSmall),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: SegmentedButton<double>(
-                              showSelectedIcon: false,
-                              segments: const [
-                                ButtonSegment(value: 1.0, label: Text('A', style: TextStyle(fontSize: 13))),
-                                ButtonSegment(value: 1.5, label: Text('A', style: TextStyle(fontSize: 17))),
-                                ButtonSegment(value: 2.0, label: Text('A', style: TextStyle(fontSize: 21))),
-                              ],
-                              selected: {_progressTextScale},
-                              onSelectionChanged: _loaded ? (selected) {
-                                final v = selected.first;
-                                setState(() => _progressTextScale = v);
-                                PlayerSettings.setProgressTextScale(v);
-                              } : null,
-                              style: const ButtonStyle(
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Text(l.disablePageFade),
-                      subtitle: Text(
-                        _snappyTransitions ? l.disablePageFadeOnSubtitle : l.disablePageFadeOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _snappyTransitions,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _snappyTransitions = v);
-                        PlayerSettings.setSnappyTransitions(v);
-                        snappyTransitionsNotifier.value = v;
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Text(l.showSubtitles),
-                      subtitle: Text(
-                        _showSubtitles ? l.showSubtitlesOnSubtitle : l.showSubtitlesOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _showSubtitles,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _showSubtitles = v);
-                        PlayerSettings.setShowSubtitles(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Text(l.rectangleBookCovers),
-                      subtitle: Text(
-                        _rectangleCovers ? l.rectangleBookCoversOnSubtitle : l.rectangleBookCoversOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _rectangleCovers,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _rectangleCovers = v);
-                        PlayerSettings.setRectangleCovers(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l.coverSize, style: tt.titleSmall),
-                          const SizedBox(height: 4),
-                          Text(
-                            l.coverSizeSubtitle,
-                            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: SegmentedButton<String>(
-                              showSelectedIcon: false,
-                              segments: [
-                                ButtonSegment(value: 'small', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.coverSizeSmall, maxLines: 1))),
-                                ButtonSegment(value: 'medium', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.coverSizeMedium, maxLines: 1))),
-                                ButtonSegment(value: 'large', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.coverSizeLarge, maxLines: 1))),
-                              ],
-                              selected: {_coverSize},
-                              onSelectionChanged: _loaded ? (selected) {
-                                final v = selected.first;
-                                setState(() => _coverSize = v);
-                                PlayerSettings.setCoverSize(v);
-                              } : null,
-                              style: const ButtonStyle(
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: const Text('Classic wording'),
-                      subtitle: Text(
-                        _classicWording
-                            ? 'Using "Play", "Now Playing", "Finished"'
-                            : 'Using "Absorb", "Absorbing", "Fully Absorbed"',
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _classicWording,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _classicWording = v);
-                        PlayerSettings.setClassicWording(v);
-                        classicWordingNotifier.value = v;
-                      } : null,
-                    ),
-                    // iPadOS ignores orientation preferences for multitasking
-                    // apps, so the lock can't work there - hide it on iPad.
-                    if (!(AppPlatform.isIOS && MediaQuery.sizeOf(context).shortestSide >= 600)) ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      SwitchListTile.adaptive(
-                        title: const Text('Lock rotation'),
-                        subtitle: Text(
-                          _lockPortrait
-                              ? 'Screen stays in portrait'
-                              : 'Screen can rotate with the device',
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        value: _lockPortrait,
-                        onChanged: _loaded ? (v) {
-                          setState(() => _lockPortrait = v);
-                          PlayerSettings.setLockPortrait(v);
-                          applyOrientationLock();
-                        } : null,
-                      ),
-                    ],
-                  ],
+                  summary: _einkMode
+                      ? l.einkModeLabel
+                      : '${_backgroundName(l, _background)}, ${switch (_themeMode) { 'light' => l.themeLight, 'system' => l.themeAuto, _ => l.themeDark }}, ${_appColorName(l)}',
+                  onTap: () => _openSection('Appearance'),
                 ),
                 const SizedBox(height: 16),
 
                 // ── Customize Stats ──
-                CollapsibleSection(
+                SettingsSectionTile(
                   key: _keyFor('Customize Stats'),
                   icon: Icons.bar_chart_rounded,
                   title: l.settingsCustomizeStats,
-                  cs: cs,
-                  isExpanded: _expandedSection == 'Customize Stats',
-                  onExpansionChanged: (v) => _onSectionExpanded('Customize Stats', v),
-                  children: [
-                    SwitchListTile.adaptive(
-                      title: Text(l.settingsStatsTab),
-                      subtitle: Text(l.settingsStatsTabDesc,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _statsTabShown,
-                      onChanged: _loaded ? (v) async {
-                        setState(() => _statsTabShown = v);
-                        await PlayerSettings.setStatsTabShown(v);
-                        // A hidden tab cannot be the start screen.
-                        if (!v && _startScreen == 3) {
-                          setState(() => _startScreen = 0);
-                          await PlayerSettings.setStartScreen(0);
-                        }
-                      } : null,
-                    ),
-                    if (!_statsTabShown)
-                      ListTile(
-                        leading: const Icon(Icons.bar_chart_rounded),
-                        title: Text(l.settingsOpenStats),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const StatsScreen(pushed: true)),
-                        ),
-                      ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l.statsGoalTitle, style: tt.titleSmall),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: SegmentedButton<String>(
-                              showSelectedIcon: false,
-                              multiSelectionEnabled: true,
-                              emptySelectionAllowed: true,
-                              segments: [
-                                for (final p in PlayerSettings.statsGoalPeriods)
-                                  ButtonSegment(
-                                      value: p,
-                                      label: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(_statsGoalLabel(l, p), maxLines: 1))),
-                              ],
-                              selected: {
-                                for (final e in _statsGoalMinutes.entries)
-                                  if (e.value > 0) e.key
-                              },
-                              onSelectionChanged: _loaded ? (selected) {
-                                for (final p in PlayerSettings.statsGoalPeriods) {
-                                  final on = selected.contains(p);
-                                  if (on == (_statsGoalMinutes[p]! > 0)) continue;
-                                  _toggleStatsGoal(p, on);
-                                }
-                              } : null,
-                              style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                            ),
-                          ),
-                          if (_statsGoalMinutes.values.every((m) => m == 0))
-                            Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: Text(l.statsGoalOff,
-                                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                            ),
-                          for (final p in PlayerSettings.statsGoalPeriods)
-                            if (_statsGoalMinutes[p]! > 0)
-                              _statsGoalRow(cs, tt, l, p),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: Row(children: [
-                        Expanded(
-                            child: Text(l.statsWeekStartsOn,
-                                style: tt.bodyMedium
-                                    ?.copyWith(color: cs.onSurfaceVariant))),
-                        DropdownButton<int>(
-                          value: _statsWeekStart,
-                          underline: const SizedBox.shrink(),
-                          items: [
-                            DropdownMenuItem(value: 0, child: Text(l.absorbingSharedSunday)),
-                            DropdownMenuItem(value: 1, child: Text(l.absorbingSharedMonday)),
-                            DropdownMenuItem(value: 6, child: Text(l.absorbingSharedSaturday)),
-                          ],
-                          onChanged: _loaded
-                              ? (v) {
-                                  if (v == null) return;
-                                  setState(() => _statsWeekStart = v);
-                                  PlayerSettings.setStatsWeekStart(v);
-                                }
-                              : null,
-                        ),
-                      ]),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l.statsBookChallengeTitle, style: tt.titleSmall),
-                          _statsStepperRow(cs, tt, l.statsBookChallengeDesc,
-                              _statsBookGoal == 0 ? l.statsGoalOff : l.statsBooksShort(_statsBookGoal),
-                              onTapValue: _editStatsBookTarget,
-                              onMinus: _statsBookGoal > 0
-                                  ? () {
-                                      setState(() => _statsBookGoal--);
-                                      PlayerSettings.setStatsBookGoal(_statsBookGoal);
-                                    }
-                                  : null,
-                              onPlus: _statsBookGoal < 500
-                                  ? () {
-                                      setState(() => _statsBookGoal++);
-                                      PlayerSettings.setStatsBookGoal(_statsBookGoal);
-                                    }
-                                  : null),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l.statsChartTitle, style: tt.titleSmall),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: SegmentedButton<String>(
-                              showSelectedIcon: false,
-                              segments: [
-                                ButtonSegment(value: 'bar', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.statsChartBar, maxLines: 1))),
-                                ButtonSegment(value: 'line', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.statsChartLine, maxLines: 1))),
-                              ],
-                              selected: {_statsChartStyle},
-                              onSelectionChanged: _loaded ? (selected) {
-                                setState(() => _statsChartStyle = selected.first);
-                                PlayerSettings.setStatsChartStyle(_statsChartStyle);
-                              } : null,
-                              style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            width: double.infinity,
-                            child: SegmentedButton<int>(
-                              showSelectedIcon: false,
-                              segments: [
-                                ButtonSegment(value: 7, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.statsChartDays7, maxLines: 1))),
-                                ButtonSegment(value: 30, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.statsChartDays30, maxLines: 1))),
-                              ],
-                              selected: {_statsChartRange},
-                              onSelectionChanged: _loaded ? (selected) {
-                                setState(() => _statsChartRange = selected.first);
-                                PlayerSettings.setStatsChartRange(_statsChartRange);
-                              } : null,
-                              style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l.statsSectionsTitle, style: tt.titleSmall),
-                          const SizedBox(height: 4),
-                          Text(
-                            l.dragToReorderTapEye,
-                            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                          ),
-                          const SizedBox(height: 8),
-                          _statsSectionsList(cs, tt, l),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-
-                // ── Absorbing Cards ──
-                CollapsibleSection(
-                  key: _keyFor('Absorbing Cards'),
-                  icon: Icons.style_rounded,
-                  title: Wording.of(context).sectionAbsorbingCards,
-                  cs: cs,
-                  isExpanded: _expandedSection == 'Absorbing Cards',
-                  onExpansionChanged: (v) => _onSectionExpanded('Absorbing Cards', v),
-                  children: [
-                    SwitchListTile.adaptive(
-                      title: Text(l.fullScreenPlayer),
-                      subtitle: Text(
-                        _fullScreenPlayer ? l.fullScreenPlayerOnSubtitle : l.fullScreenPlayerOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _fullScreenPlayer,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _fullScreenPlayer = v);
-                        PlayerSettings.setFullScreenPlayer(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Text(l.coverPlayPause),
-                      subtitle: Text(
-                        _coverPlayButton ? l.coverPlayPauseOnSubtitle : l.coverPlayPauseOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _coverPlayButton,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _coverPlayButton = v);
-                        PlayerSettings.setCoverPlayButton(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l.cardButtonFill, style: tt.titleSmall),
-                          const SizedBox(height: 4),
-                          Text(
-                            l.cardButtonFillSubtitle,
-                            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: SegmentedButton<String>(
-                              showSelectedIcon: false,
-                              segments: [
-                                ButtonSegment(value: 'clear', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardButtonFillClear, maxLines: 1))),
-                                ButtonSegment(value: 'subtle', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardButtonFillSubtle, maxLines: 1))),
-                                ButtonSegment(value: 'solid', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardButtonFillSolid, maxLines: 1))),
-                              ],
-                              selected: {_cardButtonFill},
-                              onSelectionChanged: _loaded ? (selected) {
-                                final v = selected.first;
-                                setState(() => _cardButtonFill = v);
-                                PlayerSettings.setCardButtonFill(v);
-                              } : null,
-                              style: const ButtonStyle(
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(l.cardSwipeStyle, style: tt.bodyMedium?.copyWith(color: cs.onSurface)),
-                        const SizedBox(height: 8),
-                        SizedBox(width: double.infinity, child: SegmentedButton<String>(
-                          showSelectedIcon: false,
-                          segments: [
-                            ButtonSegment(value: 'classic', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardSwipeStyleClassic, maxLines: 1))),
-                            ButtonSegment(value: 'carousel', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardSwipeStyleCarousel, maxLines: 1))),
-                            ButtonSegment(value: 'stack', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardSwipeStyleStack, maxLines: 1))),
-                          ],
-                          selected: {_cardSwipeStyle},
-                          onSelectionChanged: _loaded ? (s) {
-                            if (s.isEmpty) return;
-                            setState(() => _cardSwipeStyle = s.first);
-                            PlayerSettings.setCardSwipeStyle(s.first);
-                          } : null,
-                          style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                        )),
-                      ]),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(l.cardBackground, style: tt.bodyMedium?.copyWith(color: cs.onSurface)),
-                        const SizedBox(height: 8),
-                        SizedBox(width: double.infinity, child: SegmentedButton<String>(
-                          showSelectedIcon: false,
-                          segments: [
-                            ButtonSegment(value: 'blurred', icon: const Icon(Icons.blur_on_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardBackgroundBlurred))),
-                            ButtonSegment(value: 'gradient', icon: const Icon(Icons.gradient_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardBackgroundGradient))),
-                            ButtonSegment(value: 'solid', icon: const Icon(Icons.square_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardBackgroundSolid))),
-                            ButtonSegment(value: 'off', icon: const Icon(Icons.block_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.off))),
-                          ],
-                          selected: {_cardBackground},
-                          onSelectionChanged: _loaded ? (s) {
-                            if (s.isEmpty) return;
-                            setState(() => _cardBackground = s.first);
-                            PlayerSettings.setCardBackground(s.first);
-                          } : null,
-                          style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                        )),
-                      ]),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l.cardScrubbers,
-                            style: tt.bodyMedium?.copyWith(
-                              color: cs.onSurface,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            switch (_cardScrubberMode) {
-                              CardScrubberMode.both =>
-                                l.cardScrubbersBothSubtitle,
-                              CardScrubberMode.chapter =>
-                                l.cardScrubbersChapterSubtitle,
-                              CardScrubberMode.locked =>
-                                l.cardScrubbersLockedSubtitle,
-                            },
-                            style: tt.bodySmall?.copyWith(
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          CardScrubberModeSelector(
-                            mode: _cardScrubberMode,
-                            enabled: _loaded,
-                            onChanged: (mode) {
-                              setState(() => _cardScrubberMode = mode);
-                              PlayerSettings.setCardScrubberMode(mode);
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Text(l.speedAdjustedTime),
-                      subtitle: Text(
-                        _speedAdjustedTime ? l.speedAdjustedTimeOnSubtitle : l.speedAdjustedTimeOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _speedAdjustedTime,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _speedAdjustedTime = v);
-                        PlayerSettings.setSpeedAdjustedTime(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Text(l.keepScreenOnPlayer),
-                      subtitle: Text(l.keepScreenOnPlayerSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _keepScreenOnPlayer,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _keepScreenOnPlayer = v);
-                        PlayerSettings.setKeepScreenOnInPlayer(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ValueListenableBuilder<bool>(
-                      valueListenable: classicWordingNotifier,
-                      builder: (context, _, __) {
-                        final w = Wording.of(context);
-                        // The dedicated Podcasts tab implies merged libraries;
-                        // show it locked on rather than a toggle that snaps back.
-                        final effectiveMerge =
-                            _mergeAbsorbingLibraries || _podcastTabEnabled;
-                        return SwitchListTile.adaptive(
-                          title: Row(children: [
-                            Flexible(child: Text(w.mergeLibraries)),
-                            _infoIcon(w.mergeLibrariesInfoTitle, w.mergeLibrariesInfoContent),
-                          ]),
-                          subtitle: Text(
-                            _podcastTabEnabled
-                                ? l.settingsMergeImpliedByPodcastTab
-                                : effectiveMerge
-                                    ? w.mergeLibrariesOnSubtitle
-                                    : w.mergeLibrariesOffSubtitle,
-                            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                          value: effectiveMerge,
-                          onChanged: (_loaded && !_podcastTabEnabled) ? (v) async {
-                            setState(() => _mergeAbsorbingLibraries = v);
-                            await PlayerSettings.setMergeAbsorbingLibraries(v);
-                            unawaited(lib.syncQueueAutoDownloads());
-                          } : null,
-                        );
-                      },
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [
-                          Text(l.queueMode, style: tt.bodyMedium?.copyWith(color: cs.onSurface)),
-                          const SizedBox(width: 4),
-                          GestureDetector(
-                            onTap: () => showDialog(
-                              context: context,
-                              builder: (ctx) => AlertDialog(
-                                title: Text(l.queueModeInfoTitle),
-                                content: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(l.queueModeInfoOff, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                    const SizedBox(height: 4),
-                                    Text(l.queueModeInfoOffDesc),
-                                    const SizedBox(height: 12),
-                                    Text(l.queueModeInfoManual, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                    const SizedBox(height: 4),
-                                    Text(Wording.of(ctx).queueModeInfoManualDesc),
-                                    const SizedBox(height: 12),
-                                    Text(l.queueModeInfoSeries, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                    const SizedBox(height: 4),
-                                    Text(l.queueModeInfoSeriesDesc),
-                                    const SizedBox(height: 12),
-                                    Text(l.queueModeInfoPlaylist, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                    const SizedBox(height: 4),
-                                    Text(l.queueModeInfoPlaylistDesc),
-                                  ],
-                                ),
-                                actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.gotIt))],
-                              ),
-                            ),
-                            child: Icon(Icons.info_outline_rounded, size: 16, color: cs.onSurfaceVariant),
-                          ),
-                        ]),
-                        const SizedBox(height: 8),
-                        // When libraries are merged, show a single unified control
-                        if (_mergeAbsorbingLibraries || _podcastTabEnabled) ...[
-                          Text(l.queueModeMergedSubtitle,
-                            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                          const SizedBox(height: 8),
-                          SizedBox(width: double.infinity, child: SegmentedButton<String>(
-                            showSelectedIcon: false,
-                            segments: [
-                              ButtonSegment(value: 'off', icon: const Icon(Icons.stop_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeOff))),
-                              ButtonSegment(value: 'manual', icon: const Icon(Icons.queue_music_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeManual))),
-                              ButtonSegment(value: 'auto_next', icon: const Icon(Icons.skip_next_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeAuto))),
-                              if (!context.read<AuthProvider>().isBookOrbit || _mergedQueueMode == 'playlist')
-                                ButtonSegment(value: 'playlist', icon: const Icon(Icons.playlist_play_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModePlaylist))),
-                            ],
-                            selected: {_mergedQueueMode},
-                            onSelectionChanged: _loaded
-                                ? (s) { if (s.isNotEmpty) _setMergedQueueMode(s.first); }
-                                : null,
-                            style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                          )),
-                        ] else ...[
-                          // Separate controls per type
-                          Text(l.queueModeBooks, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
-                          const SizedBox(height: 4),
-                          SizedBox(width: double.infinity, child: SegmentedButton<String>(
-                            showSelectedIcon: false,
-                            segments: [
-                              ButtonSegment(value: 'off', icon: const Icon(Icons.stop_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeOff))),
-                              ButtonSegment(value: 'manual', icon: const Icon(Icons.queue_music_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeManual))),
-                              ButtonSegment(value: 'auto_next', icon: const Icon(Icons.skip_next_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeSeriesLabel))),
-                              if (!context.read<AuthProvider>().isBookOrbit || _bookQueueMode == 'playlist')
-                                ButtonSegment(value: 'playlist', icon: const Icon(Icons.playlist_play_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModePlaylist))),
-                            ],
-                            selected: {_bookQueueMode},
-                            onSelectionChanged: _loaded
-                                ? (s) { if (s.isNotEmpty) _setBookQueueMode(s.first); }
-                                : null,
-                            style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                          )),
-                          if (lib.libraries.any((lib) => lib['mediaType'] == 'podcast')) ...[
-                            const SizedBox(height: 8),
-                            Text(l.queueModePodcasts, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
-                            const SizedBox(height: 4),
-                            SizedBox(width: double.infinity, child: SegmentedButton<String>(
-                              showSelectedIcon: false,
-                              segments: [
-                                ButtonSegment(value: 'off', icon: const Icon(Icons.stop_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeOff))),
-                                ButtonSegment(value: 'manual', icon: const Icon(Icons.queue_music_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeManual))),
-                                ButtonSegment(value: 'auto_next', icon: const Icon(Icons.skip_next_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeShowLabel))),
-                                if (!context.read<AuthProvider>().isBookOrbit || _podcastQueueMode == 'playlist')
-                                  ButtonSegment(value: 'playlist', icon: const Icon(Icons.playlist_play_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModePlaylist))),
-                              ],
-                              selected: {_podcastQueueMode},
-                              onSelectionChanged: _loaded
-                                  ? (s) { if (s.isNotEmpty) _setPodcastQueueMode(s.first); }
-                                  : null,
-                              style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                            )),
-                          ],
-                        ],
-                        if (_bookQueueMode != 'off' || _podcastQueueMode != 'off') ...[
-                          const SizedBox(height: 4),
-                          SwitchListTile.adaptive(
-                            title: Text(l.autoDownloadQueue),
-                            subtitle: Text(
-                              _queueAutoDownload
-                                  ? l.autoDownloadQueueOnSubtitle(_rollingDownloadCount)
-                                  : l.autoDownloadQueueOffSubtitle,
-                              style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                            value: _queueAutoDownload,
-                            onChanged: _loaded ? (v) async {
-                              setState(() => _queueAutoDownload = v);
-                              await PlayerSettings.setQueueAutoDownload(v);
-                              unawaited(lib.syncQueueAutoDownloads());
-                            } : null,
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                        ],
-                      ]),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      child: Center(child: TextButton.icon(
-                        onPressed: _loaded ? () async {
-                          final confirmed = await showDialog<bool>(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                              title: Text(l.resetButtonGridQuestion),
-                              content: Text(l.resetButtonGridContent),
-                              actions: [
-                                TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
-                                TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l.reset)),
-                              ],
-                            ),
-                          );
-                          if (confirmed != true || !mounted) return;
-                          await PlayerSettings.setCardButtonOrder(PlayerSettings.defaultButtonOrder);
-                          await PlayerSettings.setCardButtonVisibleCount(PlayerSettings.defaultButtonVisibleCount);
-                          await PlayerSettings.setCardIconsOnly(false);
-                          await PlayerSettings.setCardMoreInline(false);
-                          if (mounted) showOverlayToast(context, l.buttonGridReset, icon: Icons.restart_alt_rounded);
-                        } : null,
-                        icon: Icon(Icons.restart_alt_rounded, size: 16, color: cs.onSurfaceVariant),
-                        label: Text(l.resetButtonGrid, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
-                      )),
-                    ),
-                  ],
+                  onTap: () => _openSection('Customize Stats'),
                 ),
                 const SizedBox(height: 16),
 
                 // ── Playback ──
-                CollapsibleSection(
+                SettingsSectionTile(
                   key: _keyFor('Playback'),
                   icon: Icons.play_circle_outline_rounded,
                   title: l.sectionPlayback,
-                  cs: cs,
-                  isExpanded: _expandedSection == 'Playback',
-                  onExpansionChanged: (v) => _onSectionExpanded('Playback', v),
-                  children: [
-                    // Default speed
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(l.defaultSpeed, style: tt.bodyMedium),
-                          Text(l.speedValue(_defaultSpeed.toStringAsFixed(2)),
-                            style: tt.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w700, color: cs.primary)),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                      child: Text(l.defaultSpeedSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant, fontSize: 11)),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                      child: Row(children: [
-                        GestureDetector(
-                          onTap: _loaded ? () => _setDefaultSpeed(_defaultSpeed - 0.05) : null,
-                          child: Container(
-                            width: 36, height: 36,
-                            decoration: BoxDecoration(shape: BoxShape.circle, color: cs.onSurface.withValues(alpha: 0.08)),
-                            child: Icon(Icons.remove_rounded, size: 20, color: cs.onSurface.withValues(alpha: 0.7)),
-                          ),
-                        ),
-                        Expanded(child: AbsorbSlider(
-                          value: _defaultSpeed,
-                          min: 0.5,
-                          max: 5.0,
-                          divisions: 90,
-                          activeColor: cs.primary,
-                          onChanged: _loaded ? _setDefaultSpeed : null,
-                        )),
-                        GestureDetector(
-                          onTap: _loaded ? () => _setDefaultSpeed(_defaultSpeed + 0.05) : null,
-                          child: Container(
-                            width: 36, height: 36,
-                            decoration: BoxDecoration(shape: BoxShape.circle, color: cs.onSurface.withValues(alpha: 0.08)),
-                            child: Icon(Icons.add_rounded, size: 20, color: cs.onSurface.withValues(alpha: 0.7)),
-                          ),
-                        ),
-                      ]),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(52, 0, 52, 0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('0.5x', style: TextStyle(color: cs.onSurface.withValues(alpha: 0.3), fontSize: 11)),
-                          Text('5.0x', style: TextStyle(color: cs.onSurface.withValues(alpha: 0.3), fontSize: 11)),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                      child: Wrap(
-                        spacing: 6, runSpacing: 4,
-                        children: [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 5.0].map((s) {
-                          final isActive = (_defaultSpeed - s).abs() < 0.01;
-                          return ActionChip(
-                            label: Text(l.speedValue(s.toString()),
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: isActive ? FontWeight.w700 : FontWeight.w400,
-                                color: isActive ? cs.onPrimary : cs.onSurface,
-                              )),
-                            backgroundColor: isActive ? cs.primary : cs.surfaceContainerHighest,
-                            side: BorderSide.none,
-                            onPressed: _loaded ? () => _setDefaultSpeed(s) : null,
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ListTile(
-                      leading: Icon(Icons.refresh_rounded, color: cs.onSurfaceVariant),
-                      title: Text(l.resetSpeedPresets),
-                      subtitle: Text(l.resetSpeedPresetsSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      onTap: () async {
-                        await PlayerSettings.resetSpeedPresets();
-                        if (!mounted) return;
-                        showOverlayToast(context, l.speedPresetsReset,
-                            icon: Icons.refresh_rounded);
-                      },
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    // Skip amounts
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(l.skipBack, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                          Text(l.secondsValue(_backSkip.toString()), style: tt.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600, color: cs.primary)),
-                        ],
-                      ),
-                    ),
-                    AbsorbSlider(
-                      value: _backSkip.toDouble(),
-                      min: 5, max: 60, divisions: 11,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _backSkip = v.round());
-                        PlayerSettings.setBackSkip(v.round());
-                      } : null,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(l.skipForward, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                          Text(l.secondsValue(_forwardSkip.toString()), style: tt.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600, color: cs.primary)),
-                        ],
-                      ),
-                    ),
-                    AbsorbSlider(
-                      value: _forwardSkip.toDouble(),
-                      min: 5, max: 60, divisions: 11,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _forwardSkip = v.round());
-                        PlayerSettings.setForwardSkip(v.round());
-                      } : null,
-                    ),
-                    if (AppPlatform.isIOS)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                        child: Text(
-                          l.iosLockScreenSkipHint,
-                          style: tt.bodySmall?.copyWith(
-                              color: cs.onSurfaceVariant, height: 1.35),
-                        ),
-                      ),
-                    SwitchListTile.adaptive(
-                      title: Row(children: [
-                        Expanded(child: Text(l.chapterBarrierOnRewind)),
-                        GestureDetector(
-                          onTap: () => showDialog(
-                            context: context,
-                            builder: (_) => AlertDialog(
-                              title: Text(l.chapterBarrierInfoTitle),
-                              content: Text(l.chapterBarrierInfoContent),
-                              actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l.gotIt))],
-                            ),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: Icon(Icons.info_outline_rounded, size: 18, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
-                          ),
-                        ),
-                      ]),
-                      subtitle: Text(
-                        _skipChapterBarrier ? l.chapterBarrierOnRewindOnSubtitle : l.chapterBarrierOnRewindOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                      ),
-                      value: _skipChapterBarrier,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _skipChapterBarrier = v);
-                        PlayerSettings.setSkipChapterBarrier(v);
-                      } : null,
-                    ),
-                    // Long skip pair (GH #242)
-                    SwitchListTile.adaptive(
-                      title: Text(l.longSkipButtons),
-                      subtitle: Text(
-                        _longSkipButtons ? l.longSkipButtonsOnSubtitle : l.longSkipButtonsOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                      ),
-                      value: _longSkipButtons,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _longSkipButtons = v);
-                        PlayerSettings.setLongSkipButtons(v);
-                      } : null,
-                    ),
-                    if (_longSkipButtons) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(l.longSkipBack, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                            Text(l.minutesValue(_longBackSkip ~/ 60), style: tt.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600, color: cs.primary)),
-                          ],
-                        ),
-                      ),
-                      AbsorbSlider(
-                        value: (_longBackSkip ~/ 60).toDouble(),
-                        min: 1, max: 10, divisions: 9,
-                        onChanged: _loaded ? (v) {
-                          setState(() => _longBackSkip = v.round() * 60);
-                          PlayerSettings.setLongBackSkip(v.round() * 60);
-                        } : null,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(l.longSkipForward, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                            Text(l.minutesValue(_longForwardSkip ~/ 60), style: tt.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600, color: cs.primary)),
-                          ],
-                        ),
-                      ),
-                      AbsorbSlider(
-                        value: (_longForwardSkip ~/ 60).toDouble(),
-                        min: 1, max: 10, divisions: 9,
-                        onChanged: _loaded ? (v) {
-                          setState(() => _longForwardSkip = v.round() * 60);
-                          PlayerSettings.setLongForwardSkip(v.round() * 60);
-                        } : null,
-                      ),
-                    ],
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    // ── Auto-Rewind ──
-                    SwitchListTile.adaptive(
-                      title: Text(l.autoRewindOnResume),
-                      subtitle: Text(
-                        _rewindSettings.enabled
-                            ? l.autoRewindOnSubtitleFormat(_rewindSettings.minRewind.round().toString(), _rewindSettings.maxRewind.round().toString())
-                            : l.autoRewindOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _rewindSettings.enabled,
-                      onChanged: _loaded ? (v) => _saveRewind(
-                        AutoRewindSettings(
-                          enabled: v,
-                          minRewind: _rewindSettings.minRewind,
-                          maxRewind: _rewindSettings.maxRewind,
-                          activationDelay: _rewindSettings.activationDelay,
-                          chapterBarrier: _rewindSettings.chapterBarrier,
-                          sessionStartRewind: _rewindSettings.sessionStartRewind,
-                        ),
-                      ) : null,
-                    ),
-                    if (_rewindSettings.enabled) ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(l.rewindRange, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                            Text(l.rewindRangeValue(_rewindSettings.minRewind.round().toString(), _rewindSettings.maxRewind.round().toString()),
-                              style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.primary)),
-                          ],
-                        ),
-                      ),
-                      AbsorbRangeSlider(
-                        values: RangeValues(_rewindSettings.minRewind, _rewindSettings.maxRewind),
-                        min: 0, max: 60, divisions: 60,
-                        onChanged: (v) => _saveRewind(AutoRewindSettings(
-                          enabled: true, minRewind: v.start, maxRewind: v.end,
-                          activationDelay: _rewindSettings.activationDelay,
-                          chapterBarrier: _rewindSettings.chapterBarrier,
-                          sessionStartRewind: _rewindSettings.sessionStartRewind,
-                        )),
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(child: Text(l.rewindAfterPausedFor,
-                              style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant))),
-                            Text(_rewindSettings.activationDelay == 0 ? l.rewindAnyPause : l.rewindActivationDelayValue(_rewindSettings.activationDelay.round().toString()),
-                              style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.primary)),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Slider(
-                          value: _rewindSettings.activationDelay, min: 0, max: 10, divisions: 10,
-                          label: _rewindSettings.activationDelay == 0 ? l.rewindAlwaysLabel : l.secondsValue(_rewindSettings.activationDelay.round().toString()),
-                          onChanged: (v) => _saveRewind(AutoRewindSettings(
-                            enabled: true, minRewind: _rewindSettings.minRewind,
-                            maxRewind: _rewindSettings.maxRewind, activationDelay: v,
-                            chapterBarrier: _rewindSettings.chapterBarrier,
-                            sessionStartRewind: _rewindSettings.sessionStartRewind,
-                          )),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                        child: Text(
-                          _rewindSettings.activationDelay == 0
-                            ? l.rewindAlwaysDescription
-                            : l.rewindAfterDescription(_rewindSettings.activationDelay.round().toString()),
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant, fontSize: 11)),
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      SwitchListTile.adaptive(
-                        title: Text(l.chapterBarrier),
-                        subtitle: Text(
-                          l.chapterBarrierSubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        value: _rewindSettings.chapterBarrier,
-                        onChanged: (v) => _saveRewind(AutoRewindSettings(
-                          enabled: true,
-                          minRewind: _rewindSettings.minRewind,
-                          maxRewind: _rewindSettings.maxRewind,
-                          activationDelay: _rewindSettings.activationDelay,
-                          chapterBarrier: v,
-                          sessionStartRewind: _rewindSettings.sessionStartRewind,
-                        )),
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      SwitchListTile.adaptive(
-                        title: Row(children: [
-                          Expanded(child: Text(l.rewindOnSessionStart)),
-                          GestureDetector(
-                            onTap: () => showDialog(
-                              context: context,
-                              builder: (_) => AlertDialog(
-                                title: Text(l.rewindOnSessionStart),
-                                content: Text(l.rewindOnSessionStartInfoContent),
-                                actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l.gotIt))],
-                              ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(4),
-                              child: Icon(Icons.info_outline_rounded, size: 18, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
-                            ),
-                          ),
-                        ]),
-                        subtitle: Text(
-                          _rewindSettings.sessionStartRewind
-                              ? l.rewindOnSessionStartOnSubtitle(_rewindSettings.maxRewind.round().toString())
-                              : l.autoRewindOffSubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        value: _rewindSettings.sessionStartRewind,
-                        onChanged: (v) => _saveRewind(AutoRewindSettings(
-                          enabled: true,
-                          minRewind: _rewindSettings.minRewind,
-                          maxRewind: _rewindSettings.maxRewind,
-                          activationDelay: _rewindSettings.activationDelay,
-                          chapterBarrier: _rewindSettings.chapterBarrier,
-                          sessionStartRewind: v,
-                        )),
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: cs.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(12)),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(l.preview, style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
-                              const SizedBox(height: 4),
-                              ..._buildRewindPreviews(cs, tt, l),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+                  summary: l.playbackSummary(_speedLabel(_defaultSpeed), _backSkip, _forwardSkip),
+                  onTap: () => _openSection('Playback'),
                 ),
                 const SizedBox(height: 16),
 
                 // ── Podcast Sponsor Skip ──
-                CollapsibleSection(
+                SettingsSectionTile(
                   key: _keyFor('Sponsor Skip'),
                   icon: Icons.fast_forward_rounded,
                   title: l.sectionSponsorSkip,
-                  cs: cs,
-                  isExpanded: _expandedSection == 'Sponsor Skip',
-                  onExpansionChanged: (v) => _onSectionExpanded('Sponsor Skip', v),
-                  children: [
-                    SwitchListTile(
-                      title: Text(l.podcastSponsorSkipTitle),
-                      subtitle: Text(
-                        l.podcastSponsorSkipSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                      ),
-                      value: _podcastSponsorSkip,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _podcastSponsorSkip = v);
-                        PlayerSettings.setPodcastSponsorSkipEnabled(v);
-                      } : null,
-                    ),
-                    if (_podcastSponsorSkip) ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      SwitchListTile(
-                        title: Text(l.podcastSponsorSkipIntroOutroTitle),
-                        subtitle: Text(
-                          l.podcastSponsorSkipIntroOutroSubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                        ),
-                        value: _podcastSponsorSkipIntroOutro,
-                        onChanged: _loaded ? (v) {
-                          setState(() => _podcastSponsorSkipIntroOutro = v);
-                          PlayerSettings.setPodcastSponsorSkipIntroOutro(v);
-                        } : null,
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      SwitchListTile(
-                        title: Text(l.podcastSponsorSkipNotifyTitle),
-                        subtitle: Text(
-                          l.podcastSponsorSkipNotifySubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                        ),
-                        value: _podcastSponsorSkipNotify,
-                        onChanged: _loaded ? (v) {
-                          setState(() => _podcastSponsorSkipNotify = v);
-                          PlayerSettings.setPodcastSponsorSkipNotify(v);
-                        } : null,
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      ListTile(
-                        title: Text(l.podcastSponsorSkipKeywordsTitle),
-                        subtitle: Text(
-                          _podcastSponsorSkipKeywords.trim().isEmpty
-                              ? l.podcastSponsorSkipKeywordsNone
-                              : _podcastSponsorSkipKeywords,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: const Icon(Icons.edit_outlined, size: 18),
-                        onTap: _loaded ? () async {
-                          final ctrl = TextEditingController(
-                            text: _podcastSponsorSkipKeywords,
-                          );
-                          final saved = await showDialog<String>(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                              title: Text(l.podcastSponsorSkipKeywordsTitle),
-                              content: TextField(
-                                controller: ctrl,
-                                autofocus: true,
-                                maxLines: 2,
-                                decoration: InputDecoration(
-                                  hintText: l.podcastSponsorSkipKeywordsHint,
-                                  border: const OutlineInputBorder(),
-                                ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(ctx),
-                                  child: Text(l.cancel),
-                                ),
-                                TextButton(
-                                  onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-                                  child: Text(l.save),
-                                ),
-                              ],
-                            ),
-                          );
-                          ctrl.dispose();
-                          if (saved == null || !mounted) return;
-                          setState(() => _podcastSponsorSkipKeywords = saved);
-                          await PlayerSettings.setPodcastSponsorSkipKeywords(saved);
-                        } : null,
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      SwitchListTile(
-                        title: Text(l.podcastSponsorSkipSponsorBlockTitle),
-                        subtitle: Text(
-                          l.podcastSponsorSkipSponsorBlockSubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                        ),
-                        value: _podcastSponsorSkipSponsorBlock,
-                        onChanged: _loaded ? (v) {
-                          setState(() => _podcastSponsorSkipSponsorBlock = v);
-                          PlayerSettings.setPodcastSponsorSkipSponsorBlock(v);
-                        } : null,
-                      ),
-                      if (_podcastSponsorSkipSponsorBlock) ...[
-                        const Divider(height: 1, indent: 16, endIndent: 16),
-                        ListTile(
-                          title: Text(l.podcastSponsorBlockCategoriesTitle),
-                          subtitle: Text(
-                            _sponsorBlockCategoriesSummary(l),
-                            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          trailing: const Icon(Icons.tune_rounded, size: 18),
-                          onTap: _loaded ? () => _showSponsorBlockCategoriesDialog(l) : null,
-                        ),
-                      ],
-                    ],
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile(
-                      title: Text(l.podcastYouTubeChaptersTitle),
-                      subtitle: Text(
-                        l.podcastYouTubeChaptersSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                      ),
-                      value: _podcastYouTubeChapters,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _podcastYouTubeChapters = v);
-                        PlayerSettings.setPodcastYouTubeChaptersEnabled(v);
-                      } : null,
-                    ),
-                  ],
+                  summary: _podcastSponsorSkip
+                      ? (_podcastSponsorSkipSponsorBlock
+                          ? 'SponsorBlock · ${_sponsorBlockCategoriesSummary(l)}'
+                          : l.podcastSponsorSkipTitle)
+                      : l.off,
+                  onTap: () => _openSection('Sponsor Skip'),
                 ),
                 const SizedBox(height: 16),
 
                 // ── Media Controls ──
                 if (!isDesktopSettings)
-                CollapsibleSection(
+                SettingsSectionTile(
                   key: _keyFor('Media Controls'),
                   icon: Icons.dvr_rounded,
                   title: l.sectionMediaControls,
-                  cs: cs,
-                  isExpanded: _expandedSection == 'Media Controls',
-                  onExpansionChanged: (v) => _onSectionExpanded('Media Controls', v),
-                  children: [
-                    SwitchListTile.adaptive(
-                      title: Text(AppPlatform.isIOS
-                          ? l.chapterProgressInNotificationIos
-                          : l.chapterProgressInNotification),
-                      subtitle: Text(
-                        _notifChapterProgress
-                            ? (AppPlatform.isIOS
-                                ? l.chapterProgressOnSubtitleIos
-                                : l.chapterProgressOnSubtitle)
-                            : l.chapterProgressOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _notifChapterProgress,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _notifChapterProgress = v);
-                        PlayerSettings.setNotificationChapterProgress(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ListTile(
-                      title: Text(l.nowPlayingText),
-                      subtitle: Text(l.nowPlayingTextSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
-                      onTap: () => NowPlayingTextSheet.show(context),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    // Cross-platform: drops the seek action so the scrubber in the
-                    // notification / lockscreen / car can't be dragged.
-                    SwitchListTile.adaptive(
-                      title: Text(l.lockSeekBar),
-                      subtitle: Text(
-                        _lockSeekBar ? l.lockSeekBarOnSubtitle : l.lockSeekBarOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _lockSeekBar,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _lockSeekBar = v);
-                        PlayerSettings.setLockSeekBar(v);
-                      } : null,
-                    ),
-                    // Android only: chooses which pair fills the phone media
-                    // player's two extra slots. iOS uses CarPlay's own buttons.
-                    if (AppPlatform.isAndroid) ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      SwitchListTile.adaptive(
-                        title: const Text('Duck brief interruptions'),
-                        subtitle: Text(
-                          _duckBriefInterruptions
-                              ? 'Notifications and prompts lower the volume instead of pausing'
-                              : 'Notifications and prompts pause playback',
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        value: _duckBriefInterruptions,
-                        onChanged: _loaded ? (v) {
-                          setState(() => _duckBriefInterruptions = v);
-                          PlayerSettings.setDuckBriefInterruptions(v);
-                        } : null,
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      SwitchListTile.adaptive(
-                        title: const Text('Play with other audio'),
-                        subtitle: Text(
-                          _keepPlayingWithOtherApps
-                              ? 'Keeps playing when another app starts its own audio'
-                              : 'Pauses when another app starts its own audio',
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        value: _keepPlayingWithOtherApps,
-                        onChanged: _loaded ? (v) {
-                          setState(() => _keepPlayingWithOtherApps = v);
-                          PlayerSettings.setKeepPlayingWithOtherApps(v);
-                        } : null,
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      SwitchListTile.adaptive(
-                        title: Text(l.speedBookmarkInControls),
-                        subtitle: Text(
-                          _notifSpeedBookmark
-                              ? l.speedBookmarkOnSubtitle
-                              : l.speedBookmarkOffSubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        value: _notifSpeedBookmark,
-                        onChanged: _loaded ? (v) {
-                          setState(() => _notifSpeedBookmark = v);
-                          PlayerSettings.setMediaControlsSpeedBookmark(v);
-                        } : null,
-                      ),
-                    ],
-                  ],
+                  onTap: () => _openSection('Media Controls'),
                 ),
                 const SizedBox(height: 16),
 
                 // ── Car ──
                 if (!AppPlatform.lacksPhonePlugins)
-                CollapsibleSection(
+                SettingsSectionTile(
                   key: _keyFor('Car'),
                   icon: Icons.directions_car_rounded,
                   title: AppPlatform.isIOS ? l.sectionCarIos : l.sectionCar,
-                  cs: cs,
-                  isExpanded: _expandedSection == 'Car',
-                  onExpansionChanged: (v) => _onSectionExpanded('Car', v),
-                  children: [
-                    SwitchListTile.adaptive(
-                      title: Text(AppPlatform.isIOS
-                          ? l.carConnectAutoplayIos
-                          : l.carConnectAutoplay),
-                      subtitle: Text(
-                        _autoplayOnCarConnect
-                            ? l.carConnectAutoplayOnSubtitle
-                            : l.carConnectAutoplayOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _autoplayOnCarConnect,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _autoplayOnCarConnect = v);
-                        PlayerSettings.setAutoplayOnCarConnect(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Text(l.keepScreenOnCarMode),
-                      subtitle: Text(l.keepScreenOnCarModeSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _keepScreenOnCarMode,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _keepScreenOnCarMode = v);
-                        PlayerSettings.setKeepScreenOnInCarMode(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    _carSortPicker(
-                      tt,
-                      l.carBookOrder,
-                      _carBookSort,
-                      [('title', l.title), ('author', l.author), ('added', l.dateAdded)],
-                      (v) {
-                        setState(() => _carBookSort = v);
-                        PlayerSettings.setCarBookSort(v)
-                            .then((_) => AndroidAutoService.browseOrderChanged());
-                      },
-                    ),
-                    SwitchListTile.adaptive(
-                      title: Text(l.carBookOrderReverse),
-                      subtitle: Text(l.carBookOrderReverseSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _carBookSortReverse,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _carBookSortReverse = v);
-                        PlayerSettings.setCarBookSortReverse(v)
-                            .then((_) => AndroidAutoService.browseOrderChanged());
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    _carSortPicker(
-                      tt,
-                      l.carPodcastOrder,
-                      _carPodcastSort,
-                      [('title', l.title), ('added', l.dateAdded)],
-                      (v) {
-                        setState(() => _carPodcastSort = v);
-                        PlayerSettings.setCarPodcastSort(v)
-                            .then((_) => AndroidAutoService.browseOrderChanged());
-                      },
-                    ),
-                    SwitchListTile.adaptive(
-                      title: Text(l.carEpisodesOldestFirst),
-                      subtitle: Text(l.carEpisodesOldestFirstSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _carEpisodesOldestFirst,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _carEpisodesOldestFirst = v);
-                        PlayerSettings.setCarEpisodesOldestFirst(v)
-                            .then((_) => AndroidAutoService.browseOrderChanged());
-                      } : null,
-                    ),
-                  ],
+                  onTap: () => _openSection('Car'),
                 ),
                 if (!AppPlatform.lacksPhonePlugins) const SizedBox(height: 16),
 
                 if (AppPlatform.isIOS) ...[
                   // ── Siri ──
-                  CollapsibleSection(
+                  SettingsSectionTile(
                     key: _keyFor('Siri'),
                     icon: Icons.mic_rounded,
                     title: l.sectionSiri,
-                    cs: cs,
-                    isExpanded: _expandedSection == 'Siri',
-                    onExpansionChanged: (v) {
-                      _onSectionExpanded('Siri', v);
-                      if (v) _refreshSiriStatus();
-                    },
-                    children: [
-                      ListTile(
-                        title: Text(l.siriUseWithSiri),
-                        subtitle: Text(
-                          switch (_siriStatus) {
-                            'authorized' => l.siriStatusOn,
-                            'denied' || 'restricted' => l.siriStatusOff,
-                            _ => l.siriStatusAsk,
-                          },
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        trailing: _siriStatus == 'authorized'
-                            ? Icon(Icons.check_circle_rounded, color: cs.primary)
-                            : FilledButton.tonal(
-                                onPressed: () async {
-                                  if (_siriStatus == 'notDetermined') {
-                                    await SiriService().requestAuthorization();
-                                  } else {
-                                    await SiriService().openSystemSettings();
-                                  }
-                                  await _refreshSiriStatus();
-                                },
-                                child: Text(_siriStatus == 'notDetermined'
-                                    ? l.siriAllow
-                                    : l.siriOpenSettings),
-                              ),
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      ListTile(
-                        title: Text(l.siriThingsToSay),
-                        subtitle: Text(l.siriExamples,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        child: Text(l.siriShortcutsNote,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      ),
-                    ],
+                    onTap: () => _openSection('Siri'),
                   ),
                   const SizedBox(height: 16),
                 ],
 
                 // ── Sleep Timer ──
-                CollapsibleSection(
+                SettingsSectionTile(
                   key: _keyFor('Sleep Timer'),
                   icon: Icons.bedtime_outlined,
                   title: l.sectionSleepTimer,
-                  cs: cs,
-                  isExpanded: _expandedSection == 'Sleep Timer',
-                  onExpansionChanged: (v) => _onSectionExpanded('Sleep Timer', v),
-                  children: [
-                    // Browsers and computers have no motion sensor to shake.
-                    if (!AppPlatform.lacksPhonePlugins) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                      child: Text(l.shakeDuringSleepTimer, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: SegmentedButton<String>(
-                          showSelectedIcon: false,
-                          segments: [
-                            ButtonSegment(value: 'off', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.shakeOff))),
-                            ButtonSegment(value: 'addTime', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.shakeAddTime))),
-                            ButtonSegment(value: 'resetTimer', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.shakeReset))),
-                          ],
-                          selected: {_shakeMode},
-                          onSelectionChanged: _loaded ? (v) {
-                            setState(() => _shakeMode = v.first);
-                            PlayerSettings.setShakeMode(v.first);
-                            SleepTimerService().restartShakeDetection();
-                          } : null,
-                        ),
-                      ),
-                    ),
-                    if (_shakeMode != 'off') ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(l.shakeSensitivity, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                            Text(_shakeSensitivityLabel(l, _shakeSensitivity),
-                              style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.primary)),
-                          ],
-                        ),
-                      ),
-                      AbsorbSlider(
-                        value: _shakeSensitivityIndex(_shakeSensitivity).toDouble(),
-                        min: 0, max: 4, divisions: 4,
-                        onChanged: _loaded ? (v) {
-                          final key = _shakeSensitivityKey(v.round());
-                          setState(() => _shakeSensitivity = key);
-                          PlayerSettings.setShakeSensitivity(key);
-                          SleepTimerService().restartShakeDetection();
-                        } : null,
-                      ),
-                      const SizedBox(height: 4),
-                    ],
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ],
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: Text(l.buttonDuringSleepTimer, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: SegmentedButton<String>(
-                          showSelectedIcon: false,
-                          segments: [
-                            ButtonSegment(value: 'off', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.shakeOff))),
-                            ButtonSegment(value: 'addTime', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.shakeAddTime))),
-                            ButtonSegment(value: 'resetTimer', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.shakeReset))),
-                          ],
-                          selected: {_sleepButtonMode},
-                          onSelectionChanged: _loaded ? (v) {
-                            setState(() => _sleepButtonMode = v.first);
-                            PlayerSettings.setSleepButtonMode(v.first);
-                          } : null,
-                        ),
-                      ),
-                    ),
-                    if (_sleepButtonMode != 'off')
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                        child: Text(l.buttonDuringSleepTimerHint,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant.withValues(alpha: 0.7), fontSize: 11)),
-                      ),
-                    // Shared by shake and button add-time modes, so it shows
-                    // whenever either trigger needs it
-                    if ((!AppPlatform.lacksPhonePlugins && _shakeMode == 'addTime') || _sleepButtonMode == 'addTime') ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(l.sleepAddAmount, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                            Text(l.shakeAddsValue(_shakeAddMinutes),
-                              style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.primary)),
-                          ],
-                        ),
-                      ),
-                      AbsorbSlider(
-                        value: _shakeAddMinutes.toDouble(),
-                        min: 1, max: 30, divisions: 29,
-                        onChanged: _loaded ? (v) {
-                          setState(() => _shakeAddMinutes = v.round());
-                          PlayerSettings.setShakeAddMinutes(v.round());
-                        } : null,
-                      ),
-                      const SizedBox(height: 4),
-                    ],
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Text(l.resetTimerOnPause),
-                      subtitle: Text(
-                        _resetSleepOnPause
-                            ? l.resetTimerOnPauseOnSubtitle
-                            : l.resetTimerOnPauseOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _resetSleepOnPause,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _resetSleepOnPause = v);
-                        PlayerSettings.setResetSleepOnPause(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: Row(children: [
-                        Icon(Icons.replay_rounded, size: 18,
-                          color: _sleepRewindSeconds > 0 ? cs.primary : cs.onSurfaceVariant),
-                        const SizedBox(width: 10),
-                        Expanded(child: Text(l.sleepTimerSheetRewindOnSleep,
-                          style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant))),
-                        Text(_rewindLabel(_sleepRewindSeconds, l),
-                          style: tt.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: _sleepRewindSeconds > 0 ? cs.primary : cs.onSurfaceVariant)),
-                      ]),
-                    ),
-                    AbsorbSlider(
-                      value: (_sleepRewindSeconds / 60).clamp(0.0, _maxRewindMinutes.toDouble()),
-                      min: 0,
-                      max: _maxRewindMinutes.toDouble(),
-                      divisions: _maxRewindMinutes,
-                      onChanged: _loaded ? (v) {
-                        final seconds = (v * 60).round();
-                        setState(() => _sleepRewindSeconds = seconds);
-                        PlayerSettings.setSleepRewindSeconds(seconds);
-                      } : null,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(28, 0, 28, 4),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(l.off, style: TextStyle(color: cs.onSurface.withValues(alpha: 0.3), fontSize: 11)),
-                          Text(l.sleepTimerSheetMinShort(_maxRewindMinutes),
-                            style: TextStyle(color: cs.onSurface.withValues(alpha: 0.3), fontSize: 11)),
-                        ],
-                      ),
-                    ),
-                    if (_sleepRewindSeconds > 0)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(28, 0, 28, 10),
-                        child: Text(
-                          l.sleepRewindUndoNote(
-                              SleepTimerService.sleepRewindUndoWindow.inMinutes),
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                        ),
-                      ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Text(l.fadeVolumeBeforeSleep),
-                      subtitle: Text(
-                        _sleepFadeOut
-                            ? l.fadeVolumeOnSubtitleDynamic(_sleepFadeDuration)
-                            : l.fadeVolumeOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _sleepFadeOut,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _sleepFadeOut = v);
-                        PlayerSettings.setSleepFadeOut(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Text(l.chimeBeforeSleep),
-                      subtitle: Text(
-                        _sleepChime
-                            ? l.chimeBeforeSleepOnSubtitle
-                            : l.chimeBeforeSleepOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _sleepChime,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _sleepChime = v);
-                        PlayerSettings.setSleepChime(v);
-                      } : null,
-                    ),
-                    if (_sleepChime) ...[
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(children: [
-                          Icon(Icons.volume_down_rounded, size: 18, color: cs.onSurfaceVariant),
-                          Expanded(child: Slider(
-                            value: _sleepChimeVolume,
-                            min: 0.5, max: 3.0, divisions: 10,
-                            label: '${(_sleepChimeVolume * 100 / 3).round()}%',
-                            onChanged: _loaded ? (v) {
-                              setState(() => _sleepChimeVolume = v);
-                              PlayerSettings.setSleepChimeVolume(v);
-                            } : null,
-                          )),
-                          Icon(Icons.volume_up_rounded, size: 18, color: cs.onSurfaceVariant),
-                        ]),
-                      ),
-                    ],
-                    if (_sleepFadeOut || _sleepChime) ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      ListTile(
-                        title: Text(l.windDownDuration),
-                        subtitle: Text(
-                          l.windDownDurationSubtitle(_sleepFadeDuration),
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(children: [
-                          Text(l.secondsValue(_sleepFadeDuration.toString()), style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                          Expanded(child: Slider(
-                            value: _sleepFadeDuration.toDouble(),
-                            min: 10, max: 60, divisions: 10,
-                            label: l.secondsValue(_sleepFadeDuration.toString()),
-                            onChanged: _loaded ? (v) {
-                              setState(() => _sleepFadeDuration = v.round());
-                              PlayerSettings.setSleepFadeDuration(v.round());
-                            } : null,
-                          )),
-                        ]),
-                      ),
-                    ],
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    // ── Auto Sleep Timer ──
-                    SwitchListTile.adaptive(
-                      title: Text(l.autoSleepTimer),
-                      subtitle: Text(
-                        _autoSleepSettings.enabled
-                            ? l.autoSleepTimerEnabledSubtitle(
-                                _autoSleepSettings.startLabel,
-                                _autoSleepSettings.endLabel,
-                                _autoSleepSettings.useEndOfChapter
-                                    ? l.endOfChapterShort
-                                    : l.shakeAddsValue(_autoSleepSettings.durationMinutes))
-                            : l.autoSleepTimerOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _autoSleepSettings.enabled,
-                      onChanged: _loaded ? (v) {
-                        final updated = _autoSleepSettings.copyWith(enabled: v);
-                        setState(() => _autoSleepSettings = updated);
-                        updated.save();
-                        SleepTimerService().updateAutoSleepSettings(updated);
-                      } : null,
-                    ),
-                    if (_autoSleepSettings.enabled) ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      // Start time picker
-                      ListTile(
-                        title: Text(l.windowStart),
-                        trailing: Text(_autoSleepSettings.startLabel,
-                          style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.primary)),
-                        onTap: () async {
-                          final picked = await showTimePicker(
-                            context: context,
-                            initialTime: TimeOfDay(hour: _autoSleepSettings.startHour, minute: _autoSleepSettings.startMinute),
-                          );
-                          if (picked != null) {
-                            final updated = _autoSleepSettings.copyWith(startHour: picked.hour, startMinute: picked.minute);
-                            setState(() => _autoSleepSettings = updated);
-                            updated.save();
-                            SleepTimerService().updateAutoSleepSettings(updated);
-                          }
-                        },
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      // End time picker
-                      ListTile(
-                        title: Text(l.windowEnd),
-                        trailing: Text(_autoSleepSettings.endLabel,
-                          style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.primary)),
-                        onTap: () async {
-                          final picked = await showTimePicker(
-                            context: context,
-                            initialTime: TimeOfDay(hour: _autoSleepSettings.endHour, minute: _autoSleepSettings.endMinute),
-                          );
-                          if (picked != null) {
-                            final updated = _autoSleepSettings.copyWith(endHour: picked.hour, endMinute: picked.minute);
-                            setState(() => _autoSleepSettings = updated);
-                            updated.save();
-                            SleepTimerService().updateAutoSleepSettings(updated);
-                          }
-                        },
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      // End of chapter toggle
-                      SwitchListTile.adaptive(
-                        title: Text(l.endOfChapterShort),
-                        subtitle: Text(
-                          _autoSleepSettings.useEndOfChapter
-                              ? l.endOfChapterOnSubtitle
-                              : l.endOfChapterOffSubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        value: _autoSleepSettings.useEndOfChapter,
-                        onChanged: _loaded ? (v) {
-                          final updated = _autoSleepSettings.copyWith(useEndOfChapter: v);
-                          setState(() => _autoSleepSettings = updated);
-                          updated.save();
-                          SleepTimerService().updateAutoSleepSettings(updated);
-                        } : null,
-                      ),
-                      // Duration slider (only for timed mode)
-                      if (!_autoSleepSettings.useEndOfChapter) ...[
-                        const Divider(height: 1, indent: 16, endIndent: 16),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(l.timerDuration, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                              Text(l.shakeAddsValue(_autoSleepSettings.durationMinutes),
-                                style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.primary)),
-                            ],
-                          ),
-                        ),
-                        AbsorbSlider(
-                          value: _autoSleepSettings.durationMinutes.toDouble(),
-                          min: 5, max: 120, divisions: 23,
-                          onChanged: _loaded ? (v) {
-                            final updated = _autoSleepSettings.copyWith(durationMinutes: v.round());
-                            setState(() => _autoSleepSettings = updated);
-                            updated.save();
-                            SleepTimerService().updateAutoSleepSettings(updated);
-                          } : null,
-                        ),
-                      ],
-                      const SizedBox(height: 4),
-                    ],
-                  ],
+                  onTap: () => _openSection('Sleep Timer'),
                 ),
                 const SizedBox(height: 16),
 
                 // ── Downloads & Storage ──
-                if (!isDesktopSettings)
-                CollapsibleSection(
+                if (!AppPlatform.lacksDownloads && (!isDesktopSettings || AppPlatform.isWindows))
+                SettingsSectionTile(
                   key: _keyFor('Downloads & Storage'),
                   icon: Icons.download_outlined,
                   title: l.sectionDownloadsAndStorage,
-                  cs: cs,
-                  isExpanded: _expandedSection == 'Downloads & Storage',
-                  onExpansionChanged: (v) => _onSectionExpanded('Downloads & Storage', v),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 12),
-                          Text(l.downloadOverWifiOnly, style: tt.bodyMedium?.copyWith(color: cs.onSurface)),
-                          const SizedBox(height: 8),
-                          SizedBox(width: double.infinity, child: SegmentedButton<bool>(
-                            showSelectedIcon: false,
-                            segments: [
-                              ButtonSegment(value: true, label: Text(l.downloadOverWifiOnSubtitle)),
-                              ButtonSegment(value: false, label: Text(l.downloadOverWifiOffSubtitle)),
-                            ],
-                            selected: {_wifiOnlyDownloads},
-                            onSelectionChanged: _loaded ? (v) {
-                              setState(() => _wifiOnlyDownloads = v.first);
-                              PlayerSettings.setWifiOnlyDownloads(v.first);
-                            } : null,
-                          )),
-                          const SizedBox(height: 8),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Row(children: [
-                        Flexible(child: Text(l.autoDownloadOnWifi)),
-                        _infoIcon(l.autoDownloadOnWifiInfoTitle, l.autoDownloadOnWifiInfoContent),
-                      ]),
-                      subtitle: Text(
-                        _autoDownloadOnStream
-                            ? l.autoDownloadOnWifiOnSubtitle
-                            : l.autoDownloadOnWifiOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _autoDownloadOnStream,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _autoDownloadOnStream = v);
-                        PlayerSettings.setAutoDownloadOnStream(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: const Text('Auto-download series'),
-                      subtitle: Text(
-                        _autoSeriesDownloadDefault
-                            ? 'Starting a book in a series keeps the next books downloaded'
-                            : 'Turn on series downloads yourself from the series menu',
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _autoSeriesDownloadDefault,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _autoSeriesDownloadDefault = v);
-                        PlayerSettings.setAutoSeriesDownloadDefault(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 12),
-                          Text(l.concurrentDownloads, style: tt.bodyMedium?.copyWith(color: cs.onSurface)),
-                          const SizedBox(height: 8),
-                          SizedBox(width: double.infinity, child: SegmentedButton<int>(
-                            showSelectedIcon: false,
-                            segments: const [
-                              ButtonSegment(value: 1, label: Text('1')),
-                              ButtonSegment(value: 2, label: Text('2')),
-                              ButtonSegment(value: 3, label: Text('3')),
-                              ButtonSegment(value: 4, label: Text('4')),
-                              ButtonSegment(value: 5, label: Text('5')),
-                            ],
-                            selected: {_maxConcurrentDownloads},
-                            onSelectionChanged: (v) {
-                              setState(() => _maxConcurrentDownloads = v.first);
-                              PlayerSettings.setMaxConcurrentDownloads(v.first);
-                            },
-                          )),
-                          const SizedBox(height: 8),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ListTile(
-                      title: Text(l.autoDownload),
-                      subtitle: Text(
-                        l.autoDownloadSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      leading: Icon(Icons.downloading_rounded, color: cs.primary),
-                    ),
-                    _buildAutoDownloadSources(lib, l, cs, tt),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(children: [
-                            Text(l.keepNext, style: tt.bodyMedium?.copyWith(color: cs.onSurface)),
-                            _infoIcon(l.keepNextInfoTitle, l.keepNextInfoContent),
-                          ]),
-                          const SizedBox(height: 8),
-                          SizedBox(width: double.infinity, child: SegmentedButton<int>(
-                            showSelectedIcon: false,
-                            segments: const [
-                              ButtonSegment(value: 2, label: Text('2')),
-                              ButtonSegment(value: 3, label: Text('3')),
-                              ButtonSegment(value: 4, label: Text('4')),
-                              ButtonSegment(value: 5, label: Text('5')),
-                            ],
-                            selected: {_rollingDownloadCount},
-                            onSelectionChanged: (v) async {
-                              setState(() => _rollingDownloadCount = v.first);
-                              await PlayerSettings.setRollingDownloadCount(v.first);
-                              if (_queueAutoDownload) {
-                                unawaited(lib.syncQueueAutoDownloads());
-                              }
-                            },
-                          )),
-                          const SizedBox(height: 8),
-                        ],
-                      ),
-                    ),
-                    SwitchListTile.adaptive(
-                      title: Row(children: [
-                        Flexible(child: Text(Wording.of(context).deleteAbsorbedDownloads)),
-                        _infoIcon(Wording.of(context).deleteAbsorbedDownloadsInfoTitle, l.deleteAbsorbedDownloadsInfoContent),
-                      ]),
-                      subtitle: Text(
-                        _rollingDownloadDeleteFinished
-                            ? l.deleteAbsorbedOnSubtitle
-                            : l.deleteAbsorbedOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _rollingDownloadDeleteFinished,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _rollingDownloadDeleteFinished = v);
-                        PlayerSettings.setRollingDownloadDeleteFinished(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    if (!AppPlatform.isIOS && _canPickDownloadLocation)
-                    ListTile(
-                      leading: Icon(Icons.folder_outlined, color: cs.primary),
-                      title: Text(l.downloadLocation),
-                      subtitle: Text(
-                        _downloadLocationLabel,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _pickDownloadLocation(context, cs, tt),
-                    ),
-                    if (_totalDownloadSizeBytes > 0 || _deviceTotalBytes > 0) ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      ListTile(
-                        leading: Icon(Icons.data_usage_rounded, color: cs.onSurfaceVariant),
-                        title: Text(l.storageUsed),
-                        subtitle: Text(
-                          [
-                            if (_totalDownloadSizeBytes > 0) l.storageUsedByDownloads(_formatBytes(_totalDownloadSizeBytes)),
-                            if (_deviceTotalBytes > 0) l.storageFreeOfTotal(_formatBytes(_deviceAvailableBytes), _formatBytes(_deviceTotalBytes)),
-                          ].join('\n'),
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        isThreeLine: _totalDownloadSizeBytes > 0 && _deviceTotalBytes > 0,
-                      ),
-                    ],
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ListTile(
-                      leading: Icon(Icons.storage_rounded, color: cs.primary),
-                      title: Text(l.manageDownloads),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.push(context,
-                        MaterialPageRoute(builder: (_) => const DownloadsScreen())),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 12),
-                          Row(children: [
-                            Text(l.streamingCache, style: tt.bodyMedium?.copyWith(color: cs.onSurface)),
-                            _infoIcon(l.streamingCacheInfoTitle, l.streamingCacheInfoContent),
-                          ]),
-                          const SizedBox(height: 4),
-                          Text(
-                            _streamingCacheSizeMb == 0
-                                ? l.streamingCacheOffSubtitle
-                                : l.streamingCacheOnSubtitle(_streamingCacheSizeMb),
-                            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                          const SizedBox(height: 8),
-                          SizedBox(width: double.infinity, child: SegmentedButton<int>(
-                            showSelectedIcon: false,
-                            segments: [
-                              ButtonSegment(value: 0, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.streamingCacheOff))),
-                              const ButtonSegment(value: 128, label: FittedBox(fit: BoxFit.scaleDown, child: Text('128 MB'))),
-                              const ButtonSegment(value: 256, label: FittedBox(fit: BoxFit.scaleDown, child: Text('256 MB'))),
-                              const ButtonSegment(value: 512, label: FittedBox(fit: BoxFit.scaleDown, child: Text('512 MB'))),
-                            ],
-                            selected: {_streamingCacheSizeMb},
-                            onSelectionChanged: (v) {
-                              setState(() => _streamingCacheSizeMb = v.first);
-                              PlayerSettings.setStreamingCacheSizeMb(v.first);
-                            },
-                          )),
-                          if (_streamingCacheSizeMb > 0) ...[
-                            const SizedBox(height: 8),
-                            TextButton.icon(
-                              icon: const Icon(Icons.delete_sweep_outlined, size: 18),
-                              label: Text(l.clearCache),
-                              onPressed: () async {
-                                try {
-                                  await AudioPlayer.clearStreamingCache();
-                                } catch (_) {}
-                                if (mounted) {
-                                  showOverlayToast(context, l.streamingCacheCleared,
-                                      icon: Icons.delete_outline_rounded);
-                                }
-                              },
-                            ),
-                          ],
-                          const SizedBox(height: 8),
-                        ],
-                      ),
-                    ),
-                  ],
+                  onTap: () => _openSection('Downloads & Storage'),
                 ),
                 const SizedBox(height: 16),
 
                 // ── Library ──
-                CollapsibleSection(
+                SettingsSectionTile(
                   key: _keyFor('Library'),
                   icon: Icons.auto_stories_outlined,
                   title: l.sectionLibrary,
-                  cs: cs,
-                  isExpanded: _expandedSection == 'Library',
-                  onExpansionChanged: (v) => _onSectionExpanded('Library', v),
-                  children: [
-                    Consumer<LibraryProvider>(builder: (context, lib, _) {
-                      final podcastLibs = lib.libraries
-                          .whereType<Map<String, dynamic>>()
-                          .where((l) => (l['mediaType'] as String? ?? 'book') == 'podcast')
-                          .toList();
-                      if (podcastLibs.isEmpty) return const SizedBox.shrink();
-                      final currentName = podcastLibs.firstWhere(
-                        (p) => p['id'] == _podcastTabLibraryId,
-                        orElse: () => podcastLibs.first,
-                      )['name'] as String? ?? '';
-                      return Column(children: [
-                        SwitchListTile.adaptive(
-                          title: Text(l.settingsPodcastTab),
-                          subtitle: Text(l.settingsPodcastTabDesc,
-                              style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                          value: _podcastTabEnabled,
-                          onChanged: _loaded ? (v) async {
-                            var libId = _podcastTabLibraryId;
-                            if (v && !podcastLibs.any((p) => p['id'] == libId)) {
-                              libId = podcastLibs.first['id'] as String;
-                              await PlayerSettings.setPodcastTabLibraryId(libId);
-                            }
-                            setState(() {
-                              _podcastTabEnabled = v;
-                              _podcastTabLibraryId = libId;
-                            });
-                            await PlayerSettings.setPodcastTabEnabled(v);
-                          } : null,
-                        ),
-                        if (_podcastTabEnabled && podcastLibs.length > 1)
-                          ListTile(
-                            title: Text(l.settingsPodcastTabLibrary),
-                            subtitle: Text(currentName,
-                                style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                            trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
-                            onTap: () => _pickPodcastTabLibrary(podcastLibs),
-                          ),
-                        const Divider(height: 1, indent: 16, endIndent: 16),
-                      ]);
-                    }),
-                    SwitchListTile.adaptive(
-                      title: Text(l.hideEbookOnlyTitles),
-                      subtitle: Text(
-                        _hideEbookOnly
-                            ? l.hideEbookOnlyOnSubtitle
-                            : l.hideEbookOnlyOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _hideEbookOnly,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _hideEbookOnly = v);
-                        PlayerSettings.setHideEbookOnly(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    // BookOrbit sends ratings with the book, so the switch
-                    // only applies to Audiobookshelf's live Audible lookup.
-                    if (!context.read<AuthProvider>().isBookOrbit) ...[
-                      SwitchListTile.adaptive(
-                        title: Text(l.audibleRatings),
-                        subtitle: Text(
-                          _showAudibleRating
-                              ? l.audibleRatingsOnSubtitle
-                              : l.audibleRatingsOffSubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        value: _showAudibleRating,
-                        onChanged: _loaded ? (v) {
-                          setState(() => _showAudibleRating = v);
-                          PlayerSettings.setShowAudibleRating(v);
-                        } : null,
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                    ],
-                    SwitchListTile.adaptive(
-                      title: Text(l.homeCardsOpenDetails),
-                      subtitle: Text(
-                        _homeCardsOpenDetails
-                            ? l.homeCardsOpenDetailsOnSubtitle
-                            : l.homeCardsOpenDetailsOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _homeCardsOpenDetails,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _homeCardsOpenDetails = v);
-                        PlayerSettings.setHomeCardsOpenDetails(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Text(l.showGoodreadsButton),
-                      subtitle: Text(
-                        _showGoodreadsButton
-                            ? l.showGoodreadsOnSubtitle
-                            : l.showGoodreadsOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _showGoodreadsButton,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _showGoodreadsButton = v);
-                        PlayerSettings.setShowGoodreadsButton(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Text(l.showExplicitBadge),
-                      subtitle: Text(
-                        _showExplicitBadge
-                            ? l.showExplicitBadgeOnSubtitle
-                            : l.showExplicitBadgeOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _showExplicitBadge,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _showExplicitBadge = v);
-                        PlayerSettings.setShowExplicitBadge(v);
-                      } : null,
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Text(l.showEbookBadge),
-                      subtitle: Text(
-                        _showEbookBadge
-                            ? l.showEbookBadgeOnSubtitle
-                            : l.showEbookBadgeOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _showEbookBadge,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _showEbookBadge = v);
-                        PlayerSettings.setShowEbookBadge(v);
-                      } : null,
-                    ),
-                    if (lib.libraries.length > 1) ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      ...lib.libraries
-                        .map((library) {
-                        final id = library['id'] as String;
-                        final name = library['name'] as String? ?? l.libraryFallback;
-                        final mediaType = library['mediaType'] as String? ?? 'book';
-                        final isSelected = id == lib.selectedLibraryId;
-                        return ListTile(
-                          leading: Icon(
-                            mediaType == 'podcast' ? Icons.podcasts_rounded : Icons.auto_stories_rounded,
-                            color: isSelected ? cs.primary : cs.onSurfaceVariant),
-                          title: Text(name),
-                          trailing: isSelected ? Icon(Icons.check_circle_rounded, color: cs.primary) : null,
-                          onTap: () { if (!isSelected) lib.selectLibrary(id); },
-                        );
-                      }),
-                    ],
-                    if (_curLibId != null) ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
-                        child: Text(
-                          l.currentLibrarySettingsTitle(lib.selectedLibrary?['name'] as String? ?? l.libraryFallback),
-                          style: tt.titleSmall,
-                        ),
-                      ),
-                      InkWell(
-                        onTap: _loaded ? () => _pickCurrentLibraryCoverShape() : null,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                          child: Row(children: [
-                            Expanded(child: Text(l.coverShapeLabel)),
-                            Text(_coverShapeValueLabel(l, _curLibCoverShape),
-                                style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                            Icon(Icons.chevron_right_rounded,
-                                color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
-                          ]),
-                        ),
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      InkWell(
-                        onTap: _loaded ? () => _pickCurrentLibrarySubtitles() : null,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                          child: Row(children: [
-                            Expanded(child: Text(l.subtitleVisibilityLabel)),
-                            Text(_subtitleVisibilityValueLabel(l, _curLibSubtitles),
-                                style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                            Icon(Icons.chevron_right_rounded,
-                                color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
-                          ]),
-                        ),
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      SwitchListTile.adaptive(
-                        title: Text(l.currentLibrarySkipOverride),
-                        subtitle: Text(
-                          _curLibSkipOverride
-                              ? l.currentLibrarySkipOverrideOnSubtitle
-                              : l.currentLibrarySkipOverrideOffSubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                        ),
-                        value: _curLibSkipOverride,
-                        onChanged: _loaded ? (v) {
-                          setState(() => _curLibSkipOverride = v);
-                          if (v) {
-                            PlayerSettings.setSkipOverride(_curLibId!,
-                                forward: _curLibSkipForward, back: _curLibSkipBack);
-                          } else {
-                            PlayerSettings.setSkipOverride(_curLibId!, forward: null, back: null);
-                          }
-                        } : null,
-                      ),
-                      if (_curLibSkipOverride) ...[
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(l.currentLibrarySkipBack, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                              Text(l.secondsValue(_curLibSkipBack.toString()), style: tt.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600, color: cs.primary)),
-                            ],
-                          ),
-                        ),
-                        AbsorbSlider(
-                          value: _curLibSkipBack.toDouble(),
-                          min: 5, max: 60, divisions: 11,
-                          onChanged: _loaded ? (v) {
-                            setState(() => _curLibSkipBack = v.round());
-                            PlayerSettings.setSkipOverride(_curLibId!,
-                                forward: _curLibSkipForward, back: v.round());
-                          } : null,
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(l.currentLibrarySkipForward, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                              Text(l.secondsValue(_curLibSkipForward.toString()), style: tt.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600, color: cs.primary)),
-                            ],
-                          ),
-                        ),
-                        AbsorbSlider(
-                          value: _curLibSkipForward.toDouble(),
-                          min: 5, max: 60, divisions: 11,
-                          onChanged: _loaded ? (v) {
-                            setState(() => _curLibSkipForward = v.round());
-                            PlayerSettings.setSkipOverride(_curLibId!,
-                                forward: v.round(), back: _curLibSkipBack);
-                          } : null,
-                        ),
-                      ],
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      SwitchListTile.adaptive(
-                        title: Text(l.currentLibrarySpeedOverride),
-                        subtitle: Text(
-                          _curLibSpeedOverride
-                              ? l.currentLibrarySpeedOverrideOnSubtitle
-                              : l.currentLibrarySpeedOverrideOffSubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                        ),
-                        value: _curLibSpeedOverride,
-                        onChanged: _loaded ? (v) {
-                          setState(() => _curLibSpeedOverride = v);
-                          PlayerSettings.setSpeedOverride(_curLibId!, v ? _curLibSpeed : null);
-                        } : null,
-                      ),
-                      if (_curLibSpeedOverride) ...[
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(l.currentLibrarySpeed, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                              Text(l.speedValue(_curLibSpeed.toStringAsFixed(2)), style: tt.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600, color: cs.primary)),
-                            ],
-                          ),
-                        ),
-                        AbsorbSlider(
-                          value: _curLibSpeed,
-                          min: 0.5, max: 5.0, divisions: 90,
-                          onChanged: _loaded ? (v) {
-                            final s = (v * 20).round() / 20.0;
-                            setState(() => _curLibSpeed = s);
-                            PlayerSettings.setSpeedOverride(_curLibId!, s);
-                          } : null,
-                        ),
-                      ],
-                    ],
-                  ],
+                  onTap: () => _openSection('Library'),
                 ),
                 const SizedBox(height: 16),
 
                 // ── Permissions ──
                 if (!isDesktopSettings)
-                CollapsibleSection(
+                SettingsSectionTile(
                   key: _keyFor('Permissions'),
                   icon: Icons.shield_outlined,
                   title: l.sectionPermissions,
-                  cs: cs,
-                  isExpanded: _expandedSection == 'Permissions',
-                  onExpansionChanged: (v) => _onSectionExpanded('Permissions', v),
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.notifications_outlined),
-                      title: Text(l.notifications),
-                      subtitle: Text(l.notificationsSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
-                      onTap: () async {
-                        final status = await Permission.notification.status;
-                        if (status.isGranted) {
-                          if (mounted) {
-                            showOverlayToast(context, l.notificationsAlreadyEnabled,
-                                icon: Icons.notifications_active_outlined);
-                          }
-                        } else {
-                          final result = await Permission.notification.request();
-                          if (result.isPermanentlyDenied && mounted) await openAppSettings();
-                        }
-                      },
-                    ),
-                    if (AppPlatform.isMobile) ...[
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ListTile(
-                      leading: const Icon(Icons.notifications_active_outlined),
-                      title: Text(l.settingsEpisodeNotifs),
-                      subtitle: Text(
-                          '${l.settingsEpisodeNotifsDesc} - ${_episodeNotifLabel(l)}',
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
-                      onTap: _loaded ? _pickEpisodeNotifInterval : null,
-                    ),
-                    ],
-                    if (AppPlatform.isAndroid) ...[
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ListTile(
-                      leading: const Icon(Icons.battery_saver_outlined),
-                      title: Text(l.unrestrictedBattery),
-                      subtitle: Text(l.unrestrictedBatterySubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
-                      onTap: () async {
-                        final status = await Permission.ignoreBatteryOptimizations.status;
-                        if (status.isGranted) {
-                          if (mounted) {
-                            showOverlayToast(context, l.batteryAlreadyUnrestricted,
-                                icon: Icons.battery_saver_outlined);
-                          }
-                        } else {
-                          final result = await Permission.ignoreBatteryOptimizations.request();
-                          if (result.isPermanentlyDenied && mounted) await openAppSettings();
-                        }
-                      },
-                    ),
-                    ],
-                  ],
+                  onTap: () => _openSection('Permissions'),
                 ),
                 const SizedBox(height: 16),
 
                 // ── Issues & Support ──
-                CollapsibleSection(
+                SettingsSectionTile(
                   key: _keyFor('Issues & Support'),
                   icon: Icons.support_agent_rounded,
                   title: l.sectionIssuesAndSupport,
-                  cs: cs,
-                  isExpanded: _expandedSection == 'Issues & Support',
-                  onExpansionChanged: (v) => _onSectionExpanded('Issues & Support', v),
-                  children: [
-                    ListTile(
-                      leading: Icon(Icons.lightbulb_outline_rounded,
-                          color: cs.onSurfaceVariant),
-                      title: Text(l.showTipsAgain),
-                      subtitle: Text(l.showTipsAgainSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      onTap: () async {
-                        await FeatureHint.resetAll();
-                        if (!mounted) return;
-                        showOverlayToast(context, l.tipsRestored,
-                            icon: Icons.lightbulb_outline_rounded);
-                        // Re-trigger the welcome dialog without an app
-                        // restart. resetAll() already cleared the flag.
-                        WelcomeSheet.showIfNeeded(context);
-                      },
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      secondary: Icon(Icons.new_releases_outlined, color: cs.onSurfaceVariant),
-                      title: Text(l.settingsWhatsNew),
-                      subtitle: Text(l.settingsWhatsNewSubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _whatsNewOn,
-                      onChanged: (v) {
-                        setState(() => _whatsNewOn = v);
-                        WhatsNewPrompt.setEnabled(v);
-                      },
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ListTile(
-                      leading: Icon(Icons.bug_report_outlined, color: cs.onSurfaceVariant),
-                      title: Text(l.bugsAndFeatureRequests),
-                      subtitle: Text(l.bugsAndFeatureRequestsSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      trailing: Icon(Icons.open_in_new_rounded,
-                          size: 18, color: cs.onSurfaceVariant),
-                      onTap: () => launchUrl(
-                          Uri.parse('https://github.com/pounat/absorb/issues'),
-                          mode: LaunchMode.externalApplication),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ListTile(
-                      leading: Icon(Icons.discord, color: cs.onSurfaceVariant),
-                      title: Text(l.joinDiscord),
-                      subtitle: Text(l.joinDiscordSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      trailing: Icon(Icons.open_in_new_rounded,
-                          size: 18, color: cs.onSurfaceVariant),
-                      onTap: () => launchUrl(
-                          Uri.parse('https://discord.gg/vkEg8w7RUd'),
-                          mode: LaunchMode.externalApplication),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ListTile(
-                      leading: Icon(Icons.email_outlined, color: cs.primary),
-                      title: Text(l.contact),
-                      subtitle: Text(l.contactSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () {
-                        LogService().contactEmail(
-                          serverVersion: auth.serverVersion,
-                        );
-                      },
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Text(l.enableLogging),
-                      subtitle: Text(
-                        _loggingEnabled
-                            ? l.enableLoggingOnSubtitle
-                            : l.enableLoggingOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _loggingEnabled,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _loggingEnabled = v);
-                        PlayerSettings.setLoggingEnabled(v);
-                        showOverlayToast(
-                          context,
-                          v
-                              ? l.loggingEnabledSnackbar
-                              : l.loggingDisabledSnackbar,
-                          icon: Icons.article_outlined,
-                        );
-                      } : null,
-                    ),
-                    if (_loggingEnabled && LogService().enabled) ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      ListTile(
-                        leading: Icon(Icons.attach_file_rounded, color: cs.primary),
-                        title: Text(l.sendLogs),
-                        subtitle: Text(l.sendLogsSubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () async {
-                          try {
-                            await LogService().shareLogs(
-                              serverVersion: auth.serverVersion,
-                              sharePositionOrigin: shareOriginFor(context),
-                            );
-                          } catch (e) {
-                            if (mounted) {
-                              showOverlayToast(
-                                context,
-                                l.failedToShare(e.toString()),
-                                icon: Icons.error_outline_rounded,
-                              );
-                            }
-                          }
-                        },
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      ListTile(
-                        leading: Icon(Icons.delete_outline_rounded, color: cs.error),
-                        title: Text(l.clearLogs),
-                        onTap: () async {
-                          final confirmed = await showDialog<bool>(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                              title: Text(l.clearLogsQuestion),
-                              content: Text(l.clearLogsContent),
-                              actions: [
-                                TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
-                                TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l.clear)),
-                              ],
-                            ),
-                          );
-                          if (confirmed != true || !mounted) return;
-                          await LogService().clearLogs();
-                          if (mounted) {
-                            showOverlayToast(context, l.logsCleared,
-                                icon: Icons.delete_outline_rounded);
-                          }
-                        },
-                      ),
-                    ],
-                  ],
+                  onTap: () => _openSection('Issues & Support'),
                 ),
                 const SizedBox(height: 16),
 
                 // ── Advanced ──
-                CollapsibleSection(
+                SettingsSectionTile(
                   key: _keyFor('Advanced'),
                   icon: Icons.tune_rounded,
                   title: l.sectionAdvanced,
-                  cs: cs,
-                  isExpanded: _expandedSection == 'Advanced',
-                  onExpansionChanged: (v) => _onSectionExpanded('Advanced', v),
-                  children: [
-                    ListTile(
-                      title: Text(l.navHoldSettingTitle),
-                      subtitle: Text(l.navHoldSettingSubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: _showNavHoldDialog,
-                    ),
-                    // The page origin is the server and the browser owns TLS, so
-                    // neither a LAN switch nor a certificate override applies.
-                    if (!AppPlatform.isWeb) ...[
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Row(children: [
-                        Flexible(child: Text(l.localServer)),
-                        _infoIcon(l.localServerInfoTitle, l.localServerInfoContent),
-                      ]),
-                      subtitle: Text(
-                        _localServerEnabled
-                            ? (auth.useLocalServer
-                                ? l.localServerOnConnectedSubtitle
-                                : l.localServerOnRemoteSubtitle)
-                            : l.localServerOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _localServerEnabled,
-                      onChanged: _loaded ? (v) {
-                        setState(() => _localServerEnabled = v);
-                        auth.setLocalServerConfig(enabled: v, url: _localServerUrl);
-                      } : null,
-                    ),
-                    if (_localServerEnabled) ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                        child: TextField(
-                          controller: _localServerController,
-                          decoration: InputDecoration(
-                            labelText: l.localServerUrlLabel,
-                            hintText: l.localServerUrlHint,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          onSubmitted: (_) => _saveLocalServerUrl(auth, l),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: FilledButton.icon(
-                            icon: const Icon(Icons.check_rounded, size: 18),
-                            label: Text(l.setTooltip),
-                            onPressed: () => _saveLocalServerUrl(auth, l),
-                          ),
-                        ),
-                      ),
-                      if (auth.useLocalServer) ...[
-                        const Divider(height: 1, indent: 16, endIndent: 16),
-                        ListTile(
-                          leading: Icon(Icons.check_circle_rounded, color: Colors.greenAccent.shade400),
-                          title: Text(l.localServerOnConnectedSubtitle),
-                          subtitle: Text(_localServerUrl,
-                            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        ),
-                      ],
-                    ],
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    SwitchListTile.adaptive(
-                      title: Row(children: [
-                        Flexible(child: Text(l.trustAllCertificates)),
-                        _infoIcon(l.trustAllCertificatesInfoTitle, l.trustAllCertificatesInfoContent),
-                      ]),
-                      subtitle: Text(
-                        _trustAllCerts
-                            ? l.trustAllCertificatesOnSubtitle
-                            : l.trustAllCertificatesOffSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      value: _trustAllCerts,
-                      onChanged: _loaded ? (v) async {
-                        setState(() => _trustAllCerts = v);
-                        await PlayerSettings.setTrustAllCerts(v);
-                        applyTrustAllCerts(v);
-                      } : null,
-                    ),
-                    ],
-                    if (AppPlatform.isAndroid) ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      SwitchListTile.adaptive(
-                        title: Row(children: [
-                          Flexible(child: Text(l.mp3IndexSeeking)),
-                          _infoIcon(l.mp3IndexSeekingInfoTitle, l.mp3IndexSeekingInfoContent),
-                        ]),
-                        subtitle: Text(
-                          _mp3IndexSeeking
-                              ? l.mp3IndexSeekingOnSubtitle
-                              : l.mp3IndexSeekingOffSubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        value: _mp3IndexSeeking,
-                        onChanged: _loaded ? (v) {
-                          setState(() => _mp3IndexSeeking = v);
-                          PlayerSettings.setMp3IndexSeeking(v);
-                        } : null,
-                      ),
-                    ],
-                    if (_isGithubBuild) ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      SwitchListTile.adaptive(
-                        title: Row(children: [
-                          Flexible(child: Text(l.includePreReleases)),
-                          _infoIcon(l.preReleaseUpdatesInfoTitle, l.preReleaseUpdatesInfoContent),
-                        ]),
-                        subtitle: Text(
-                          _includePreReleases
-                              ? l.includePreReleasesOnSubtitle
-                              : l.includePreReleasesOffSubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        value: _includePreReleases,
-                        onChanged: _loaded ? (v) async {
-                          setState(() => _includePreReleases = v);
-                          await PlayerSettings.setIncludePreReleases(v);
-                        } : null,
-                      ),
-                    ],
-                    if (_bookRequestsOn) ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      ListTile(
-                        leading: Icon(Icons.playlist_add_rounded, color: cs.primary),
-                        title: Text(l.breqTitle),
-                        subtitle: Text(l.breqSettingsSubtitle,
-                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                        trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
-                        onTap: () => BookRequestsScreen.open(context, openList: true),
-                      ),
-                    ],
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ListTile(
-                      leading: Icon(Icons.menu_book_rounded, color: cs.primary),
-                      title: Text(l.adminRmab),
-                      subtitle: Text(
-                        ((_rmabBaseUrl ?? '').isNotEmpty && (_rmabApiToken ?? '').isNotEmpty)
-                            ? l.adminRmabConnected
-                            : l.adminRmabAskAdmin,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
-                      onTap: _openRmabSheetFromSettings,
-                    ),
-                    // Transcription runs on-device; the web build only has a stub.
-                    if (!AppPlatform.isWeb) ...[
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ListTile(
-                      leading: Icon(Icons.record_voice_over_rounded, color: cs.primary),
-                      title: Text(l.transcriptionTitle),
-                      subtitle: Text(l.transcriptionAdvancedSubtitle,
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
-                      onTap: () => Navigator.push(context, MaterialPageRoute(
-                        builder: (_) => const TranscriptionSettingsScreen())),
-                    ),
-                    ],
-                  ],
+                  onTap: () => _openSection('Advanced'),
                 ),
                 const SizedBox(height: 16),
 
@@ -5448,6 +2848,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                           leading: Icon(Icons.coffee_rounded,
                               color: Colors.amber.shade600),
                           title: Text(l.supportTheDev),
+                          titleTextStyle: settingsRowTitleStyle(context),
                           subtitle: Text(l.buyMeACoffee,
                               style: tt.bodySmall
                                   ?.copyWith(color: cs.onSurfaceVariant)),
@@ -5473,8 +2874,9 @@ class SettingsScreenState extends State<SettingsScreen> {
                     color: cs.surfaceContainerHigh,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     child: ListTile(
-                      leading: Icon(Icons.cloud_sync_rounded, color: cs.primary),
+                      leading: Icon(Icons.cloud_sync_rounded, color: cs.onSurfaceVariant),
                       title: Text(l.backupAndSync),
+                      titleTextStyle: settingsRowTitleStyle(context),
                       subtitle: Text(_backupSyncStatus(l),
                         style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
                       trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
@@ -5503,8 +2905,9 @@ class SettingsScreenState extends State<SettingsScreen> {
                     color: cs.surfaceContainerHigh,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     child: ListTile(
-                      leading: Icon(Icons.bookmarks_rounded, color: cs.primary),
+                      leading: Icon(Icons.bookmarks_rounded, color: cs.onSurfaceVariant),
                       title: Text(l.allBookmarks),
+                      titleTextStyle: settingsRowTitleStyle(context),
                       subtitle: Text(l.allBookmarksSubtitle,
                         style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
                       trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
@@ -5530,7 +2933,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const SizedBox(width: 4),
                     Icon(
-                      _isGithubBuild ? Icons.code_rounded : Icons.store_rounded,
+                      _isGithubBuild || AppPlatform.isWindows ? Icons.code_rounded : Icons.store_rounded,
                       size: 14,
                       color: cs.onSurfaceVariant.withValues(alpha: 0.3),
                     ),
@@ -5543,22 +2946,14 @@ class SettingsScreenState extends State<SettingsScreen> {
                   ],
                 )),
 
-                if (_isGithubBuild) ...[
+                if (UpdateCheckerService.updatesFromGitHub) ...[
                   const SizedBox(height: 4),
                   Center(child: TextButton.icon(
-                    onPressed: () async {
-                      final info = await UpdateCheckerService.check(force: true, includePreReleases: _includePreReleases);
-                      if (!mounted) return;
-                      if (info == null || !info.hasUpdate) {
-                        showOverlayToast(context, l.onLatestVersion,
-                            icon: Icons.check_circle_outline_rounded);
-                        return;
-                      }
-                      await UpdateDialog.show(context, info);
-                    },
+                    onPressed: _checkForUpdate,
                     icon: const Icon(Icons.system_update_rounded, size: 16),
                     label: Text(l.checkForUpdate),
                   )),
+                ],
                 ],
 
                 const SizedBox(height: 100),
@@ -5569,11 +2964,12 @@ class SettingsScreenState extends State<SettingsScreen> {
             SliverToBoxAdapter(
               child: SettingsSearchResults(
                 results: filterSettingEntries(
-                    settingsSearchEntries(context), _settingsQuery),
+                    settingsSearchEntries(context, expressive: _materialExpressive, background: _background, eink: _einkMode, ownColor: _colorSource == 'manual', podcasts: lib.hasPodcastLibrary),
+                    _settingsQuery),
                 onOpen: _openSearchResult,
               ),
             ),
-        if (NativeTabBar.active.value)
+        if (NativeTabBar.overPage)
             SliverToBoxAdapter(
               child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
             ),
@@ -5581,8 +2977,3383 @@ class SettingsScreenState extends State<SettingsScreen> {
       ),
       ),
       ),
+        ],
       ),
     );
+  }
+
+  /// 1.00 reads as 1, 1.50 as 1.5.
+  String _speedLabel(double speed) => speed.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+
+  void _showKeyboardShortcuts() {
+    final l = AppLocalizations.of(context)!;
+    final mac = AppPlatform.isMacOS ||
+        (AppPlatform.isWeb && defaultTargetPlatform == TargetPlatform.macOS);
+    final mod = mac ? 'Cmd' : 'Ctrl';
+    final rows = <(String, String)>[
+      (l.shortcutPlayPause, l.shortcutKeysPlayPause),
+      (l.shortcutSkip, l.shortcutKeysSkip(mod)),
+      (l.shortcutChapter, l.shortcutKeysChapter(mod)),
+      (l.shortcutTabs, l.shortcutKeysTabs(AppPlatform.isWeb ? 'Alt' : mod)),
+      (l.shortcutSearch, l.shortcutKeysSearch(mod)),
+      (l.settingsTitle, l.shortcutKeysSettings(mod)),
+      (l.shortcutBack, l.shortcutKeysBack),
+    ];
+    showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final cs = Theme.of(ctx).colorScheme;
+        final tt = Theme.of(ctx).textTheme;
+        return AlertDialog(
+          title: Text(l.keyboardShortcuts),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (what, keys) in rows)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: Text(what, style: tt.bodyMedium)),
+                        const SizedBox(width: 16),
+                        Flexible(
+                          child: Text(
+                            keys,
+                            textAlign: TextAlign.end,
+                            style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.ok))],
+        );
+      },
+    );
+  }
+
+  Future<void> _checkForUpdate() async {
+    final l = AppLocalizations.of(context)!;
+    final info = await UpdateCheckerService.check(force: true, includePreReleases: _includePreReleases);
+    if (!mounted) return;
+    if (info == null || !info.hasUpdate) {
+      showOverlayToast(context, l.onLatestVersion,
+          icon: Icons.check_circle_outline_rounded);
+      return;
+    }
+    await UpdateDialog.show(context, info);
+  }
+
+  /// What the phone lists under its sections, for the foot of the desktop
+  /// sidebar.
+  List<Widget> _desktopSideLinks(BuildContext context, AuthProvider auth) {
+    final l = AppLocalizations.of(context)!;
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final version = auth.serverVersion == null
+        ? _versionLine(l)
+        : '${_versionLine(l)}${l.appVersionServerSuffix(auth.serverVersion!)}';
+    return [
+      _SettingsSideRow(
+        icon: Icons.cloud_sync_rounded,
+        label: l.backupAndSync,
+        onTap: () async {
+          await Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const BackupSyncScreen()));
+          if (mounted) await _refreshSyncStatus();
+        },
+      ),
+      _SettingsSideRow(
+        icon: Icons.bookmarks_rounded,
+        label: l.allBookmarks,
+        onTap: () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const BookmarksScreen())),
+      ),
+      _SettingsSideRow(
+        icon: Icons.coffee_rounded,
+        label: l.supportTheDev,
+        onTap: () => launchUrl(
+            Uri.parse('https://www.buymeacoffee.com/BarnabasApps'),
+            mode: LaunchMode.externalApplication),
+      ),
+      if (UpdateCheckerService.updatesFromGitHub)
+        _SettingsSideRow(
+          icon: Icons.system_update_rounded,
+          label: l.checkForUpdate,
+          onTap: _checkForUpdate,
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        child: Text(
+          version,
+          style: tt.bodySmall?.copyWith(
+              color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+        ),
+      ),
+    ];
+  }
+
+  /// A section's page title and what goes on it.
+  (String, List<Widget> Function(BuildContext))? _sectionPage(String id) {
+    final l = AppLocalizations.of(context)!;
+    return switch (id) {
+      'General' => (l.sectionGeneral, _generalGroups),
+      'Appearance' => (l.sectionAppearance, _appearanceGroups),
+      'Customize Stats' => (l.settingsCustomizeStats, _statsGroups),
+      'Playback' => (l.sectionPlayback, _playbackGroups),
+      'Sponsor Skip' => (l.sectionSponsorSkip, _sponsorSkipGroups),
+      'Media Controls' => (l.sectionMediaControls, _mediaControlsGroups),
+      'Car' => (AppPlatform.isIOS ? l.sectionCarIos : l.sectionCar, _carGroups),
+      'Siri' => (l.sectionSiri, _siriGroups),
+      'Sleep Timer' => (l.sectionSleepTimer, _sleepTimerGroups),
+      'Downloads & Storage' => (l.sectionDownloadsAndStorage, _downloadsGroups),
+      'Library' => (l.sectionLibrary, _libraryGroups),
+      'Permissions' => (l.sectionPermissions, _permissionsGroups),
+      'Issues & Support' => (l.sectionIssuesAndSupport, _issuesGroups),
+      'Advanced' => (l.sectionAdvanced, _advancedGroups),
+      _ => null,
+    };
+  }
+
+  /// Opens a section as its own page. [highlight] is a setting's title to
+  /// pulse once the page is in, for a search result.
+  void _openSection(String id, {String? highlight}) {
+    final page = _sectionPage(id);
+    if (page == null) return;
+    final (title, groups) = page;
+    if (id == 'Siri') _refreshSiriStatus();
+    if (isDesktopWorkspace(context)) {
+      setState(() => _desktopSection = id);
+      WebAddress.instance.tabShown('settings', section: addressSection);
+      if (_settingsScrollController.hasClients) {
+        _settingsScrollController.jumpTo(0);
+      }
+      if (highlight == null) return;
+      Future.delayed(const Duration(milliseconds: 250), () {
+        final ctx = _keyFor('body:$id').currentContext;
+        if (ctx != null) highlightSettingInSection(sectionContext: ctx, title: highlight);
+      });
+      return;
+    }
+    // Only the desktop layout shows which section is open, so the phone
+    // list isn't rebuilt under the page as it slides in.
+    _expandedSection = id;
+    FrameWatch.opening(id);
+    final body = GlobalKey();
+    final navigator = Navigator.of(context);
+    final route = MaterialPageRoute<void>(
+      builder: (_) => !mounted
+          ? const SizedBox.shrink()
+          : _switchTheme(
+              context,
+              SettingsPage(
+                title: title,
+                // The preview is the phone's card, which the desktop layout
+                // never shows.
+                pinned: switch (id) {
+                  'Appearance' when !isDesktopWorkspace(context) =>
+                    const AbsorbingCardPreview(),
+                  _ => null,
+                },
+                pinnedHeight: AbsorbingCardPreview.height,
+                child: ListenableBuilder(
+                  listenable: _rev,
+                  builder: (pageContext, _) => RestOnceOpen(key: body, children: groups(pageContext)),
+                ),
+              ),
+            ),
+    );
+    _sectionRoute = route;
+    _sectionNavigator = navigator;
+    navigator.push(route).then((_) {
+      if (_expandedSection == id) _expandedSection = null;
+      if (identical(_sectionRoute, route)) _sectionRoute = null;
+    });
+    if (highlight == null) return;
+    unawaited(() async {
+      // The page builds its lower settings a group at a time once it has
+      // slid in, and the one to find can be the last of them.
+      BuildContext? page;
+      for (var i = 0; i < 30 && page == null; i++) {
+        await WidgetsBinding.instance.endOfFrame;
+        page = body.currentContext;
+      }
+      if (page == null || !page.mounted) return;
+      await RestOnceOpen.allIn(page);
+      await WidgetsBinding.instance.endOfFrame;
+      final ctx = body.currentContext;
+      if (ctx != null && ctx.mounted) highlightSettingInSection(sectionContext: ctx, title: highlight);
+    }());
+  }
+
+  /// The three color choices as one pick: the playing book's cover toned
+  /// down, the cover as it is, or a color chosen here.
+  String get _appColor => _colorSource == 'manual' ? 'mine' : (_trueCoverColors ? 'true' : 'soft');
+
+  void _setAppColor(String choice) {
+    final source = choice == 'mine' ? 'manual' : 'dynamic';
+    setState(() {
+      _colorSource = source;
+      if (choice != 'mine') _trueCoverColors = choice == 'true';
+    });
+    PlayerSettings.setColorSource(source);
+    applyColorSource(source);
+    if (choice == 'mine') return;
+    PlayerSettings.setTrueCoverColors(choice == 'true');
+    applyTrueCoverColors(choice == 'true');
+  }
+
+  /// The background: gray pages with a glow of color ('glow'), every surface
+  /// a shade of the color ('tonal'), or plain with no color at all ('flat').
+  /// Plain wins when both are stored, as it does in the theme.
+  String get _background => _flatBackground ? 'flat' : _tonalBackground ? 'tonal' : 'glow';
+
+  /// The Tonal background in use, which E-ink lies over.
+  bool get _tonalShown => !_einkMode && _background == 'tonal';
+
+  void _setAppStyle(String choice) {
+    final flat = choice == 'flat';
+    final tonal = choice == 'tonal';
+    setState(() {
+      _flatBackground = flat;
+      _tonalBackground = tonal;
+    });
+    PlayerSettings.setFlatBackground(flat);
+    PlayerSettings.setTonalBackground(tonal);
+    applyFlatBackground(flat);
+    applyTonalBackground(tonal);
+    // Tonal strength stands in for Soft and True cover on the Tonal background.
+    if (tonal && _appColor == 'soft') _setAppColor('true');
+  }
+
+  String _backgroundName(AppLocalizations l, String background) => switch (background) {
+        'tonal' => l.appStyleTonal,
+        'flat' => l.backgroundPlain,
+        _ => l.appStyleGlow,
+      };
+
+  /// Whether E-ink is offered here: a phone, or E-ink already on.
+  bool get _einkOffered => !AppPlatform.lacksPhonePlugins || _einkMode;
+
+  /// The button style only: rounder shapes that squish, or the standard ones.
+  void _setExpressiveShapes(bool on) {
+    setState(() => _materialExpressive = on);
+    PlayerSettings.setMaterialExpressive(on);
+    setExpressiveLook(AppPlatform.isTv || on);
+  }
+
+  Future<void> _askEink() async {
+    final l = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.einkModeLabel),
+        content: Text(l.einkModeIntroBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l.einkModeIntroConfirm)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    _setEink(true);
+  }
+
+  /// E-ink lies over the shapes and background, which come back as they were
+  /// when it is off.
+  void _setEink(bool on) {
+    setState(() => _einkMode = on);
+    PlayerSettings.setEinkMode(on);
+    applyEinkModeTheme(on);
+    context.read<LibraryProvider>().applyEinkMode(on);
+  }
+
+  String _appColorName(AppLocalizations l) => switch (_appColor) {
+        'mine' => l.appColorMine,
+        _ when _tonalShown => l.appColorCover,
+        'true' => l.appColorTrueCover,
+        _ => l.appColorSoftCover,
+      };
+
+  List<Widget> _generalGroups(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final l = AppLocalizations.of(context)!;
+    return [
+      SettingsGroup(
+        label: l.settingsGroupApp,
+        children: [
+          InkWell(
+            onTap: _loaded ? () => _pickLanguage() : null,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: Row(
+                children: [
+                  Expanded(child: Text(l.languageLabel, style: settingsRowTitleStyle(context))),
+                  Text(
+                    _languageDisplayName(_language, l),
+                    style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+                  Icon(Icons.chevron_right_rounded,
+                      color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+                ],
+              ),
+            ),
+          ),
+          if (context.read<AuthProvider>().isBookOrbit) ...[
+            InkWell(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const BookOrbitLibraryVisibilityScreen(),
+              )),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(l.boLibraryVisibilityTitle, style: settingsRowTitleStyle(context))),
+                    Icon(Icons.chevron_right_rounded,
+                        color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          if (AppIconService.supported) ...[
+            InkWell(
+              onTap: () => showAppIconPicker(context),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(l.appIconLabel, style: settingsRowTitleStyle(context))),
+                    ValueListenableBuilder<String>(
+                      valueListenable: AppIconService.current,
+                      builder: (context, id, _) => Row(children: [
+                        Text(appIconName(l, id),
+                            style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                        const SizedBox(width: 8),
+                        AppIconPreview(option: appIconOption(id), size: 28),
+                      ]),
+                    ),
+                    Icon(Icons.chevron_right_rounded,
+                        color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.startScreenLabel, style: settingsRowTitleStyle(context)),
+                const SizedBox(height: 4),
+                Text(
+                  l.startScreenSubtitle,
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: 0, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.startScreenHome, maxLines: 1))),
+                      ButtonSegment(value: 1, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.startScreenLibrary, maxLines: 1))),
+                      ButtonSegment(value: 2, label: FittedBox(fit: BoxFit.scaleDown, child: Text(Wording.of(context).startScreenAbsorb, maxLines: 1))),
+                      if (_statsTabShown)
+                        ButtonSegment(value: 3, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.startScreenStats, maxLines: 1))),
+                    ],
+                    selected: {_statsTabShown || _startScreen != 3 ? _startScreen : 0},
+                    onSelectionChanged: _loaded ? (selected) {
+                      final idx = selected.first;
+                      setState(() => _startScreen = idx);
+                      PlayerSettings.setStartScreen(idx);
+                    } : null,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.animationsLabel, style: settingsRowTitleStyle(context)),
+                const SizedBox(height: 4),
+                Text(
+                  switch (_motionLevel) {
+                    MotionLevel.normal => l.animationsDefaultSubtitle,
+                    MotionLevel.faster => l.animationsFasterSubtitle,
+                    MotionLevel.off => l.animationsOffSubtitle,
+                  },
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<MotionLevel>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: MotionLevel.normal, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.animationsDefault, maxLines: 1))),
+                      ButtonSegment(value: MotionLevel.faster, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.animationsFaster, maxLines: 1))),
+                      ButtonSegment(value: MotionLevel.off, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.animationsOff, maxLines: 1))),
+                    ],
+                    selected: {_motionLevel},
+                    onSelectionChanged: _loaded ? (selected) {
+                      final level = selected.first;
+                      setState(() => _motionLevel = level);
+                      PlayerSettings.setMotionLevel(level);
+                      motionLevelNotifier.value = level;
+                    } : null,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!AppPlatform.lacksPhonePlugins)
+            SettingsSwitchTile(
+              title: l.hapticFeedback,
+              subtitle: _haptics ? l.hapticFeedbackOnSubtitle : l.hapticFeedbackOffSubtitle,
+              value: _haptics,
+              onChanged: _loaded ? (v) {
+                setState(() => _haptics = v);
+                PlayerSettings.setHaptics(v);
+                if (v) Haptics.light();
+              } : null,
+            ),
+          if (StartAtLogin.supported)
+            SettingsSwitchTile(
+              title: l.startWithWindowsLabel,
+              subtitle: l.startWithWindowsSubtitle,
+              value: _startAtLogin,
+              onChanged: _startAtLoginBusy ? null : _setStartAtLogin,
+            ),
+          SettingsSwitchTile(
+            title: l.settingsClassicWording,
+            subtitle: _classicWording
+                  ? l.settingsClassicWordingOnSubtitle
+                  : l.settingsClassicWordingOffSubtitle,
+            value: _classicWording,
+            onChanged: _loaded ? (v) {
+              setState(() => _classicWording = v);
+              PlayerSettings.setClassicWording(v);
+              classicWordingNotifier.value = v;
+            } : null,
+          ),
+          // iPadOS ignores orientation preferences for multitasking
+          // apps, so the lock can't work there - hide it on iPad.
+          if (AppPlatform.lacksPhonePlugins)
+            SettingsTile(
+              title: l.keyboardShortcuts,
+              trailing: Icon(Icons.chevron_right_rounded,
+                  color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+              onTap: _showKeyboardShortcuts,
+            ),
+          if (!AppPlatform.lacksPhonePlugins &&
+              !(AppPlatform.isIOS && MediaQuery.sizeOf(context).shortestSide >= 600)) ...[
+            SettingsSwitchTile(
+              title: l.settingsLockRotation,
+              subtitle: _lockPortrait
+                    ? l.settingsLockRotationOnSubtitle
+                    : l.settingsLockRotationOffSubtitle,
+              value: _lockPortrait,
+              onChanged: _loaded ? (v) {
+                setState(() => _lockPortrait = v);
+                PlayerSettings.setLockPortrait(v);
+                applyOrientationLock();
+              } : null,
+            ),
+          ],
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _appearanceGroups(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final l = AppLocalizations.of(context)!;
+    final groups = <Widget>[
+      SettingsGroup(
+        label: l.settingsGroupLook,
+        children: [
+          // A TV always has these shapes, so a switch there would do nothing.
+          if (!AppPlatform.isTv)
+            GrowIn(
+              show: !_einkMode,
+              child: SettingsSwitchTile(
+                title: l.expressiveShapesLabel,
+                subtitle: _materialExpressive ? l.expressiveShapesOnSubtitle : l.expressiveShapesOffSubtitle,
+                value: _materialExpressive,
+                onChanged: _loaded && !_einkMode ? _setExpressiveShapes : null,
+              ),
+            ),
+          GrowIn(
+            show: !_einkMode,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.backgroundLabel, style: settingsRowTitleStyle(context)),
+                const SizedBox(height: 12),
+                SizedBox(width: double.infinity, child: SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final background in const ['glow', 'tonal', 'flat'])
+                      ButtonSegment(value: background, label: FittedBox(fit: BoxFit.scaleDown, child: Text(_backgroundName(l, background), maxLines: 1))),
+                  ],
+                  selected: {_background},
+                  onSelectionChanged: _loaded && !_einkMode ? (s) => _setAppStyle(s.first) : null,
+                  style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                )),
+                const SizedBox(height: 6),
+                Text(
+                  switch (_background) {
+                    'tonal' => l.appStyleTonalDescription,
+                    'flat' => l.flatBackgroundSubtitle,
+                    _ => l.appStyleGlowDescription,
+                  },
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
+              ]),
+            ),
+          ),
+            GrowIn(
+              show: _tonalShown,
+              child: SettingsSliderTile(
+                title: l.tonalStrengthLabel,
+                value: '${(_tonalStrength * 100).round()}%',
+                slider: Slider(
+                  value: _tonalStrength,
+                  onChanged: _loaded ? (v) {
+                    setState(() => _tonalStrength = v);
+                    applyTonalStrength(v);
+                  } : null,
+                  onChangeEnd: (v) => PlayerSettings.setTonalStrength(v),
+                ),
+              ),
+            ),
+            GrowIn(
+              show: !_einkMode && _background == 'glow',
+              child: SettingsSliderTile(
+                title: l.glowStrengthLabel,
+                value: _gradientIntensity <= 0
+                    ? l.off
+                    : '${(_gradientIntensity.clamp(0.0, 0.45) / 0.45 * 100).round()}%',
+                slider: Slider(
+                  value: _gradientIntensity.clamp(0.0, 0.45),
+                  min: 0.0,
+                  max: 0.45,
+                  onChanged: _loaded ? (v) {
+                    setState(() => _gradientIntensity = v);
+                    applyGradientIntensity(v);
+                  } : null,
+                  onChangeEnd: (v) => PlayerSettings.setGradientIntensity(v),
+                ),
+              ),
+            ),
+          if (_liquidGlassSupported)
+            SettingsSwitchTile(
+              title: l.liquidGlassNavLabel,
+              subtitle: l.liquidGlassNavSubtitle,
+              value: _liquidGlassNav,
+              onChanged: _loaded ? (v) {
+                setState(() => _liquidGlassNav = v);
+                PlayerSettings.setLiquidGlassNav(v);
+              } : null,
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.themeLabel, style: settingsRowTitleStyle(context)),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: 'dark', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.themeDark, maxLines: 1))),
+                      ButtonSegment(value: 'light', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.themeLight, maxLines: 1))),
+                      ButtonSegment(value: 'system', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.themeAuto, maxLines: 1))),
+                    ],
+                    selected: {_themeMode},
+                    onSelectionChanged: _loaded && !_einkMode ? (selected) {
+                      final mode = selected.first;
+                      setState(() => _themeMode = mode);
+                      PlayerSettings.setThemeMode(mode);
+                      applyThemeMode(mode);
+                    } : null,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Off a phone it is only here to be turned off, then it goes.
+          GrowIn(
+            show: _einkOffered,
+            child: SettingsSwitchTile(
+              title: l.einkModeLabel,
+              subtitle: l.einkModeSubtitle,
+              value: _einkMode,
+              onChanged: _loaded ? (v) => v ? _askEink() : _setEink(false) : null,
+            ),
+          ),
+          if ((AppPlatform.isWindows || AppPlatform.isWeb) &&
+              WindowBackdrop.supported)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppPlatform.isWeb ? l.popupLook : l.windowBackground,
+                    style: settingsRowTitleStyle(context),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    AppPlatform.isWeb
+                        ? l.popupLookSubtitle
+                        : l.windowBackgroundSubtitle,
+                    style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<WindowBackdropStyle>(
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(value: WindowBackdropStyle.solid, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.windowBackgroundSolid, maxLines: 1))),
+                        if (!AppPlatform.isWeb)
+                          ButtonSegment(value: WindowBackdropStyle.mica, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.windowBackgroundMica, maxLines: 1))),
+                        ButtonSegment(value: WindowBackdropStyle.frosted, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.windowBackgroundFrosted, maxLines: 1))),
+                      ],
+                      selected: {
+                        AppPlatform.isWeb &&
+                                WindowBackdrop.chosen != WindowBackdropStyle.frosted
+                            ? WindowBackdropStyle.solid
+                            : WindowBackdrop.chosen,
+                      },
+                      onSelectionChanged: (selected) {
+                        WindowBackdrop.choose(selected.first);
+                        setState(() {});
+                      },
+                      style: const ButtonStyle(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupColor,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.appColorLabel, style: settingsRowTitleStyle(context)),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    // On the Tonal background Tonal strength says how much of
+                    // the cover's color is kept, so there is just the cover.
+                    segments: [
+                      if (_tonalShown)
+                        ButtonSegment(value: 'true', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.appColorCover, maxLines: 1)))
+                      else ...[
+                        ButtonSegment(value: 'soft', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.appColorSoftCover, maxLines: 1))),
+                        ButtonSegment(value: 'true', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.appColorTrueCover, maxLines: 1))),
+                      ],
+                      ButtonSegment(value: 'mine', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.appColorMine, maxLines: 1))),
+                    ],
+                    selected: {_tonalShown && _appColor == 'soft' ? 'true' : _appColor},
+                    onSelectionChanged: _loaded ? (selected) => _setAppColor(selected.first) : null,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  switch (_appColor) {
+                    'mine' => l.appColorMineDescription,
+                    _ when _tonalShown => l.appColorCoverDescription,
+                    'true' => l.appColorTrueCoverDescription,
+                    _ => l.appColorSoftCoverDescription,
+                  },
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
+                if (_colorSource == 'manual') ...[
+                  const SizedBox(height: 14),
+                  _buildColorSwatches(cs),
+                ],
+              ],
+            ),
+          ),
+          if (_colorSource == 'manual')
+            SettingsSwitchTile(
+              title: l.useColorEverywhereLabel,
+              subtitle: l.useColorEverywhereSubtitle,
+              value: _useColorEverywhere,
+              onChanged: _loaded ? (v) {
+                setState(() => _useColorEverywhere = v);
+                PlayerSettings.setUseColorEverywhere(v);
+                applyUseColorEverywhere(v);
+              } : null,
+            ),
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupPlayerCard,
+        children: [
+          // The workspace player has its own backdrop and no card behind it,
+          // and on the Tonal background the card is always Tonal, but on a TV.
+          if (!isDesktopWorkspace(context)) GrowIn(show: !_einkMode && (_background != 'tonal' || AppPlatform.isTv), child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l.bookCardsBackground, style: settingsRowTitleStyle(context)),
+              const SizedBox(height: 4),
+              Text(l.bookCardsBackgroundSubtitle, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+              const SizedBox(height: 12),
+              CardBackgroundPicker(
+                value: _cardBackground,
+                onChanged: _loaded
+                    ? (v) {
+                        setState(() => _cardBackground = v);
+                        PlayerSettings.setCardBackground(v);
+                      }
+                    : null,
+              ),
+            ]),
+          )),
+          GrowIn(show: !_einkMode, child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.cardButtonFill, style: settingsRowTitleStyle(context)),
+                const SizedBox(height: 4),
+                Text(
+                  l.cardButtonFillSubtitle,
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: 'clear', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardButtonFillClear, maxLines: 1))),
+                      ButtonSegment(value: 'subtle', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardButtonFillSubtle, maxLines: 1))),
+                      ButtonSegment(value: 'solid', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardButtonFillSolid, maxLines: 1))),
+                    ],
+                    selected: {_cardButtonFill},
+                    onSelectionChanged: _loaded ? (selected) {
+                      final v = selected.first;
+                      setState(() => _cardButtonFill = v);
+                      PlayerSettings.setCardButtonFill(v);
+                    } : null,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )),
+          if (!isDesktopWorkspace(context)) Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l.cardSwipeStyle, style: settingsRowTitleStyle(context)),
+              const SizedBox(height: 8),
+              SizedBox(width: double.infinity, child: SegmentedButton<String>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: 'classic', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardSwipeStyleClassic, maxLines: 1))),
+                  ButtonSegment(value: 'carousel', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardSwipeStyleCarousel, maxLines: 1))),
+                  ButtonSegment(value: 'stack', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardSwipeStyleStack, maxLines: 1))),
+                ],
+                selected: {_cardSwipeStyle},
+                onSelectionChanged: _loaded ? (s) {
+                  if (s.isEmpty) return;
+                  setState(() => _cardSwipeStyle = s.first);
+                  PlayerSettings.setCardSwipeStyle(s.first);
+                } : null,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+              )),
+            ]),
+          ),
+          // A TV has its own row of buttons.
+          if (!AppPlatform.isTv)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.cardButtonShape, style: settingsRowTitleStyle(context)),
+                const SizedBox(height: 4),
+                Text(
+                  l.cardButtonShapeSubtitle,
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: 'pills', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardButtonShapePills, maxLines: 1))),
+                      ButtonSegment(value: 'round', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardButtonShapeRound, maxLines: 1))),
+                      ButtonSegment(value: 'bar', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.cardButtonShapeBar, maxLines: 1))),
+                    ],
+                    selected: {
+                      _cardButtonShape.isEmpty
+                          ? (isDesktopWorkspace(context) ? 'round' : 'pills')
+                          : _cardButtonShape,
+                    },
+                    onSelectionChanged: _loaded ? (selected) {
+                      final v = selected.first;
+                      setState(() => _cardButtonShape = v);
+                      PlayerSettings.setCardButtonShape(v);
+                    } : null,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!AppPlatform.isTv)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Center(child: TextButton.icon(
+              onPressed: _loaded ? () async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text(l.resetButtonGridQuestion),
+                    content: Text(l.resetButtonGridContent),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
+                      TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l.reset)),
+                    ],
+                  ),
+                );
+                if (confirmed != true || !mounted) return;
+                await PlayerSettings.setCardButtonOrder(PlayerSettings.defaultButtonOrder);
+                await PlayerSettings.setCardButtonVisibleCount(PlayerSettings.defaultButtonVisibleCount);
+                await PlayerSettings.setCardIconsOnly(false);
+                await PlayerSettings.setCardMoreInline(false);
+                await PlayerSettings.setCardButtonShape('');
+                if (mounted) setState(() => _cardButtonShape = '');
+                if (mounted) showOverlayToast(context, l.buttonGridReset, icon: Icons.restart_alt_rounded);
+              } : null,
+              icon: Icon(Icons.restart_alt_rounded, size: 16, color: cs.onSurfaceVariant),
+              label: Text(l.resetButtonGrid, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+            )),
+          ),
+          SettingsSwitchTile(
+            title: l.bookBarChapterMarks,
+            subtitle: l.bookBarChapterMarksSubtitle,
+            value: _bookBarChapterMarks,
+            onChanged: _loaded ? (v) {
+              setState(() => _bookBarChapterMarks = v);
+              PlayerSettings.setBookBarChapterMarks(v);
+            } : null,
+          ),
+          // The Expressive look draws these shapes, and the desktop player
+          // has plain ones.
+          if (_materialExpressive || isDesktopWorkspace(context))
+            SettingsSwitchTile(
+              title: l.cardControlShapes,
+              subtitle: l.cardControlShapesSubtitle,
+              value: _cardControlShapes,
+              onChanged: _loaded ? (v) {
+                setState(() => _cardControlShapes = v);
+                PlayerSettings.setCardControlShapes(v);
+              } : null,
+            ),
+          SettingsSwitchTile(
+            title: l.cardTitleUnderCover,
+            subtitle: l.cardTitleUnderCoverSubtitle,
+            value: _cardTitleUnderCover,
+            onChanged: _loaded ? (v) {
+              setState(() => _cardTitleUnderCover = v);
+              PlayerSettings.setCardTitleUnderCover(v);
+            } : null,
+          ),
+          SettingsSwitchTile(
+            title: l.chapterButtonsOnBar,
+            subtitle: l.chapterButtonsOnBarSubtitle,
+            value: _chapterButtonsOnBar,
+            onChanged: _loaded ? (v) {
+              setState(() => _chapterButtonsOnBar = v);
+              PlayerSettings.setChapterButtonsOnBar(v);
+            } : null,
+          ),
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupCoversAndText,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.coverSize, style: settingsRowTitleStyle(context)),
+                const SizedBox(height: 4),
+                Text(
+                  l.coverSizeSubtitle,
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: 'small', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.coverSizeSmall, maxLines: 1))),
+                      ButtonSegment(value: 'medium', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.coverSizeMedium, maxLines: 1))),
+                      ButtonSegment(value: 'large', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.coverSizeLarge, maxLines: 1))),
+                    ],
+                    selected: {_coverSize},
+                    onSelectionChanged: _loaded ? (selected) {
+                      final v = selected.first;
+                      setState(() => _coverSize = v);
+                      PlayerSettings.setCoverSize(v);
+                    } : null,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SettingsSwitchTile(
+            title: l.rectangleBookCovers,
+            subtitle: _rectangleCovers ? l.rectangleBookCoversOnSubtitle : l.rectangleBookCoversOffSubtitle,
+            value: _rectangleCovers,
+            onChanged: _loaded ? (v) {
+              setState(() => _rectangleCovers = v);
+              PlayerSettings.setRectangleCovers(v);
+            } : null,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.progressTextSize, style: settingsRowTitleStyle(context)),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<double>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: 1.0, label: Text('A', style: TextStyle(fontSize: 13))),
+                      ButtonSegment(value: 1.5, label: Text('A', style: TextStyle(fontSize: 17))),
+                      ButtonSegment(value: 2.0, label: Text('A', style: TextStyle(fontSize: 21))),
+                    ],
+                    selected: {_progressTextScale},
+                    onSelectionChanged: _loaded ? (selected) {
+                      final v = selected.first;
+                      setState(() => _progressTextScale = v);
+                      PlayerSettings.setProgressTextScale(v);
+                    } : null,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SettingsSwitchTile(
+            title: l.showSubtitles,
+            subtitle: _showSubtitles ? l.showSubtitlesOnSubtitle : l.showSubtitlesOffSubtitle,
+            value: _showSubtitles,
+            onChanged: _loaded ? (v) {
+              setState(() => _showSubtitles = v);
+              PlayerSettings.setShowSubtitles(v);
+            } : null,
+          ),
+        ],
+      ),
+    ];
+    if (!_einkMode) return groups;
+    // E-ink picks the colors itself, so they have nothing to change while
+    // it is on.
+    return [
+      for (var i = 0; i < groups.length; i++)
+        i == 1 ? IgnorePointer(child: Opacity(opacity: 0.4, child: groups[i])) : groups[i],
+    ];
+  }
+
+  List<Widget> _statsGroups(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final l = AppLocalizations.of(context)!;
+    return [
+      SettingsGroup(
+        children: [
+          SettingsSwitchTile(
+            title: l.settingsStatsTab,
+            subtitle: l.settingsStatsTabDesc,
+            value: _statsTabShown,
+            onChanged: _loaded ? (v) async {
+              setState(() => _statsTabShown = v);
+              await PlayerSettings.setStatsTabShown(v);
+              // A hidden tab cannot be the start screen.
+              if (!v && _startScreen == 3) {
+                setState(() => _startScreen = 0);
+                await PlayerSettings.setStartScreen(0);
+              }
+            } : null,
+          ),
+          if (!_statsTabShown)
+            SettingsTile(
+              icon: Icons.bar_chart_rounded,
+              title: l.settingsOpenStats,
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const StatsScreen(pushed: true)),
+              ),
+            ),
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupGoals,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.statsGoalTitle, style: settingsRowTitleStyle(context)),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    multiSelectionEnabled: true,
+                    emptySelectionAllowed: true,
+                    segments: [
+                      for (final p in PlayerSettings.statsGoalPeriods)
+                        ButtonSegment(
+                            value: p,
+                            label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(_statsGoalLabel(l, p), maxLines: 1))),
+                    ],
+                    selected: {
+                      for (final e in _statsGoalMinutes.entries)
+                        if (e.value > 0) e.key
+                    },
+                    onSelectionChanged: _loaded ? (selected) {
+                      for (final p in PlayerSettings.statsGoalPeriods) {
+                        final on = selected.contains(p);
+                        if (on == (_statsGoalMinutes[p]! > 0)) continue;
+                        _toggleStatsGoal(p, on);
+                      }
+                    } : null,
+                    style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                  ),
+                ),
+                if (_statsGoalMinutes.values.every((m) => m == 0))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(l.statsGoalOff,
+                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                  ),
+                for (final p in PlayerSettings.statsGoalPeriods)
+                  if (_statsGoalMinutes[p]! > 0)
+                    _statsGoalRow(cs, tt, l, p),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.statsBookChallengeTitle, style: settingsRowTitleStyle(context)),
+                _statsStepperRow(cs, tt, l.statsBookChallengeDesc,
+                    _statsBookGoal == 0 ? l.statsGoalOff : l.statsBooksShort(_statsBookGoal),
+                    onTapValue: _editStatsBookTarget,
+                    onMinus: _statsBookGoal > 0
+                        ? () {
+                            setState(() => _statsBookGoal--);
+                            PlayerSettings.setStatsBookGoal(_statsBookGoal);
+                          }
+                        : null,
+                    onPlus: _statsBookGoal < 500
+                        ? () {
+                            setState(() => _statsBookGoal++);
+                            PlayerSettings.setStatsBookGoal(_statsBookGoal);
+                          }
+                        : null),
+              ],
+            ),
+          ),
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupCharts,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.statsChartTitle, style: settingsRowTitleStyle(context)),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: 'bar', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.statsChartBar, maxLines: 1))),
+                      ButtonSegment(value: 'line', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.statsChartLine, maxLines: 1))),
+                    ],
+                    selected: {_statsChartStyle},
+                    onSelectionChanged: _loaded ? (selected) {
+                      setState(() => _statsChartStyle = selected.first);
+                      PlayerSettings.setStatsChartStyle(_statsChartStyle);
+                    } : null,
+                    style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: 7, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.statsChartDays7, maxLines: 1))),
+                      ButtonSegment(value: 30, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.statsChartDays30, maxLines: 1))),
+                    ],
+                    selected: {_statsChartRange},
+                    onSelectionChanged: _loaded ? (selected) {
+                      setState(() => _statsChartRange = selected.first);
+                      PlayerSettings.setStatsChartRange(_statsChartRange);
+                    } : null,
+                    style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Row(children: [
+              Expanded(
+                  child: Text(l.statsWeekStartsOn,
+                      style: tt.bodyMedium
+                          ?.copyWith(color: cs.onSurfaceVariant))),
+              DropdownButton<int>(
+                value: _statsWeekStart,
+                underline: const SizedBox.shrink(),
+                items: [
+                  DropdownMenuItem(value: 0, child: Text(l.absorbingSharedSunday)),
+                  DropdownMenuItem(value: 1, child: Text(l.absorbingSharedMonday)),
+                  DropdownMenuItem(value: 6, child: Text(l.absorbingSharedSaturday)),
+                ],
+                onChanged: _loaded
+                    ? (v) {
+                        if (v == null) return;
+                        setState(() => _statsWeekStart = v);
+                        PlayerSettings.setStatsWeekStart(v);
+                      }
+                    : null,
+              ),
+            ]),
+          ),
+        ],
+      ),
+      SettingsGroup(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.statsSectionsTitle, style: settingsRowTitleStyle(context)),
+                const SizedBox(height: 4),
+                Text(
+                  l.dragToReorderTapEye,
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: 8),
+                _statsSectionsList(cs, tt, l),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  /// The player's settings that are about how it behaves, at the top of
+  /// Playback.
+  List<Widget> _playerGroups(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final l = AppLocalizations.of(context)!;
+    final lib = context.watch<LibraryProvider>();
+    // The desktop layout shows one card with its own backdrop and no full
+    // screen player, so the settings for those have nothing to change there.
+    final desktop = isDesktopWorkspace(context);
+    return [
+      SettingsGroup(
+        label: l.settingsGroupPlayer,
+        children: [
+          if (!desktop) SettingsSwitchTile(
+            title: l.fullScreenPlayer,
+            subtitle: _fullScreenPlayer ? l.fullScreenPlayerOnSubtitle : l.fullScreenPlayerOffSubtitle,
+            value: _fullScreenPlayer,
+            onChanged: _loaded ? (v) {
+              setState(() => _fullScreenPlayer = v);
+              PlayerSettings.setFullScreenPlayer(v);
+            } : null,
+          ),
+          SettingsSwitchTile(
+            title: l.coverPlayPause,
+            subtitle: _coverPlayButton ? l.coverPlayPauseOnSubtitle : l.coverPlayPauseOffSubtitle,
+            value: _coverPlayButton,
+            onChanged: _loaded ? (v) {
+              setState(() => _coverPlayButton = v);
+              PlayerSettings.setCoverPlayButton(v);
+            } : null,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.cardScrubbers,
+                  style: settingsRowTitleStyle(context),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  switch (_cardScrubberMode) {
+                    CardScrubberMode.both =>
+                      l.cardScrubbersBothSubtitle,
+                    CardScrubberMode.chapter =>
+                      l.cardScrubbersChapterSubtitle,
+                    CardScrubberMode.locked =>
+                      l.cardScrubbersLockedSubtitle,
+                  },
+                  style: tt.bodySmall?.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                CardScrubberModeSelector(
+                  mode: _cardScrubberMode,
+                  enabled: _loaded,
+                  onChanged: (mode) {
+                    setState(() => _cardScrubberMode = mode);
+                    PlayerSettings.setCardScrubberMode(mode);
+                  },
+                ),
+              ],
+            ),
+          ),
+          SettingsSwitchTile(
+            title: l.speedAdjustedTime,
+            subtitle: _speedAdjustedTime ? l.speedAdjustedTimeOnSubtitle : l.speedAdjustedTimeOffSubtitle,
+            value: _speedAdjustedTime,
+            onChanged: _loaded ? (v) {
+              setState(() => _speedAdjustedTime = v);
+              PlayerSettings.setSpeedAdjustedTime(v);
+            } : null,
+          ),
+          if (!AppPlatform.lacksPhonePlugins) SettingsSwitchTile(
+            title: l.keepScreenOnPlayer,
+            subtitle: l.keepScreenOnPlayerSubtitle,
+            value: _keepScreenOnPlayer,
+            onChanged: _loaded ? (v) {
+              setState(() => _keepScreenOnPlayer = v);
+              PlayerSettings.setKeepScreenOnInPlayer(v);
+            } : null,
+          ),
+          // Media Controls is hidden on desktop, and the bottom bar reads this.
+          if (desktop) _chapterProgressTile(context),
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupQueue,
+        children: [
+          ValueListenableBuilder<bool>(
+            valueListenable: classicWordingNotifier,
+            builder: (context, _, __) {
+              final w = Wording.of(context);
+              // The dedicated Podcasts tab implies merged libraries;
+              // show it locked on rather than a toggle that snaps back.
+              final effectiveMerge =
+                  _mergeAbsorbingLibraries || _podcastTabEnabled;
+              return SettingsSwitchTile(
+                title: w.mergeLibraries,
+                onInfo: () => _showInfo(w.mergeLibrariesInfoTitle, w.mergeLibrariesInfoContent),
+                subtitle: _podcastTabEnabled
+                    ? l.settingsMergeImpliedByPodcastTab
+                    : effectiveMerge
+                        ? w.mergeLibrariesOnSubtitle
+                        : w.mergeLibrariesOffSubtitle,
+                value: effectiveMerge,
+                onChanged: (_loaded && !_podcastTabEnabled) ? (v) async {
+                  setState(() => _mergeAbsorbingLibraries = v);
+                  await PlayerSettings.setMergeAbsorbingLibraries(v);
+                  unawaited(lib.syncQueueAutoDownloads());
+                } : null,
+              );
+            },
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Text(l.queueMode, style: settingsRowTitleStyle(context)),
+                const SizedBox(width: 4),
+                GestureDetector(
+                  onTap: () => showDialog(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Text(l.queueModeInfoTitle),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l.queueModeInfoOff, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 4),
+                          Text(l.queueModeInfoOffDesc),
+                          const SizedBox(height: 12),
+                          Text(l.queueModeInfoManual, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 4),
+                          Text(Wording.of(ctx).queueModeInfoManualDesc),
+                          const SizedBox(height: 12),
+                          Text(l.queueModeInfoSeries, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 4),
+                          Text(l.queueModeInfoSeriesDesc),
+                          const SizedBox(height: 12),
+                          Text(l.queueModeInfoPlaylist, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 4),
+                          Text(l.queueModeInfoPlaylistDesc),
+                        ],
+                      ),
+                      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.gotIt))],
+                    ),
+                  ),
+                  child: Icon(Icons.info_outline_rounded, size: 16, color: cs.onSurfaceVariant),
+                ),
+              ]),
+              const SizedBox(height: 8),
+              // When libraries are merged, show a single unified control
+              if (_mergeAbsorbingLibraries || _podcastTabEnabled) ...[
+                Text(l.queueModeMergedSubtitle,
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                const SizedBox(height: 8),
+                SizedBox(width: double.infinity, child: SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: 'off', icon: const Icon(Icons.stop_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeOff))),
+                    ButtonSegment(value: 'manual', icon: const Icon(Icons.queue_music_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeManual))),
+                    ButtonSegment(value: 'auto_next', icon: const Icon(Icons.skip_next_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeAuto))),
+                    if (!context.read<AuthProvider>().isBookOrbit || _mergedQueueMode == 'playlist')
+                      ButtonSegment(value: 'playlist', icon: const Icon(Icons.playlist_play_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModePlaylist))),
+                  ],
+                  selected: {_mergedQueueMode},
+                  onSelectionChanged: _loaded
+                      ? (s) { if (s.isNotEmpty) _setMergedQueueMode(s.first); }
+                      : null,
+                  style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                )),
+              ] else ...[
+                // Separate controls per type
+                Text(l.queueModeBooks, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                SizedBox(width: double.infinity, child: SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: 'off', icon: const Icon(Icons.stop_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeOff))),
+                    ButtonSegment(value: 'manual', icon: const Icon(Icons.queue_music_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeManual))),
+                    ButtonSegment(value: 'auto_next', icon: const Icon(Icons.skip_next_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeSeriesLabel))),
+                    if (!context.read<AuthProvider>().isBookOrbit || _bookQueueMode == 'playlist')
+                      ButtonSegment(value: 'playlist', icon: const Icon(Icons.playlist_play_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModePlaylist))),
+                  ],
+                  selected: {_bookQueueMode},
+                  onSelectionChanged: _loaded
+                      ? (s) { if (s.isNotEmpty) _setBookQueueMode(s.first); }
+                      : null,
+                  style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                )),
+                if (lib.libraries.any((lib) => lib['mediaType'] == 'podcast')) ...[
+                  const SizedBox(height: 8),
+                  Text(l.queueModePodcasts, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  SizedBox(width: double.infinity, child: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: 'off', icon: const Icon(Icons.stop_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeOff))),
+                      ButtonSegment(value: 'manual', icon: const Icon(Icons.queue_music_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeManual))),
+                      ButtonSegment(value: 'auto_next', icon: const Icon(Icons.skip_next_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModeShowLabel))),
+                      if (!context.read<AuthProvider>().isBookOrbit || _podcastQueueMode == 'playlist')
+                        ButtonSegment(value: 'playlist', icon: const Icon(Icons.playlist_play_rounded, size: 18), label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.queueModePlaylist))),
+                    ],
+                    selected: {_podcastQueueMode},
+                    onSelectionChanged: _loaded
+                        ? (s) { if (s.isNotEmpty) _setPodcastQueueMode(s.first); }
+                        : null,
+                    style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                  )),
+                ],
+              ],
+            ]),
+          ),
+          if (_bookQueueMode != 'off' || _podcastQueueMode != 'off')
+            SettingsSwitchTile(
+              title: l.autoDownloadQueue,
+              subtitle: _queueAutoDownload
+                  ? l.autoDownloadQueueOnSubtitle(_rollingDownloadCount)
+                  : l.autoDownloadQueueOffSubtitle,
+              value: _queueAutoDownload,
+              onChanged: _loaded ? (v) async {
+                setState(() => _queueAutoDownload = v);
+                await PlayerSettings.setQueueAutoDownload(v);
+                unawaited(lib.syncQueueAutoDownloads());
+              } : null,
+            ),
+        ],
+      ),
+    ];
+  }
+
+  Widget _chapterProgressTile(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    // On a computer this switch is about the player along the bottom.
+    final bottomPlayer = isDesktopWorkspace(context);
+    return SettingsSwitchTile(
+      title: bottomPlayer
+          ? l.chapterProgressInNowPlayingBar
+          : AppPlatform.isIOS
+              ? l.chapterProgressInNotificationIos
+              : l.chapterProgressInNotification,
+      subtitle: bottomPlayer
+          ? (_notifChapterProgress
+              ? l.chapterProgressInNowPlayingBarOnSubtitle
+              : l.chapterProgressInNowPlayingBarOffSubtitle)
+          : _notifChapterProgress
+            ? (AppPlatform.isIOS
+                ? l.chapterProgressOnSubtitleIos
+                : l.chapterProgressOnSubtitle)
+            : l.chapterProgressOffSubtitle,
+      value: _notifChapterProgress,
+      onChanged: _loaded ? (v) {
+        setState(() => _notifChapterProgress = v);
+        PlayerSettings.setNotificationChapterProgress(v);
+      } : null,
+    );
+  }
+
+  List<Widget> _sponsorSkipGroups(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
+    return [
+      SettingsGroup(
+        children: [
+          SettingsSwitchTile(
+            title: l.podcastSponsorSkipTitle,
+            subtitle: l.podcastSponsorSkipSubtitle,
+            value: _podcastSponsorSkip,
+            onChanged: _loaded ? (v) {
+              setState(() => _podcastSponsorSkip = v);
+              PlayerSettings.setPodcastSponsorSkipEnabled(v);
+            } : null,
+          ),
+          if (_podcastSponsorSkip) ...[
+            SettingsSwitchTile(
+              title: l.podcastSponsorSkipIntroOutroTitle,
+              subtitle: l.podcastSponsorSkipIntroOutroSubtitle,
+              value: _podcastSponsorSkipIntroOutro,
+              onChanged: _loaded ? (v) {
+                setState(() => _podcastSponsorSkipIntroOutro = v);
+                PlayerSettings.setPodcastSponsorSkipIntroOutro(v);
+              } : null,
+            ),
+            SettingsSwitchTile(
+              title: l.podcastSponsorSkipNotifyTitle,
+              subtitle: l.podcastSponsorSkipNotifySubtitle,
+              value: _podcastSponsorSkipNotify,
+              onChanged: _loaded ? (v) {
+                setState(() => _podcastSponsorSkipNotify = v);
+                PlayerSettings.setPodcastSponsorSkipNotify(v);
+              } : null,
+            ),
+            SettingsTile(
+              title: l.podcastSponsorSkipKeywordsTitle,
+              subtitle: _podcastSponsorSkipKeywords.trim().isEmpty
+                  ? l.podcastSponsorSkipKeywordsNone
+                  : _podcastSponsorSkipKeywords,
+              trailing: Icon(Icons.edit_outlined, size: 18, color: cs.onSurfaceVariant),
+              onTap: _loaded ? () async {
+                final ctrl = TextEditingController(
+                  text: _podcastSponsorSkipKeywords,
+                );
+                final saved = await showDialog<String>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text(l.podcastSponsorSkipKeywordsTitle),
+                    content: TextField(
+                      controller: ctrl,
+                      autofocus: true,
+                      maxLines: 2,
+                      decoration: InputDecoration(
+                        hintText: l.podcastSponsorSkipKeywordsHint,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: Text(l.cancel),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+                        child: Text(l.save),
+                      ),
+                    ],
+                  ),
+                );
+                ctrl.dispose();
+                if (saved == null || !mounted) return;
+                setState(() => _podcastSponsorSkipKeywords = saved);
+                await PlayerSettings.setPodcastSponsorSkipKeywords(saved);
+              } : null,
+            ),
+          ],
+        ],
+      ),
+      if (_podcastSponsorSkip) ...[
+        const SizedBox(height: 16),
+        SettingsGroup(
+          label: 'SponsorBlock',
+          children: [
+            SettingsSwitchTile(
+              title: l.podcastSponsorSkipSponsorBlockTitle,
+              subtitle: l.podcastSponsorSkipSponsorBlockSubtitle,
+              value: _podcastSponsorSkipSponsorBlock,
+              onChanged: _loaded ? (v) {
+                setState(() => _podcastSponsorSkipSponsorBlock = v);
+                PlayerSettings.setPodcastSponsorSkipSponsorBlock(v);
+              } : null,
+            ),
+            if (_podcastSponsorSkipSponsorBlock)
+              SettingsTile(
+                title: l.podcastSponsorBlockCategoriesTitle,
+                subtitle: _sponsorBlockCategoriesSummary(l),
+                trailing: Icon(Icons.tune_rounded, size: 18, color: cs.onSurfaceVariant),
+                onTap: _loaded ? () => _showSponsorBlockCategoriesDialog(l) : null,
+              ),
+          ],
+        ),
+      ],
+      const SizedBox(height: 16),
+      SettingsGroup(
+        label: 'YouTube',
+        children: [
+          SettingsSwitchTile(
+            title: l.podcastYouTubeChaptersTitle,
+            subtitle: l.podcastYouTubeChaptersSubtitle,
+            value: _podcastYouTubeChapters,
+            onChanged: _loaded ? (v) {
+              setState(() => _podcastYouTubeChapters = v);
+              PlayerSettings.setPodcastYouTubeChaptersEnabled(v);
+            } : null,
+          ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _mediaControlsGroups(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
+    return [
+      SettingsGroup(
+        label: l.settingsGroupLockScreen,
+        children: [
+          _chapterProgressTile(context),
+          SettingsTile(
+            title: l.nowPlayingText,
+            subtitle: l.nowPlayingTextSubtitle,
+            trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
+            onTap: () => NowPlayingTextSheet.show(context),
+          ),
+          // Cross-platform: drops the seek action so the scrubber in the
+          // notification / lockscreen / car can't be dragged.
+          SettingsSwitchTile(
+            title: l.lockSeekBar,
+            subtitle: _lockSeekBar ? l.lockSeekBarOnSubtitle : l.lockSeekBarOffSubtitle,
+            value: _lockSeekBar,
+            onChanged: _loaded ? (v) {
+              setState(() => _lockSeekBar = v);
+              PlayerSettings.setLockSeekBar(v);
+            } : null,
+          ),
+        ],
+      ),
+      SettingsGroup(
+        children: [
+          // Android only: chooses which pair fills the phone media
+          // player's two extra slots. iOS uses CarPlay's own buttons.
+          if (AppPlatform.isAndroid) ...[
+            SettingsSwitchTile(
+              title: l.settingsDuckInterruptions,
+              subtitle: _duckBriefInterruptions
+                    ? l.settingsDuckInterruptionsOnSubtitle
+                    : l.settingsDuckInterruptionsOffSubtitle,
+              value: _duckBriefInterruptions,
+              onChanged: _loaded ? (v) {
+                setState(() => _duckBriefInterruptions = v);
+                PlayerSettings.setDuckBriefInterruptions(v);
+              } : null,
+            ),
+            SettingsSwitchTile(
+              title: 'Play with other audio',
+              subtitle: _keepPlayingWithOtherApps
+                    ? 'Keeps playing when another app starts its own audio'
+                    : 'Pauses when another app starts its own audio',
+              value: _keepPlayingWithOtherApps,
+              onChanged: _loaded ? (v) {
+                setState(() => _keepPlayingWithOtherApps = v);
+                PlayerSettings.setKeepPlayingWithOtherApps(v);
+              } : null,
+            ),
+            SettingsSwitchTile(
+              title: l.speedBookmarkInControls,
+              subtitle: _notifSpeedBookmark
+                    ? l.speedBookmarkOnSubtitle
+                    : l.speedBookmarkOffSubtitle,
+              value: _notifSpeedBookmark,
+              onChanged: _loaded ? (v) {
+                setState(() => _notifSpeedBookmark = v);
+                PlayerSettings.setMediaControlsSpeedBookmark(v);
+              } : null,
+            ),
+          ],
+        ],
+      ),
+      // BookOrbit always casts through the phone, so there is nothing to pick.
+      if (AppPlatform.isAndroid &&
+          !AppPlatform.isTv &&
+          ChromecastService.castSupported &&
+          !context.read<AuthProvider>().isBookOrbit)
+        SettingsGroup(
+          label: l.settingsGroupCasting,
+          children: [
+            SettingsSwitchTile(
+              title: l.castThroughPhoneLabel,
+              subtitle: l.castThroughPhoneSubtitle,
+              value: _castThroughPhone,
+              onChanged: _loaded ? (v) {
+                setState(() => _castThroughPhone = v);
+                PlayerSettings.setCastThroughPhone(v);
+              } : null,
+            ),
+          ],
+        ),
+    ];
+  }
+
+  List<Widget> _carGroups(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    final l = AppLocalizations.of(context)!;
+    return [
+      SettingsGroup(
+        children: [
+          SettingsSwitchTile(
+            title: AppPlatform.isIOS
+                ? l.carConnectAutoplayIos
+                : l.carConnectAutoplay,
+            subtitle: _autoplayOnCarConnect
+                  ? l.carConnectAutoplayOnSubtitle
+                  : l.carConnectAutoplayOffSubtitle,
+            value: _autoplayOnCarConnect,
+            onChanged: _loaded ? (v) {
+              setState(() => _autoplayOnCarConnect = v);
+              PlayerSettings.setAutoplayOnCarConnect(v);
+            } : null,
+          ),
+          SettingsSwitchTile(
+            title: l.keepScreenOnCarMode,
+            subtitle: l.keepScreenOnCarModeSubtitle,
+            value: _keepScreenOnCarMode,
+            onChanged: _loaded ? (v) {
+              setState(() => _keepScreenOnCarMode = v);
+              PlayerSettings.setKeepScreenOnInCarMode(v);
+            } : null,
+          ),
+          SettingsSwitchTile(
+            title: l.carGroupContinue,
+            subtitle: l.carGroupContinueSubtitle,
+            value: _carGroupContinue,
+            onChanged: _loaded ? (v) {
+              setState(() => _carGroupContinue = v);
+              PlayerSettings.setCarGroupContinue(v)
+                  .then((_) => AndroidAutoService.browseOrderChanged());
+            } : null,
+          ),
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupSorting,
+        children: [
+          _carSortPicker(
+            tt,
+            l.carBookOrder,
+            _carBookSort,
+            [('title', l.title), ('author', l.author), ('added', l.dateAdded)],
+            (v) {
+              setState(() => _carBookSort = v);
+              PlayerSettings.setCarBookSort(v)
+                  .then((_) => AndroidAutoService.browseOrderChanged());
+            },
+          ),
+          SettingsSwitchTile(
+            title: l.carBookOrderReverse,
+            subtitle: l.carBookOrderReverseSubtitle,
+            value: _carBookSortReverse,
+            onChanged: _loaded ? (v) {
+              setState(() => _carBookSortReverse = v);
+              PlayerSettings.setCarBookSortReverse(v)
+                  .then((_) => AndroidAutoService.browseOrderChanged());
+            } : null,
+          ),
+          _carSortPicker(
+            tt,
+            l.carPodcastOrder,
+            _carPodcastSort,
+            [('title', l.title), ('added', l.dateAdded)],
+            (v) {
+              setState(() => _carPodcastSort = v);
+              PlayerSettings.setCarPodcastSort(v)
+                  .then((_) => AndroidAutoService.browseOrderChanged());
+            },
+          ),
+          SettingsSwitchTile(
+            title: l.carEpisodesOldestFirst,
+            subtitle: l.carEpisodesOldestFirstSubtitle,
+            value: _carEpisodesOldestFirst,
+            onChanged: _loaded ? (v) {
+              setState(() => _carEpisodesOldestFirst = v);
+              PlayerSettings.setCarEpisodesOldestFirst(v)
+                  .then((_) => AndroidAutoService.browseOrderChanged());
+            } : null,
+          ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _siriGroups(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final l = AppLocalizations.of(context)!;
+    return [
+      SettingsGroup(
+        children: [
+          SettingsTile(
+            title: l.siriUseWithSiri,
+            subtitle: switch (_siriStatus) {
+                'authorized' => l.siriStatusOn,
+                'denied' || 'restricted' => l.siriStatusOff,
+                _ => l.siriStatusAsk,
+              },
+            trailing: _siriStatus == 'authorized'
+                ? Icon(Icons.check_circle_rounded, color: cs.primary)
+                : FilledButton.tonal(
+                    onPressed: () async {
+                      if (_siriStatus == 'notDetermined') {
+                        await SiriService().requestAuthorization();
+                      } else {
+                        await SiriService().openSystemSettings();
+                      }
+                      await _refreshSiriStatus();
+                    },
+                    child: Text(_siriStatus == 'notDetermined'
+                        ? l.siriAllow
+                        : l.siriOpenSettings),
+                  ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SettingsTile(
+                title: l.siriThingsToSay,
+                subtitle: l.siriExamples,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Text(l.siriShortcutsNote,
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _sleepTimerGroups(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final l = AppLocalizations.of(context)!;
+    return [
+      SettingsGroup(
+        label: l.settingsGroupSleepTriggers,
+        children: [
+          // Browsers and computers have no motion sensor to shake.
+          if (!AppPlatform.lacksPhonePlugins) Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Text(l.shakeDuringSleepTimer, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: 'off', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.shakeOff))),
+                    ButtonSegment(value: 'addTime', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.shakeAddTime))),
+                    ButtonSegment(value: 'resetTimer', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.shakeReset))),
+                  ],
+                  selected: {_shakeMode},
+                  onSelectionChanged: _loaded ? (v) {
+                    setState(() => _shakeMode = v.first);
+                    PlayerSettings.setShakeMode(v.first);
+                    SleepTimerService().restartShakeDetection();
+                  } : null,
+                ),
+              ),
+            ),
+            if (_shakeMode != 'off') ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(l.shakeSensitivity, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                    Text(_shakeSensitivityLabel(l, _shakeSensitivity),
+                      style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.onSurface)),
+                  ],
+                ),
+              ),
+              AbsorbSlider(
+                value: _shakeSensitivityIndex(_shakeSensitivity).toDouble(),
+                min: 0, max: 4, divisions: 4,
+                onChanged: _loaded ? (v) {
+                  final key = _shakeSensitivityKey(v.round());
+                  setState(() => _shakeSensitivity = key);
+                  PlayerSettings.setShakeSensitivity(key);
+                  SleepTimerService().restartShakeDetection();
+                } : null,
+              ),
+              const SizedBox(height: 4),
+            ],
+          ]),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Text(l.buttonDuringSleepTimer, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: 'off', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.shakeOff))),
+                      ButtonSegment(value: 'addTime', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.shakeAddTime))),
+                      ButtonSegment(value: 'resetTimer', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.shakeReset))),
+                    ],
+                    selected: {_sleepButtonMode},
+                    onSelectionChanged: _loaded ? (v) {
+                      setState(() => _sleepButtonMode = v.first);
+                      PlayerSettings.setSleepButtonMode(v.first);
+                    } : null,
+                  ),
+                ),
+              ),
+              if (_sleepButtonMode != 'off')
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Text(l.buttonDuringSleepTimerHint,
+                    style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant.withValues(alpha: 0.7), fontSize: 11)),
+                ),
+            ],
+          ),
+          // Shared by shake and button add-time modes, so it shows
+          // whenever either trigger needs it
+          if ((!AppPlatform.lacksPhonePlugins && _shakeMode == 'addTime') || _sleepButtonMode == 'addTime') ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(l.sleepAddAmount, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                  Text(l.shakeAddsValue(_shakeAddMinutes),
+                    style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.onSurface)),
+                ],
+              ),
+            ),
+            AbsorbSlider(
+              value: _shakeAddMinutes.toDouble(),
+              min: 1, max: 30, divisions: 29,
+              onChanged: _loaded ? (v) {
+                setState(() => _shakeAddMinutes = v.round());
+                PlayerSettings.setShakeAddMinutes(v.round());
+              } : null,
+            ),
+            const SizedBox(height: 4),
+          ],
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupSleepEnd,
+        children: [
+          SettingsSwitchTile(
+            title: l.resetTimerOnPause,
+            subtitle: _resetSleepOnPause
+                  ? l.resetTimerOnPauseOnSubtitle
+                  : l.resetTimerOnPauseOffSubtitle,
+            value: _resetSleepOnPause,
+            onChanged: _loaded ? (v) {
+              setState(() => _resetSleepOnPause = v);
+              PlayerSettings.setResetSleepOnPause(v);
+            } : null,
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Row(children: [
+                  Icon(Icons.replay_rounded, size: 18,
+                    color: _sleepRewindSeconds > 0 ? cs.primary : cs.onSurfaceVariant),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(l.sleepTimerSheetRewindOnSleep,
+                    style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant))),
+                  Text(_rewindLabel(_sleepRewindSeconds, l),
+                    style: tt.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: _sleepRewindSeconds > 0 ? cs.primary : cs.onSurfaceVariant)),
+                ]),
+              ),
+              AbsorbSlider(
+                value: (_sleepRewindSeconds / 60).clamp(0.0, _maxRewindMinutes.toDouble()),
+                min: 0,
+                max: _maxRewindMinutes.toDouble(),
+                divisions: _maxRewindMinutes,
+                onChanged: _loaded ? (v) {
+                  final seconds = (v * 60).round();
+                  setState(() => _sleepRewindSeconds = seconds);
+                  PlayerSettings.setSleepRewindSeconds(seconds);
+                } : null,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(28, 0, 28, 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(l.off, style: TextStyle(color: cs.onSurface.withValues(alpha: 0.3), fontSize: 11)),
+                    Text(l.sleepTimerSheetMinShort(_maxRewindMinutes),
+                      style: TextStyle(color: cs.onSurface.withValues(alpha: 0.3), fontSize: 11)),
+                  ],
+                ),
+              ),
+              if (_sleepRewindSeconds > 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(28, 0, 28, 10),
+                  child: Text(
+                    l.sleepRewindUndoNote(
+                        SleepTimerService.sleepRewindUndoWindow.inMinutes),
+                    style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+                ),
+            ],
+          ),
+          SettingsSwitchTile(
+            title: l.fadeVolumeBeforeSleep,
+            subtitle: _sleepFadeOut
+                  ? l.fadeVolumeOnSubtitleDynamic(_sleepFadeDuration)
+                  : l.fadeVolumeOffSubtitle,
+            value: _sleepFadeOut,
+            onChanged: _loaded ? (v) {
+              setState(() => _sleepFadeOut = v);
+              PlayerSettings.setSleepFadeOut(v).then((_) => HomeWidgetService().republishToWatch());
+            } : null,
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SettingsSwitchTile(
+                title: l.chimeBeforeSleep,
+                subtitle: _sleepChime
+                      ? l.chimeBeforeSleepOnSubtitle
+                      : l.chimeBeforeSleepOffSubtitle,
+                value: _sleepChime,
+                onChanged: _loaded ? (v) {
+                  setState(() => _sleepChime = v);
+                  PlayerSettings.setSleepChime(v).then((_) => HomeWidgetService().republishToWatch());
+                } : null,
+              ),
+              if (_sleepChime) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(children: [
+                    Icon(Icons.volume_down_rounded, size: 18, color: cs.onSurfaceVariant),
+                    Expanded(child: Slider(
+                      value: _sleepChimeVolume,
+                      min: 0.5, max: 3.0, divisions: 10,
+                      label: '${(_sleepChimeVolume * 100 / 3).round()}%',
+                      onChanged: _loaded ? (v) {
+                        setState(() => _sleepChimeVolume = v);
+                        PlayerSettings.setSleepChimeVolume(v);
+                      } : null,
+                      onChangeEnd: (_) => HomeWidgetService().republishToWatch(),
+                    )),
+                    Icon(Icons.volume_up_rounded, size: 18, color: cs.onSurfaceVariant),
+                  ]),
+                ),
+              ],
+            ],
+          ),
+          if (_sleepFadeOut || _sleepChime) ...[
+            SettingsTile(
+              title: l.windDownDuration,
+              subtitle: l.windDownDurationSubtitle(_sleepFadeDuration),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(children: [
+                Text(l.secondsValue(_sleepFadeDuration.toString()), style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                Expanded(child: Slider(
+                  value: _sleepFadeDuration.toDouble(),
+                  min: 10, max: 60, divisions: 10,
+                  label: l.secondsValue(_sleepFadeDuration.toString()),
+                  onChanged: _loaded ? (v) {
+                    setState(() => _sleepFadeDuration = v.round());
+                    PlayerSettings.setSleepFadeDuration(v.round());
+                  } : null,
+                  onChangeEnd: (_) => HomeWidgetService().republishToWatch(),
+                )),
+              ]),
+            ),
+          ],
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupSleepSchedule,
+        children: [
+          // ── Auto Sleep Timer ──
+          SettingsSwitchTile(
+            title: l.autoSleepTimer,
+            subtitle: _autoSleepSettings.enabled
+                  ? l.autoSleepTimerEnabledSubtitle(
+                      _autoSleepSettings.startLabel,
+                      _autoSleepSettings.endLabel,
+                      _autoSleepSettings.useEndOfChapter
+                          ? l.endOfChapterShort
+                          : l.shakeAddsValue(_autoSleepSettings.durationMinutes))
+                  : l.autoSleepTimerOffSubtitle,
+            value: _autoSleepSettings.enabled,
+            onChanged: _loaded ? (v) {
+              final updated = _autoSleepSettings.copyWith(enabled: v);
+              setState(() => _autoSleepSettings = updated);
+              updated.save();
+              SleepTimerService().updateAutoSleepSettings(updated);
+            } : null,
+          ),
+          if (_autoSleepSettings.enabled) ...[
+            // Start time picker
+            SettingsTile(
+              title: l.windowStart,
+              trailing: Text(_autoSleepSettings.startLabel,
+                style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.onSurface)),
+              onTap: () async {
+                final picked = await showTimePicker(
+                  context: context,
+                  initialTime: TimeOfDay(hour: _autoSleepSettings.startHour, minute: _autoSleepSettings.startMinute),
+                );
+                if (picked != null) {
+                  final updated = _autoSleepSettings.copyWith(startHour: picked.hour, startMinute: picked.minute);
+                  setState(() => _autoSleepSettings = updated);
+                  updated.save();
+                  SleepTimerService().updateAutoSleepSettings(updated);
+                }
+              },
+            ),
+            // End time picker
+            SettingsTile(
+              title: l.windowEnd,
+              trailing: Text(_autoSleepSettings.endLabel,
+                style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.onSurface)),
+              onTap: () async {
+                final picked = await showTimePicker(
+                  context: context,
+                  initialTime: TimeOfDay(hour: _autoSleepSettings.endHour, minute: _autoSleepSettings.endMinute),
+                );
+                if (picked != null) {
+                  final updated = _autoSleepSettings.copyWith(endHour: picked.hour, endMinute: picked.minute);
+                  setState(() => _autoSleepSettings = updated);
+                  updated.save();
+                  SleepTimerService().updateAutoSleepSettings(updated);
+                }
+              },
+            ),
+            // End of chapter toggle
+            SettingsSwitchTile(
+              title: l.endOfChapterShort,
+              subtitle: _autoSleepSettings.useEndOfChapter
+                    ? l.endOfChapterOnSubtitle
+                    : l.endOfChapterOffSubtitle,
+              value: _autoSleepSettings.useEndOfChapter,
+              onChanged: _loaded ? (v) {
+                final updated = _autoSleepSettings.copyWith(useEndOfChapter: v);
+                setState(() => _autoSleepSettings = updated);
+                updated.save();
+                SleepTimerService().updateAutoSleepSettings(updated);
+              } : null,
+            ),
+            // Duration slider (only for timed mode)
+            if (!_autoSleepSettings.useEndOfChapter) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(l.timerDuration, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                    Text(l.shakeAddsValue(_autoSleepSettings.durationMinutes),
+                      style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.onSurface)),
+                  ],
+                ),
+              ),
+              AbsorbSlider(
+                value: _autoSleepSettings.durationMinutes.toDouble(),
+                min: 5, max: 120, divisions: 23,
+                onChanged: _loaded ? (v) {
+                  final updated = _autoSleepSettings.copyWith(durationMinutes: v.round());
+                  setState(() => _autoSleepSettings = updated);
+                  updated.save();
+                  SleepTimerService().updateAutoSleepSettings(updated);
+                } : null,
+              ),
+            ],
+            const SizedBox(height: 4),
+          ],
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _downloadsGroups(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final l = AppLocalizations.of(context)!;
+    final lib = context.watch<LibraryProvider>();
+    return [
+      SettingsGroup(
+        label: l.settingsGroupDownloading,
+        children: [
+          if (!AppPlatform.isDesktop)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 12),
+                Text(l.downloadOverWifiOnly, style: settingsRowTitleStyle(context)),
+                const SizedBox(height: 8),
+                SizedBox(width: double.infinity, child: SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: true, label: Text(l.downloadOverWifiOnSubtitle)),
+                    ButtonSegment(value: false, label: Text(l.downloadOverWifiOffSubtitle)),
+                  ],
+                  selected: {_wifiOnlyDownloads},
+                  onSelectionChanged: _loaded ? (v) {
+                    setState(() => _wifiOnlyDownloads = v.first);
+                    PlayerSettings.setWifiOnlyDownloads(v.first);
+                  } : null,
+                )),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 12),
+                Text(l.concurrentDownloads, style: settingsRowTitleStyle(context)),
+                const SizedBox(height: 8),
+                SizedBox(width: double.infinity, child: SegmentedButton<int>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: 1, label: Text('1')),
+                    ButtonSegment(value: 2, label: Text('2')),
+                    ButtonSegment(value: 3, label: Text('3')),
+                    ButtonSegment(value: 4, label: Text('4')),
+                    ButtonSegment(value: 5, label: Text('5')),
+                  ],
+                  selected: {_maxConcurrentDownloads},
+                  onSelectionChanged: (v) {
+                    setState(() => _maxConcurrentDownloads = v.first);
+                    PlayerSettings.setMaxConcurrentDownloads(v.first);
+                  },
+                )),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+          SettingsSwitchTile(
+            title: l.autoDownloadOnWifi,
+            subtitle: _autoDownloadOnStream
+                  ? l.autoDownloadOnWifiOnSubtitle
+                  : l.autoDownloadOnWifiOffSubtitle,
+            value: _autoDownloadOnStream,
+            onInfo: () => _showInfo(l.autoDownloadOnWifiInfoTitle, l.autoDownloadOnWifiInfoContent),
+            onChanged: _loaded ? (v) {
+              setState(() => _autoDownloadOnStream = v);
+              PlayerSettings.setAutoDownloadOnStream(v);
+            } : null,
+          ),
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupAutoDownloads,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SettingsTile(
+                icon: Icons.downloading_rounded,
+                title: l.autoDownload,
+                subtitle: l.autoDownloadSubtitle,
+              ),
+              _buildAutoDownloadSources(lib, l, cs, tt),
+            ],
+          ),
+          SettingsSwitchTile(
+            title: l.settingsAutoDownloadSeries,
+            subtitle: _autoSeriesDownloadDefault
+                  ? l.settingsAutoDownloadSeriesOnSubtitle
+                  : l.settingsAutoDownloadSeriesOffSubtitle,
+            value: _autoSeriesDownloadDefault,
+            onChanged: _loaded ? (v) {
+              setState(() => _autoSeriesDownloadDefault = v);
+              PlayerSettings.setAutoSeriesDownloadDefault(v);
+            } : null,
+          ),
+          if (lib.hasPodcastLibrary)
+            SettingsSwitchTile(
+              title: l.settingsAutoDownloadShows,
+              subtitle: _autoShowDownloadDefault
+                  ? l.settingsAutoDownloadShowsOnSubtitle
+                  : l.settingsAutoDownloadShowsOffSubtitle,
+              value: _autoShowDownloadDefault,
+              onChanged: _loaded ? (v) {
+                setState(() => _autoShowDownloadDefault = v);
+                PlayerSettings.setAutoShowDownloadDefault(v);
+              } : null,
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Text(l.keepNext, style: settingsRowTitleStyle(context)),
+                  _infoIcon(l.keepNextInfoTitle, l.keepNextInfoContent),
+                ]),
+                const SizedBox(height: 8),
+                SizedBox(width: double.infinity, child: SegmentedButton<int>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: 2, label: Text('2')),
+                    ButtonSegment(value: 3, label: Text('3')),
+                    ButtonSegment(value: 4, label: Text('4')),
+                    ButtonSegment(value: 5, label: Text('5')),
+                  ],
+                  selected: {_rollingDownloadCount},
+                  onSelectionChanged: (v) async {
+                    setState(() => _rollingDownloadCount = v.first);
+                    await PlayerSettings.setRollingDownloadCount(v.first);
+                    if (_queueAutoDownload) {
+                      unawaited(lib.syncQueueAutoDownloads());
+                    }
+                  },
+                )),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+          SettingsSwitchTile(
+            title: Wording.of(context).deleteAbsorbedDownloads,
+            subtitle: _rollingDownloadDeleteFinished
+                  ? l.deleteAbsorbedOnSubtitle
+                  : l.deleteAbsorbedOffSubtitle,
+            value: _rollingDownloadDeleteFinished,
+            onInfo: () => _showInfo(Wording.of(context).deleteAbsorbedDownloadsInfoTitle, l.deleteAbsorbedDownloadsInfoContent),
+            onChanged: _loaded ? (v) {
+              setState(() => _rollingDownloadDeleteFinished = v);
+              PlayerSettings.setRollingDownloadDeleteFinished(v)
+                  .then((_) => HomeWidgetService().republishToWatch());
+            } : null,
+          ),
+          if (_rollingDownloadDeleteFinished)
+            SettingsSwitchTile(
+              title: l.deleteFinishedElsewhere,
+              subtitle: l.deleteFinishedElsewhereSubtitle,
+              value: _deleteFinishedElsewhere,
+              onChanged: _loaded ? (v) {
+                setState(() => _deleteFinishedElsewhere = v);
+                PlayerSettings.setDeleteFinishedElsewhere(v);
+                if (v) unawaited(context.read<LibraryProvider>().refreshProgressOnly());
+              } : null,
+            ),
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupStorage,
+        children: [
+          if (!AppPlatform.isIOS && _canPickDownloadLocation)
+          SettingsTile(
+            icon: Icons.folder_outlined,
+            title: l.downloadLocation,
+            subtitle: _downloadLocationLabel,
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _pickDownloadLocation(context, cs, tt),
+          ),
+          if (_totalDownloadSizeBytes > 0 || _deviceTotalBytes > 0) ...[
+            SettingsTile(
+              icon: Icons.data_usage_rounded,
+              title: l.storageUsed,
+              subtitle: [
+                if (_totalDownloadSizeBytes > 0) l.storageUsedByDownloads(_formatBytes(_totalDownloadSizeBytes)),
+                if (_deviceTotalBytes > 0) l.storageFreeOfTotal(_formatBytes(_deviceAvailableBytes), _formatBytes(_deviceTotalBytes)),
+              ].join('\n'),
+            ),
+          ],
+          SettingsTile(
+            icon: Icons.storage_rounded,
+            title: l.manageDownloads,
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const DownloadsScreen())),
+          ),
+          if (!AppPlatform.isDesktop)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 12),
+                Row(children: [
+                  Text(l.streamingCache, style: settingsRowTitleStyle(context)),
+                  _infoIcon(l.streamingCacheInfoTitle, l.streamingCacheInfoContent),
+                ]),
+                const SizedBox(height: 4),
+                Text(
+                  _streamingCacheSizeMb == 0
+                      ? l.streamingCacheOffSubtitle
+                      : l.streamingCacheOnSubtitle(_streamingCacheSizeMb),
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                const SizedBox(height: 8),
+                SizedBox(width: double.infinity, child: SegmentedButton<int>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: 0, label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.streamingCacheOff))),
+                    const ButtonSegment(value: 128, label: FittedBox(fit: BoxFit.scaleDown, child: Text('128 MB'))),
+                    const ButtonSegment(value: 256, label: FittedBox(fit: BoxFit.scaleDown, child: Text('256 MB'))),
+                    const ButtonSegment(value: 512, label: FittedBox(fit: BoxFit.scaleDown, child: Text('512 MB'))),
+                  ],
+                  selected: {_streamingCacheSizeMb},
+                  onSelectionChanged: (v) {
+                    setState(() => _streamingCacheSizeMb = v.first);
+                    PlayerSettings.setStreamingCacheSizeMb(v.first);
+                  },
+                )),
+                if (_streamingCacheSizeMb > 0) ...[
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                    label: Text(l.clearCache),
+                    onPressed: () async {
+                      try {
+                        await AudioPlayer.clearStreamingCache();
+                      } catch (_) {}
+                      if (mounted) {
+                        showOverlayToast(context, l.streamingCacheCleared,
+                            icon: Icons.delete_outline_rounded);
+                      }
+                    },
+                  ),
+                ],
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _libraryGroups(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final l = AppLocalizations.of(context)!;
+    final lib = context.watch<LibraryProvider>();
+    return [
+      SettingsGroup(
+        label: l.settingsGroupBrowsing,
+        children: [
+          SettingsSwitchTile(
+            title: l.homeCardsOpenDetails,
+            subtitle: _homeCardsOpenDetails
+                  ? l.homeCardsOpenDetailsOnSubtitle
+                  : l.homeCardsOpenDetailsOffSubtitle,
+            value: _homeCardsOpenDetails,
+            onChanged: _loaded ? (v) {
+              setState(() => _homeCardsOpenDetails = v);
+              PlayerSettings.setHomeCardsOpenDetails(v);
+            } : null,
+          ),
+          SettingsSwitchTile(
+            title: l.hideEbookOnlyTitles,
+            subtitle: _hideEbookOnly
+                  ? l.hideEbookOnlyOnSubtitle
+                  : l.hideEbookOnlyOffSubtitle,
+            value: _hideEbookOnly,
+            onChanged: _loaded ? (v) {
+              setState(() => _hideEbookOnly = v);
+              PlayerSettings.setHideEbookOnly(v);
+            } : null,
+          ),
+          Consumer<LibraryProvider>(builder: (context, lib, _) {
+            final podcastLibs = lib.libraries
+                .whereType<Map<String, dynamic>>()
+                .where((l) => (l['mediaType'] as String? ?? 'book') == 'podcast')
+                .toList();
+            if (podcastLibs.isEmpty) return const SizedBox.shrink();
+            final currentName = podcastLibs.firstWhere(
+              (p) => p['id'] == _podcastTabLibraryId,
+              orElse: () => podcastLibs.first,
+            )['name'] as String? ?? '';
+            return Column(children: [
+              SettingsSwitchTile(
+                title: l.settingsPodcastTab,
+                subtitle: l.settingsPodcastTabDesc,
+                value: _podcastTabEnabled,
+                onChanged: _loaded ? (v) async {
+                  var libId = _podcastTabLibraryId;
+                  if (v && !podcastLibs.any((p) => p['id'] == libId)) {
+                    libId = podcastLibs.first['id'] as String;
+                    await PlayerSettings.setPodcastTabLibraryId(libId);
+                  }
+                  setState(() {
+                    _podcastTabEnabled = v;
+                    _podcastTabLibraryId = libId;
+                  });
+                  await PlayerSettings.setPodcastTabEnabled(v);
+                } : null,
+              ),
+              if (_podcastTabEnabled && podcastLibs.length > 1)
+                SettingsTile(
+                  title: l.settingsPodcastTabLibrary,
+                  subtitle: currentName,
+                  trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
+                  onTap: () => _pickPodcastTabLibrary(podcastLibs),
+                ),
+            ]);
+          }),
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupBadges,
+        children: [
+          // BookOrbit sends ratings with the book, so the switch
+          // only applies to Audiobookshelf's live Audible lookup.
+          if (!context.read<AuthProvider>().isBookOrbit) ...[
+            SettingsSwitchTile(
+              title: l.audibleRatings,
+              subtitle: _showAudibleRating
+                    ? l.audibleRatingsOnSubtitle
+                    : l.audibleRatingsOffSubtitle,
+              value: _showAudibleRating,
+              onChanged: _loaded ? (v) {
+                setState(() => _showAudibleRating = v);
+                PlayerSettings.setShowAudibleRating(v);
+              } : null,
+            ),
+          ],
+          SettingsSwitchTile(
+            title: l.showGoodreadsButton,
+            subtitle: _showGoodreadsButton
+                  ? l.showGoodreadsOnSubtitle
+                  : l.showGoodreadsOffSubtitle,
+            value: _showGoodreadsButton,
+            onChanged: _loaded ? (v) {
+              setState(() => _showGoodreadsButton = v);
+              PlayerSettings.setShowGoodreadsButton(v);
+            } : null,
+          ),
+          SettingsSwitchTile(
+            title: l.showExplicitBadge,
+            subtitle: _showExplicitBadge
+                  ? l.showExplicitBadgeOnSubtitle
+                  : l.showExplicitBadgeOffSubtitle,
+            value: _showExplicitBadge,
+            onChanged: _loaded ? (v) {
+              setState(() => _showExplicitBadge = v);
+              PlayerSettings.setShowExplicitBadge(v);
+            } : null,
+          ),
+          SettingsSwitchTile(
+            title: l.showEbookBadge,
+            subtitle: _showEbookBadge
+                  ? l.showEbookBadgeOnSubtitle
+                  : l.showEbookBadgeOffSubtitle,
+            value: _showEbookBadge,
+            onChanged: _loaded ? (v) {
+              setState(() => _showEbookBadge = v);
+              PlayerSettings.setShowEbookBadge(v);
+            } : null,
+          ),
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupLibraries,
+        children: [
+          if (lib.libraries.length > 1) ...[
+            ...lib.libraries
+              .map((library) {
+              final id = library['id'] as String;
+              final name = library['name'] as String? ?? l.libraryFallback;
+              final mediaType = library['mediaType'] as String? ?? 'book';
+              final isSelected = id == lib.selectedLibraryId;
+              return SettingsTile(
+                icon: mediaType == 'podcast' ? Icons.podcasts_rounded : Icons.auto_stories_rounded,
+                iconColor: isSelected ? cs.primary : null,
+                title: name,
+                trailing: isSelected ? Icon(Icons.check_circle_rounded, color: cs.primary) : null,
+                onTap: () { if (!isSelected) lib.selectLibrary(id); },
+              );
+            }),
+          ],
+          if (_curLibId != null) Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+              child: Text(
+                l.currentLibrarySettingsTitle(lib.selectedLibrary?['name'] as String? ?? l.libraryFallback),
+                style: tt.titleSmall,
+              ),
+            ),
+            InkWell(
+              onTap: _loaded ? () => _pickCurrentLibraryCoverShape() : null,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Row(children: [
+                  Expanded(child: Text(l.coverShapeLabel, style: settingsRowTitleStyle(context))),
+                  Text(_coverShapeValueLabel(l, _curLibCoverShape),
+                      style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                  Icon(Icons.chevron_right_rounded,
+                      color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+                ]),
+              ),
+            ),
+            InkWell(
+              onTap: _loaded ? () => _pickCurrentLibrarySubtitles() : null,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Row(children: [
+                  Expanded(child: Text(l.subtitleVisibilityLabel, style: settingsRowTitleStyle(context))),
+                  Text(_subtitleVisibilityValueLabel(l, _curLibSubtitles),
+                      style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                  Icon(Icons.chevron_right_rounded,
+                      color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+                ]),
+              ),
+            ),
+            SettingsSwitchTile(
+              title: l.currentLibrarySkipOverride,
+              subtitle: _curLibSkipOverride
+                    ? l.currentLibrarySkipOverrideOnSubtitle
+                    : l.currentLibrarySkipOverrideOffSubtitle,
+              value: _curLibSkipOverride,
+              onChanged: _loaded ? (v) {
+                setState(() => _curLibSkipOverride = v);
+                if (v) {
+                  PlayerSettings.setSkipOverride(_curLibId!,
+                      forward: _curLibSkipForward, back: _curLibSkipBack);
+                } else {
+                  PlayerSettings.setSkipOverride(_curLibId!, forward: null, back: null);
+                }
+              } : null,
+            ),
+            if (_curLibSkipOverride) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(l.currentLibrarySkipBack, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                    Text(l.secondsValue(_curLibSkipBack.toString()), style: tt.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600, color: cs.onSurface)),
+                  ],
+                ),
+              ),
+              AbsorbSlider(
+                value: _curLibSkipBack.toDouble(),
+                min: 5, max: 60, divisions: 11,
+                onChanged: _loaded ? (v) {
+                  setState(() => _curLibSkipBack = v.round());
+                  PlayerSettings.setSkipOverride(_curLibId!,
+                      forward: _curLibSkipForward, back: v.round());
+                } : null,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(l.currentLibrarySkipForward, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                    Text(l.secondsValue(_curLibSkipForward.toString()), style: tt.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600, color: cs.onSurface)),
+                  ],
+                ),
+              ),
+              AbsorbSlider(
+                value: _curLibSkipForward.toDouble(),
+                min: 5, max: 60, divisions: 11,
+                onChanged: _loaded ? (v) {
+                  setState(() => _curLibSkipForward = v.round());
+                  PlayerSettings.setSkipOverride(_curLibId!,
+                      forward: v.round(), back: _curLibSkipBack);
+                } : null,
+              ),
+            ],
+            SettingsSwitchTile(
+              title: l.currentLibrarySpeedOverride,
+              subtitle: _curLibSpeedOverride
+                    ? l.currentLibrarySpeedOverrideOnSubtitle
+                    : l.currentLibrarySpeedOverrideOffSubtitle,
+              value: _curLibSpeedOverride,
+              onChanged: _loaded ? (v) {
+                setState(() => _curLibSpeedOverride = v);
+                PlayerSettings.setSpeedOverride(_curLibId!, v ? _curLibSpeed : null);
+              } : null,
+            ),
+            if (_curLibSpeedOverride) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(l.currentLibrarySpeed, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                    Text(l.speedValue(_curLibSpeed.toStringAsFixed(2)), style: tt.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600, color: cs.onSurface)),
+                  ],
+                ),
+              ),
+              AbsorbSlider(
+                value: _curLibSpeed,
+                min: 0.5, max: 5.0, divisions: 90,
+                onChanged: _loaded ? (v) {
+                  final s = (v * 20).round() / 20.0;
+                  setState(() => _curLibSpeed = s);
+                  PlayerSettings.setSpeedOverride(_curLibId!, s);
+                } : null,
+              ),
+            ],
+          ]),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _permissionsGroups(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
+    return [
+      SettingsGroup(
+        children: [
+          SettingsTile(
+            icon: Icons.notifications_outlined,
+            title: l.notifications,
+            subtitle: l.notificationsSubtitle,
+            trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
+            onTap: () async {
+              final status = await Permission.notification.status;
+              if (status.isGranted) {
+                if (mounted) {
+                  showOverlayToast(context, l.notificationsAlreadyEnabled,
+                      icon: Icons.notifications_active_outlined);
+                }
+              } else {
+                final result = await Permission.notification.request();
+                if (result.isPermanentlyDenied && mounted) await openAppSettings();
+              }
+            },
+          ),
+          if (AppPlatform.isMobile) ...[
+          SettingsTile(
+            icon: Icons.notifications_active_outlined,
+            title: l.settingsEpisodeNotifs,
+            subtitle: '${l.settingsEpisodeNotifsDesc} - ${_episodeNotifLabel(l)}',
+            trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
+            onTap: _loaded ? _pickEpisodeNotifInterval : null,
+          ),
+          ],
+          if (AppPlatform.isAndroid) ...[
+          SettingsTile(
+            icon: Icons.battery_saver_outlined,
+            title: l.unrestrictedBattery,
+            subtitle: l.unrestrictedBatterySubtitle,
+            trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
+            onTap: () async {
+              final status = await Permission.ignoreBatteryOptimizations.status;
+              if (status.isGranted) {
+                if (mounted) {
+                  showOverlayToast(context, l.batteryAlreadyUnrestricted,
+                      icon: Icons.battery_saver_outlined);
+                }
+              } else {
+                final result = await Permission.ignoreBatteryOptimizations.request();
+                if (result.isPermanentlyDenied && mounted) await openAppSettings();
+              }
+            },
+          ),
+          ],
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _issuesGroups(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
+    final auth = context.watch<AuthProvider>();
+    return [
+      SettingsGroup(
+        label: l.settingsGroupHelp,
+        children: [
+          SettingsTile(
+            icon: Icons.lightbulb_outline_rounded,
+            title: l.showTipsAgain,
+            subtitle: l.showTipsAgainSubtitle,
+            onTap: () async {
+              await FeatureHint.resetAll();
+              if (!mounted) return;
+              showOverlayToast(context, l.tipsRestored,
+                  icon: Icons.lightbulb_outline_rounded);
+              // Re-trigger the welcome dialog without an app
+              // restart. resetAll() already cleared the flag.
+              WelcomeSheet.showIfNeeded(context);
+            },
+          ),
+          SettingsSwitchTile(
+            icon: Icons.new_releases_outlined,
+            title: l.settingsWhatsNew,
+            subtitle: l.settingsWhatsNewSubtitle,
+            value: _whatsNewOn,
+            onChanged: (v) {
+              setState(() => _whatsNewOn = v);
+              WhatsNewPrompt.setEnabled(v);
+            },
+          ),
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupContact,
+        children: [
+          SettingsTile(
+            icon: Icons.bug_report_outlined,
+            title: l.bugsAndFeatureRequests,
+            subtitle: l.bugsAndFeatureRequestsSubtitle,
+            trailing: Icon(Icons.open_in_new_rounded,
+                size: 18, color: cs.onSurfaceVariant),
+            onTap: () => launchUrl(
+                Uri.parse('https://github.com/pounat/absorb/issues'),
+                mode: LaunchMode.externalApplication),
+          ),
+          SettingsTile(
+            icon: Icons.discord,
+            title: l.joinDiscord,
+            subtitle: l.joinDiscordSubtitle,
+            trailing: Icon(Icons.open_in_new_rounded,
+                size: 18, color: cs.onSurfaceVariant),
+            onTap: () => launchUrl(
+                Uri.parse('https://discord.gg/vkEg8w7RUd'),
+                mode: LaunchMode.externalApplication),
+          ),
+          SettingsTile(
+            icon: Icons.email_outlined,
+            title: l.contact,
+            subtitle: l.contactSubtitle,
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () {
+              LogService().contactEmail(
+                serverVersion: auth.serverVersion,
+              );
+            },
+          ),
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupLogs,
+        children: [
+          SettingsSwitchTile(
+            title: l.enableLogging,
+            subtitle: _loggingEnabled
+                  ? l.enableLoggingOnSubtitle
+                  : l.enableLoggingOffSubtitle,
+            value: _loggingEnabled,
+            onChanged: _loaded ? (v) {
+              setState(() => _loggingEnabled = v);
+              PlayerSettings.setLoggingEnabled(v);
+              showOverlayToast(
+                context,
+                v
+                    ? l.loggingEnabledSnackbar
+                    : l.loggingDisabledSnackbar,
+                icon: Icons.article_outlined,
+              );
+            } : null,
+          ),
+          if (_loggingEnabled && LogService().enabled) ...[
+            SettingsTile(
+              icon: Icons.attach_file_rounded,
+              title: l.sendLogs,
+              subtitle: l.sendLogsSubtitle,
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () async {
+                try {
+                  await LogService().shareLogs(
+                    serverVersion: auth.serverVersion,
+                    sharePositionOrigin: shareOriginFor(context),
+                  );
+                } catch (e) {
+                  if (mounted) {
+                    showOverlayToast(
+                      context,
+                      l.failedToShare(e.toString()),
+                      icon: Icons.error_outline_rounded,
+                    );
+                  }
+                }
+              },
+            ),
+            SettingsTile(
+              icon: Icons.delete_outline_rounded,
+              title: l.clearLogs,
+              onTap: () async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text(l.clearLogsQuestion),
+                    content: Text(l.clearLogsContent),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
+                      TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l.clear)),
+                    ],
+                  ),
+                );
+                if (confirmed != true || !mounted) return;
+                await LogService().clearLogs();
+                if (mounted) {
+                  showOverlayToast(context, l.logsCleared,
+                      icon: Icons.delete_outline_rounded);
+                }
+              },
+            ),
+          ],
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _advancedGroups(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
+    final auth = context.watch<AuthProvider>();
+    return [
+      SettingsGroup(
+        label: l.settingsGroupConnection,
+        children: [
+          // The page origin is the server and the browser owns TLS, so
+          // neither a LAN switch nor a certificate override applies.
+          if (!AppPlatform.isWeb) ...[
+          SettingsSwitchTile(
+            title: l.localServer,
+            subtitle: _localServerEnabled
+                  ? (auth.useLocalServer
+                      ? l.localServerOnConnectedSubtitle
+                      : l.localServerOnRemoteSubtitle)
+                  : l.localServerOffSubtitle,
+            value: _localServerEnabled,
+            onInfo: () => _showInfo(l.localServerInfoTitle, l.localServerInfoContent),
+            onChanged: _loaded ? (v) {
+              setState(() => _localServerEnabled = v);
+              auth.setLocalServerConfig(enabled: v, url: _localServerUrl);
+            } : null,
+          ),
+          if (_localServerEnabled) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: TextField(
+                controller: _localServerController,
+                decoration: InputDecoration(
+                  labelText: l.localServerUrlLabel,
+                  hintText: l.localServerUrlHint,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onSubmitted: (_) => _saveLocalServerUrl(auth, l),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: Text(l.setTooltip),
+                  onPressed: () => _saveLocalServerUrl(auth, l),
+                ),
+              ),
+            ),
+            if (auth.useLocalServer) ...[
+              SettingsTile(
+                icon: Icons.check_circle_rounded,
+                iconColor: Colors.greenAccent.shade400,
+                title: l.localServerOnConnectedSubtitle,
+                subtitle: _localServerUrl,
+              ),
+            ],
+          ],
+          SettingsSwitchTile(
+            title: l.trustAllCertificates,
+            subtitle: _trustAllCerts
+                  ? l.trustAllCertificatesOnSubtitle
+                  : l.trustAllCertificatesOffSubtitle,
+            value: _trustAllCerts,
+            onInfo: () => _showInfo(l.trustAllCertificatesInfoTitle, l.trustAllCertificatesInfoContent),
+            onChanged: _loaded ? (v) async {
+              setState(() => _trustAllCerts = v);
+              await PlayerSettings.setTrustAllCerts(v);
+              applyTrustAllCerts(v);
+            } : null,
+          ),
+          ],
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupApp,
+        children: [
+          // The workspace has no bottom tabs to hold.
+          if (!isDesktopWorkspace(context))
+            SettingsTile(
+              title: l.navHoldSettingTitle,
+              subtitle: l.navHoldSettingSubtitle,
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: _showNavHoldDialog,
+            ),
+          if (AppPlatform.isAndroid) ...[
+            SettingsSwitchTile(
+              title: l.mp3IndexSeeking,
+              subtitle: _mp3IndexSeeking
+                    ? l.mp3IndexSeekingOnSubtitle
+                    : l.mp3IndexSeekingOffSubtitle,
+              value: _mp3IndexSeeking,
+              onInfo: () => _showInfo(l.mp3IndexSeekingInfoTitle, l.mp3IndexSeekingInfoContent),
+              onChanged: _loaded ? (v) {
+                setState(() => _mp3IndexSeeking = v);
+                PlayerSettings.setMp3IndexSeeking(v);
+              } : null,
+            ),
+          ],
+          if (UpdateCheckerService.updatesFromGitHub) ...[
+            SettingsSwitchTile(
+              title: l.includePreReleases,
+              subtitle: _includePreReleases
+                    ? l.includePreReleasesOnSubtitle
+                    : l.includePreReleasesOffSubtitle,
+              value: _includePreReleases,
+              onInfo: () => _showInfo(l.preReleaseUpdatesInfoTitle, l.preReleaseUpdatesInfoContent),
+              onChanged: _loaded ? (v) async {
+                setState(() => _includePreReleases = v);
+                await PlayerSettings.setIncludePreReleases(v);
+              } : null,
+            ),
+          ],
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupTools,
+        children: [
+          if (_bookRequestsOn) ...[
+            SettingsTile(
+              icon: Icons.playlist_add_rounded,
+              title: l.breqTitle,
+              subtitle: l.breqSettingsSubtitle,
+              trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+              onTap: () => BookRequestsScreen.open(context, openList: true),
+            ),
+          ],
+          SettingsTile(
+            icon: Icons.menu_book_rounded,
+            title: l.adminRmab,
+            subtitle: ((_rmabBaseUrl ?? '').isNotEmpty && (_rmabApiToken ?? '').isNotEmpty)
+                  ? l.adminRmabConnected
+                  : l.adminRmabAskAdmin,
+            trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+            onTap: _openRmabSheetFromSettings,
+          ),
+          SettingsTile(
+            icon: Icons.auto_stories_rounded,
+            title: l.readAlong,
+            subtitle: l.readAlongSettingsSubtitle,
+            trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+            onTap: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => const ReadAlongSettingsScreen())),
+          ),
+          // Transcription runs on-device; the web build only has a stub.
+          if (!AppPlatform.isWeb) ...[
+          SettingsTile(
+            icon: Icons.record_voice_over_rounded,
+            title: l.transcriptionTitle,
+            subtitle: l.transcriptionAdvancedSubtitle,
+            trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+            onTap: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => const TranscriptionSettingsScreen())),
+          ),
+          ],
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _playbackGroups(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final l = AppLocalizations.of(context)!;
+    final r = _rewindSettings;
+
+    void info(String title, String body) => showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(title),
+            content: Text(body),
+            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.gotIt))],
+          ),
+        );
+
+    AutoRewindSettings rewind({bool? enabled, double? min, double? max, double? delay, bool? barrier, bool? sessionStart}) =>
+        AutoRewindSettings(
+          enabled: enabled ?? r.enabled,
+          minRewind: min ?? r.minRewind,
+          maxRewind: max ?? r.maxRewind,
+          activationDelay: delay ?? r.activationDelay,
+          chapterBarrier: barrier ?? r.chapterBarrier,
+          sessionStartRewind: sessionStart ?? r.sessionStartRewind,
+        );
+
+    Widget step(IconData icon, VoidCallback? onTap) => IconButton.filledTonal(
+          onPressed: onTap,
+          icon: Icon(icon, size: 20),
+          visualDensity: VisualDensity.compact,
+        );
+
+    Widget hint(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(4, 2, 4, 6),
+          child: Text(text, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant, height: 1.35)),
+        );
+
+    bool isSpeed(double s) => (_defaultSpeed - s).abs() < 0.01;
+
+    return [
+      ..._playerGroups(context),
+      SettingsGroup(
+        label: l.settingsGroupSpeed,
+        children: [
+          SettingsSliderTile(
+            title: l.defaultSpeed,
+            value: l.speedValue(_defaultSpeed.toStringAsFixed(2)),
+            subtitle: l.defaultSpeedSubtitle,
+            slider: Row(children: [
+              step(Icons.remove_rounded, _loaded ? () => _setDefaultSpeed(_defaultSpeed - 0.05) : null),
+              Expanded(
+                child: AbsorbSlider(
+                  value: _defaultSpeed,
+                  min: 0.5,
+                  max: 5.0,
+                  divisions: 90,
+                  onChanged: _loaded ? _setDefaultSpeed : null,
+                ),
+              ),
+              step(Icons.add_rounded, _loaded ? () => _setDefaultSpeed(_defaultSpeed + 0.05) : null),
+            ]),
+            below: Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final s in const [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 5.0])
+                    ChoiceChip(
+                      label: Text(l.speedValue(s.toString())),
+                      selected: isSpeed(s),
+                      showCheckmark: false,
+                      shape: const StadiumBorder(),
+                      side: BorderSide.none,
+                      backgroundColor: cs.surfaceContainerHighest,
+                      selectedColor: cs.primary,
+                      labelStyle: TextStyle(
+                        fontSize: 12,
+                        fontWeight: isSpeed(s) ? FontWeight.w700 : FontWeight.w500,
+                        color: isSpeed(s) ? cs.onPrimary : cs.onSurface,
+                      ),
+                      onSelected: _loaded ? (_) => _setDefaultSpeed(s) : null,
+                    ),
+                ],
+              ),
+            ),
+          ),
+          SettingsTile(
+            icon: Icons.refresh_rounded,
+            title: l.resetSpeedPresets,
+            subtitle: l.resetSpeedPresetsSubtitle,
+            onTap: () async {
+              await PlayerSettings.resetSpeedPresets();
+              if (!context.mounted) return;
+              showOverlayToast(context, l.speedPresetsReset, icon: Icons.refresh_rounded);
+            },
+          ),
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupSkipping,
+        children: [
+          SettingsSliderTile(
+            title: l.skipBack,
+            value: l.secondsValue(_backSkip.toString()),
+            slider: AbsorbSlider(
+              value: _backSkip.toDouble(),
+              min: 5,
+              max: 60,
+              divisions: 11,
+              onChanged: _loaded
+                  ? (v) {
+                      setState(() => _backSkip = v.round());
+                      PlayerSettings.setBackSkip(v.round());
+                    }
+                  : null,
+            ),
+          ),
+          SettingsSliderTile(
+            title: l.skipForward,
+            value: l.secondsValue(_forwardSkip.toString()),
+            slider: AbsorbSlider(
+              value: _forwardSkip.toDouble(),
+              min: 5,
+              max: 60,
+              divisions: 11,
+              onChanged: _loaded
+                  ? (v) {
+                      setState(() => _forwardSkip = v.round());
+                      PlayerSettings.setForwardSkip(v.round());
+                    }
+                  : null,
+            ),
+            below: AppPlatform.isIOS ? hint(l.iosLockScreenSkipHint) : null,
+          ),
+          SettingsSwitchTile(
+            title: l.chapterBarrierOnRewind,
+            subtitle: _skipChapterBarrier ? l.chapterBarrierOnRewindOnSubtitle : l.chapterBarrierOnRewindOffSubtitle,
+            value: _skipChapterBarrier,
+            onInfo: () => info(l.chapterBarrierInfoTitle, l.chapterBarrierInfoContent),
+            onChanged: _loaded
+                ? (v) {
+                    setState(() => _skipChapterBarrier = v);
+                    PlayerSettings.setSkipChapterBarrier(v);
+                  }
+                : null,
+          ),
+          // Long skip pair (GH #242)
+          SettingsSwitchTile(
+            title: l.longSkipButtons,
+            subtitle: _longSkipButtons ? l.longSkipButtonsOnSubtitle : l.longSkipButtonsOffSubtitle,
+            value: _longSkipButtons,
+            onChanged: _loaded
+                ? (v) {
+                    setState(() => _longSkipButtons = v);
+                    PlayerSettings.setLongSkipButtons(v);
+                  }
+                : null,
+          ),
+          if (_longSkipButtons) ...[
+            if (_loaded && !_chapterButtonsOnBar)
+              SettingsTile(
+                icon: Icons.lightbulb_outline_rounded,
+                title: l.chapterButtonsOnBarHint,
+                subtitle: l.chapterButtonsOnBarHintSubtitle,
+                trailing: FilledButton.tonal(
+                  onPressed: () {
+                    setState(() => _chapterButtonsOnBar = true);
+                    PlayerSettings.setChapterButtonsOnBar(true);
+                  },
+                  child: Text(l.chapterButtonsOnBarHintAction),
+                ),
+              ),
+            SettingsSliderTile(
+              title: l.longSkipBack,
+              value: l.minutesValue(_longBackSkip ~/ 60),
+              slider: AbsorbSlider(
+                value: (_longBackSkip ~/ 60).toDouble(),
+                min: 1,
+                max: 10,
+                divisions: 9,
+                onChanged: _loaded
+                    ? (v) {
+                        setState(() => _longBackSkip = v.round() * 60);
+                        PlayerSettings.setLongBackSkip(v.round() * 60);
+                      }
+                    : null,
+              ),
+            ),
+            SettingsSliderTile(
+              title: l.longSkipForward,
+              value: l.minutesValue(_longForwardSkip ~/ 60),
+              slider: AbsorbSlider(
+                value: (_longForwardSkip ~/ 60).toDouble(),
+                min: 1,
+                max: 10,
+                divisions: 9,
+                onChanged: _loaded
+                    ? (v) {
+                        setState(() => _longForwardSkip = v.round() * 60);
+                        PlayerSettings.setLongForwardSkip(v.round() * 60);
+                      }
+                    : null,
+              ),
+            ),
+          ],
+        ],
+      ),
+      SettingsGroup(
+        label: l.settingsGroupRewind,
+        children: [
+          SettingsSwitchTile(
+            title: l.autoRewindOnResume,
+            subtitle: r.enabled
+                ? l.autoRewindOnSubtitleFormat(r.minRewind.round().toString(), r.maxRewind.round().toString())
+                : l.autoRewindOffSubtitle,
+            value: r.enabled,
+            onChanged: _loaded ? (v) => _saveRewind(rewind(enabled: v)) : null,
+          ),
+          if (r.enabled) ...[
+            SettingsSliderTile(
+              title: l.rewindRange,
+              value: l.rewindRangeValue(r.minRewind.round().toString(), r.maxRewind.round().toString()),
+              slider: AbsorbRangeSlider(
+                values: RangeValues(r.minRewind, r.maxRewind),
+                min: 0,
+                max: 60,
+                divisions: 60,
+                onChanged: (v) => _saveRewind(rewind(min: v.start, max: v.end)),
+              ),
+            ),
+            SettingsSliderTile(
+              title: l.rewindAfterPausedFor,
+              value: r.activationDelay == 0
+                  ? l.rewindAnyPause
+                  : l.rewindActivationDelayValue(r.activationDelay.round().toString()),
+              slider: AbsorbSlider(
+                value: r.activationDelay,
+                min: 0,
+                max: 10,
+                divisions: 10,
+                onChanged: (v) => _saveRewind(rewind(delay: v)),
+              ),
+              below: hint(r.activationDelay == 0
+                  ? l.rewindAlwaysDescription
+                  : l.rewindAfterDescription(r.activationDelay.round().toString())),
+            ),
+            SettingsSwitchTile(
+              title: l.chapterBarrier,
+              subtitle: l.chapterBarrierSubtitle,
+              value: r.chapterBarrier,
+              onChanged: (v) => _saveRewind(rewind(barrier: v)),
+            ),
+            SettingsSwitchTile(
+              title: l.rewindOnSessionStart,
+              subtitle: r.sessionStartRewind
+                  ? l.rewindOnSessionStartOnSubtitle(r.maxRewind.round().toString())
+                  : l.autoRewindOffSubtitle,
+              value: r.sessionStartRewind,
+              onInfo: () => info(l.rewindOnSessionStart, l.rewindOnSessionStartInfoContent),
+              onChanged: (v) => _saveRewind(rewind(sessionStart: v)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.preview, style: tt.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+                  const SizedBox(height: 4),
+                  ..._buildRewindPreviews(cs, tt, l),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    ];
   }
 
   List<Widget> _buildRewindPreviews(ColorScheme cs, TextTheme tt, AppLocalizations l) {
@@ -5646,7 +6417,7 @@ class SettingsScreenState extends State<SettingsScreen> {
           Text(isSkipped ? '→ ${l.rewindNoRewind}' : '→ ${l.rewindSeconds(rewind.toStringAsFixed(1))}',
             style: tt.bodySmall?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: isSkipped ? cs.onSurfaceVariant.withValues(alpha: 0.3) : cs.primary)),
+                color: isSkipped ? cs.onSurfaceVariant.withValues(alpha: 0.3) : cs.onSurface)),
         ],
       ),
     );
@@ -5666,7 +6437,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final api = context.read<AuthProvider>().apiService;
     final legacyCount = dl.legacyExternalDownloads.length;
 
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       backgroundColor: cs.surface,
       shape: const RoundedRectangleBorder(
@@ -5694,12 +6465,12 @@ class SettingsScreenState extends State<SettingsScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: cs.primaryContainer.withValues(alpha: 0.15),
+                color: cs.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: cs.primary.withValues(alpha: 0.2)),
+                border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.2)),
               ),
               child: Row(children: [
-                Icon(Icons.folder_rounded, color: cs.primary, size: 20),
+                Icon(Icons.folder_rounded, color: cs.onSurfaceVariant, size: 20),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -5707,7 +6478,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       Text(l.currentLocation,
                         style: tt.labelSmall?.copyWith(
-                          color: cs.primary, fontWeight: FontWeight.w600)),
+                          color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 2),
                       Text(_downloadLocationLabel,
                         style: tt.bodySmall?.copyWith(color: cs.onSurface),
@@ -5806,6 +6577,26 @@ class SettingsScreenState extends State<SettingsScreen> {
                 label: Text(l.chooseFolder),
                 onPressed: () async {
                   Navigator.pop(ctx);
+                  if (AppPlatform.isWindows) {
+                    final picked = await FilePicker.platform.getDirectoryPath(
+                        initialDirectory: _downloadLocationLabel);
+                    if (picked == null) return;
+                    if (!await DownloadService.canWriteTo(picked)) {
+                      if (mounted) {
+                        showOverlayToast(context, l.cannotWriteToFolder,
+                            icon: Icons.error_outline_rounded);
+                      }
+                      return;
+                    }
+                    await dl.setCustomDownloadFolder(picked);
+                    final label = await dl.downloadLocationLabel;
+                    if (mounted) {
+                      setState(() => _downloadLocationLabel = label);
+                      showOverlayToast(context, l.downloadLocationSetTo(label),
+                          icon: Icons.folder_outlined);
+                    }
+                    return;
+                  }
                   // Storage Access Framework: the user grants a folder through
                   // the system picker, no storage permission needed.
                   Uri? treeUri;
@@ -5847,8 +6638,23 @@ class SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 8),
 
+            if (AppPlatform.isWindows) ...[
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.open_in_new_rounded),
+                  label: Text(l.openFolder),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    dl.openDownloadFolder();
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+
             // Reset to default button
-            if (dl.customDownloadUri != null)
+            if (dl.customDownloadUri != null || dl.customDownloadFolder != null)
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
@@ -5856,7 +6662,11 @@ class SettingsScreenState extends State<SettingsScreen> {
                   label: Text(l.resetToDefault),
                   onPressed: () async {
                     Navigator.pop(ctx);
-                    await dl.setCustomDownloadUri(null);
+                    if (AppPlatform.isWindows) {
+                      await dl.setCustomDownloadFolder(null);
+                    } else {
+                      await dl.setCustomDownloadUri(null);
+                    }
                     final label = await dl.downloadLocationLabel;
                     if (mounted) {
                       setState(() => _downloadLocationLabel = label);
@@ -5880,7 +6690,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   Future<void> _uploadSyncNow(AppLocalizations l) async {
     if (_syncUploading) return;
     _syncUploading = true;
-    HapticFeedback.mediumImpact();
+    Haptics.medium();
     try {
       final result =
           await SettingsSyncService().pushIfChanged(ignoreBackoff: true);
@@ -6035,7 +6845,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                 ])),
               ]),
             ),
-          if ((!auth.isBookOrbit || auth.canChangeBookOrbitPassword) && !auth.bookOrbitSignedInWithKey) ...[
+          if (!auth.isBookOrbit || auth.canChangeBookOrbitPassword) ...[
           InkWell(
             onTap: () {
               Navigator.pop(ctx);
@@ -6344,7 +7154,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   void _accountOptions(BuildContext context, SavedAccount account) {
     final cs = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       backgroundColor: cs.surfaceContainerHigh,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
@@ -6354,7 +7164,7 @@ class SettingsScreenState extends State<SettingsScreen> {
           decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(2)))),
         const SizedBox(height: 8),
         ListTile(
-          leading: Icon(Icons.dns_rounded, color: cs.primary),
+          leading: Icon(Icons.dns_rounded, color: cs.onSurfaceVariant),
           title: Text(l.editServerConnectionAction),
           onTap: () { Navigator.pop(ctx); _editServerConnection(context, account); }),
         ListTile(

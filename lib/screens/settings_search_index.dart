@@ -1,6 +1,9 @@
 import '../utils/app_platform.dart';
+import '../utils/desktop_workspace.dart';
+import '../utils/wallpaper_color.dart';
 import 'package:flutter/widgets.dart';
 import '../l10n/app_localizations.dart';
+import '../services/update_checker_service.dart';
 import '../services/wording.dart';
 
 class SettingSearchEntry {
@@ -11,28 +14,62 @@ class SettingSearchEntry {
   const SettingSearchEntry(this.sectionId, this.sectionTitle, this.title, this.extras);
 }
 
-List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
+/// [expressive] is whether Expressive shapes is on, [background] is 'glow',
+/// 'tonal' or 'flat', and [eink] whether E-ink is on. Each has rows the others
+/// don't, and only the ones on the page now are listed. [ownColor] is whether
+/// the app color is one the user picked.
+List<SettingSearchEntry> settingsSearchEntries(
+  BuildContext context, {
+  bool expressive = false,
+  String background = 'glow',
+  bool eink = false,
+  bool ownColor = false,
+  bool podcasts = false,
+}) {
   final l = AppLocalizations.of(context)!;
   final w = Wording.of(context);
+  final desktop = isDesktopWorkspace(context);
+  final tonal = !eink && background == 'tonal';
+  final einkOffered = !AppPlatform.lacksPhonePlugins || eink;
   return [
     // ── Appearance ──
-    SettingSearchEntry('Appearance', l.sectionAppearance, l.languageLabel, [l.languageSystemDefault]),
+    SettingSearchEntry('General', l.sectionGeneral, l.languageLabel, [l.languageSystemDefault]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.themeLabel, [l.themeDark, l.themeLight, l.themeAuto]),
-    SettingSearchEntry('Appearance', l.sectionAppearance, l.flatBackgroundLabel, [l.flatBackgroundSubtitle]),
-    SettingSearchEntry('Appearance', l.sectionAppearance, l.einkModeLabel, [l.einkModeSubtitle]),
-    SettingSearchEntry('Appearance', l.sectionAppearance, l.backgroundIntensityLabel, const []),
-    SettingSearchEntry('Appearance', l.sectionAppearance, l.colorSourceLabel, [l.colorSourceDynamic, l.colorSourceManual, l.colorSourceManualDescription, l.colorSourceCoverDescription, l.colorSourceCustom]),
-    SettingSearchEntry('Appearance', l.sectionAppearance, l.useColorEverywhereLabel, [l.useColorEverywhereSubtitle]),
-    SettingSearchEntry('Appearance', l.sectionAppearance, l.startScreenLabel, [l.startScreenSubtitle, l.startScreenHome, l.startScreenLibrary, w.startScreenAbsorb, l.startScreenStats]),
+    if (AppPlatform.isWindows)
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.windowBackground, [l.windowBackgroundSubtitle, l.windowBackgroundMica, l.windowBackgroundFrosted]),
+    if (!eink && !AppPlatform.isTv)
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.expressiveShapesLabel, [l.expressiveShapesOnSubtitle, l.expressiveShapesOffSubtitle, l.materialExpressiveLabel]),
+    if (einkOffered)
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.einkModeLabel, [l.einkModeSubtitle]),
+    if (!eink)
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.backgroundLabel, [l.appStyleGlow, l.appStyleTonal, l.backgroundPlain, l.appStyleGlowDescription, l.appStyleTonalDescription, l.flatBackgroundSubtitle]),
+    if (tonal)
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.tonalStrengthLabel, const []),
+    if (!desktop && !eink && (!tonal || AppPlatform.isTv))
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.bookCardsBackground, [l.bookCardsBackgroundSubtitle, l.cardBackground, l.cardBackgroundBlurred, l.cardBackgroundGradient, l.cardBackgroundHydroDip, l.cardBackgroundSoak, l.cardBackgroundSoakIn, l.cardBackgroundTonal, l.cardBackgroundSolid, l.off]),
+    if (!eink && background == 'glow')
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.glowStrengthLabel, const []),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.appColorLabel, [if (tonal) ...[l.appColorCover, l.appColorCoverDescription] else ...[l.appColorSoftCover, l.appColorTrueCover, l.appColorSoftCoverDescription, l.appColorTrueCoverDescription], l.appColorMine, l.appColorMineDescription, l.colorSourceCustom, if (WallpaperColor.known != null) l.colorSourceWallpaper]),
+    if (ownColor)
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.useColorEverywhereLabel, [l.useColorEverywhereSubtitle]),
+    SettingSearchEntry('General', l.sectionGeneral, l.startScreenLabel, [l.startScreenSubtitle, l.startScreenHome, l.startScreenLibrary, w.startScreenAbsorb, l.startScreenStats]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.progressTextSize, const []),
-    SettingSearchEntry('Appearance', l.sectionAppearance, l.disablePageFade, [l.disablePageFadeOnSubtitle, l.disablePageFadeOffSubtitle]),
+    SettingSearchEntry('General', l.sectionGeneral, l.animationsLabel, [l.animationsDefault, l.animationsFaster, l.animationsOff, l.animationsDefaultSubtitle, l.animationsFasterSubtitle, l.animationsOffSubtitle]),
+    if (!AppPlatform.lacksPhonePlugins)
+      SettingSearchEntry('General', l.sectionGeneral, l.hapticFeedback, [l.hapticFeedbackOnSubtitle, l.hapticFeedbackOffSubtitle]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.showSubtitles, [l.showSubtitlesOnSubtitle, l.showSubtitlesOffSubtitle]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.rectangleBookCovers, [l.rectangleBookCoversOnSubtitle, l.rectangleBookCoversOffSubtitle]),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.coverSize, [l.coverSizeSubtitle, l.coverSizeSmall, l.coverSizeMedium, l.coverSizeLarge]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardButtonFill, [l.cardButtonFillSubtitle, l.cardButtonFillClear, l.cardButtonFillSubtle, l.cardButtonFillSolid]),
-    SettingSearchEntry('Appearance', l.sectionAppearance, 'Classic wording', const ['Using "Play", "Now Playing", "Finished"', 'Using "Absorb", "Absorbing", "Fully Absorbed"']),
-    if (!(AppPlatform.isIOS && MediaQuery.sizeOf(context).shortestSide >= 600))
-      SettingSearchEntry('Appearance', l.sectionAppearance, 'Lock rotation', const ['Screen stays in portrait', 'Screen can rotate with the device']),
+    if (!eink)
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.cardButtonFill, [l.cardButtonFillSubtitle, l.cardButtonFillClear, l.cardButtonFillSubtle, l.cardButtonFillSolid]),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.cardButtonShape, [l.cardButtonShapeSubtitle, l.cardButtonShapePills, l.cardButtonShapeRound, l.cardButtonShapeBar]),
+    if (AppPlatform.isWindows)
+      SettingSearchEntry('General', l.sectionGeneral, l.startWithWindowsLabel, [l.startWithWindowsSubtitle]),
+    SettingSearchEntry('General', l.sectionGeneral, l.settingsClassicWording, [l.settingsClassicWordingOnSubtitle, l.settingsClassicWordingOffSubtitle]),
+    if (AppPlatform.lacksPhonePlugins)
+      SettingSearchEntry('General', l.sectionGeneral, l.keyboardShortcuts, const []),
+    if (!AppPlatform.lacksPhonePlugins && !(AppPlatform.isIOS && MediaQuery.sizeOf(context).shortestSide >= 600))
+      SettingSearchEntry('General', l.sectionGeneral, l.settingsLockRotation, [l.settingsLockRotationOnSubtitle, l.settingsLockRotationOffSubtitle]),
 
     // ── Customize Stats ──
     SettingSearchEntry('Customize Stats', l.settingsCustomizeStats, l.settingsStatsTab, [l.settingsStatsTabDesc, l.settingsOpenStats]),
@@ -42,18 +79,26 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     SettingSearchEntry('Customize Stats', l.settingsCustomizeStats, l.statsChartTitle, [l.statsChartBar, l.statsChartLine, l.statsChartDays7, l.statsChartDays30]),
     SettingSearchEntry('Customize Stats', l.settingsCustomizeStats, l.statsSectionsTitle, [l.dragToReorderTapEye]),
 
-    // ── Absorbing Cards ──
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.fullScreenPlayer, [l.fullScreenPlayerOnSubtitle, l.fullScreenPlayerOffSubtitle]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.coverPlayPause, [l.coverPlayPauseOnSubtitle, l.coverPlayPauseOffSubtitle]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardBackground, [l.cardBackgroundBlurred, l.cardBackgroundGradient, l.off]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardSwipeStyle, [l.cardSwipeStyleClassic, l.cardSwipeStyleCarousel, l.cardSwipeStyleStack]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.cardScrubbers, [l.cardScrubbersBothSubtitle, l.cardScrubbersChapterSubtitle, l.cardScrubbersLockedSubtitle]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.speedAdjustedTime, [l.speedAdjustedTimeOnSubtitle, l.speedAdjustedTimeOffSubtitle]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.keepScreenOnPlayer, [l.keepScreenOnPlayerSubtitle]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, w.mergeLibraries, [w.mergeLibrariesOnSubtitle, w.mergeLibrariesOffSubtitle, l.settingsMergeImpliedByPodcastTab]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.queueMode, [l.queueModeMergedSubtitle, l.queueModeBooks, l.queueModePodcasts, l.queueModeOff, l.queueModeManual, l.queueModeAuto, l.queueModeSeriesLabel, l.queueModeShowLabel, l.queueModePlaylist]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.autoDownloadQueue, [l.autoDownloadQueueOffSubtitle]),
-    SettingSearchEntry('Absorbing Cards', w.sectionAbsorbingCards, l.resetButtonGrid, const []),
+    if (!desktop)
+      SettingSearchEntry('Playback', l.sectionPlayback, l.fullScreenPlayer, [l.fullScreenPlayerOnSubtitle, l.fullScreenPlayerOffSubtitle]),
+    SettingSearchEntry('Playback', l.sectionPlayback, l.coverPlayPause, [l.coverPlayPauseOnSubtitle, l.coverPlayPauseOffSubtitle]),
+    if (!desktop)
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.cardSwipeStyle, [l.cardSwipeStyleClassic, l.cardSwipeStyleCarousel, l.cardSwipeStyleStack]),
+    SettingSearchEntry('Playback', l.sectionPlayback, l.cardScrubbers, [l.cardScrubbersBothSubtitle, l.cardScrubbersChapterSubtitle, l.cardScrubbersLockedSubtitle]),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.bookBarChapterMarks, [l.bookBarChapterMarksSubtitle]),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.chapterButtonsOnBar, [l.chapterButtonsOnBarSubtitle]),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.cardTitleUnderCover, [l.cardTitleUnderCoverSubtitle]),
+    if (expressive || desktop)
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.cardControlShapes, [l.cardControlShapesSubtitle]),
+    SettingSearchEntry('Playback', l.sectionPlayback, l.speedAdjustedTime, [l.speedAdjustedTimeOnSubtitle, l.speedAdjustedTimeOffSubtitle]),
+    if (!AppPlatform.lacksPhonePlugins)
+      SettingSearchEntry('Playback', l.sectionPlayback, l.keepScreenOnPlayer, [l.keepScreenOnPlayerSubtitle]),
+    if (desktop)
+      SettingSearchEntry('Playback', l.sectionPlayback, l.chapterProgressInNowPlayingBar, [l.chapterProgressInNowPlayingBarOnSubtitle, l.chapterProgressInNowPlayingBarOffSubtitle]),
+    SettingSearchEntry('Playback', l.sectionPlayback, w.mergeLibraries, [w.mergeLibrariesOnSubtitle, w.mergeLibrariesOffSubtitle, l.settingsMergeImpliedByPodcastTab]),
+    SettingSearchEntry('Playback', l.sectionPlayback, l.queueMode, [l.queueModeMergedSubtitle, l.queueModeBooks, l.queueModePodcasts, l.queueModeOff, l.queueModeManual, l.queueModeAuto, l.queueModeSeriesLabel, l.queueModeShowLabel, l.queueModePlaylist]),
+    SettingSearchEntry('Playback', l.sectionPlayback, l.autoDownloadQueue, [l.autoDownloadQueueOffSubtitle]),
+    SettingSearchEntry('Appearance', l.sectionAppearance, l.resetButtonGrid, const []),
 
     // ── Playback ──
     SettingSearchEntry('Playback', l.sectionPlayback, l.defaultSpeed, [l.defaultSpeedSubtitle]),
@@ -70,17 +115,16 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     SettingSearchEntry('Playback', l.sectionPlayback, l.chapterBarrier, [l.chapterBarrierSubtitle]),
     SettingSearchEntry('Playback', l.sectionPlayback, l.rewindOnSessionStart, [l.autoRewindOffSubtitle]),
 
-    // ── Podcast Sponsor Skip ──
-    SettingSearchEntry('Sponsor Skip', l.sectionSponsorSkip, l.podcastSponsorSkipTitle, [l.podcastSponsorSkipSubtitle, l.podcastSponsorSkipIntroOutroTitle, l.podcastSponsorSkipKeywordsTitle, l.podcastSponsorSkipSponsorBlockTitle, l.podcastSponsorBlockCategoriesTitle, 'sponsor', 'sponsorblock', 'youtube', 'ad', 'skip']),
-    SettingSearchEntry('Sponsor Skip', l.sectionSponsorSkip, l.podcastYouTubeChaptersTitle, [l.podcastYouTubeChaptersSubtitle, 'youtube', 'chapters', 'podcast']),
-
     // ── Media Controls ──
-    SettingSearchEntry('Media Controls', l.sectionMediaControls, l.chapterProgressInNotification, [l.chapterProgressInNotificationIos, l.chapterProgressOnSubtitle, l.chapterProgressOnSubtitleIos, l.chapterProgressOffSubtitle]),
-    SettingSearchEntry('Media Controls', l.sectionMediaControls, l.nowPlayingText, [l.nowPlayingTextSubtitle, l.nowPlayingPiecePercent, l.nowPlayingPieceTimeLeft, l.nowPlayingPieceNarrator, l.nowPlayingPieceSeries]),
-    SettingSearchEntry('Media Controls', l.sectionMediaControls, l.lockSeekBar, [l.lockSeekBarOnSubtitle, l.lockSeekBarOffSubtitle]),
-    if (AppPlatform.isAndroid) ...[
-      SettingSearchEntry('Media Controls', l.sectionMediaControls, 'Duck brief interruptions', const ['Notifications and prompts lower the volume instead of pausing', 'Notifications and prompts pause playback']),
-      SettingSearchEntry('Media Controls', l.sectionMediaControls, l.speedBookmarkInControls, [l.speedBookmarkOnSubtitle, l.speedBookmarkOffSubtitle]),
+    if (!desktop) ...[
+      SettingSearchEntry('Media Controls', l.sectionMediaControls, l.chapterProgressInNotification, [l.chapterProgressInNotificationIos, l.chapterProgressOnSubtitle, l.chapterProgressOnSubtitleIos, l.chapterProgressOffSubtitle]),
+      SettingSearchEntry('Media Controls', l.sectionMediaControls, l.nowPlayingText, [l.nowPlayingTextSubtitle, l.nowPlayingPiecePercent, l.nowPlayingPieceTimeLeft, l.nowPlayingPieceNarrator, l.nowPlayingPieceSeries]),
+      SettingSearchEntry('Media Controls', l.sectionMediaControls, l.castThroughPhoneLabel, [l.castThroughPhoneSubtitle, l.settingsGroupCasting]),
+      SettingSearchEntry('Media Controls', l.sectionMediaControls, l.lockSeekBar, [l.lockSeekBarOnSubtitle, l.lockSeekBarOffSubtitle]),
+      if (AppPlatform.isAndroid) ...[
+        SettingSearchEntry('Media Controls', l.sectionMediaControls, l.settingsDuckInterruptions, [l.settingsDuckInterruptionsOnSubtitle, l.settingsDuckInterruptionsOffSubtitle]),
+        SettingSearchEntry('Media Controls', l.sectionMediaControls, l.speedBookmarkInControls, [l.speedBookmarkOnSubtitle, l.speedBookmarkOffSubtitle]),
+      ],
     ],
 
     // ── Car ──
@@ -93,6 +137,7 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
       SettingSearchEntry('Car', AppPlatform.isIOS ? l.sectionCarIos : l.sectionCar, l.carBookOrderReverse, [l.carBookOrderReverseSubtitle]),
       SettingSearchEntry('Car', AppPlatform.isIOS ? l.sectionCarIos : l.sectionCar, l.carPodcastOrder, [l.title, l.dateAdded]),
       SettingSearchEntry('Car', AppPlatform.isIOS ? l.sectionCarIos : l.sectionCar, l.carEpisodesOldestFirst, [l.carEpisodesOldestFirstSubtitle]),
+      SettingSearchEntry('Car', AppPlatform.isIOS ? l.sectionCarIos : l.sectionCar, l.carGroupContinue, [l.carGroupContinueSubtitle]),
     ],
 
     // ── Siri ──
@@ -118,17 +163,21 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     SettingSearchEntry('Sleep Timer', l.sectionSleepTimer, l.timerDuration, const []),
 
     // ── Downloads & Storage ──
-    SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.downloadOverWifiOnly, [l.downloadOverWifiOnSubtitle, l.downloadOverWifiOffSubtitle]),
-    SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.autoDownloadOnWifi, [l.autoDownloadOnWifiOnSubtitle, l.autoDownloadOnWifiOffSubtitle]),
-    SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, 'Auto-download series', const ['Starting a book in a series keeps the next books downloaded', 'Turn on series downloads yourself from the series menu']),
-    SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.concurrentDownloads, const []),
-    SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.autoDownload, [l.autoDownloadSubtitle]),
-    SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.keepNext, const []),
-    SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, w.deleteAbsorbedDownloads, [l.deleteAbsorbedOnSubtitle, l.deleteAbsorbedOffSubtitle]),
-    if (!AppPlatform.isIOS)
-      SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.downloadLocation, const []),
-    SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.manageDownloads, const []),
-    SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.streamingCache, [l.streamingCacheOffSubtitle, l.streamingCacheOff, l.clearCache]),
+    if (!AppPlatform.lacksDownloads && (!desktop || AppPlatform.isWindows)) ...[
+      SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.downloadOverWifiOnly, [l.downloadOverWifiOnSubtitle, l.downloadOverWifiOffSubtitle]),
+      SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.autoDownloadOnWifi, [l.autoDownloadOnWifiOnSubtitle, l.autoDownloadOnWifiOffSubtitle]),
+      SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.settingsAutoDownloadSeries, [l.settingsAutoDownloadSeriesOnSubtitle, l.settingsAutoDownloadSeriesOffSubtitle]),
+      if (podcasts)
+        SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.settingsAutoDownloadShows, [l.settingsAutoDownloadShowsOnSubtitle, l.settingsAutoDownloadShowsOffSubtitle]),
+      SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.concurrentDownloads, const []),
+      SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.autoDownload, [l.autoDownloadSubtitle]),
+      SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.keepNext, const []),
+      SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, w.deleteAbsorbedDownloads, [l.deleteAbsorbedOnSubtitle, l.deleteAbsorbedOffSubtitle, l.deleteFinishedElsewhere, l.deleteFinishedElsewhereSubtitle]),
+      if (!AppPlatform.isIOS)
+        SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.downloadLocation, const []),
+      SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.manageDownloads, const []),
+      SettingSearchEntry('Downloads & Storage', l.sectionDownloadsAndStorage, l.streamingCache, [l.streamingCacheOffSubtitle, l.streamingCacheOff, l.clearCache]),
+    ],
 
     // ── Library ──
     SettingSearchEntry('Library', l.sectionLibrary, l.settingsPodcastTab, [l.settingsPodcastTabDesc]),
@@ -145,10 +194,12 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     SettingSearchEntry('Library', l.sectionLibrary, l.currentLibrarySkipForward, const []),
 
     // ── Permissions ──
-    SettingSearchEntry('Permissions', l.sectionPermissions, l.notifications, [l.notificationsSubtitle]),
-    if (AppPlatform.isAndroid) ...[
-      SettingSearchEntry('Permissions', l.sectionPermissions, l.settingsEpisodeNotifs, [l.settingsEpisodeNotifsDesc]),
-      SettingSearchEntry('Permissions', l.sectionPermissions, l.unrestrictedBattery, [l.unrestrictedBatterySubtitle]),
+    if (!desktop) ...[
+      SettingSearchEntry('Permissions', l.sectionPermissions, l.notifications, [l.notificationsSubtitle]),
+      if (AppPlatform.isAndroid) ...[
+        SettingSearchEntry('Permissions', l.sectionPermissions, l.settingsEpisodeNotifs, [l.settingsEpisodeNotifsDesc]),
+        SettingSearchEntry('Permissions', l.sectionPermissions, l.unrestrictedBattery, [l.unrestrictedBatterySubtitle]),
+      ],
     ],
 
     // ── Issues & Support ──
@@ -161,14 +212,19 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
     SettingSearchEntry('Issues & Support', l.sectionIssuesAndSupport, l.clearLogs, const []),
 
     // ── Advanced ──
-    SettingSearchEntry('Advanced', l.sectionAdvanced, l.navHoldSettingTitle, [l.navHoldSettingSubtitle]),
+    if (!desktop)
+      SettingSearchEntry('Advanced', l.sectionAdvanced, l.navHoldSettingTitle, [l.navHoldSettingSubtitle]),
     SettingSearchEntry('Advanced', l.sectionAdvanced, l.localServer, [l.localServerOnConnectedSubtitle, l.localServerOnRemoteSubtitle, l.localServerOffSubtitle, l.localServerUrlLabel]),
     SettingSearchEntry('Advanced', l.sectionAdvanced, l.trustAllCertificates, [l.trustAllCertificatesOnSubtitle, l.trustAllCertificatesOffSubtitle]),
     if (AppPlatform.isAndroid)
       SettingSearchEntry('Advanced', l.sectionAdvanced, l.mp3IndexSeeking, [l.mp3IndexSeekingOnSubtitle, l.mp3IndexSeekingOffSubtitle]),
-    if (const bool.fromEnvironment('GITHUB_BUILD'))
+    if (UpdateCheckerService.updatesFromGitHub)
       SettingSearchEntry('Advanced', l.sectionAdvanced, l.includePreReleases, [l.includePreReleasesOnSubtitle, l.includePreReleasesOffSubtitle]),
     SettingSearchEntry('Advanced', l.sectionAdvanced, l.adminRmab, [l.adminRmabConnected, l.adminRmabAskAdmin]),
+    SettingSearchEntry('Advanced', l.sectionAdvanced, l.readAlong, [l.readAlongSettingsSubtitle, l.readAlongOpens, l.lyricsFontSize, l.readAlongFollow, l.readAlongStyle, l.readAlongColor, l.readAlongAsReading]),
     SettingSearchEntry('Advanced', l.sectionAdvanced, l.transcriptionTitle, [l.transcriptionAdvancedSubtitle, l.syncReadingListening]),
+    // ── Podcast Sponsor Skip ──
+    SettingSearchEntry('Sponsor Skip', l.sectionSponsorSkip, l.podcastSponsorSkipTitle, [l.podcastSponsorSkipSubtitle, l.podcastSponsorSkipIntroOutroTitle, l.podcastSponsorSkipKeywordsTitle, l.podcastSponsorSkipSponsorBlockTitle, l.podcastSponsorBlockCategoriesTitle, 'sponsor', 'sponsorblock', 'youtube', 'ad', 'skip']),
+    SettingSearchEntry('Sponsor Skip', l.sectionSponsorSkip, l.podcastYouTubeChaptersTitle, [l.podcastYouTubeChaptersSubtitle, 'youtube', 'chapters', 'podcast']),
   ];
 }

@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import 'cover_badges.dart';
 import '../providers/library_provider.dart';
 import '../services/download_service.dart';
+import '../utils/phone_sideways.dart';
 import 'absorbing_shared.dart';
 import 'book_card.dart';
+import 'book_details_card.dart' show CoverOrigin;
 import 'author_card.dart';
 import 'hover_cover_actions.dart';
 import 'series_card.dart';
@@ -15,6 +17,7 @@ import '../utils/desktop_workspace.dart';
 import '../utils/app_platform.dart';
 import '../utils/media_card_gesture_policy.dart';
 import '../utils/up_next.dart';
+import '../utils/local_path.dart';
 
 class HomeSection extends StatelessWidget {
   final String title;
@@ -132,6 +135,9 @@ class HomeSection extends StatelessWidget {
       if (up != null) startIndex = up - 1;
     }
 
+    // What the page lets its rows run on under, on a phone on its side.
+    final clear = PhoneSideways.of(context) ? MediaQuery.paddingOf(context) : EdgeInsets.zero;
+
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: Column(
@@ -144,7 +150,7 @@ class HomeSection extends StatelessWidget {
                 ? HitTestBehavior.opaque
                 : HitTestBehavior.deferToChild,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: EdgeInsets.only(left: 20 + clear.left, right: 20 + clear.right),
               child: Row(
                 children: [
                   Icon(
@@ -496,7 +502,9 @@ class SnapScrollListState extends State<SnapScrollList> {
       child: ListView.separated(
         controller: _controller,
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: PhoneSideways.of(context)
+            ? MediaQuery.paddingOf(context).copyWith(top: 0, bottom: 0) + const EdgeInsets.symmetric(horizontal: 20)
+            : const EdgeInsets.symmetric(horizontal: 20),
         physics: widget.desktop
             ? const ClampingScrollPhysics()
             : const BouncingScrollPhysics(),
@@ -546,6 +554,11 @@ class _EpisodeCard extends StatelessWidget {
     final showTitle = metadata['title'] as String? ?? '';
     final coverUrl = lib.getCoverUrl(itemId);
     final isSubscribed = lib.isPodcastSubscribed(itemId);
+    final coverPicture = coverUrl == null
+        ? ColoredBox(color: cs.surfaceContainerHigh)
+        : isLocalFilePath(coverUrl)
+        ? Image.file(File(coverUrl), fit: BoxFit.cover)
+        : Image.network(coverUrl, fit: BoxFit.cover, headers: lib.mediaHeaders);
 
     // Get episode info from recentEpisode
     final episode = item['recentEpisode'] as Map<String, dynamic>?;
@@ -603,7 +616,10 @@ class _EpisodeCard extends StatelessWidget {
             // Square cover
             AspectRatio(
               aspectRatio: 1,
-              child: Card(
+              child: CoverOrigin(
+                item: item,
+                cover: coverPicture,
+                child: Card(
                 elevation: 0,
                 margin: EdgeInsets.zero,
                 color: cs.surfaceContainerHigh,
@@ -615,14 +631,9 @@ class _EpisodeCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     if (coverUrl != null)
-                      coverUrl.startsWith('/')
+                      isLocalFilePath(coverUrl)
                           ? BlurPaddedCover(
-                              blurChild: Image.file(
-                                File(coverUrl),
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) =>
-                                    const SizedBox.shrink(),
-                              ),
+                              blurChild: softCover(coverUrl),
                               child: Image.file(
                                 File(coverUrl),
                                 fit: BoxFit.contain,
@@ -639,13 +650,7 @@ class _EpisodeCard extends StatelessWidget {
                               ),
                             )
                           : BlurPaddedCover(
-                              blurChild: Image.network(
-                                coverUrl,
-                                fit: BoxFit.cover,
-                                headers: lib.mediaHeaders,
-                                errorBuilder: (_, __, ___) =>
-                                    const SizedBox.shrink(),
-                              ),
+                              blurChild: softCover(coverUrl, headers: lib.mediaHeaders),
                               child: Image.network(
                                 coverUrl,
                                 fit: BoxFit.contain,
@@ -723,6 +728,7 @@ class _EpisodeCard extends StatelessWidget {
                       ),
                   ],
                 ),
+              ),
               ),
             ),
             const SizedBox(height: 6),

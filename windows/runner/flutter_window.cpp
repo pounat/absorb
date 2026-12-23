@@ -29,6 +29,18 @@ bool FlutterWindow::OnCreate() {
       flutter_controller_->engine()->messenger(), GetHandle());
   media_controls_channel_ = std::make_unique<MediaControlsChannel>(
       flutter_controller_->engine()->messenger(), GetHandle());
+  window_backdrop_channel_ = std::make_unique<WindowBackdropChannel>(
+      flutter_controller_->engine()->messenger(), GetHandle());
+  mini_window_channel_ = std::make_unique<MiniWindowChannel>(
+      flutter_controller_->engine()->messenger(), GetHandle(), [this] {
+        if (window_backdrop_channel_) window_backdrop_channel_->Reapply();
+      });
+  full_screen_channel_ = std::make_unique<FullScreenChannel>(
+      flutter_controller_->engine()->messenger(), GetHandle(), [this] {
+        if (window_backdrop_channel_) window_backdrop_channel_->Reapply();
+      });
+  startup_channel_ = std::make_unique<StartupChannel>(
+      flutter_controller_->engine()->messenger());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -44,6 +56,10 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  startup_channel_ = nullptr;
+  full_screen_channel_ = nullptr;
+  mini_window_channel_ = nullptr;
+  window_backdrop_channel_ = nullptr;
   media_controls_channel_ = nullptr;
   audio_window_channel_ = nullptr;
   if (flutter_controller_) {
@@ -57,6 +73,13 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (mini_window_channel_) {
+    std::optional<LRESULT> result =
+        mini_window_channel_->HandleMessage(hwnd, message, wparam, lparam);
+    if (result) {
+      return *result;
+    }
+  }
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =
@@ -70,6 +93,20 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   switch (message) {
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
+      break;
+    case WM_NCACTIVATE:
+      // Windows swaps the material for a flat color on a window it draws
+      // as inactive, so the frame is always drawn as the active one.
+      if (wparam == FALSE && window_backdrop_channel_ &&
+          window_backdrop_channel_->MaterialOn()) {
+        return DefWindowProc(hwnd, message, TRUE, lparam);
+      }
+      break;
+    case WM_DWMCOLORIZATIONCOLORCHANGED:
+      // Windows restyled the window; the app's own choice goes back on.
+      if (window_backdrop_channel_ && window_backdrop_channel_->Reapply()) {
+        return 0;
+      }
       break;
     case AudioWindowChannel::kDoneMessage:
       if (audio_window_channel_) audio_window_channel_->DrainResults();

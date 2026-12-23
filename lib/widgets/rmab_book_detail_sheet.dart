@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'adaptive_modal.dart';
 import 'expressive.dart';
 import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
     show ImageRenderMethodForWeb;
@@ -26,6 +27,7 @@ Future<void> showRmabBookDetailSheet(
       'isRequested=${book.isRequested} status=${book.requestStatus ?? '-'})');
   return showStackableSheet<void>(
     context: context,
+    card: true,
     initialChildSize: 0.85,
     maxChildSize: 0.95,
     showHandle: true,
@@ -165,23 +167,22 @@ class _RmabBookDetailContentState extends State<_RmabBookDetailContent> {
         book.description != null && book.description!.trim().isNotEmpty;
 
     return ClipRRect(
-      borderRadius:
-          const BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: sheetCorners(context),
       child: Container(
         color: cs.surface,
         child: ListView(
           controller: widget.scrollController,
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: EdgeInsets.fromLTRB(20, ModalSurface.isDesktopOf(context) ? 20 : 8, 20, 32),
           children: [
             // ── Cover + headline ────────────────────────
-            Row(
+            SheetHeader(above: 20, child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _Cover(url: book.coverArtUrl),
                 const SizedBox(width: 16),
                 Expanded(child: _Headline(book: book)),
               ],
-            ),
+            )),
             const SizedBox(height: 16),
 
             // ── Meta row (year + duration + rating) ────

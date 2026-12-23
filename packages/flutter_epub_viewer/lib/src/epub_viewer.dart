@@ -40,6 +40,8 @@ class EpubViewer extends StatefulWidget {
     this.onEpubLoaded,
     this.onLocationLoaded,
     this.onKeyTurn,
+    this.onKeySkip,
+    this.onTextSizeStep,
     this.onRelocated,
     this.onTextSelected,
     this.displaySettings,
@@ -84,6 +86,13 @@ class EpubViewer extends StatefulWidget {
   /// A page turn asked for with the keyboard inside the viewer: arrow and
   /// page keys, true for forward.
   final void Function(bool forward)? onKeyTurn;
+
+  /// Shift and an arrow key inside the viewer, true for right.
+  final void Function(bool forward)? onKeySkip;
+
+  /// Ctrl with the wheel, plus or minus inside the viewer: 1 for bigger text,
+  /// -1 for smaller.
+  final void Function(int by)? onTextSizeStep;
 
   /// Location index saved from an earlier open of this same file (epub.js
   /// JSON); handed to the page so it can skip generating it.
@@ -480,6 +489,20 @@ class _EpubViewerState extends State<EpubViewer> {
     );
 
     webViewController?.addJavaScriptHandler(
+      handlerName: 'keySkip',
+      callback: (arguments) {
+        widget.onKeySkip?.call(arguments.isNotEmpty && arguments.first == 'next');
+      },
+    );
+
+    webViewController?.addJavaScriptHandler(
+      handlerName: 'textSizeStep',
+      callback: (arguments) {
+        widget.onTextSizeStep?.call(arguments.isNotEmpty && arguments.first == 'bigger' ? 1 : -1);
+      },
+    );
+
+    webViewController?.addJavaScriptHandler(
       handlerName: 'loadError',
       callback: (data) {
         final message = data.isNotEmpty ? '${data[0]}' : 'unknown error';
@@ -644,7 +667,7 @@ class _EpubViewerState extends State<EpubViewer> {
     int fontSize = displaySettings.fontSize;
 
     // Sideways swipes turn pages; a scrolling book has none to turn.
-    bool useCustomSwipe = Platform.isAndroid &&
+    bool useCustomSwipe = !kIsWeb && Platform.isAndroid &&
         !displaySettings.useSnapAnimationAndroid &&
         displaySettings.flow == EpubFlow.paginated;
 
@@ -664,7 +687,9 @@ class _EpubViewerState extends State<EpubViewer> {
 
     final sourceFile = widget.epubSource.file;
     final started = DateTime.now();
-    if (sourceFile != null) {
+    // Absorb patch: a browser cannot run the loopback server, so there the
+    // book goes into the page in pieces like one from a URL does.
+    if (sourceFile != null && !kIsWeb) {
       // A file on disk is served to the page over loopback and fetched by
       // the page itself: no Dart-side copy, no base64, no bridge round trips.
       // A 322MB book spent about twelve seconds in that transfer.

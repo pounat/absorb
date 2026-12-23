@@ -7,12 +7,15 @@ import 'dart:ui';
 // needs the explicit cupertino import to compile.
 // ignore: unnecessary_import
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'services/web_address.dart';
 import 'package:app_links/app_links.dart';
 import 'package:provider/provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
+import 'package:desktop_webview_window/desktop_webview_window.dart';
 import 'l10n/app_localizations.dart';
 
 import 'package:device_info_plus/device_info_plus.dart';
@@ -21,10 +24,14 @@ import 'providers/auth_provider.dart';
 import 'providers/library_provider.dart';
 import 'services/audio_player_service.dart';
 import 'services/api_service.dart';
+import 'utils/memory_files.dart';
 import 'services/narration_service.dart';
+import 'services/narration_stream.dart';
 import 'services/download_service.dart';
 import 'services/progress_sync_service.dart';
 import 'services/local_session_service.dart';
+import 'services/notification_cover.dart';
+import 'services/metadata_override_service.dart';
 import 'services/equalizer_service.dart';
 import 'services/sleep_timer_service.dart';
 import 'services/settings_sync_service.dart';
@@ -37,19 +44,42 @@ import 'services/episode_notification_service.dart';
 import 'services/home_widget_service.dart';
 import 'services/siri_service.dart';
 import 'services/narrated_books.dart';
+import 'services/read_along_files.dart';
 import 'services/read_listen_sync.dart';
+import 'services/window_backdrop.dart';
+import 'widgets/edge_swipe_guard.dart';
+import 'widgets/reader_frame.dart';
+import 'widgets/reduce_motion.dart';
+import 'widgets/tap_spot.dart';
+import 'widgets/mini_player_view.dart';
+import 'widgets/click_cursor_host.dart';
 import 'services/windows_media_controls.dart';
+import 'services/frame_watch.dart';
+import 'services/full_screen.dart';
 import 'services/log_service.dart';
 import 'services/quick_actions_service.dart';
 import 'services/setup_link_service.dart';
+import 'services/tv_pairing.dart';
+import 'screens/sign_in_tv_screen.dart';
+import 'tv/tv_focus_ring.dart';
+import 'utils/cover_accent.dart';
+import 'utils/tonal_scheme.dart';
+import 'utils/wallpaper_color.dart';
+import 'tv/tv_pip.dart';
+import 'tv/tv_shell.dart';
+import 'tv/tv_pair_screen.dart';
+import 'widgets/overlay_toast.dart';
 import 'services/wording.dart';
 import 'utils/app_platform.dart';
 import 'screens/login_screen.dart';
 import 'screens/app_shell.dart';
-import 'widgets/auth_loading_screen.dart';
+import 'widgets/auth_loading_screen.dart';
+
 import 'widgets/expressive.dart';
 import 'widgets/beta_logging_notice.dart';
 import 'widgets/setup_link_login.dart';
+import 'widgets/bookorbit_password_session.dart';
+import 'services/app_icon_service.dart';
 
 /// Global notifier so any widget (e.g. settings) can change the theme instantly.
 final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.dark);
@@ -57,6 +87,15 @@ final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.dark);
 /// Whether the flat (no-gradient) background is active. In dark mode this also
 /// switches surfaces to pure black (OLED); in light mode to clean flat white.
 final ValueNotifier<bool> flatNotifier = ValueNotifier(false);
+
+/// Whether the Tonal background is chosen: pages, bars, cards and sheets all
+/// in shades of the app color, with no neutral gray. Flat and e-ink win over
+/// it.
+final ValueNotifier<bool> tonalNotifier = ValueNotifier(false);
+
+/// The Tonal strength setting, 0 to 1: how much of the app color gets into
+/// the surfaces under the Tonal style.
+final ValueNotifier<double> tonalStrengthNotifier = ValueNotifier(tonalStrengthDefault);
 
 /// App color source: 'dynamic' tints the app to the playing book cover,
 /// 'manual' pins it to [manualSeedNotifier].
@@ -88,6 +127,14 @@ ColorScheme manualColorScheme(Color seed, Brightness brightness) {
       : Colors.black;
   return base.copyWith(primary: seed, onPrimary: onSeed);
 }
+/// The usual page slide in half the time, for the Faster animations setting.
+class _FasterPageTransitionsBuilder extends CupertinoPageTransitionsBuilder {
+  const _FasterPageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => super.transitionDuration * 0.5;
+}
+
 /// Route transition that just shows the page - e-ink panels smear animations
 /// into a mess of ghosting, so pages should simply appear.
 class _InstantPageTransitionsBuilder extends PageTransitionsBuilder {
@@ -104,42 +151,70 @@ class _InstantPageTransitionsBuilder extends PageTransitionsBuilder {
       child;
 }
 
-/// Whether to disable the fade animation when switching bottom nav tabs.
-final ValueNotifier<bool> snappyTransitionsNotifier = ValueNotifier(false);
+TransitionBuilder _reduceMotion(TransitionBuilder? inner) => (context, child) => ReduceMotion(
+      level: motionLevelNotifier,
+      child: inner == null ? child! : inner(context, child),
+    );
 
 /// User-selected language override. null means follow the system language.
 final ValueNotifier<Locale?> localeNotifier = ValueNotifier(null);
 
 
-/// Cover-art-derived ColorScheme for the currently playing item.
-/// null when nothing is playing or cover hasn't loaded yet.
-final ValueNotifier<ColorScheme?> coverSchemeNotifier = ValueNotifier(null);
+/// The color picked from the playing item's cover, which the theme is built
+/// from. null when nothing is playing or the cover hasn't loaded yet.
+final ValueNotifier<Color?> coverSeedNotifier = ValueNotifier(null);
+
+/// Cover colors kept close to the cover instead of softened.
+final ValueNotifier<bool> trueCoverColorsNotifier = ValueNotifier(false);
 
 /// Whether to trust all certificates (for self-signed / custom CA setups).
 /// Checked dynamically by [_CertOverrides] when any HttpClient is created.
-bool trustAllCerts = false;
+final ValueNotifier<bool> trustAllCertsNotifier = ValueNotifier(false);
+
+/// Keeps iOS from freezing the app halfway through a token refresh, which
+/// loses the new pair and signs the user out later (GH #501).
+void _wireIosRefreshGuard() {
+  const channel = MethodChannel('com.barnabas.absorb/background');
+  ApiService.beginBackgroundWork = () async {
+    try {
+      return await channel.invokeMethod<int>('beginWork');
+    } catch (_) {
+      return null;
+    }
+  };
+  ApiService.endBackgroundWork = (token) {
+    channel.invokeMethod<void>('endWork', token).catchError((_) {});
+  };
+  ApiService.holdRefreshForNow = () {
+    final player = AudioPlayerService();
+    return player.isBackgrounded &&
+        !player.isPlaying &&
+        !CarPlayService().isConnected &&
+        !EpisodeNotificationService.backgroundCheckRunning;
+  };
+}
 
 /// Allows Dart's HTTP stack to trust user-installed / self-signed certificates.
 /// Android's network_security_config.xml only covers the native layer; Dart's
 /// BoringSSL ignores it, so we override badCertificateCallback globally.
-/// Installed once at startup; checks [trustAllCerts] at HttpClient creation time
+/// Installed once at startup; checks [trustAllCertsNotifier] at HttpClient creation time
 /// so that CachedNetworkImage / flutter_cache_manager pick up the setting.
 class _CertOverrides extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) {
     final client = super.createHttpClient(context);
     // Always install the callback so it works even for HttpClient instances
-    // created before trustAllCerts is loaded from SharedPreferences.
+    // created before the setting is loaded from SharedPreferences.
     // flutter_cache_manager (CachedNetworkImage) caches its HttpClient, so
     // checking the flag at validation time (not creation time) is essential.
-    client.badCertificateCallback = (_, __, ___) => trustAllCerts;
+    client.badCertificateCallback = (_, __, ___) => trustAllCertsNotifier.value;
     return client;
   }
 }
 
 /// Enable or disable the global trust-all-certs override.
 void applyTrustAllCerts(bool enabled) {
-  trustAllCerts = enabled;
+  trustAllCertsNotifier.value = enabled;
 }
 
 /// Global navigator key so non-widget code (e.g. app-icon shortcut handlers)
@@ -163,10 +238,29 @@ void applyThemeMode(String value) {
 }
 
 void applyFlatBackground(bool value) => flatNotifier.value = value;
+void applyTonalBackground(bool value) => tonalNotifier.value = value;
+void applyTonalStrength(double value) => tonalStrengthNotifier.value = value.clamp(0.0, 1.0);
 void applyColorSource(String value) => colorSourceNotifier.value = value;
 void applyManualSeed(int argb) => manualSeedNotifier.value = Color(argb);
+
+/// My color follows the system wallpaper when that choice is picked. On a
+/// device with no wallpaper color the last color it had stays.
+Future<void> applyWallpaperSeed() async {
+  final color = await WallpaperColor.read();
+  if (color == null || !await PlayerSettings.getManualSeedWallpaper()) return;
+  manualSeedNotifier.value = color;
+}
+
+/// The wallpaper can change while the app is in the background.
+class _WallpaperWatch with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) applyWallpaperSeed();
+  }
+}
 void applyGradientIntensity(double value) => gradientIntensityNotifier.value = value;
 void applyUseColorEverywhere(bool value) => useColorEverywhereNotifier.value = value;
+void applyTrueCoverColors(bool value) => trueCoverColorsNotifier.value = value;
 
 /// E-ink mode overrides the theme (light, flat, monochrome, no animations)
 /// without touching the user's saved appearance settings. The notifier drives
@@ -176,6 +270,7 @@ final ValueNotifier<bool> einkModeNotifier = ValueNotifier(false);
 void applyEinkModeTheme(bool value) {
   PlayerSettings.einkMode = value;
   einkModeNotifier.value = value;
+  syncExpressiveLook();
 }
 
 /// Push every appearance setting from storage into the notifiers that drive
@@ -185,14 +280,20 @@ void applyEinkModeTheme(bool value) {
 /// nothing has told the theme it moved.
 Future<void> applyAppearanceFromPrefs() async {
   applyThemeMode(await PlayerSettings.getThemeMode());
+  await PlayerSettings.settleLook();
   applyFlatBackground(await PlayerSettings.getFlatBackground());
+  applyTonalBackground(await PlayerSettings.getTonalBackground());
   applyEinkModeTheme(await PlayerSettings.getEinkMode());
-  expressiveNotifier.value =
-      AppPlatform.isAndroid && await PlayerSettings.getMaterialExpressive();
+  // A TV has only the Expressive look.
+  setExpressiveLook(AppPlatform.isTv || await PlayerSettings.getMaterialExpressive());
   applyColorSource(await PlayerSettings.getColorSource());
   applyManualSeed(await PlayerSettings.getManualSeedColor());
+  await applyWallpaperSeed();
   applyGradientIntensity(await PlayerSettings.getGradientIntensity());
+  applyTonalStrength(await PlayerSettings.getTonalStrength());
   applyUseColorEverywhere(await PlayerSettings.getUseColorEverywhere());
+  applyTrueCoverColors(await PlayerSettings.getTrueCoverColors());
+  motionLevelNotifier.value = await PlayerSettings.getMotionLevel();
   await applyOrientationLock();
 }
 
@@ -212,16 +313,31 @@ Future<void> applyOrientationLock() async {
         ]);
 }
 
-void main() async {
+void main(List<String> args) async {
+  // On Windows and Linux the single sign-on window draws its title bar with
+  // a second run of main, handed these args. Without this, that run started
+  // all of Absorb inside the sign-in window and the sign-in never finished.
+  if (runWebViewTitleBarWidget(args)) return;
   if (!AppPlatform.isWeb) HttpOverrides.global = _CertOverrides();
   final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+  TapSpot.listen();
+  if (AppPlatform.isAndroid) widgetsBinding.addObserver(_WallpaperWatch());
+  // A right click opens the app's own menus, as it does on Windows.
+  if (AppPlatform.isWeb) unawaited(BrowserContextMenu.disableContextMenu());
+  WebAddress.instance.start();
+  useMemoryFilesInBrowser();
+  unawaited(NarrationStream.instance.startInBrowser());
   ReadListenSync.instance.start();
   WindowsMediaControls.instance.start();
+  unawaited(WindowBackdrop.load());
   BookOrbitApiService.placeReadingSpot = NarrationService.readingSpotSeconds;
+  wireBoPasswordSession();
+  unawaited(AppIconService.load());
   BookOrbitApiService.keptNarration = NarrationService.instance.localOverlay;
   ApiService.pageReadElsewhere = NarrationService.pageReadElsewhere;
+  if (AppPlatform.isIOS) _wireIosRefreshGuard();
   try {
-    await NarratedBooks.load().timeout(const Duration(seconds: 2));
+    await Future.wait([NarratedBooks.load(), ReadAlongFiles.load()]).timeout(const Duration(seconds: 2));
   } catch (_) {}
   final setupLinkStream = AppPlatform.lacksPhonePlugins ? null : AppLinks().uriLinkStream;
 
@@ -239,6 +355,18 @@ void main() async {
     await applyOrientationLock().timeout(const Duration(seconds: 2));
   } catch (_) {}
 
+  // Known before the first frame: the app is laid out for a remote from the
+  // start on a TV.
+  if (AppPlatform.isAndroid) {
+    try {
+      final info = await DeviceInfoPlugin().androidInfo.timeout(const Duration(seconds: 2));
+      AppPlatform.isTv = info.systemFeatures.contains('android.software.leanback');
+    } catch (_) {}
+    // A TV has only the remote, so focus always shows, not only after the
+    // first key press as Flutter assumes.
+    if (AppPlatform.isTv) FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+  }
+
   // Load saved theme preference so we render the correct theme immediately
   try {
     var savedTheme = await PlayerSettings.getThemeMode();
@@ -249,40 +377,44 @@ void main() async {
       savedTheme = 'dark';
     }
     applyThemeMode(savedTheme);
+    await PlayerSettings.settleLook();
     flatNotifier.value = await PlayerSettings.getFlatBackground();
+    tonalNotifier.value = await PlayerSettings.getTonalBackground();
     applyEinkModeTheme(await PlayerSettings.getEinkMode());
-    expressiveNotifier.value =
-        AppPlatform.isAndroid && await PlayerSettings.getMaterialExpressive();
+    // A TV has only the Expressive look.
+    setExpressiveLook(AppPlatform.isTv || await PlayerSettings.getMaterialExpressive());
     colorSourceNotifier.value = await PlayerSettings.getColorSource();
     manualSeedNotifier.value = Color(await PlayerSettings.getManualSeedColor());
+    await applyWallpaperSeed();
     gradientIntensityNotifier.value = await PlayerSettings.getGradientIntensity();
+    applyTonalStrength(await PlayerSettings.getTonalStrength());
     useColorEverywhereNotifier.value = await PlayerSettings.getUseColorEverywhere();
+    trueCoverColorsNotifier.value = await PlayerSettings.getTrueCoverColors();
     final savedLang = await PlayerSettings.getLanguage();
     if (savedLang.isNotEmpty) localeNotifier.value = Locale(savedLang);
-    snappyTransitionsNotifier.value = await PlayerSettings.getSnappyTransitions();
+    motionLevelNotifier.value = await PlayerSettings.getMotionLevel();
     classicWordingNotifier.value = await PlayerSettings.getClassicWording();
     PlayerSettings.showExplicitBadge = await PlayerSettings.getShowExplicitBadge();
     PlayerSettings.showEbookBadge = await PlayerSettings.getShowEbookBadge();
     PlayerSettings.mp3IndexSeeking = await PlayerSettings.getMp3IndexSeeking();
     PlayerSettings.coverSize = await PlayerSettings.getCoverSize();
     PlayerSettings.cardButtonFill = await PlayerSettings.getCardButtonFill();
+    PlayerSettings.cardControlShapes = await PlayerSettings.getCardControlShapes();
+    PlayerSettings.haptics = await PlayerSettings.getHaptics();
+    await PlayerSettings.getCardBackground();
     // Restore last cover seed color so the theme doesn't flash on startup
     {
       final seedInt = await PlayerSettings.getCoverSeedColor();
       if (seedInt != null) {
         final seedColor = Color(seedInt);
-        coverSchemeNotifier.value = ColorScheme.fromSeed(
-          seedColor: seedColor,
-          brightness: parseThemeMode(await PlayerSettings.getThemeMode()) == ThemeMode.light
-              ? Brightness.light : Brightness.dark,
-        );
+        coverSeedNotifier.value = seedColor;
       }
     }
   } catch (_) {}
 
   // Trust user-installed / self-signed certificates if the user opted in
   try {
-    trustAllCerts = await PlayerSettings.getTrustAllCerts();
+    applyTrustAllCerts(await PlayerSettings.getTrustAllCerts());
   } catch (_) {}
 
   // Capture Flutter framework errors (widget build failures, etc.)
@@ -303,6 +435,9 @@ void main() async {
       FlutterNativeSplash.remove();
     } catch (_) {}
   }
+
+  FullScreen.closesSomething = () => rootNavigatorKey.currentState?.canPop() ?? false;
+  FullScreen.start();
 
   runApp(
     MultiProvider(
@@ -329,19 +464,24 @@ class AbsorbApp extends StatelessWidget {
       listenable: Listenable.merge([
         themeNotifier,
         flatNotifier,
+        tonalNotifier,
+        tonalStrengthNotifier,
         localeNotifier,
-        coverSchemeNotifier,
+        coverSeedNotifier,
+        trueCoverColorsNotifier,
         classicWordingNotifier,
         colorSourceNotifier,
         manualSeedNotifier,
         gradientIntensityNotifier,
         useColorEverywhereNotifier,
         einkModeNotifier,
+        motionLevelNotifier,
       ]),
       builder: (context, _) {
         final isEink = einkModeNotifier.value;
         final currentMode = isEink ? ThemeMode.light : themeNotifier.value;
         final isFlat = flatNotifier.value || isEink;
+        final isTonal = tonalNotifier.value && !isFlat;
         final overrideLocale = localeNotifier.value;
         // Japanese shares many codepoints with Chinese (Han unification) but
         // draws some kanji differently. Flutter on Android doesn't hint the
@@ -352,35 +492,27 @@ class AbsorbApp extends StatelessWidget {
             (overrideLocale ?? WidgetsBinding.instance.platformDispatcher.locale)
                 .languageCode == 'ja';
         final cjkFallback = isJapanese ? const ['NotoSansJP'] : null;
-        final coverScheme = coverSchemeNotifier.value;
         final isManual = colorSourceNotifier.value == 'manual';
 
-        // Set system chrome to match active theme
         final isDark = currentMode == ThemeMode.dark ||
             (currentMode == ThemeMode.system &&
                 WidgetsBinding.instance.platformDispatcher.platformBrightness ==
                     Brightness.dark);
-        SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-          systemNavigationBarColor: isDark
-              ? Colors.black
-              : (isFlat ? Colors.white : const Color(0xFFF5F5F5)),
-          systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-        ));
 
         const defaultSeed = Color(0xFF7C6FBF); // deep muted purple
         final seedColor = isManual
             ? manualSeedNotifier.value
-            : (coverScheme?.primary ?? defaultSeed);
+            : (coverSeedNotifier.value ?? defaultSeed);
 
         // Manual presets use the vibrant variant so the app color closely
         // matches the chosen swatch. Flat mode also goes vibrant: with the
         // gradient glow gone, the accent color is the only place color shows,
         // so it needs to pop. Dynamic + non-flat keeps the softer default.
+        // True cover colors keeps the main color close to the cover.
         final variant = (isManual || isFlat)
             ? DynamicSchemeVariant.vibrant
             : DynamicSchemeVariant.tonalSpot;
+        final trueCover = !isManual && trueCoverColorsNotifier.value && coverSeedNotifier.value != null;
 
         ColorScheme darkScheme = isManual
             ? manualColorScheme(seedColor, Brightness.dark)
@@ -389,6 +521,8 @@ class AbsorbApp extends StatelessWidget {
                 brightness: Brightness.dark,
                 dynamicSchemeVariant: variant,
               );
+
+        if (trueCover) darkScheme = trueCoverScheme(seedColor, darkScheme);
 
         // Keep dark surfaces neutral so cards/sheets match the scaffold and
         // app bars; the seed color shows through the gradient glow and accents,
@@ -411,6 +545,8 @@ class AbsorbApp extends StatelessWidget {
                 dynamicSchemeVariant: variant,
               );
 
+        if (trueCover) lightScheme = trueCoverScheme(seedColor, lightScheme);
+
         // Same idea in light: neutral surfaces, color from the glow + accents.
         // Flat goes clean white.
         lightScheme = lightScheme.copyWith(
@@ -421,6 +557,27 @@ class AbsorbApp extends StatelessWidget {
           surfaceContainerHigh: isFlat ? const Color(0xFFF2F2F2) : const Color(0xFFE6E6E6),
           surfaceContainerHighest: isFlat ? const Color(0xFFEDEDED) : const Color(0xFFE0E0E0),
         );
+
+        // Tonal: the surfaces are shades of the app color instead. Soft cover
+        // calms them; True cover and a color picked by hand keep them rich.
+        if (isTonal) {
+          final soft = !isManual && !trueCoverColorsNotifier.value;
+          final amount = tonalStrengthNotifier.value;
+          darkScheme = tonalScheme(darkScheme, seedColor, soft: soft, amount: amount);
+          lightScheme = tonalScheme(lightScheme, seedColor, soft: soft, amount: amount);
+        }
+
+        // Set system chrome to match active theme
+        SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          systemNavigationBarColor: isTonal
+              ? (isDark ? darkScheme.surface : lightScheme.surface)
+              : isDark
+                  ? Colors.black
+                  : (isFlat ? Colors.white : const Color(0xFFF5F5F5)),
+          systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        ));
 
         // E-ink panels dither mid greys into visible noise, so the light
         // scheme goes monochrome high-contrast: black ink on white paper, and
@@ -453,13 +610,20 @@ class AbsorbApp extends StatelessWidget {
           );
         }
 
-            final pageTransition = isEink
+            final pageTransition = isEink || motionLevelNotifier.value == MotionLevel.off
                 ? const PageTransitionsTheme(
                     builders: {
                       TargetPlatform.android: _InstantPageTransitionsBuilder(),
                       TargetPlatform.iOS: _InstantPageTransitionsBuilder(),
                     },
                   )
+                : motionLevelNotifier.value == MotionLevel.faster
+                    ? const PageTransitionsTheme(
+                        builders: {
+                          TargetPlatform.android: _FasterPageTransitionsBuilder(),
+                          TargetPlatform.iOS: _FasterPageTransitionsBuilder(),
+                        },
+                      )
                 : const PageTransitionsTheme(
                     builders: {
                       TargetPlatform.android: CupertinoPageTransitionsBuilder(),
@@ -469,10 +633,46 @@ class AbsorbApp extends StatelessWidget {
 
             return MaterialApp(
               navigatorKey: rootNavigatorKey,
+              navigatorObservers: [if (AppPlatform.isWeb) WebAddress.pages],
               title: 'Absorb',
               debugShowCheckedModeBanner: false,
               scrollBehavior:
                   AppPlatform.lacksPhonePlugins ? const _AppScrollBehavior() : null,
+              // On a TV the arrows move between controls; a slider only takes
+              // them after OK, instead of keeping every arrow once reached.
+              // Material's focus highlight is a faint wash, invisible from
+              // the couch; a TV gets a strong one.
+              builder: _reduceMotion(AppPlatform.isTv
+                  ? (context, child) {
+                      final theme = Theme.of(context);
+                      return MediaQuery(
+                        data: MediaQuery.of(context).copyWith(navigationMode: NavigationMode.directional),
+                        child: Theme(
+                          data: theme.copyWith(focusColor: theme.colorScheme.onSurface.withValues(alpha: 0.32)),
+                          // The ring over everything shows where the remote is
+                          // on every standard control, sheets and dialogs too.
+                          // In the corner window it shows only the cover;
+                          // the app stays as it was underneath.
+                          child: ValueListenableBuilder<bool>(
+                            valueListenable: TvPip.inPip,
+                            builder: (context, pip, _) => Stack(children: [
+                              Offstage(offstage: pip, child: TickerMode(enabled: !pip, child: child!)),
+                              if (!pip) const TvFocusRing(),
+                              if (pip) const Positioned.fill(child: TvPipView()),
+                            ]),
+                          ),
+                        ),
+                      );
+                    }
+                  : AppPlatform.isWindows
+                      ? (context, child) => WindowBackdropHost(
+                            child: MiniWindowHost(child: ClickCursorHost(child: child!)),
+                          )
+                      : AppPlatform.isWeb
+                          ? (context, child) => WebMiniHost(child: ClickCursorHost(child: child!))
+                          : AppPlatform.isAndroid
+                              ? (context, child) => EdgeSwipeGuard(child: child!)
+                              : null),
               locale: overrideLocale,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
@@ -487,6 +687,9 @@ class AbsorbApp extends StatelessWidget {
                 return const Locale('en');
               },
               themeMode: currentMode,
+              // A new book recolors every surface under Tonal, not only the
+              // accent, so the change is given longer to fade.
+              themeAnimationDuration: isTonal ? const Duration(milliseconds: 450) : kThemeAnimationDuration,
               theme: ThemeData(
                 useMaterial3: true,
                 colorScheme: lightScheme,
@@ -522,7 +725,15 @@ class AbsorbApp extends StatelessWidget {
                                 : Colors.black,
                           ),
                         )
-                      : null,
+                      // The selected tab wears the app's color.
+                      : WidgetStateProperty.resolveWith(
+                          (states) => IconThemeData(
+                            size: 24,
+                            color: states.contains(WidgetState.selected)
+                                ? lightScheme.primary
+                                : lightScheme.onSurfaceVariant,
+                          ),
+                        ),
                   labelTextStyle: WidgetStatePropertyAll(
                     TextStyle(
                       fontSize: 11,
@@ -571,7 +782,7 @@ class AbsorbApp extends StatelessWidget {
                 useMaterial3: true,
                 colorScheme: darkScheme,
                 fontFamilyFallback: cjkFallback,
-                scaffoldBackgroundColor: isFlat ? Colors.black : const Color(0xFF0E0E0E),
+                scaffoldBackgroundColor: darkScheme.surface,
                 cardTheme: CardThemeData(
                   color: darkScheme.surfaceContainerHigh,
                   elevation: 0,
@@ -580,8 +791,16 @@ class AbsorbApp extends StatelessWidget {
                   ),
                 ),
                 navigationBarTheme: NavigationBarThemeData(
-                  backgroundColor: isFlat ? Colors.black : const Color(0xFF0E0E0E),
+                  backgroundColor: darkScheme.surface,
                   indicatorColor: darkScheme.primary.withValues(alpha: 0.15),
+                  iconTheme: WidgetStateProperty.resolveWith(
+                    (states) => IconThemeData(
+                      size: 24,
+                      color: states.contains(WidgetState.selected)
+                          ? darkScheme.primary
+                          : darkScheme.onSurfaceVariant,
+                    ),
+                  ),
                   labelTextStyle: WidgetStatePropertyAll(
                     TextStyle(
                       fontSize: 11,
@@ -591,7 +810,7 @@ class AbsorbApp extends StatelessWidget {
                   ),
                 ),
                 appBarTheme: AppBarTheme(
-                  backgroundColor: isFlat ? Colors.black : const Color(0xFF0E0E0E),
+                  backgroundColor: darkScheme.surface,
                   surfaceTintColor: Colors.transparent,
                   scrolledUnderElevation: 0,
                 ),
@@ -607,7 +826,9 @@ class AbsorbApp extends StatelessWidget {
                   ),
                 ),
                 bottomSheetTheme: BottomSheetThemeData(
-                  backgroundColor: isFlat ? Colors.black : const Color(0xFF1A1A1A),
+                  backgroundColor: isTonal
+                      ? darkScheme.surfaceContainer
+                      : (isFlat ? Colors.black : const Color(0xFF1A1A1A)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                   ),
@@ -626,7 +847,7 @@ class AbsorbApp extends StatelessWidget {
                 ),
                 pageTransitionsTheme: pageTransition,
               ),
-              home: AuthGate(setupLinkStream: setupLinkStream),
+              home: KeepInsets(child: AuthGate(setupLinkStream: setupLinkStream)),
             );
       },
     );
@@ -666,7 +887,9 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   void _queueSetupLink(Uri uri) {
-    if (!SetupLinkService.isSetupLink(uri)) return;
+    // A TV's code waits its turn like a setup link: opened by the link, the
+    // app has not loaded its saved sign-in yet.
+    if (!TvPairLink.isTvLink(uri) && !SetupLinkService.isSetupLink(uri)) return;
     if (_pendingSetupLink == uri || _activeSetupLink == uri) return;
     _pendingSetupLink = uri;
     _tryHandleSetupLink();
@@ -695,7 +918,29 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   Future<void> _handleSetupLink(Uri link) async {
+    if (TvPairLink.isTvLink(link)) {
+      _openTvLink(link);
+      return;
+    }
     await handleSetupLinkLogin(context, link);
+  }
+
+  /// A TV's QR code, passed on by its page: sign that TV in to this account.
+  void _openTvLink(Uri uri) {
+    if (!mounted) return;
+    final link = TvPairLink.parse(uri);
+    final l = AppLocalizations.of(context)!;
+    if (link == null) {
+      showOverlayToast(context, l.setupLinkInvalid, icon: Icons.error_outline_rounded);
+      return;
+    }
+    if (!context.read<AuthProvider>().isAuthenticated) {
+      showOverlayToast(context, l.signInTvNotSignedIn, icon: Icons.tv_off_rounded);
+      return;
+    }
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(builder: (_) => SignInTvScreen(link: link)),
+    );
   }
 
   Future<void> _initServices() async {
@@ -708,10 +953,37 @@ class _AuthGateState extends State<AuthGate> {
         ApiService.deviceManufacturer = info.manufacturer;
         ApiService.deviceModel = info.model;
         ApiService.deviceSdkInt = info.version.sdkInt;
+        AppPlatform.isTv = info.systemFeatures.contains('android.software.leanback');
       } else if (AppPlatform.isIOS) {
         final info = await DeviceInfoPlugin().iosInfo;
         ApiService.deviceManufacturer = 'Apple';
         ApiService.deviceModel = info.utsname.machine;
+      } else if (AppPlatform.isWindows) {
+        // Audiobookshelf names a device by maker and model, and writes
+        // "Unknown" for a missing maker.
+        ApiService.deviceManufacturer = 'Microsoft';
+        ApiService.deviceModel = (await DeviceInfoPlugin().windowsInfo).productName;
+      } else if (AppPlatform.isWeb) {
+        final info = await DeviceInfoPlugin().webBrowserInfo;
+        final (maker, browser) = switch (info.browserName) {
+          BrowserName.chrome => ('Google', 'Chrome'),
+          BrowserName.edge => ('Microsoft', 'Edge'),
+          BrowserName.firefox => ('Mozilla', 'Firefox'),
+          BrowserName.safari => ('Apple', 'Safari'),
+          BrowserName.opera => ('Opera', 'Browser'),
+          BrowserName.samsungInternet => ('Samsung', 'Internet'),
+          _ => ('Web', 'Browser'),
+        };
+        ApiService.deviceManufacturer = maker;
+        final system = switch (defaultTargetPlatform) {
+          TargetPlatform.windows => 'Windows',
+          TargetPlatform.macOS => 'Mac',
+          TargetPlatform.linux => 'Linux',
+          TargetPlatform.android => 'Android',
+          TargetPlatform.iOS => 'iPhone or iPad',
+          _ => null,
+        };
+        ApiService.deviceModel = system == null ? browser : '$browser on $system';
       }
     } catch (_) {}
 
@@ -724,6 +996,7 @@ class _AuthGateState extends State<AuthGate> {
       final loggingEnabled = await PlayerSettings.getLoggingEnabled();
       await LogService().init(loggingEnabled);
     } catch (_) {}
+    FrameWatch.start();
 
     final sw = Stopwatch()..start();
     debugPrint('[Init] _initServices started');
@@ -745,21 +1018,29 @@ class _AuthGateState extends State<AuthGate> {
       scopedTheme = 'dark';
     }
     applyThemeMode(scopedTheme);
+    await PlayerSettings.settleLook();
     flatNotifier.value = await PlayerSettings.getFlatBackground();
+    tonalNotifier.value = await PlayerSettings.getTonalBackground();
     applyEinkModeTheme(await PlayerSettings.getEinkMode());
-    expressiveNotifier.value =
-        AppPlatform.isAndroid && await PlayerSettings.getMaterialExpressive();
+    // A TV has only the Expressive look.
+    setExpressiveLook(AppPlatform.isTv || await PlayerSettings.getMaterialExpressive());
     colorSourceNotifier.value = await PlayerSettings.getColorSource();
     manualSeedNotifier.value = Color(await PlayerSettings.getManualSeedColor());
+    await applyWallpaperSeed();
     gradientIntensityNotifier.value = await PlayerSettings.getGradientIntensity();
+    applyTonalStrength(await PlayerSettings.getTonalStrength());
     useColorEverywhereNotifier.value = await PlayerSettings.getUseColorEverywhere();
-    snappyTransitionsNotifier.value = await PlayerSettings.getSnappyTransitions();
+    trueCoverColorsNotifier.value = await PlayerSettings.getTrueCoverColors();
+    motionLevelNotifier.value = await PlayerSettings.getMotionLevel();
     classicWordingNotifier.value = await PlayerSettings.getClassicWording();
     PlayerSettings.showExplicitBadge = await PlayerSettings.getShowExplicitBadge();
     PlayerSettings.showEbookBadge = await PlayerSettings.getShowEbookBadge();
     PlayerSettings.mp3IndexSeeking = await PlayerSettings.getMp3IndexSeeking();
     PlayerSettings.coverSize = await PlayerSettings.getCoverSize();
     PlayerSettings.cardButtonFill = await PlayerSettings.getCardButtonFill();
+    PlayerSettings.cardControlShapes = await PlayerSettings.getCardControlShapes();
+    PlayerSettings.haptics = await PlayerSettings.getHaptics();
+    await PlayerSettings.getCardBackground();
     // Rotation lock: main() applied it before scope was active, so that pass
     // read the never-written unscoped key and always came up unlocked. The
     // timeout matters: on a headless boot (Android Auto bind) there is no
@@ -770,7 +1051,10 @@ class _AuthGateState extends State<AuthGate> {
     } catch (_) {}
     // Background new-episode notifications: re-register the periodic job
     // (self-healing after OEM kills) and wire up notification taps.
-    if (!AppPlatform.lacksPhonePlugins) {
+    // A TV skips the phone-only extras below: episode alerts, the
+    // notification prompt, casting, Android Auto, home screen widgets and
+    // app icon shortcuts. Nothing on it would use them.
+    if (!AppPlatform.lacksPhonePlugins && !AppPlatform.isTv) {
       EpisodeNotificationService.syncRegistration();
       EpisodeNotificationService.initTapHandling();
     }
@@ -778,11 +1062,7 @@ class _AuthGateState extends State<AuthGate> {
     {
       final seedInt = await PlayerSettings.getCoverSeedColor();
       if (seedInt != null) {
-        coverSchemeNotifier.value = ColorScheme.fromSeed(
-          seedColor: Color(seedInt),
-          brightness: parseThemeMode(scopedTheme) == ThemeMode.light
-              ? Brightness.light : Brightness.dark,
-        );
+        coverSeedNotifier.value = Color(seedInt);
       }
     }
 
@@ -804,7 +1084,7 @@ class _AuthGateState extends State<AuthGate> {
 
     // Downloads must be loaded before the audio handler so getChildren()
     // can serve the Android Auto browse tree immediately.
-    if (!AppPlatform.lacksPhonePlugins) {
+    if (!AppPlatform.lacksDownloads) {
       debugPrint('[Init] DownloadService... (${sw.elapsedMilliseconds}ms)');
       try {
         await DownloadService().init().timeout(const Duration(seconds: 8));
@@ -829,6 +1109,9 @@ class _AuthGateState extends State<AuthGate> {
     if (!AppPlatform.lacksPhonePlugins) {
       AudioPlayerService.onColdStartPlayRequested =
           HomeWidgetService().resumeLastPlayedIfAvailable;
+      if (AppPlatform.isAndroid) {
+        unawaited(AudioPlayerService.handler?.offerPausedIfCarBrowsed());
+      }
       // A headset press may have cold-launched this process into the background
       // with the native core already playing - adopt that audio now rather than
       // leaving the lock screen blank until the next press.
@@ -836,7 +1119,7 @@ class _AuthGateState extends State<AuthGate> {
     }
     debugPrint('[Init] AudioPlayerService done (${sw.elapsedMilliseconds}ms)');
 
-    if (!AppPlatform.lacksPhonePlugins) {
+    if (!AppPlatform.lacksPhonePlugins && !AppPlatform.isTv) {
       try {
         await Permission.notification.request();
       } catch (e) {
@@ -845,7 +1128,7 @@ class _AuthGateState extends State<AuthGate> {
     }
 
     // Initialize Chromecast (Android only)
-    if (AppPlatform.isAndroid) {
+    if (AppPlatform.isAndroid && !AppPlatform.isTv) {
       try {
         await ChromecastService().init();
       } catch (e) {
@@ -861,12 +1144,14 @@ class _AuthGateState extends State<AuthGate> {
       // fold it into the offline ledger so the normal flush ships it.
       await ProgressSyncService().migrateOrphanStreamingTime();
       await LocalSessionService().init();
+      unawaited(NotificationCover.init());
+      await MetadataOverrideService().loadAll();
       if (!AppPlatform.lacksPhonePlugins) await EqualizerService().init();
       await SleepTimerService().loadAutoSleepSettings();
       // Watch for settings changes and pull the synced copy on the way in.
       await SettingsSyncService().startIfEnabled();
       unawaited(SettingsSyncService().onAppForegrounded());
-      if (AppPlatform.isAndroid) {
+      if (AppPlatform.isAndroid && !AppPlatform.isTv) {
         // Pre-populate Android Auto browse tree in background.
         Future.microtask(() => AndroidAutoService().refresh());
       }
@@ -874,7 +1159,7 @@ class _AuthGateState extends State<AuthGate> {
         // Initialize CarPlay browse tree.
         CarPlayService().init();
       }
-      if (AppPlatform.isMobile) {
+      if (AppPlatform.isMobile && !AppPlatform.isTv) {
         // Initialize homescreen widget
         await HomeWidgetService().init();
       }
@@ -888,7 +1173,7 @@ class _AuthGateState extends State<AuthGate> {
       // (so we get real UIKit system icon types like `.play`, `.search`).
       // Depends on AudioPlayerService + HomeWidgetService so they're ready
       // when the shortcut handler fires.
-      if (!AppPlatform.lacksPhonePlugins) await QuickActionsService().init();
+      if (!AppPlatform.lacksPhonePlugins && !AppPlatform.isTv) await QuickActionsService().init();
     } catch (e) {
       debugPrint('[Init] Service init failed: $e');
     }
@@ -906,6 +1191,12 @@ class _AuthGateState extends State<AuthGate> {
 
     if (auth.isLoading) {
       return const AuthLoadingScreen();
+    }
+
+    if (AppPlatform.isTv) {
+      return auth.isAuthenticated
+          ? TvShell(key: ValueKey(UserAccountService().activeScopeKey))
+          : const TvPairScreen();
     }
 
     if (auth.isAuthenticated || auth.isSignedOut) {

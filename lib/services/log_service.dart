@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -8,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../utils/text_file_download.dart';
 import '../build_info.dart';
 import 'api_service.dart';
+import '../utils/app_platform.dart';
 
 class LogService {
   static final LogService _instance = LogService._();
@@ -49,7 +51,11 @@ class LogService {
     }
 
     final dir = await getApplicationDocumentsDirectory();
-    _logFile = File('${dir.path}/absorb_logs.txt');
+    // On Windows this is the user's own Documents folder, shared with the
+    // released app when a dev build is installed beside it.
+    _logFile = File(_isDevBuild && AppPlatform.isWindows
+        ? '${dir.path}/absorb_dev_logs.txt'
+        : '${dir.path}/absorb_logs.txt');
 
     // Auto-clear if log is older than 24 hours.
     // Track creation time via a sidecar file since lastModified updates
@@ -357,7 +363,7 @@ class LogService {
     }
 
     // Windows' share flyout has no "save to file", so desktop saves instead.
-    if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+    if (AppPlatform.isWindows || AppPlatform.isMacOS || AppPlatform.isLinux) {
       final logFile = _logFile;
       final logs = logFile != null && await logFile.exists()
           ? await logFile.readAsString()
@@ -378,8 +384,7 @@ class LogService {
       // Write sanitized copy to share instead of raw logs
       final raw = await _logFile!.readAsString();
       final sanitized = _sanitizeUrls(raw);
-      final dir = _logFile!.parent;
-      final sanitizedFile = File('${dir.path}/absorb_logs_share.txt');
+      final sanitizedFile = await _shareFile(_logFile!.parent);
       await sanitizedFile.writeAsString(sanitized);
 
       await Share.shareXFiles(
@@ -395,6 +400,34 @@ class LogService {
         sharePositionOrigin: sharePositionOrigin,
       );
     }
+  }
+
+  static const _isDevBuild = bool.fromEnvironment('DEV_BUILD');
+
+  static const _nameStarts = [
+    'Honey', 'Orange', 'Silver', 'Maple', 'Velvet', 'Copper', 'Lemon', 'Misty',
+    'Rusty', 'Amber', 'Cobalt', 'Minty', 'Dusty', 'Golden', 'Paper', 'Salty',
+    'Frosty', 'Plum', 'Sunny', 'Mossy', 'Cherry', 'Pepper', 'Cloudy', 'Tiny',
+  ];
+  static const _nameEnds = [
+    'Bucket', 'Fire', 'Lantern', 'Otter', 'Kettle', 'Harbor', 'Pickle', 'Comet',
+    'Biscuit', 'Meadow', 'Anchor', 'Walrus', 'Teapot', 'Canyon', 'Button', 'Rocket',
+    'Pebble', 'Badger', 'Waffle', 'Thunder', 'Acorn', 'Compass', 'Noodle', 'Falcon',
+  ];
+
+  /// The file a shared log is written to. A dev build gives each one its own
+  /// two word name, so logs sent one after another are easy to tell apart.
+  Future<File> _shareFile(Directory dir) async {
+    if (!_isDevBuild) return File('${dir.path}/absorb_logs_share.txt');
+    final folder = Directory('${dir.path}/log_share');
+    try {
+      if (await folder.exists()) await folder.delete(recursive: true);
+    } catch (_) {}
+    await folder.create(recursive: true);
+    final random = Random();
+    final name = '${_nameStarts[random.nextInt(_nameStarts.length)]} '
+        '${_nameEnds[random.nextInt(_nameEnds.length)]}';
+    return File('${folder.path}/$name.txt');
   }
 
   /// Open a mailto: link with device info (no logs) for general contact.

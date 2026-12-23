@@ -1,7 +1,12 @@
 package com.barnabas.absorb
 
+import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.util.Rational
+import android.hardware.display.DisplayManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.Uri
@@ -19,6 +24,8 @@ import android.os.StatFs
 
 import android.util.Log
 import android.view.KeyEvent
+import android.view.RoundedCorner
+import android.view.Surface
 import android.view.WindowManager
 import com.ryanheise.audioservice.AudioService
 import com.ryanheise.audioservice.AudioServiceActivity
@@ -87,8 +94,189 @@ class MainActivity : AudioServiceActivity() {
         return super.provideFlutterEngine(context)
     }
 
+    // Which side of the screen the charger end of the phone is on, so the tabs
+    // can stay at that end. Turning a phone from one side straight onto the
+    // other changes nothing in its configuration, so the display is watched.
+    private var turnChannel: MethodChannel? = null
+    private var turnWatch: DisplayManager.DisplayListener? = null
+
+    @Suppress("DEPRECATION")
+    private fun chargerSide(): String? = when (windowManager.defaultDisplay.rotation) {
+        Surface.ROTATION_90 -> "right"
+        Surface.ROTATION_270 -> "left"
+        else -> null
+    }
+
+    // The screen's corner radius in pixels, or 0 when the window doesn't
+    // reach all four corners.
+    private fun screenCorner(): Double {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 0.0
+        val insets = window?.decorView?.rootWindowInsets ?: windowManager.currentWindowMetrics.windowInsets
+        val corners = listOf(
+            RoundedCorner.POSITION_TOP_LEFT,
+            RoundedCorner.POSITION_TOP_RIGHT,
+            RoundedCorner.POSITION_BOTTOM_LEFT,
+            RoundedCorner.POSITION_BOTTOM_RIGHT,
+        ).map { insets.getRoundedCorner(it)?.radius ?: return 0.0 }
+        return corners.minOrNull()?.toDouble() ?: 0.0
+    }
+
+    private fun watchTurns(flutterEngine: FlutterEngine) {
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.barnabas.absorb/turn")
+        channel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "chargerSide" -> result.success(chargerSide())
+                "screenCorner" -> result.success(screenCorner())
+                else -> result.notImplemented()
+            }
+        }
+        turnChannel = channel
+        val displays = getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        turnWatch?.let { displays.unregisterDisplayListener(it) }
+        var last = chargerSide()
+        val watch = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) {}
+            override fun onDisplayRemoved(displayId: Int) {}
+            override fun onDisplayChanged(displayId: Int) {
+                val side = chargerSide()
+                if (side == last) return
+                last = side
+                turnChannel?.invokeMethod("turned", side)
+            }
+        }
+        turnWatch = watch
+        displays.registerDisplayListener(watch, Handler(Looper.getMainLooper()))
+        // The engine can outlive the activity, with the last one's answer.
+        channel.invokeMethod("turned", last)
+    }
+
+    // TV picture-in-picture: Home while a book plays shrinks the app into
+    // the corner window showing the cover. Never on phones.
+    private var autoPip = false
+    private var pipChannel: MethodChannel? = null
+
+    private fun canPip(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    private fun enterPip(): Boolean {
+        if (!canPip() || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        return try {
+            enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(1, 1)).build())
+        } catch (e: Exception) {
+            Log.w("Absorb", "picture-in-picture refused: ${e.message}")
+            false
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (autoPip) enterPip()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        pipChannel?.invokeMethod("pipChanged", isInPictureInPictureMode)
+    }
+
+    // Some TVs only start their keyboard service for a view that says it is a
+    // text editor, which the Flutter view never does. Without the service a
+    // phone used as the remote is never told there is a text box. This view
+    // takes the focus while our own keyboard is up, says it is one, and hands
+    // everything else through to the Flutter view.
+    private class TextBoxStandIn(context: Context, private val flutter: android.view.View) :
+        android.view.View(context) {
+        init {
+            isFocusable = true
+            isFocusableInTouchMode = true
+        }
+
+        override fun onCheckIsTextEditor() = true
+
+        override fun onCreateInputConnection(outAttrs: android.view.inputmethod.EditorInfo) =
+            flutter.onCreateInputConnection(outAttrs)
+
+        override fun checkInputConnectionProxy(view: android.view.View?) = view === flutter
+
+        override fun dispatchKeyEvent(event: android.view.KeyEvent) =
+            flutter.dispatchKeyEvent(event) || event.keyCode in arrows
+
+        override fun focusSearch(direction: Int): android.view.View = this
+
+        private companion object {
+            val arrows = setOf(
+                android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_DPAD_DOWN,
+                android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
+        }
+    }
+
+    private var textBoxStandIn: TextBoxStandIn? = null
+
+    private fun holdTextBox(hold: Boolean) {
+        val flutter = findViewById<android.view.View>(FLUTTER_VIEW_ID) ?: return
+        val had = textBoxStandIn
+        if (hold) {
+            if (had != null) {
+                had.requestFocus()
+                return
+            }
+            val view = TextBoxStandIn(this, flutter)
+            textBoxStandIn = view
+            addContentView(view, android.view.ViewGroup.LayoutParams(1, 1))
+            view.requestFocus()
+        } else if (had != null) {
+            textBoxStandIn = null
+            flutter.requestFocus()
+            (had.parent as? android.view.ViewGroup)?.removeView(had)
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        watchTurns(flutterEngine)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.barnabas.absorb/tv_keyboard")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "holdTextBox" -> {
+                        holdTextBox(call.arguments == true)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        pipChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.barnabas.absorb/tv_pip").also {
+            it.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setAutoPip" -> {
+                        autoPip = call.arguments == true && canPip()
+                        result.success(autoPip)
+                    }
+                    "enter" -> result.success(enterPip())
+                    else -> result.notImplemented()
+                }
+            }
+        }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.barnabas.absorb/app_icon")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "get" -> result.success(AppIcons.current(this))
+                    "enableShortcuts" -> {
+                        AppIcons.enableShortcuts(this, call.argument<List<String>>("ids") ?: emptyList())
+                        result.success(true)
+                    }
+                    "set" -> {
+                        val id = call.argument<String>("icon") ?: "classic"
+                        if (AppIcons.set(this, id)) result.success(id)
+                        else result.error("ICON", "Could not switch to $id", null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
@@ -184,6 +372,8 @@ class MainActivity : AudioServiceActivity() {
                         }
                     }
                     "moveBookToSaf" -> handleMoveBookToSaf(call, result)
+                    "contentLength" -> handleContentLength(call, result)
+                    "readContent" -> handleReadContent(call, result)
                     else -> result.notImplemented()
                 }
             }
@@ -236,13 +426,15 @@ class MainActivity : AudioServiceActivity() {
                             result.error("ARGS", "sourcePath and outPath are required", null)
                         } else {
                             Thread {
-                                val ok = try {
+                                val problem = try {
                                     AudioWindowExtractor.extractWav(applicationContext, sourcePath, startSeconds, durationSeconds, outPath, headers)
                                 } catch (e: Exception) {
                                     Log.e(TAG, "extractWav crashed: ${e.message}")
-                                    false
+                                    e.javaClass.simpleName
                                 }
-                                Handler(Looper.getMainLooper()).post { result.success(ok) }
+                                Handler(Looper.getMainLooper()).post {
+                                    if (problem == null) result.success(true) else result.error("EXTRACT", problem, null)
+                                }
                             }.start()
                         }
                     }
@@ -306,6 +498,18 @@ class MainActivity : AudioServiceActivity() {
             }
             return true
         }
+        // On a TV a game controller's A is OK and B is Back, so it works on
+        // every screen the remote does (a Shield is often run by its controller).
+        val asRemote = when (event.keyCode) {
+            KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_DPAD_CENTER
+            KeyEvent.KEYCODE_BUTTON_B -> KeyEvent.KEYCODE_BACK
+            else -> null
+        }
+        if (asRemote != null && packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
+            return super.dispatchKeyEvent(KeyEvent(
+                event.downTime, event.eventTime, event.action, asRemote, event.repeatCount,
+                event.metaState, event.deviceId, event.scanCode, event.flags, event.source))
+        }
         return super.dispatchKeyEvent(event)
     }
 
@@ -313,6 +517,55 @@ class MainActivity : AudioServiceActivity() {
     // [subfolder] (e.g. "Author/Title") under the granted tree via the DocumentFile
     // chain so files nest correctly and stay readable through the original grant.
     // The byte copy runs off the main thread.
+    // A book in a download folder the user picked is reached by a content
+    // address, not a file path. Casting it from this phone means handing its
+    // bytes out a piece at a time, which these two read.
+    private fun handleContentLength(call: MethodCall, result: MethodChannel.Result) {
+        val uri = call.argument<String>("uri")
+        if (uri == null) {
+            result.error("CONTENT_ARGS", "Missing uri", null)
+            return
+        }
+        Thread {
+            try {
+                val length = contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { it.statSize } ?: -1L
+                Handler(Looper.getMainLooper()).post { result.success(length) }
+            } catch (e: Exception) {
+                Handler(Looper.getMainLooper()).post { result.error("CONTENT_READ", e.message, null) }
+            }
+        }.start()
+    }
+
+    private fun handleReadContent(call: MethodCall, result: MethodChannel.Result) {
+        val uri = call.argument<String>("uri")
+        val offset = (call.argument<Number>("offset") ?: 0).toLong()
+        val length = (call.argument<Number>("length") ?: 0).toInt()
+        if (uri == null || offset < 0 || length <= 0 || length > 4 * 1024 * 1024) {
+            result.error("CONTENT_ARGS", "Invalid arguments", null)
+            return
+        }
+        Thread {
+            try {
+                val bytes = contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { pfd ->
+                    FileInputStream(pfd.fileDescriptor).use { input ->
+                        input.channel.position(offset)
+                        val buffer = ByteArray(length)
+                        var filled = 0
+                        while (filled < length) {
+                            val n = input.read(buffer, filled, length - filled)
+                            if (n < 0) break
+                            filled += n
+                        }
+                        if (filled == length) buffer else buffer.copyOf(filled)
+                    }
+                } ?: ByteArray(0)
+                Handler(Looper.getMainLooper()).post { result.success(bytes) }
+            } catch (e: Exception) {
+                Handler(Looper.getMainLooper()).post { result.error("CONTENT_READ", e.message, null) }
+            }
+        }.start()
+    }
+
     private fun handleMoveBookToSaf(call: MethodCall, result: MethodChannel.Result) {
         val treeUri = call.argument<String>("treeUri")
         val subfolder = call.argument<String>("subfolder") ?: ""
@@ -522,6 +775,9 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun onDestroy() {
+        turnWatch?.let { (getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).unregisterDisplayListener(it) }
+        turnWatch = null
+        turnChannel = null
         releaseEffects()
         super.onDestroy()
     }

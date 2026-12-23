@@ -16,6 +16,7 @@ import '../widgets/book_detail_sheet.dart' show showBookDetailSheet;
 import '../widgets/overlay_toast.dart';
 import 'achievements_screen.dart';
 import 'book_requests_screen.dart';
+import '../widgets/adaptive_modal.dart';
 
 /// A notification that just came in, shown as a toast wherever the app is.
 /// Tapping it opens the list. The list itself shows new ones as they come.
@@ -329,6 +330,8 @@ IconData notificationCategoryIcon(String? category) => switch (category) {
       'achievements' => Icons.emoji_events_rounded,
       'podcasts' => Icons.podcasts_rounded,
       'readAloud' => Icons.record_voice_over_rounded,
+      'storyGuides' => Icons.auto_stories_rounded,
+      'bulkActions' => Icons.playlist_add_check_rounded,
       _ => Icons.notifications_rounded,
     };
 
@@ -419,7 +422,7 @@ class _NotificationTile extends StatelessWidget {
 class NotificationSettingsSheet extends StatefulWidget {
   const NotificationSettingsSheet({super.key});
 
-  static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
+  static Future<void> show(BuildContext context) => showAppSheet<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
@@ -494,6 +497,8 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
         'email' => (l.boNotifyEmail, l.boNotifyEmailDesc),
         'achievements' => (l.boNotifyAchievements, l.boNotifyAchievementsDesc),
         'readAloud' => (l.boNotifyReadAlong, l.boNotifyReadAlongDesc),
+        'storyGuides' => (l.boNotifyStoryGuides, l.boNotifyStoryGuidesDesc),
+        'bulkActions' => (l.boNotifyBulkActions, l.boNotifyBulkActionsDesc),
         _ => (category, ''),
       };
 

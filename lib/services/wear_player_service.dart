@@ -1,10 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'audio_player_service.dart';
+import 'watch_update_service.dart';
 import 'bookmark_service.dart';
+import 'download_service.dart';
+import 'home_widget_service.dart';
 import 'sleep_timer_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/app_platform.dart';
 
 /// Pushes the active playback snapshot to the paired Wear OS companion
 /// (AbsorbWear) via the Wearable Data Layer.
@@ -20,7 +25,7 @@ class WearPlayerService {
   static const MethodChannel _channel =
       MethodChannel('com.barnabas.absorb/wear_player');
 
-  bool get _supported => !kIsWeb && Platform.isAndroid;
+  bool get _supported => !kIsWeb && AppPlatform.isAndroid;
 
   bool _listening = false;
   String? _chaptersPublishedFor;
@@ -38,13 +43,66 @@ class WearPlayerService {
       await WearCommands.handle(args['name'] as String? ?? '', args);
       return true;
     });
+    // The watch may have started the app for a request; it waits natively
+    // until this handler is up.
+    _channel.invokeMethod<List<Object?>>('ready').then((held) async {
+      for (final raw in held ?? const <Object?>[]) {
+        if (raw is! Map) continue;
+        final args = Map<String, dynamic>.from(raw);
+        await WearCommands.handle(args['name'] as String? ?? '', args);
+      }
+    }).catchError((Object e) {
+      debugPrint('[WearPlayer] ready failed: $e');
+    });
     // A bookmark added, moved or removed reaches the watch right away, not
     // on the next state push.
     BookmarkService.changes.addListener(() {
       final player = AudioPlayerService();
       publishBookmarks(player.currentEpisodeId == null ? player.currentItemId : null);
     });
+    DownloadService().addListener(_downloadsChanged);
+    _downloadsChanged();
   }
+
+  Timer? _downloadsSoon;
+  String? _downloadsPublished;
+
+  /// The download service speaks on every percent; the list only goes to
+  /// the watch once it has settled.
+  void _downloadsChanged() {
+    _downloadsSoon?.cancel();
+    _downloadsSoon = Timer(const Duration(seconds: 5), publishDownloads);
+  }
+
+  /// What this phone has downloaded, so a watch set to keep the phone's
+  /// books can fetch them too. Sent only when the list changes.
+  Future<void> publishDownloads() async {
+    if (!_supported) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final items = <Map<String, dynamic>>[];
+      for (final d in DownloadService().downloadedItems) {
+        // An episode is kept under "<podcast id>-<episode id>".
+        final id = d.itemId;
+        final episode = id.length > 37 && id[36] == '-' && _uuid.hasMatch(id.substring(0, 36));
+        items.add({
+          'itemId': episode ? id.substring(0, 36) : id,
+          if (episode) 'episodeId': id.substring(37),
+          'title': d.title,
+          'author': d.author,
+        });
+      }
+      items.sort((a, b) => '${a['itemId']}${a['episodeId']}'.compareTo('${b['itemId']}${b['episodeId']}'));
+      final payload = jsonEncode({'serverUrl': prefs.getString('server_url') ?? '', 'items': items});
+      if (payload == _downloadsPublished) return;
+      _downloadsPublished = payload;
+      await _channel.invokeMethod<void>('publishDownloads', {'downloads': payload});
+    } catch (e) {
+      debugPrint('[WearPlayer] publishDownloads failed: $e');
+    }
+  }
+
+  static final _uuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
   /// The playing book's bookmarks as this phone has them, server ones and
   /// ones kept here alike, so the watch lists what the phone lists. Sent
@@ -115,6 +173,7 @@ class WearPlayerService {
     String? title,
     String? author,
     String? chapter,
+    String? episodeId,
     required bool isPlaying,
     required int positionMs,
     required int durationMs,
@@ -139,6 +198,16 @@ class WearPlayerService {
     int sleepAddMinutes = 5,
     List<double> speedPresets = const [],
     int themeColor = 0,
+    bool tonal = false,
+    double tonalStrength = 0.5,
+    bool tonalSoft = false,
+    int coverVersion = 0,
+    String? appIcon,
+    bool deleteFinished = false,
+    bool sleepFadeOut = true,
+    int sleepFadeSec = 30,
+    bool sleepChime = false,
+    double sleepChimeVolume = 1.0,
   }) async {
     if (!_supported) return;
     try {
@@ -148,6 +217,7 @@ class WearPlayerService {
         'title': title,
         'author': author,
         'chapter': chapter,
+        'episodeId': episodeId,
         'isPlaying': isPlaying,
         'positionMs': positionMs,
         'durationMs': durationMs,
@@ -172,6 +242,21 @@ class WearPlayerService {
         'sleepAddMinutes': sleepAddMinutes,
         'speedPresets': speedPresets,
         'themeColor': themeColor,
+        // The Tonal style, so the watch app can tint its pages the same way.
+        'tonal': tonal,
+        'tonalStrength': tonalStrength,
+        'tonalSoft': tonalSoft,
+        // When the book's cover last changed, so the watch app stops showing
+        // a cover it kept from before.
+        'coverVersion': coverVersion,
+        // The icon picked on this phone, so the watch app shows the same one.
+        'appIcon': appIcon,
+        'deleteFinished': deleteFinished,
+        // The sleep timer's wind down, for a book playing on the watch.
+        'sleepFadeOut': sleepFadeOut,
+        'sleepFadeSec': sleepFadeSec,
+        'sleepChime': sleepChime,
+        'sleepChimeVolume': sleepChimeVolume,
       });
     } catch (e) {
       debugPrint('[WearPlayer] publish failed: $e');
@@ -189,6 +274,21 @@ class WearCommands {
     debugPrint('[WearPlayer] command $name $args');
     final player = AudioPlayerService();
     switch (name) {
+      case 'play_pause':
+        await HomeWidgetService().resumeLastPlayedIfAvailable();
+        break;
+      case 'play_item':
+        final itemId = args['itemId'] as String?;
+        final rawEpisode = args['episodeId']?.toString();
+        final position = _double(args['position']);
+        if (itemId != null && itemId.isNotEmpty) {
+          await HomeWidgetService().playItemFromWatch(
+            itemId,
+            rawEpisode == null || rawEpisode.isEmpty ? null : rawEpisode,
+            position: position != null && position.isFinite && position > 0 ? position : null,
+          );
+        }
+        break;
       case 'next_chapter':
         if (player.hasBook) await player.skipToNextChapter();
         break;
@@ -205,6 +305,9 @@ class WearCommands {
         final speed = _double(args['speed']);
         if (player.hasBook && speed != null && speed > 0) await player.setSpeed(speed);
         break;
+      case 'check_update':
+        await WatchUpdateService.sync(asked: true);
+        break;
       case 'seek':
         final ms = _int(args['positionMs']);
         if (player.hasBook && ms != null) {
@@ -213,6 +316,10 @@ class WearCommands {
         break;
       case 'sleep':
         final sleep = SleepTimerService();
+        if (args['awake'] == true || args['awake'] == 'true') {
+          sleep.watchSaysAwake();
+          break;
+        }
         if (args['asleep'] == true || args['asleep'] == 'true') {
           final since = _int(args['sinceMs']);
           await sleep.watchSaysAsleep(

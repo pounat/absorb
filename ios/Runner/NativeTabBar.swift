@@ -5,6 +5,8 @@ import UIKit
 // they get Liquid Glass. Flutter says which tabs to show and which one is
 // selected; a tap goes back to it as a "select" call. The Library page's
 // floating pill row is drawn here too, as a glass capsule above the tabs.
+// A phone on its side keeps the bar along the bottom, as the system's own
+// apps do.
 final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegate {
   static let shared = NativeTabBar()
 
@@ -17,6 +19,15 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
   private var holding = false
   private var holdEndedAt: Date?
   private var selectedBeforeHold: UITabBarItem?
+  // The tab whose page is really showing: the one Flutter last set, or the
+  // last real tap. The bar's own highlight can run ahead of it during a hold.
+  private var shownItem: UITabBarItem?
+
+  // Slid down out of sight while a page scrolls down, with the Library pill
+  // row following it to the bottom.
+  private var away = false
+
+  private var turnChannel: FlutterMethodChannel?
 
   private var pill: UIVisualEffectView?
   private var pillStack: UIStackView?
@@ -28,6 +39,8 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
   private var pillLayout = ""
   private var pillSelected = -1
   private var pillHidden = false
+  // Shrunk to fit a narrow screen.
+  private var pillScale: CGFloat = 1
 
   private var toast: UIVisualEffectView?
   private var toastLabel: UILabel?
@@ -55,6 +68,9 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
       case "setHidden":
         self.setHidden(args["hidden"] as? Bool ?? false)
         result(nil)
+      case "setAway":
+        self.setAway(args["away"] as? Bool ?? false)
+        result(nil)
       case "remove":
         self.removePill()
         self.tabBar?.removeFromSuperview()
@@ -62,6 +78,7 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
         self.ids = []
         self.shownLayout = []
         self.hidden = false
+        self.away = false
         result(nil)
       case "pillShow":
         self.showPill(args, result: result)
@@ -81,6 +98,43 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
       }
     }
     self.channel = channel
+
+    let turns = FlutterMethodChannel(name: "com.barnabas.absorb/turn", binaryMessenger: messenger)
+    turns.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "chargerSide" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      result(self?.chargerSide())
+    }
+    if turnChannel == nil {
+      UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+      NotificationCenter.default.addObserver(
+        self, selector: #selector(phoneTurned),
+        name: UIDevice.orientationDidChangeNotification, object: nil)
+    }
+    turnChannel = turns
+  }
+
+  // MARK: Which way round the phone is
+
+  private func chargerSide() -> String? {
+    switch flutterView()?.window?.windowScene?.interfaceOrientation {
+    case .landscapeRight: return "right"
+    case .landscapeLeft: return "left"
+    default: return nil
+    }
+  }
+
+  // The phone says it turned before the screen has followed, and the screen
+  // may not follow at all with rotation locked, so ask once it has settled.
+  @objc private func phoneTurned() {
+    for delay in [0.05, 0.4] {
+      DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+        guard let self = self, let side = self.chargerSide() else { return }
+        self.turnChannel?.invokeMethod("turned", arguments: side)
+      }
+    }
   }
 
   // tabs: [{ id, title, icon }] where icon is an SF Symbol name.
@@ -114,9 +168,9 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
     }
     if let selected = args["selected"] as? String,
        let index = ids.firstIndex(of: selected),
-       let items = bar.items, index < items.count,
-       bar.selectedItem !== items[index] {
-      bar.selectedItem = items[index]
+       let items = bar.items, index < items.count {
+      shownItem = items[index]
+      if bar.selectedItem !== items[index] { bar.selectedItem = items[index] }
     }
     if let tint = args["tint"] as? NSNumber {
       bar.tintColor = color(argb: tint.uint32Value)
@@ -149,6 +203,11 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
     bar.translatesAutoresizingMaskIntoConstraints = false
     let hold = UILongPressGestureRecognizer(target: self, action: #selector(barHeld(_:)))
     hold.delegate = self
+    // The bar slides its glass to a tab as soon as a finger lands on it, so a
+    // hold on another tab moved the glass there without going there. Touches
+    // reach the bar only once this has ruled out a hold: a tap or a drag
+    // still lands, a hold never does.
+    hold.delaysTouchesBegan = true
     bar.addGestureRecognizer(hold)
     attach(bar, to: host)
     tabBar = bar
@@ -194,6 +253,7 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
       return
     }
     guard item.tag >= 0, item.tag < ids.count else { return }
+    shownItem = item
     channel?.invokeMethod("select", arguments: ["id": ids[item.tag]])
   }
 
@@ -204,14 +264,32 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
     case .began:
       guard let bar = tabBar, !ids.isEmpty else { return }
       holding = true
-      selectedBeforeHold = bar.selectedItem
+      selectedBeforeHold = shownItem ?? bar.selectedItem
       let index = tabIndex(at: gesture.location(in: bar).x, in: bar)
       channel?.invokeMethod("hold", arguments: ["id": ids[index]])
     case .ended, .cancelled, .failed:
       holding = false
       holdEndedAt = Date()
+      restoreAfterHold()
     default:
       break
+    }
+  }
+
+  // On iOS 26 the bar picks a tab with gesture handlers of its own, which a
+  // hold can't hold back and which don't always report it, so the tab that
+  // was held could stay lit while its page never opened. Put the tab that
+  // was showing back now, and again once the bar's own slide has run.
+  private func restoreAfterHold() {
+    guard let before = selectedBeforeHold else { return }
+    let put = { [weak self] in
+      guard let bar = self?.tabBar, self?.holding == false,
+            bar.items?.contains(where: { $0 === before }) == true else { return }
+      if bar.selectedItem !== before { bar.selectedItem = before }
+    }
+    put()
+    for delay in [0.15, 0.45] {
+      DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: put)
     }
   }
 
@@ -251,6 +329,30 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
     return found
   }
 
+  // MARK: Scrolled away
+
+  private func setAway(_ go: Bool) {
+    guard go != away else { return }
+    away = go
+    UIView.animate(
+      withDuration: go ? 0.3 : 0.42, delay: 0, usingSpringWithDamping: go ? 1 : 0.86, initialSpringVelocity: 0,
+      options: [.allowUserInteraction, .beginFromCurrentState],
+      animations: {
+        if let bar = self.tabBar {
+          bar.transform = go ? CGAffineTransform(translationX: 0, y: bar.bounds.height + 12) : .identity
+        }
+        self.pill?.transform = self.pillTransform()
+      })
+  }
+
+  // Away, the pill row drops to where the tabs' own clear edge was.
+  private func pillTransform() -> CGAffineTransform {
+    let scale = CGAffineTransform(scaleX: pillScale, y: pillScale)
+    guard away, let bar = tabBar, let host = bar.superview else { return scale }
+    let drop = max(0, bar.bounds.height - host.safeAreaInsets.bottom)
+    return scale.concatenating(CGAffineTransform(translationX: 0, y: drop))
+  }
+
   // MARK: Library pill row
 
   // labels: the pills in order. selected: the active one. Tapping it again
@@ -288,11 +390,9 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
       view.layer.cornerRadius = view.bounds.height / 2
       // Shrink the whole row when it is wider than the screen allows.
       let room = host.bounds.width - 32
-      if view.bounds.width > room, view.bounds.width > 0, room > 0 {
-        let scale = room / view.bounds.width
-        view.transform = CGAffineTransform(scaleX: scale, y: scale)
-      }
+      pillScale = view.bounds.width > room && view.bounds.width > 0 && room > 0 ? room / view.bounds.width : 1
     }
+    view.transform = pillTransform()
     if selected != pillSelected {
       selectPill(selected, animated: !rebuilt)
     }
@@ -441,6 +541,7 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
     pillLayout = ""
     pillSelected = -1
     pillHidden = false
+    pillScale = 1
   }
 
   // MARK: Toasts
@@ -572,5 +673,143 @@ final class NativeTabBar: NSObject, UITabBarDelegate, UIGestureRecognizerDelegat
     }, completion: { _ in
       view.removeFromSuperview()
     })
+  }
+}
+
+// The play button over a cover, as real system glass so it follows the
+// phone's own glass settings. Flutter places it and says whether the book is
+// playing or loading; taps stay with Flutter.
+final class GlassPlayButtonFactory: NSObject, FlutterPlatformViewFactory {
+  private let messenger: FlutterBinaryMessenger
+
+  init(messenger: FlutterBinaryMessenger) {
+    self.messenger = messenger
+    super.init()
+  }
+
+  func create(
+    withFrame frame: CGRect,
+    viewIdentifier viewId: Int64,
+    arguments args: Any?
+  ) -> FlutterPlatformView {
+    return GlassPlayButtonView(
+      frame: frame,
+      viewId: viewId,
+      args: args as? [String: Any] ?? [:],
+      messenger: messenger)
+  }
+
+  func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
+    return FlutterStandardMessageCodec.sharedInstance()
+  }
+}
+
+// Keeps whatever it holds filling it and round.
+private final class RoundGlassHost: UIView {
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    for sub in subviews {
+      sub.frame = bounds
+      sub.layer.cornerRadius = bounds.height / 2
+    }
+  }
+}
+
+final class GlassPlayButtonView: NSObject, FlutterPlatformView {
+  private let host = RoundGlassHost()
+  private var glass: UIVisualEffectView?
+  private let icon = UIImageView()
+  private let spinner = UIActivityIndicatorView(style: .medium)
+  private let channel: FlutterMethodChannel
+  private var playing: Bool
+  private var loading: Bool
+
+  init(frame: CGRect, viewId: Int64, args: [String: Any], messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(
+      name: "com.absorb/glass_play_button_\(viewId)", binaryMessenger: messenger)
+    playing = args["playing"] as? Bool ?? false
+    loading = args["loading"] as? Bool ?? false
+    super.init()
+
+    host.frame = frame
+    host.backgroundColor = .clear
+    host.isUserInteractionEnabled = false
+
+    let surface: UIView
+    if #available(iOS 26.0, *) {
+      let view = UIVisualEffectView(effect: nil)
+      view.clipsToBounds = true
+      host.addSubview(view)
+      glass = view
+      surface = view.contentView
+    } else {
+      let view = UIView()
+      view.clipsToBounds = true
+      view.backgroundColor = UIColor.black.withAlphaComponent(0.45)
+      host.addSubview(view)
+      surface = view
+    }
+
+    let iconSize = CGFloat(args["iconSize"] as? Double ?? 28)
+    icon.contentMode = .center
+    icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(
+      pointSize: iconSize, weight: .semibold)
+    icon.translatesAutoresizingMaskIntoConstraints = false
+    spinner.translatesAutoresizingMaskIntoConstraints = false
+    spinner.hidesWhenStopped = true
+    surface.addSubview(icon)
+    surface.addSubview(spinner)
+    NSLayoutConstraint.activate([
+      icon.centerXAnchor.constraint(equalTo: surface.centerXAnchor),
+      icon.centerYAnchor.constraint(equalTo: surface.centerYAnchor),
+      spinner.centerXAnchor.constraint(equalTo: surface.centerXAnchor),
+      spinner.centerYAnchor.constraint(equalTo: surface.centerYAnchor),
+    ])
+
+    apply(animated: false)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "set" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let values = call.arguments as? [String: Any] ?? [:]
+      self?.playing = values["playing"] as? Bool ?? false
+      self?.loading = values["loading"] as? Bool ?? false
+      self?.apply(animated: true)
+      result(nil)
+    }
+  }
+
+  func view() -> UIView {
+    return host
+  }
+
+  // Paused or loading, it is glass. Playing, the glass goes and only a faint
+  // pause mark is left, so the cover shows.
+  private func apply(animated: Bool) {
+    let image = UIImage(systemName: playing ? "pause.fill" : "play.fill")
+    let showGlass = loading || !playing
+    let isLoading = loading
+    let change = {
+      if #available(iOS 26.0, *) {
+        self.glass?.effect = showGlass ? UIGlassEffect(style: .regular) : nil
+      }
+      self.icon.alpha = isLoading ? 0 : 1
+      self.icon.tintColor = showGlass ? UIColor.label : UIColor.white.withAlphaComponent(0.45)
+    }
+    if animated {
+      UIView.transition(
+        with: icon, duration: 0.2, options: .transitionCrossDissolve,
+        animations: { self.icon.image = image })
+      UIView.animate(withDuration: 0.3, animations: change)
+    } else {
+      icon.image = image
+      change()
+    }
+    if isLoading {
+      spinner.startAnimating()
+    } else {
+      spinner.stopAnimating()
+    }
   }
 }

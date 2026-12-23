@@ -12,6 +12,7 @@ import '../services/carplay_service.dart';
 import '../services/audio_player_service.dart';
 import '../services/equalizer_service.dart';
 import '../services/session_cache.dart';
+import '../services/settings_sync_service.dart';
 import '../services/socket_service.dart';
 import '../services/server_backend.dart';
 import '../services/signed_out_playback.dart';
@@ -19,7 +20,7 @@ import '../services/user_account_service.dart';
 import '../services/home_widget_service.dart';
 import '../services/wear_auth_service.dart';
 import '../l10n/app_localizations.dart';
-import '../main.dart' show rootNavigatorKey;
+import '../main.dart' show applyAppearanceFromPrefs, rootNavigatorKey;
 import '../widgets/overlay_toast.dart';
 import '../utils/app_platform.dart';
 import '../utils/server_url.dart';
@@ -87,6 +88,12 @@ class AuthProvider extends ChangeNotifier {
 
   /// Current access token (or legacy token for old servers).
   String? get token => _accessToken;
+
+  /// The sign-in is one token that is never traded for a new one: an API
+  /// key, or an older server's own. Another device can use the same one
+  /// without either being signed out.
+  bool get signedInWithFixedToken =>
+      _isLegacyToken && (_refreshToken == null || _refreshToken!.isEmpty) && (_accessToken?.isNotEmpty ?? false);
   String? get serverUrl => _serverUrl;
   String? get activeServerUrl => (_useLocalServer && _localServerUrl.isNotEmpty)
       ? _localServerUrl
@@ -116,9 +123,10 @@ class AuthProvider extends ChangeNotifier {
   bool get bookOrbitSignedInWithKey =>
       isBookOrbit && (_userJson?['bookOrbit'] as Map?)?['authenticationMethod'] == 'api_key';
 
-  /// Whether the BookOrbit account may make API keys of its own.
+  /// Whether the BookOrbit account may make API keys of its own. Signed in
+  /// with a key, the keys screen asks for a password sign-in first.
   bool get bookOrbitCanMakeApiKeys {
-    if (!isBookOrbit || bookOrbitSignedInWithKey) return false;
+    if (!isBookOrbit) return false;
     final bo = _userJson?['bookOrbit'] as Map?;
     if (bo == null) return false;
     if (bo['isSuperuser'] == true) return true;
@@ -521,6 +529,7 @@ class AuthProvider extends ChangeNotifier {
     _userJson = null;
     _signedOut = true;
     AudioPlayerService().useApi(SignedOutPlayback.api());
+    AudioPlayerService().clearShownPaused();
     SignedOutPlayback.started();
     if (!AppPlatform.lacksPhonePlugins) {
       AndroidAutoService().clearCache();
@@ -711,6 +720,7 @@ class AuthProvider extends ChangeNotifier {
     debugPrint(
       '[Auth] tryRestoreSession done, isAuthenticated=$isAuthenticated (${sw.elapsedMilliseconds}ms)',
     );
+    ApiService.appReady = true;
     if (isAuthenticated) {
       try {
         await apiService?.ensureMediaReady();
@@ -847,6 +857,11 @@ class AuthProvider extends ChangeNotifier {
           'This account still has its default password. Change it in BookOrbit, then sign in again.';
       return false;
     }
+    if (result == null && statusCode == 429) {
+      _errorMessage = l?.authTooManyTries ??
+          'Too many sign-in tries. Wait a few minutes and try again.';
+      return false;
+    }
     if (result == null) {
       _errorMessage = statusCode == 401
           ? (l?.authInvalidUsernameOrPassword ?? 'Invalid username or password')
@@ -966,6 +981,7 @@ class AuthProvider extends ChangeNotifier {
       _pushSessionToWear();
     }
     _startOnAbsorbingAfterAccountChange = true;
+    unawaited(SettingsSyncService().onAccountChanged());
     _isLoading = false;
     notifyListeners();
     return true;
@@ -1102,6 +1118,7 @@ class AuthProvider extends ChangeNotifier {
       _pushSessionToWear();
     }
     _startOnAbsorbingAfterAccountChange = true;
+    unawaited(SettingsSyncService().onAccountChanged());
     _isLoading = false;
     notifyListeners();
     return true;
@@ -1225,6 +1242,7 @@ class AuthProvider extends ChangeNotifier {
       _pushSessionToWear();
     }
     _startOnAbsorbingAfterAccountChange = true;
+    unawaited(SettingsSyncService().onAccountChanged());
     _isLoading = false;
     notifyListeners();
     return true;
@@ -1344,7 +1362,20 @@ class AuthProvider extends ChangeNotifier {
     _serverReachable = true;
     debugPrint('[Auth] Local server answered late - switching to local');
     SocketService().switchServer(activeServerUrl!);
+    _movePlayerToActiveAddress();
     notifyListeners();
+  }
+
+  /// The library passes an address change on to the player when the screen
+  /// next redraws, which never happens while the app is in the background.
+  /// A book started from the car then kept saving to the home address for
+  /// the whole drive, so the player is told here as well.
+  void _movePlayerToActiveAddress() {
+    final api = apiService;
+    if (api == null) return;
+    final player = AudioPlayerService();
+    player.useApi(api);
+    player.resetServerSyncBackoff();
   }
 
   /// Check if the configured local server is reachable.
@@ -1367,6 +1398,7 @@ class AuthProvider extends ChangeNotifier {
     if (_useLocalServer != wasLocal) {
       debugPrint('[Auth] Local server switch: useLocal=$_useLocalServer');
       SocketService().switchServer(activeServerUrl!);
+      _movePlayerToActiveAddress();
       final ctx = rootNavigatorKey.currentContext;
       final l = ctx != null ? AppLocalizations.of(ctx) : null;
       _showServerToast(
@@ -1386,6 +1418,7 @@ class AuthProvider extends ChangeNotifier {
     if (_serverUrl != null) {
       SocketService().switchServer(_serverUrl!);
     }
+    _movePlayerToActiveAddress();
     final ctx = rootNavigatorKey.currentContext;
     final l = ctx != null ? AppLocalizations.of(ctx) : null;
     _showServerToast(
@@ -1446,6 +1479,7 @@ class AuthProvider extends ChangeNotifier {
     // Stop any active playback
     try {
       final player = AudioPlayerService();
+      player.clearShownPaused();
       if (player.hasBook) {
         await player.pause();
         await player.stop();
@@ -1542,6 +1576,7 @@ class AuthProvider extends ChangeNotifier {
     // Stop current playback
     try {
       final player = AudioPlayerService();
+      player.clearShownPaused();
       if (player.hasBook) {
         await player.pause();
         await player.stop();
@@ -1577,6 +1612,17 @@ class AuthProvider extends ChangeNotifier {
     PlayerSettings.mp3IndexSeeking = await PlayerSettings.getMp3IndexSeeking();
     PlayerSettings.coverSize = await PlayerSettings.getCoverSize();
     PlayerSettings.cardButtonFill = await PlayerSettings.getCardButtonFill();
+    PlayerSettings.cardControlShapes = await PlayerSettings.getCardControlShapes();
+    PlayerSettings.haptics = await PlayerSettings.getHaptics();
+
+    // The look of the app is kept per account too, and was only read at
+    // startup: the theme, colors and Material 3 Expressive shapes stayed the
+    // previous account's until the app was restarted.
+    try {
+      await applyAppearanceFromPrefs();
+    } catch (e) {
+      debugPrint('[Auth] Appearance not reapplied after the account switch: $e');
+    }
 
     // Reload EQ settings from the new account's scope. Without this the
     // EqualizerService singleton keeps the previous account's in-memory
@@ -1695,6 +1741,7 @@ class AuthProvider extends ChangeNotifier {
       debugPrint('[Auth] Media proxy did not start: $e');
     }
     _pushSessionToWear();
+    unawaited(SettingsSyncService().onAccountChanged());
     notifyListeners();
     return true;
   }

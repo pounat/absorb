@@ -1,6 +1,6 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:quick_actions/quick_actions.dart';
 
 import '../main.dart' show rootNavigatorKey;
@@ -9,6 +9,7 @@ import '../screens/bookmarks_screen.dart';
 import '../screens/downloads_screen.dart';
 import 'audio_player_service.dart';
 import 'home_widget_service.dart';
+import '../utils/app_platform.dart';
 
 /// Wires up Android / iOS app-icon long-press shortcuts:
 /// - "Play" resumes the last-played item (same cold-start path used by the
@@ -65,8 +66,27 @@ class QuickActionsService {
     // without bundling any image assets. The quick_actions_ios plugin's
     // setShortcutItems only supports templateImageName (bundled PNGs), so
     // calling it here would replace our nice system icons with nothing.
-    if (!Platform.isAndroid) return;
+    if (!AppPlatform.isAndroid) return;
+    await publish();
+  }
 
+  static const _appIconChannel = MethodChannel('com.barnabas.absorb/app_icon');
+
+  /// Puts the long-press shortcuts on the home screen entry showing now.
+  /// Changing the app icon swaps that entry, and Android drops the
+  /// shortcuts made under the old one, so this runs again after a switch.
+  Future<void> publish() async {
+    if (!AppPlatform.isAndroid) return;
+    // A pinned shortcut left disabled (made by an older build, or under an
+    // icon since switched away from) can't be updated, and that failed the
+    // whole set, so they go back on first.
+    try {
+      await _appIconChannel.invokeMethod('enableShortcuts', {
+        'ids': const [_typeContinue, _typeDownloads, _typeSearch, _typeBookmarks],
+      });
+    } catch (e) {
+      debugPrint('[QuickActions] turning shortcuts back on failed: $e');
+    }
     try {
       await _quickActions.setShortcutItems(const <ShortcutItem>[
         ShortcutItem(

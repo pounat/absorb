@@ -14,8 +14,14 @@ typedef ChunkOutcome = ({
   /// this device is getting through it.
   double span,
   double wall,
+
+  /// How much of [wall] went on getting the audio rather than transcribing it.
+  double audio,
   int lines,
   bool exact,
+
+  /// The words filed, the book's own when they matched.
+  String text,
 });
 
 /// Turns one window of an item's audio into stored transcript lines: Whisper,
@@ -101,6 +107,7 @@ class TranscriptChunker {
       preferAccuracy: preferAccuracy && epub == null,
     );
     final wall = watch.elapsedMilliseconds / 1000.0;
+    final audio = TranscriptionService.instance.lastAudioSeconds;
     // Whisper sometimes stamps a segment well past the clip it was given (a
     // 30s window came back ending at 59s). Believed, that stretches the last
     // sentence over half a minute of narration that was never transcribed,
@@ -175,8 +182,10 @@ class TranscriptChunker {
     return (
       span: segs.isEmpty ? windowSeconds : segs.last.end,
       wall: wall,
+      audio: audio,
       lines: lines.length,
       exact: exact,
+      text: words.map((w) => w.text).join(' '),
     );
   }
 

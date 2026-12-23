@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+
 class DesktopCoverSizeControl extends StatelessWidget {
   final int value;
   final int minimum;
@@ -19,12 +21,13 @@ class DesktopCoverSizeControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
     final canDecrease = value > minimum && onDecrease != null;
     final canIncrease = value < maximum && onIncrease != null;
 
     return Semantics(
       container: true,
-      label: 'Cover size',
+      label: l.coverSize,
       value: '$value',
       child: Material(
         elevation: 6,
@@ -39,7 +42,7 @@ class DesktopCoverSizeControl extends StatelessWidget {
           children: [
             IconButton(
               onPressed: canDecrease ? onDecrease : null,
-              tooltip: 'Decrease cover size',
+              tooltip: l.workspaceSmallerCovers,
               icon: const Icon(Icons.remove_rounded),
               iconSize: 20,
               visualDensity: VisualDensity.compact,
@@ -59,7 +62,7 @@ class DesktopCoverSizeControl extends StatelessWidget {
             ),
             IconButton(
               onPressed: canIncrease ? onIncrease : null,
-              tooltip: 'Increase cover size',
+              tooltip: l.workspaceBiggerCovers,
               icon: const Icon(Icons.add_rounded),
               iconSize: 20,
               visualDensity: VisualDensity.compact,

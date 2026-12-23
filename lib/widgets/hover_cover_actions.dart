@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../screens/book_edit_screen.dart';
+import '../utils/desktop_right_click.dart';
 import '../utils/desktop_workspace.dart';
 
 /// Desktop hover overlay for book/episode covers: a 3-dot menu opening the
@@ -17,6 +18,10 @@ class HoverCoverActions extends StatefulWidget {
   final bool selected;
   final VoidCallback? onSelectionToggle;
 
+  /// On a list row the buttons sit at its end, centered, and the row's own
+  /// check stands in for the circle.
+  final bool row;
+
   /// Item id to open in the book editor; null hides the edit shortcut.
   /// Callers gate this on `auth.canUpdateMetadata && !lib.isOffline`.
   final String? editItemId;
@@ -29,6 +34,7 @@ class HoverCoverActions extends StatefulWidget {
     this.selectionMode = false,
     this.selected = false,
     this.onSelectionToggle,
+    this.row = false,
   });
 
   @override
@@ -107,11 +113,13 @@ class _HoverCoverActionsState extends State<HoverCoverActions> {
 
   @override
   Widget build(BuildContext context) {
-    if (!isDesktopWorkspace(context)) return widget.child;
+    // A right click opens the same menu as the hover button.
+    final child = RightClickAction(onRightClick: widget.onMenu, child: widget.child);
+    if (!isDesktopWorkspace(context)) return child;
     if (widget.onMenu == null &&
         widget.editItemId == null &&
         widget.onSelectionToggle == null) {
-      return widget.child;
+      return child;
     }
     final l = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
@@ -122,7 +130,7 @@ class _HoverCoverActionsState extends State<HoverCoverActions> {
       child: Stack(
         fit: StackFit.passthrough,
         children: [
-          widget.child,
+          child,
           if (widget.selected)
             Positioned.fill(
               child: IgnorePointer(
@@ -137,8 +145,8 @@ class _HoverCoverActionsState extends State<HoverCoverActions> {
             ),
           if (widget.onSelectionToggle != null)
             Positioned(
-              top: 4,
-              left: 4,
+              top: widget.row ? 10 : 4,
+              left: widget.row ? 14 : 4,
               child: AnimatedOpacity(
                 opacity: _hovering || showSelection ? 1 : 0,
                 duration: const Duration(milliseconds: 120),
@@ -148,15 +156,16 @@ class _HoverCoverActionsState extends State<HoverCoverActions> {
                     icon: widget.selected
                         ? Icons.check_circle_rounded
                         : Icons.radio_button_unchecked_rounded,
-                    tooltip: widget.selected ? 'Deselect' : 'Select',
+                    tooltip: widget.selected ? l.workspaceDeselect : l.downloadsSelect,
                     onTap: widget.onSelectionToggle!,
                   ),
                 ),
               ),
             ),
           Positioned(
-            top: 4,
-            right: 4,
+            top: widget.row ? 0 : 4,
+            bottom: widget.row ? 0 : null,
+            right: widget.row ? 10 : 4,
             child: AnimatedOpacity(
               opacity: _hovering && !widget.selectionMode ? 1 : 0,
               duration: const Duration(milliseconds: 120),

@@ -143,6 +143,9 @@ class UserAccountService {
   /// two ever disagree, the app talks to the server as one user but saves
   /// progress and settings under another, so trust the session and point the
   /// scope back at it.
+  Future<void> alignScopeWithSession() async =>
+      _alignScopeWithSession(await SharedPreferences.getInstance());
+
   Future<void> _alignScopeWithSession(SharedPreferences prefs) async {
     final server = prefs.getString('server_url');
     final username = prefs.getString('username');

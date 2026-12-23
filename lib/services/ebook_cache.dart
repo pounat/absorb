@@ -3,8 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
+import '../utils/memory_files.dart';
 import 'api_service.dart';
+import 'read_along_files.dart';
 
 /// File extension (with leading dot) for an ABS ebookFile, or '' if unknown.
 /// Prefers the explicit `ebookFormat` field over the filename extension so a
@@ -34,7 +35,13 @@ const allEbookFormats = {...readableEbookFormats, 'cbr', 'cb7'};
 Map<String, dynamic>? exportEbookFile(Map<String, dynamic>? item) {
   final media = item?['media'] as Map<String, dynamic>?;
   final plain = (media?['readAlongEpub'] as Map?)?['plainEbookFile'];
-  return plain is Map<String, dynamic> ? plain : resolveEbookFile(item);
+  if (plain is Map<String, dynamic>) return plain;
+  // On Audiobookshelf the server's own primary, when the read along found
+  // beside it is another file.
+  final primary = media?['ebookFile'];
+  final readAlong = ReadAlongFiles.fileFor(item?['id']);
+  if (primary is Map<String, dynamic> && readAlong != null && primary['ino'] != readAlong['ino']) return primary;
+  return resolveEbookFile(item);
 }
 
 /// The ebook to use for a library item: the server's primary (media.ebookFile)
@@ -43,8 +50,13 @@ Map<String, dynamic>? exportEbookFile(Map<String, dynamic>? item) {
 /// format, then any ebook file (a CBR can still be saved to device).
 /// Audiobooks-only libraries mark every ebook supplementary and never set a
 /// primary, so without this fallback those books always showed "no ebook".
+///
+/// An Audiobookshelf book whose read along EPUB this phone found among its
+/// files opens that one instead, whichever the server calls primary.
 Map<String, dynamic>? resolveEbookFile(Map<String, dynamic>? item) {
   if (item == null) return null;
+  final readAlong = ReadAlongFiles.fileIn(item);
+  if (readAlong != null) return readAlong;
   final media = item['media'] as Map<String, dynamic>?;
   final primary = media?['ebookFile'] as Map<String, dynamic>?;
   if (primary != null) return primary;
@@ -75,7 +87,7 @@ bool hasEbookFile(Map<String, dynamic>? item) {
 Directory? _ebookCacheDirHandle;
 
 Future<Directory> _ebookCacheDir() async {
-  final base = await getApplicationSupportDirectory();
+  final base = await appSupportFolder();
   final dir = Directory('${base.path}/ebook_cache');
   if (!dir.existsSync()) dir.createSync(recursive: true);
   _ebookCacheDirHandle = dir;
@@ -240,6 +252,14 @@ Future<bool> cachedEbookIsCurrent(File cached, Map<String, dynamic> ebookFile) a
   }
 }
 
+/// Has [cached] fetched again the next time it is opened with a server in
+/// reach, for a copy that turned out not to be the file it should be.
+Future<void> doubtCachedEbook(File cached) async {
+  try {
+    await _versionFileFor(cached).writeAsString('?');
+  } catch (_) {}
+}
+
 /// Notes which server copy [cached] is, once it has been fetched.
 Future<void> rememberEbookVersion(File cached, Map<String, dynamic> ebookFile) async {
   final version = ebookFileVersion(ebookFile);
@@ -258,7 +278,9 @@ Future<bool> isEbookCached(String itemId, Map<String, dynamic> ebookFile) async 
 /// Returns the cached ebook, downloading it if not already present. The download
 /// is atomic (written to a .part file then renamed) so an interrupted transfer
 /// never leaves a half-written file that looks complete. Once fetched the ebook
-/// stays available offline.
+/// stays available offline. Callers asking for the same file at once share
+/// one download, as two writing the same .part file left the reader a broken
+/// or missing book.
 Future<File> fetchEbookToCache(
   ApiService api,
   String itemId,
@@ -266,6 +288,21 @@ Future<File> fetchEbookToCache(
   String title,
 ) async {
   final cachedFile = await ebookCacheFileFor(itemId, ebookFile);
+  final key = cachedFile.path;
+  return _ebookFetches[key] ??=
+      _fetchEbookToCache(api, itemId, ebookFile, cachedFile).whenComplete(() {
+        _ebookFetches.remove(key);
+      });
+}
+
+final Map<String, Future<File>> _ebookFetches = {};
+
+Future<File> _fetchEbookToCache(
+  ApiService api,
+  String itemId,
+  Map<String, dynamic> ebookFile,
+  File cachedFile,
+) async {
   if (cachedFile.existsSync() && await cachedFile.length() > 0) {
     if (await cachedEbookIsCurrent(cachedFile, ebookFile)) {
       debugPrint('[EbookCache] cache hit item=$itemId bytes=${await cachedFile.length()}');

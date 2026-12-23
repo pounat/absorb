@@ -8,10 +8,14 @@ import 'audio_player_service.dart';
 /// setting on, app in the foreground, and audio not playing (unless the
 /// while-playing option is on) - and maps presses to page turns.
 class EreaderVolumeNav with WidgetsBindingObserver {
-  EreaderVolumeNav({required this.onPrev, required this.onNext});
+  EreaderVolumeNav({required this.onPrev, required this.onNext, this.pagesHeld});
 
   final VoidCallback onPrev;
   final VoidCallback onNext;
+
+  /// True while the reader can't turn pages. The keys are left to the
+  /// system then, so they still change the volume.
+  final bool Function()? pagesHeld;
 
   static const _channel = MethodChannel('com.absorb.volume_keys');
   // Only one reader is ever open; the channel handler routes to it.
@@ -53,10 +57,16 @@ class EreaderVolumeNav with WidgetsBindingObserver {
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     final foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     final playing = AudioPlayerService().isPlaying;
-    final want =
-        _attached && _mode != 'off' && foreground && (_whilePlaying || !playing);
+    final want = _attached &&
+        _mode != 'off' &&
+        foreground &&
+        (_whilePlaying || !playing) &&
+        !(pagesHeld?.call() ?? false);
     _setWatching(want);
   }
+
+  /// Call when [pagesHeld] would answer differently.
+  void refresh() => _reevaluate();
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) => _reevaluate();

@@ -232,6 +232,7 @@ class StatsHeatmap extends StatelessWidget {
   static const _weeks = 53;
   static const _gap = 2.0;
   static const _cell = 11.0;
+  static const _maxCell = 20.0;
   static const _labelHeight = 14.0;
 
   static String _dateKey(DateTime d) =>
@@ -273,8 +274,32 @@ class StatsHeatmap extends StatelessWidget {
       }
     }
 
-    final gridWidth = _weeks * _cell + (_weeks - 1) * _gap;
-    final gridHeight = 7 * _cell + 6 * _gap;
+    return LayoutBuilder(builder: (context, box) {
+    // Bigger squares when there is room, so the year fills a wide card.
+    final scaler = MediaQuery.textScalerOf(context);
+    double dayLabelsWidth(double size) {
+      if (dayLabels.length != 7) return 0;
+      var widest = 0.0;
+      for (var d = 0; d < 7; d += 2) {
+        final tp = TextPainter(
+          text: TextSpan(text: dayLabels[d], style: TextStyle(fontSize: size, height: 1.2)),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+        )..layout();
+        if (tp.width > widest) widest = tp.width;
+        tp.dispose();
+      }
+      return widest + 4;
+    }
+
+    double cellFor(double labels) => box.maxWidth.isFinite
+        ? ((box.maxWidth - labels - (_weeks - 1) * _gap - 1) / _weeks).clamp(_cell, _maxCell)
+        : _cell;
+    final roomy = cellFor(dayLabelsWidth(9)) >= 15;
+    final labelSize = roomy ? 9.0 : 7.0;
+    final cell = cellFor(dayLabelsWidth(labelSize));
+    final gridWidth = _weeks * cell + (_weeks - 1) * _gap;
+    final gridHeight = 7 * cell + 6 * _gap;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -284,11 +309,11 @@ class StatsHeatmap extends StatelessWidget {
             child: Column(children: [
               for (var d = 0; d < 7; d++)
                 SizedBox(
-                  height: _cell + (d < 6 ? _gap : 0),
+                  height: cell + (d < 6 ? _gap : 0),
                   child: d.isEven
                       ? Text(dayLabels[d],
                           style: TextStyle(
-                              fontSize: 7,
+                              fontSize: labelSize,
                               height: 1.2,
                               color: labelColor.withValues(alpha: 0.35)))
                       : null,
@@ -307,8 +332,8 @@ class StatsHeatmap extends StatelessWidget {
                       final x = details.localPosition.dx;
                       final y = details.localPosition.dy - _labelHeight;
                       if (y < 0) return;
-                      final w = x ~/ (_cell + _gap);
-                      final d = y ~/ (_cell + _gap);
+                      final w = x ~/ (cell + _gap);
+                      final d = y ~/ (cell + _gap);
                       if (w < 0 || w >= _weeks || d < 0 || d > 6) return;
                       final v = levels[w][d];
                       if (v < 0) return;
@@ -322,7 +347,8 @@ class StatsHeatmap extends StatelessWidget {
                   painter: _HeatmapPainter(
                     levels: levels,
                     maxVal: maxVal,
-                    cell: _cell,
+                    cell: cell,
+                    monthSize: roomy ? 10 : 8,
                     fillColor: fillColor,
                     emptyColor: emptyColor,
                     labelColor: labelColor,
@@ -360,6 +386,7 @@ class StatsHeatmap extends StatelessWidget {
             style: TextStyle(fontSize: 9, color: labelColor.withValues(alpha: 0.4))),
       ]),
     ]);
+    });
   }
 
   static String _monthShort(int month) {
@@ -372,6 +399,7 @@ class _HeatmapPainter extends CustomPainter {
   final List<List<double>> levels;
   final double maxVal;
   final double cell;
+  final double monthSize;
   final Color fillColor;
   final Color emptyColor;
   final Color labelColor;
@@ -383,6 +411,7 @@ class _HeatmapPainter extends CustomPainter {
     required this.levels,
     required this.maxVal,
     required this.cell,
+    required this.monthSize,
     required this.fillColor,
     required this.emptyColor,
     required this.labelColor,
@@ -402,7 +431,7 @@ class _HeatmapPainter extends CustomPainter {
       final tp = TextPainter(
         text: TextSpan(
           text: entry.value,
-          style: TextStyle(fontSize: 8, color: labelColor.withValues(alpha: 0.35)),
+          style: TextStyle(fontSize: monthSize, color: labelColor.withValues(alpha: 0.35)),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
