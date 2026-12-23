@@ -257,9 +257,13 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
           size: s,
           playing: playing,
           color: fill,
-          child: loading
-              ? SizedBox(width: spinnerSize, height: spinnerSize, child: AdaptiveSpinner(strokeWidth: 2, color: onFill))
-              : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: iconSize, color: onFill),
+          child: PlayPauseGlyph(
+            playing: playing,
+            loading: loading,
+            size: iconSize,
+            color: onFill,
+            loader: SizedBox(width: spinnerSize, height: spinnerSize, child: AdaptiveSpinner(strokeWidth: 2, color: onFill)),
+          ),
         ),
       );
     }
