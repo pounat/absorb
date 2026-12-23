@@ -379,12 +379,16 @@ class SponsorSkipService {
   static final RegExp _ytBareIdRegex = RegExp(r'^[A-Za-z0-9_-]{11}$');
 
   static final Map<String, List<SponsorSegment>> _sponsorBlockCache = {};
+  static final Map<String, double> _sponsorBlockDurationCache = {};
   static final Map<String, String> _ytSearchCache = {};
+  static final Map<String, List<Map<String, dynamic>>> _ytChaptersCache = {};
 
-  /// Clears the in-memory SponsorBlock and YouTube search caches (useful for tests).
+  /// Clears the in-memory SponsorBlock and YouTube search/chapters caches (useful for tests).
   static void clearSponsorBlockCache() {
     _sponsorBlockCache.clear();
+    _sponsorBlockDurationCache.clear();
     _ytSearchCache.clear();
+    _ytChaptersCache.clear();
   }
 
   /// Extracts an 11-character YouTube video ID from a URL, `yt:video:` guid,
@@ -544,12 +548,74 @@ class SponsorSkipService {
     return mergeSegments(out);
   }
 
+  /// Extracts YouTube's `videoDuration` (in seconds) from a SponsorBlock
+  /// response for [videoId], or returns `null` if unavailable.
+  static double? parseSponsorBlockVideoDuration(String body, String videoId) {
+    if (body.trim().isEmpty) return null;
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is! List) return null;
+      for (final item in decoded) {
+        if (item is! Map) continue;
+        final segs = (item.containsKey('videoID') && item['videoID'] == videoId)
+            ? item['segments']
+            : (item.containsKey('segment') ? [item] : null);
+        if (segs is List) {
+          for (final raw in segs) {
+            if (raw is Map) {
+              final dur = (raw['videoDuration'] as num?)?.toDouble();
+              if (dur != null && dur > 0) return dur;
+            }
+          }
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Aligns YouTube SponsorBlock segments to a podcast RSS audio file when
+  /// dynamic ad insertion (e.g. Megaphone) prepends a pre-roll ad (10s–180s)
+  /// to the podcast audio. Shifts all YouTube timestamps by `+delta` and adds
+  /// a `0..delta` pre-roll ad segment so the injected ad is skipped too.
+  static List<SponsorSegment> alignSponsorBlockSegments(
+    List<SponsorSegment> segments, {
+    required double episodeDurationSeconds,
+    required double? ytVideoDurationSeconds,
+  }) {
+    if (segments.isEmpty ||
+        episodeDurationSeconds <= 60 ||
+        ytVideoDurationSeconds == null ||
+        ytVideoDurationSeconds <= 60) {
+      return segments;
+    }
+    final delta = episodeDurationSeconds - ytVideoDurationSeconds;
+    if (delta < 10.0 || delta > 180.0) return segments;
+
+    final shifted = <SponsorSegment>[
+      SponsorSegment(
+        start: 0.0,
+        end: delta,
+        label: 'Pre-roll ad',
+        kind: SponsorSegmentKind.sponsor,
+      ),
+      for (final s in segments)
+        SponsorSegment(
+          start: (s.start + delta).clamp(0.0, episodeDurationSeconds),
+          end: (s.end + delta).clamp(0.0, episodeDurationSeconds),
+          label: s.label,
+          kind: s.kind,
+        ),
+    ];
+    return mergeSegments(shifted);
+  }
+
   /// Queries SponsorBlock's privacy-preserving hash-prefix API for [videoId].
   /// Returns an empty list on 404, network error, or timeout.
   static Future<List<SponsorSegment>> fetchSponsorBlockSegments(
     String videoId, {
     List<String> categories = PlayerSettings.defaultSponsorBlockCategories,
     bool includeIntroOutro = false,
+    double episodeDurationSeconds = 0,
     http.Client? client,
   }) async {
     final effectiveCats = <String>{
@@ -562,7 +628,11 @@ class SponsorSkipService {
 
     final cacheKey = '$videoId|${effectiveCats.join(',')}';
     if (client == null && _sponsorBlockCache.containsKey(cacheKey)) {
-      return _sponsorBlockCache[cacheKey]!;
+      return alignSponsorBlockSegments(
+        _sponsorBlockCache[cacheKey]!,
+        episodeDurationSeconds: episodeDurationSeconds,
+        ytVideoDurationSeconds: _sponsorBlockDurationCache[videoId],
+      );
     }
 
     final hashPrefix =
@@ -594,8 +664,18 @@ class SponsorSkipService {
       }
 
       final segments = parseSponsorBlockResponse(resp.body, videoId);
-      if (client == null) _cacheSponsorBlockResult(cacheKey, segments);
-      return segments;
+      final ytDuration = parseSponsorBlockVideoDuration(resp.body, videoId);
+      if (client == null) {
+        _cacheSponsorBlockResult(cacheKey, segments);
+        if (ytDuration != null) {
+          _sponsorBlockDurationCache[videoId] = ytDuration;
+        }
+      }
+      return alignSponsorBlockSegments(
+        segments,
+        episodeDurationSeconds: episodeDurationSeconds,
+        ytVideoDurationSeconds: ytDuration,
+      );
     } catch (e) {
       debugPrint('[SponsorBlock] Failed to fetch segments for $videoId: $e');
       return const [];
@@ -633,41 +713,62 @@ class SponsorSkipService {
       return cached.isEmpty ? null : cached;
     }
 
-    final query = cleanShow.isNotEmpty ? '$cleanShow $cleanEpisode' : cleanEpisode;
-    final uri = Uri.https('www.youtube.com', '/results', {
-      'search_query': query,
-      'hl': 'en',
-    });
+    final queries = <String>[
+      if (cleanShow.isNotEmpty) '$cleanShow $cleanEpisode',
+      if (cleanShow.isEmpty || _significantTokens(cleanEpisode).length >= 3)
+        cleanEpisode,
+    ];
 
     final httpClient = client ?? http.Client();
+    bool sawValidSearchPage = false;
     try {
-      final resp = await httpClient
-          .get(
-            uri,
-            headers: const {
-              'User-Agent':
-                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-              'Accept-Language': 'en-US,en;q=0.9',
-              'Cookie': 'CONSENT=YES+cb',
-            },
-          )
-          .timeout(const Duration(seconds: 6));
-      if (resp.statusCode != 200) {
-        debugPrint('[SponsorBlock] YouTube search HTTP ${resp.statusCode}');
-        return null;
+      for (final query in queries) {
+        final uri = Uri.https('www.youtube.com', '/results', {
+          'search_query': query,
+          'hl': 'en',
+        });
+        final resp = await httpClient
+            .get(
+              uri,
+              headers: const {
+                'User-Agent':
+                    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+                'Accept-Language': 'en-US,en;q=0.9',
+                'Cookie': 'CONSENT=YES+cb; SOCS=CAI',
+              },
+            )
+            .timeout(const Duration(seconds: 8));
+        if (resp.statusCode != 200) {
+          debugPrint('[SponsorBlock] YouTube search HTTP ${resp.statusCode}');
+          continue;
+        }
+        if (_extractYtInitialDataJson(resp.body) != null) {
+          sawValidSearchPage = true;
+        }
+        final videoId = parseYouTubeSearchResponse(
+          resp.body,
+          episodeTitle: cleanEpisode,
+          expectedDurationSeconds: expectedDurationSeconds,
+        );
+        if (videoId != null) {
+          if (client == null) {
+            if (_ytSearchCache.length >= 200) {
+              _ytSearchCache.remove(_ytSearchCache.keys.first);
+            }
+            _ytSearchCache[cacheKey] = videoId;
+          }
+          return videoId;
+        }
       }
-      final videoId = parseYouTubeSearchResponse(
-        resp.body,
-        episodeTitle: cleanEpisode,
-        expectedDurationSeconds: expectedDurationSeconds,
-      );
-      if (client == null) {
+      // Only cache a negative miss if YouTube actually served valid search data
+      // (avoid poisoning the cache on consent pages or transient network errors).
+      if (client == null && sawValidSearchPage) {
         if (_ytSearchCache.length >= 200) {
           _ytSearchCache.remove(_ytSearchCache.keys.first);
         }
-        _ytSearchCache[cacheKey] = videoId ?? '';
+        _ytSearchCache[cacheKey] = '';
       }
-      return videoId;
+      return null;
     } catch (e) {
       debugPrint('[SponsorBlock] YouTube search failed: $e');
       return null;
@@ -723,12 +824,8 @@ class SponsorSkipService {
       final tokenRecall = overlap / targetTokens.length;
       final substringMatch =
           candNorm.contains(targetNorm) || targetNorm.contains(candNorm);
-      if (!substringMatch &&
-          (targetTokens.length >= 2 ? tokenRecall < 0.6 : tokenRecall < 1.0)) {
-        continue;
-      }
-
       double durationScore = 0.0;
+      bool closeDuration = false;
       final lengthText = (r['lengthText'] is Map)
           ? (r['lengthText'] as Map)['simpleText']?.toString()
           : null;
@@ -741,9 +838,17 @@ class SponsorSkipService {
         }
         if (diff <= 120) {
           durationScore = 0.35;
+          closeDuration = true;
         } else {
           durationScore = 0.15;
         }
+      }
+
+      final minRecall = targetTokens.length >= 2
+          ? (closeDuration ? 0.45 : 0.6)
+          : 1.0;
+      if (!substringMatch && tokenRecall < minRecall) {
+        continue;
       }
 
       final score =
@@ -758,7 +863,11 @@ class SponsorSkipService {
   }
 
   static String? _extractYtInitialDataJson(String html) {
-    const markers = ['var ytInitialData = ', 'window["ytInitialData"] = '];
+    const markers = [
+      'var ytInitialData = ',
+      'window["ytInitialData"] = ',
+      "window['ytInitialData'] = ",
+    ];
     int startIdx = -1;
     for (final m in markers) {
       final idx = html.indexOf(m);
@@ -879,5 +988,282 @@ class SponsorSkipService {
     final all = norm.split(' ').where((w) => w.length >= 2).toList();
     final filtered = all.where((w) => !_stopWords.contains(w)).toList();
     return filtered.isNotEmpty ? filtered : all;
+  }
+
+  /// Fetches chapters for a YouTube video [videoId] by reading its watch page
+  /// (`ytInitialData` chapter markers first, then timestamped description).
+  static Future<List<Map<String, dynamic>>> fetchYouTubeChapters(
+    String videoId, {
+    double totalDuration = 0,
+    bool forceRefresh = false,
+    http.Client? client,
+  }) async {
+    final cleanId = videoId.trim();
+    if (!_ytBareIdRegex.hasMatch(cleanId)) return const [];
+
+    if (!forceRefresh &&
+        client == null &&
+        _ytChaptersCache.containsKey(cleanId)) {
+      return _ytChaptersCache[cleanId]!
+          .map((c) => Map<String, dynamic>.from(c))
+          .toList();
+    }
+
+    final uri = Uri.https('www.youtube.com', '/watch', {
+      'v': cleanId,
+      'hl': 'en',
+    });
+
+    final httpClient = client ?? http.Client();
+    try {
+      final resp = await httpClient
+          .get(
+            uri,
+            headers: const {
+              'User-Agent':
+                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+              'Accept-Language': 'en-US,en;q=0.9',
+              'Cookie': 'CONSENT=YES+cb',
+            },
+          )
+          .timeout(const Duration(seconds: 8));
+      if (resp.statusCode != 200) {
+        debugPrint('[YTChapters] HTTP ${resp.statusCode} for $cleanId');
+        return const [];
+      }
+      final chapters = parseYouTubeChaptersFromHtml(
+        resp.body,
+        totalDuration: totalDuration,
+      );
+      if (client == null) {
+        if (_ytChaptersCache.length >= 200) {
+          _ytChaptersCache.remove(_ytChaptersCache.keys.first);
+        }
+        _ytChaptersCache[cleanId] = chapters;
+      }
+      return chapters;
+    } catch (e) {
+      debugPrint('[YTChapters] Failed to fetch chapters for $cleanId: $e');
+      return const [];
+    } finally {
+      if (client == null) {
+        httpClient.close();
+      }
+    }
+  }
+
+  /// Parses chapters from a YouTube watch page HTML.
+  /// Prefers structured `chapterRenderer` / `macroMarkersListItemRenderer`
+  /// entries in `ytInitialData`, falling back to timestamped lines in the
+  /// video description.
+  static List<Map<String, dynamic>> parseYouTubeChaptersFromHtml(
+    String html, {
+    double totalDuration = 0,
+  }) {
+    final initialDataStr = _extractYtInitialDataJson(html);
+    if (initialDataStr != null) {
+      try {
+        final decoded = jsonDecode(initialDataStr);
+        final rawMarkers = <({double start, String title})>[];
+        _collectYouTubeChapterMarkers(decoded, rawMarkers);
+        if (rawMarkers.isNotEmpty) {
+          return _buildChapterList(rawMarkers, totalDuration: totalDuration);
+        }
+        final desc = _extractAttributedDescription(decoded);
+        if (desc != null && desc.isNotEmpty) {
+          final fromDesc = extractTimestampedChaptersFromText(
+            desc,
+            totalDuration: totalDuration,
+          );
+          if (fromDesc.isNotEmpty) return fromDesc;
+        }
+      } catch (_) {}
+    }
+
+    final playerRespStr = _extractJsonObjectAfterMarker(html, const [
+      'var ytInitialPlayerResponse = ',
+      'window["ytInitialPlayerResponse"] = ',
+    ]);
+    if (playerRespStr != null) {
+      try {
+        final decoded = jsonDecode(playerRespStr);
+        if (decoded is Map) {
+          final vd = decoded['videoDetails'];
+          if (vd is Map) {
+            final shortDesc = vd['shortDescription']?.toString() ?? '';
+            if (shortDesc.isNotEmpty) {
+              return extractTimestampedChaptersFromText(
+                shortDesc,
+                totalDuration: totalDuration,
+              );
+            }
+          }
+        }
+      } catch (_) {}
+    }
+    return const [];
+  }
+
+  /// Extracts timestamped chapters (e.g. `00:00 Intro`, `12:34 Topic`) from
+  /// plain text or HTML description lines. Requires at least 2 markers.
+  static List<Map<String, dynamic>> extractTimestampedChaptersFromText(
+    String text, {
+    double totalDuration = 0,
+  }) {
+    if (text.trim().isEmpty) return const [];
+    final plain = _htmlToPlainLines(text);
+    final markers = <({double start, String title})>[];
+    for (final rawLine in plain.split('\n')) {
+      final line = rawLine.trim();
+      if (line.isEmpty) continue;
+      final m = _singleTimestampLineRegex.firstMatch(line);
+      if (m == null) continue;
+      final start = parseTimestampSeconds(m.group(1)!);
+      final title = m.group(2)!.trim();
+      if (start != null && title.isNotEmpty) {
+        markers.add((start: start, title: title));
+      }
+    }
+    if (markers.length < 2) return const [];
+    return _buildChapterList(markers, totalDuration: totalDuration);
+  }
+
+  static List<Map<String, dynamic>> _buildChapterList(
+    List<({double start, String title})> rawMarkers, {
+    double totalDuration = 0,
+  }) {
+    if (rawMarkers.isEmpty) return const [];
+    final sorted = List<({double start, String title})>.from(rawMarkers)
+      ..sort((a, b) => a.start.compareTo(b.start));
+
+    final deduped = <({double start, String title})>[];
+    for (final m in sorted) {
+      if (deduped.isNotEmpty && (m.start - deduped.last.start).abs() < 0.5) {
+        if (deduped.last.title.toLowerCase() == 'chapters' &&
+            m.title.toLowerCase() != 'chapters') {
+          deduped[deduped.length - 1] = m;
+        }
+        continue;
+      }
+      deduped.add(m);
+    }
+    if (deduped.length < 2) return const [];
+
+    final chapters = <Map<String, dynamic>>[];
+    for (int i = 0; i < deduped.length; i++) {
+      final cur = deduped[i];
+      double end;
+      if (i + 1 < deduped.length) {
+        end = deduped[i + 1].start;
+      } else {
+        end = totalDuration > cur.start ? totalDuration : cur.start + 60.0;
+      }
+      if (end <= cur.start) end = cur.start + 1.0;
+      chapters.add({
+        'id': i,
+        'title': cur.title,
+        'start': cur.start,
+        'end': end,
+      });
+    }
+    return chapters;
+  }
+
+  static void _collectYouTubeChapterMarkers(
+    dynamic node,
+    List<({double start, String title})> out,
+  ) {
+    if (out.length >= 250) return;
+    if (node is Map) {
+      final marker = node['chapterRenderer'] ?? node['macroMarkersListItemRenderer'];
+      if (marker is Map) {
+        final ms = marker['timeRangeStartMillis'];
+        final startMs = ms is num ? ms.toDouble() : double.tryParse('$ms');
+        final title = _extractYtRunsText(marker['title'])?.trim();
+        if (startMs != null && startMs >= 0 && title != null && title.isNotEmpty) {
+          out.add((start: startMs / 1000.0, title: title));
+          return;
+        }
+      }
+      for (final val in node.values) {
+        _collectYouTubeChapterMarkers(val, out);
+        if (out.length >= 250) return;
+      }
+    } else if (node is List) {
+      for (final item in node) {
+        _collectYouTubeChapterMarkers(item, out);
+        if (out.length >= 250) return;
+      }
+    }
+  }
+
+  static String? _extractAttributedDescription(dynamic node) {
+    if (node is Map) {
+      final attr = node['attributedDescription'];
+      if (attr is Map) {
+        final content = attr['content']?.toString();
+        if (content != null && content.isNotEmpty) return content;
+      }
+      for (final val in node.values) {
+        final found = _extractAttributedDescription(val);
+        if (found != null) return found;
+      }
+    } else if (node is List) {
+      for (final item in node) {
+        final found = _extractAttributedDescription(item);
+        if (found != null) return found;
+      }
+    }
+    return null;
+  }
+
+  static String? _extractJsonObjectAfterMarker(
+    String html,
+    List<String> markers,
+  ) {
+    int startIdx = -1;
+    for (final m in markers) {
+      final idx = html.indexOf(m);
+      if (idx != -1) {
+        startIdx = idx + m.length;
+        break;
+      }
+    }
+    if (startIdx == -1) return null;
+    while (startIdx < html.length && html[startIdx] != '{') {
+      if (html[startIdx].trim().isNotEmpty) return null;
+      startIdx++;
+    }
+    if (startIdx >= html.length) return null;
+
+    int depth = 0;
+    bool inString = false;
+    bool escaped = false;
+    for (int i = startIdx; i < html.length; i++) {
+      final ch = html.codeUnitAt(i);
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (ch == 92 && inString) {
+        escaped = true;
+        continue;
+      }
+      if (ch == 34) {
+        inString = !inString;
+        continue;
+      }
+      if (!inString) {
+        if (ch == 123) {
+          depth++;
+        } else if (ch == 125) {
+          depth--;
+          if (depth == 0) {
+            return html.substring(startIdx, i + 1);
+          }
+        }
+      }
+    }
+    return null;
   }
 }

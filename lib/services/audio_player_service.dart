@@ -1949,15 +1949,27 @@ class AudioPlayerService extends ChangeNotifier {
   bool _sponsorSkipNotify = true;
   String? _currentEpisodeDescription;
   String? _currentEpisodeYouTubeId;
+  bool _hasNativeChapters = false;
+  bool _ytChaptersEnabled = false;
   bool _sponsorSkipInFlight = false;
-  String? _fetchingSponsorDescForKey;
+  Future<void>? _sponsorRefreshInFlight;
+  bool _sponsorRefreshPending = false;
+  bool _sponsorRefreshPendingForce = false;
 
   List<SponsorSegment> get sponsorSegments => _sponsorSegments;
   bool get isSponsorSkipEnabled => _sponsorSkipEnabled;
+  bool get isYouTubeChaptersEnabled => _ytChaptersEnabled;
   String? get currentEpisodeYouTubeId =>
       (_currentEpisodeYouTubeId != null && _currentEpisodeYouTubeId!.isNotEmpty)
           ? _currentEpisodeYouTubeId
           : null;
+
+  /// Re-checks ABS metadata and (if enabled) YouTube for updated chapters on
+  /// the active podcast episode, bypassing the 24h cooldown.
+  Future<int> refreshEpisodeChapters() async {
+    await _refreshSponsorSegments(forceChapterRefresh: true);
+    return _chapters.length;
+  }
 
   /// Saves a manual YouTube video ID/URL override for the active podcast
   /// episode (or clears it when [input] is null/empty) and refreshes segments.
@@ -1982,12 +1994,41 @@ class AudioPlayerService extends ChangeNotifier {
     return true;
   }
 
-  Future<void> _refreshSponsorSegments() async {
+  Future<void> _refreshSponsorSegments({
+    bool forceChapterRefresh = false,
+  }) async {
+    if (_sponsorRefreshInFlight != null) {
+      _sponsorRefreshPending = true;
+      if (forceChapterRefresh) _sponsorRefreshPendingForce = true;
+      return _sponsorRefreshInFlight!;
+    }
+
+    final completer = Completer<void>();
+    _sponsorRefreshInFlight = completer.future;
+    var nextForce = forceChapterRefresh;
+    try {
+      while (true) {
+        _sponsorRefreshPending = false;
+        _sponsorRefreshPendingForce = false;
+        await _runRefreshSponsorSegments(forceChapterRefresh: nextForce);
+        if (!_sponsorRefreshPending) break;
+        nextForce = _sponsorRefreshPendingForce;
+      }
+    } finally {
+      _sponsorRefreshInFlight = null;
+      if (!completer.isCompleted) completer.complete();
+    }
+  }
+
+  Future<void> _runRefreshSponsorSegments({
+    bool forceChapterRefresh = false,
+  }) async {
     final itemId = _currentItemId;
     final episodeId = _currentEpisodeId;
     if (itemId == null || episodeId == null) {
       _sponsorSegments = const [];
       _sponsorSkipEnabled = false;
+      _ytChaptersEnabled = false;
       return;
     }
 
@@ -1999,6 +2040,7 @@ class AudioPlayerService extends ChangeNotifier {
       PlayerSettings.getPodcastSponsorSkipSponsorBlock(),
       PlayerSettings.getPodcastSponsorBlockCategories(),
       PlayerSettings.getPodcastEpisodeYouTubeId(itemId, episodeId),
+      PlayerSettings.getPodcastYouTubeChaptersEnabled(),
     ]);
 
     if (_currentItemId != itemId || _currentEpisodeId != episodeId) return;
@@ -2011,11 +2053,13 @@ class AudioPlayerService extends ChangeNotifier {
     final useSponsorBlock = results[4] as bool;
     final sbCategories = results[5] as List<String>;
     final manualYtId = results[6] as String?;
+    final ytChaptersEnabled = results[7] as bool;
 
     _sponsorSkipEnabled = enabled;
     _sponsorSkipNotify = notify;
+    _ytChaptersEnabled = ytChaptersEnabled;
 
-    if (!enabled) {
+    if (!enabled && !(ytChaptersEnabled && (!_hasNativeChapters || forceChapterRefresh))) {
       if (_sponsorSegments.isNotEmpty) {
         _sponsorSegments = const [];
         notifyListeners();
@@ -2027,52 +2071,59 @@ class AudioPlayerService extends ChangeNotifier {
       _currentEpisodeYouTubeId = manualYtId;
     }
 
-    var localSegments = SponsorSkipService.detectSegments(
-      chapters: _chapters,
-      description: _currentEpisodeDescription,
-      totalDuration: _totalDuration,
-      includeIntroOutro: includeIntroOutro,
-      customKeywords: customKeywords,
-    );
+    var localSegments = enabled
+        ? SponsorSkipService.detectSegments(
+            chapters: _chapters,
+            description: _currentEpisodeDescription,
+            totalDuration: _totalDuration,
+            includeIntroOutro: includeIntroOutro,
+            customKeywords: customKeywords,
+          )
+        : const <SponsorSegment>[];
 
     String? showTitleForSearch = _currentTitle;
     String? epTitleForSearch = _currentEpisodeTitle;
 
     final needEpisodeMetadata = _api != null &&
-        ((localSegments.isEmpty && _currentEpisodeDescription == null) ||
-            (useSponsorBlock && _currentEpisodeYouTubeId == null));
+        (forceChapterRefresh ||
+            (enabled && localSegments.isEmpty && _currentEpisodeDescription == null) ||
+            ((useSponsorBlock || ytChaptersEnabled) && _currentEpisodeYouTubeId == null));
 
     if (needEpisodeMetadata) {
-      final fetchKey = '$itemId-$episodeId';
-      if (_fetchingSponsorDescForKey != fetchKey) {
-        _fetchingSponsorDescForKey = fetchKey;
-        try {
-          final item = await _api!.getLibraryItem(itemId);
-          if (_currentItemId != itemId || _currentEpisodeId != episodeId) return;
-          final media = item?['media'] as Map<String, dynamic>?;
-          final metaTitle =
-              (media?['metadata'] as Map<String, dynamic>?)?['title'] as String?;
-          if (metaTitle != null && metaTitle.trim().isNotEmpty) {
-            showTitleForSearch = metaTitle;
-          }
-          final episodes = media?['episodes'] as List<dynamic>? ?? const [];
-          for (final rawEp in episodes) {
-            if (rawEp is Map && rawEp['id'] == episodeId) {
-              _currentEpisodeDescription =
-                  (rawEp['description'] as String?) ?? '';
-              final rawEpTitle = rawEp['title'] as String?;
-              if (rawEpTitle != null && rawEpTitle.trim().isNotEmpty) {
-                epTitleForSearch = rawEpTitle;
-              }
-              if (_currentEpisodeYouTubeId == null ||
-                  _currentEpisodeYouTubeId!.isEmpty) {
-                _currentEpisodeYouTubeId =
-                    SponsorSkipService.extractYouTubeVideoIdFromEpisode(rawEp);
-              }
-              break;
+      try {
+        final item = await _api!.getLibraryItem(itemId);
+        if (_currentItemId != itemId || _currentEpisodeId != episodeId) return;
+        final media = item?['media'] as Map<String, dynamic>?;
+        final metaTitle =
+            (media?['metadata'] as Map<String, dynamic>?)?['title'] as String?;
+        if (metaTitle != null && metaTitle.trim().isNotEmpty) {
+          showTitleForSearch = metaTitle;
+        }
+        final episodes = media?['episodes'] as List<dynamic>? ?? const [];
+        for (final rawEp in episodes) {
+          if (rawEp is Map && rawEp['id'] == episodeId) {
+            _currentEpisodeDescription =
+                (rawEp['description'] as String?) ?? '';
+            final rawEpTitle = rawEp['title'] as String?;
+            if (rawEpTitle != null && rawEpTitle.trim().isNotEmpty) {
+              epTitleForSearch = rawEpTitle;
             }
+            final epChapters = rawEp['chapters'] as List<dynamic>? ?? const [];
+            if (epChapters.isNotEmpty) {
+              _chapters = epChapters;
+              _hasNativeChapters = true;
+              _handler?.updateChaptersQueue(epChapters);
+            }
+            if (_currentEpisodeYouTubeId == null ||
+                _currentEpisodeYouTubeId!.isEmpty) {
+              _currentEpisodeYouTubeId =
+                  SponsorSkipService.extractYouTubeVideoIdFromEpisode(rawEp);
+            }
+            break;
           }
-          _currentEpisodeDescription ??= '';
+        }
+        _currentEpisodeDescription ??= '';
+        if (enabled) {
           localSegments = SponsorSkipService.detectSegments(
             chapters: _chapters,
             description: _currentEpisodeDescription,
@@ -2080,17 +2131,15 @@ class AudioPlayerService extends ChangeNotifier {
             includeIntroOutro: includeIntroOutro,
             customKeywords: customKeywords,
           );
-        } catch (e) {
-          debugPrint('[SponsorSkip] Failed to fetch episode metadata: $e');
-        } finally {
-          if (_fetchingSponsorDescForKey == fetchKey) {
-            _fetchingSponsorDescForKey = null;
-          }
         }
+      } catch (e) {
+        debugPrint('[SponsorSkip] Failed to fetch episode metadata: $e');
       }
     }
 
-    if (useSponsorBlock && _currentEpisodeYouTubeId == null) {
+    if ((useSponsorBlock || ytChaptersEnabled) &&
+        (_currentEpisodeYouTubeId == null ||
+            (forceChapterRefresh && _currentEpisodeYouTubeId!.isEmpty))) {
       final epTitle = epTitleForSearch ?? '';
       if (epTitle.trim().isNotEmpty) {
         final foundId = await SponsorSkipService.searchYouTubeVideoId(
@@ -2099,21 +2148,117 @@ class AudioPlayerService extends ChangeNotifier {
           expectedDurationSeconds: _totalDuration,
         );
         if (_currentItemId != itemId || _currentEpisodeId != episodeId) return;
-        _currentEpisodeYouTubeId = foundId ?? '';
-      } else {
-        _currentEpisodeYouTubeId = '';
+        if (foundId != null && foundId.isNotEmpty) {
+          _currentEpisodeYouTubeId = foundId;
+        } else if (_totalDuration > 0) {
+          // Only mark as "searched, not found" once duration is known so early
+          // startup calls don't permanently block a later retry.
+          _currentEpisodeYouTubeId = '';
+        }
       }
     }
 
-    var sbSegments = const <SponsorSegment>[];
     final ytId = _currentEpisodeYouTubeId;
-    if (useSponsorBlock && ytId != null && ytId.isNotEmpty) {
+
+    // Fetch SponsorBlock segments BEFORE YouTube chapters so pre-roll sponsors
+    // are detected and skipped immediately without waiting for watch-page HTML.
+    var sbSegments = const <SponsorSegment>[];
+    if (enabled && useSponsorBlock && ytId != null && ytId.isNotEmpty) {
       sbSegments = await SponsorSkipService.fetchSponsorBlockSegments(
         ytId,
         categories: sbCategories,
         includeIntroOutro: includeIntroOutro,
+        episodeDurationSeconds: _totalDuration,
       );
       if (_currentItemId != itemId || _currentEpisodeId != episodeId) return;
+      _sponsorSegments = SponsorSkipService.mergeSegments([
+        ...localSegments,
+        ...sbSegments,
+      ]);
+      notifyListeners();
+    }
+    if (ytChaptersEnabled &&
+        !_hasNativeChapters &&
+        ytId != null &&
+        ytId.isNotEmpty) {
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      const cooldownMs = Duration.millisecondsPerDay; // 24h
+      int? checkedAtMs;
+      String? cachedVideoId;
+      List<Map<String, dynamic>> cachedChapters = const [];
+
+      final rawCache = await PlayerSettings.getPodcastYouTubeChaptersCache(
+        itemId,
+        episodeId,
+      );
+      if (rawCache != null && rawCache.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(rawCache);
+          if (decoded is Map) {
+            checkedAtMs = (decoded['checkedAtMs'] as num?)?.toInt();
+            cachedVideoId = decoded['videoId']?.toString();
+            final rawList = decoded['chapters'];
+            if (rawList is List) {
+              cachedChapters = rawList
+                  .whereType<Map>()
+                  .map((c) => Map<String, dynamic>.from(c))
+                  .toList();
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (_chapters.isEmpty &&
+          cachedVideoId == ytId &&
+          cachedChapters.isNotEmpty) {
+        _chapters = cachedChapters;
+        _handler?.updateChaptersQueue(cachedChapters);
+      }
+
+      final cacheFresh = checkedAtMs != null &&
+          cachedVideoId == ytId &&
+          (nowMs - checkedAtMs) < cooldownMs;
+
+      if (forceChapterRefresh || !cacheFresh) {
+        final fetchedChapters = await SponsorSkipService.fetchYouTubeChapters(
+          ytId,
+          totalDuration: _totalDuration,
+          forceRefresh: forceChapterRefresh,
+        );
+        if (_currentItemId != itemId || _currentEpisodeId != episodeId) return;
+
+        await PlayerSettings.setPodcastYouTubeChaptersCache(
+          itemId,
+          episodeId,
+          jsonEncode({
+            'checkedAtMs': nowMs,
+            'videoId': ytId,
+            'chapters': fetchedChapters,
+          }),
+        );
+
+        if (fetchedChapters.isNotEmpty) {
+          _chapters = fetchedChapters;
+          _handler?.updateChaptersQueue(fetchedChapters);
+          if (enabled) {
+            localSegments = SponsorSkipService.detectSegments(
+              chapters: _chapters,
+              description: _currentEpisodeDescription,
+              totalDuration: _totalDuration,
+              includeIntroOutro: includeIntroOutro,
+              customKeywords: customKeywords,
+            );
+          }
+        }
+      }
+    }
+
+    if (!enabled) {
+      if (_sponsorSegments.isNotEmpty) {
+        _sponsorSegments = const [];
+      }
+      notifyListeners();
+      return;
     }
 
     final segments = SponsorSkipService.mergeSegments([
@@ -2124,7 +2269,8 @@ class AudioPlayerService extends ChangeNotifier {
     _sponsorSegments = segments;
     debugPrint(
       '[SponsorSkip] Refreshed for $itemId-$episodeId: '
-      'segments=${segments.length}, yt=${ytId != null && ytId.isNotEmpty ? ytId : 'none'}, '
+      'segments=${segments.length}, chapters=${_chapters.length}, '
+      'yt=${ytId != null && ytId.isNotEmpty ? ytId : 'none'}, '
       'sb=${sbSegments.length}, local=${localSegments.length}',
     );
     notifyListeners();
@@ -2193,6 +2339,7 @@ class AudioPlayerService extends ChangeNotifier {
 
   void updateChapters(List<dynamic> chapters) {
     _chapters = chapters;
+    _hasNativeChapters = chapters.isNotEmpty;
     _handler?.updateChaptersQueue(chapters);
     unawaited(_refreshSponsorSegments());
     notifyListeners();
@@ -2486,6 +2633,7 @@ class AudioPlayerService extends ChangeNotifier {
     _totalDuration = (next['duration'] as num?)?.toDouble() ?? 0;
     _metaDuration = _totalDuration;
     _chapters = (next['chapters'] as List<dynamic>?) ?? [];
+    _hasNativeChapters = _chapters.isNotEmpty;
     _handler?.updateChaptersQueue(_chapters);
     _suppressedSponsorKeys.clear();
     _currentEpisodeDescription = null;
@@ -4140,6 +4288,7 @@ class AudioPlayerService extends ChangeNotifier {
     _totalDuration = totalDuration;
     _metaDuration = totalDuration;
     _chapters = chapters;
+    _hasNativeChapters = chapters.isNotEmpty;
     _shortLocalDurationSec = null; // re-evaluated per source in _playFromLocal
     _suppressedSponsorKeys.clear();
     _currentEpisodeDescription = null;
@@ -6449,10 +6598,13 @@ class AudioPlayerService extends ChangeNotifier {
     _sponsorSegments = const [];
     _suppressedSponsorKeys.clear();
     _sponsorSkipEnabled = false;
+    _ytChaptersEnabled = false;
+    _hasNativeChapters = false;
     _currentEpisodeDescription = null;
     _currentEpisodeYouTubeId = null;
     _sponsorSkipInFlight = false;
-    _fetchingSponsorDescForKey = null;
+    _sponsorRefreshPending = false;
+    _sponsorRefreshPendingForce = false;
 
     _bgSaveTimer?.cancel();
     _bgSaveTimer = null;

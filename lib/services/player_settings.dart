@@ -1853,6 +1853,32 @@ class PlayerSettings {
   static Future<void> setPodcastSponsorSkipSponsorBlock(bool value) =>
       _set('podcastSponsorSkipSponsorBlock', value, notify: true);
 
+  static Future<bool> getPodcastYouTubeChaptersEnabled() =>
+      _get('podcastYouTubeChaptersEnabled', true);
+  static Future<void> setPodcastYouTubeChaptersEnabled(bool value) =>
+      _set('podcastYouTubeChaptersEnabled', value, notify: true);
+
+  /// Cached YouTube chapter lookup payload (JSON string) for a podcast episode,
+  /// storing `checkedAtMs`, `videoId`, and `chapters` so delayed chapter
+  /// uploads can be re-checked after a 24h cooldown without spamming YouTube.
+  static Future<String?> getPodcastYouTubeChaptersCache(
+    String itemId,
+    String episodeId,
+  ) => ScopedPrefs.getString('podcastYtChapters_${itemId}_$episodeId');
+
+  static Future<void> setPodcastYouTubeChaptersCache(
+    String itemId,
+    String episodeId,
+    String? jsonPayload,
+  ) async {
+    final key = 'podcastYtChapters_${itemId}_$episodeId';
+    if (jsonPayload == null || jsonPayload.isEmpty) {
+      await ScopedPrefs.remove(key);
+    } else {
+      await ScopedPrefs.setString(key, jsonPayload);
+    }
+  }
+
   static const List<String> defaultSponsorBlockCategories = [
     'sponsor',
     'selfpromo',

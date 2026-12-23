@@ -14912,4 +14912,29 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get sectionSponsorSkip => 'Podcast Sponsor Skip';
+
+  @override
+  String get podcastYouTubeChaptersTitle =>
+      'Fetch missing podcast chapters from YouTube';
+
+  @override
+  String get podcastYouTubeChaptersSubtitle =>
+      'When a podcast episode has no chapters, check its linked or matching YouTube video (re-checks every 24h)';
+
+  @override
+  String get podcastChaptersRefreshTooltip => 'Check for chapters';
+
+  @override
+  String podcastChaptersUpdatedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Loaded $count chapters',
+      one: 'Loaded 1 chapter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get podcastChaptersNoneFoundToast => 'No chapters found yet';
 }

@@ -24946,6 +24946,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Podcast Sponsor Skip'**
   String get sectionSponsorSkip;
+
+  /// No description provided for @podcastYouTubeChaptersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch missing podcast chapters from YouTube'**
+  String get podcastYouTubeChaptersTitle;
+
+  /// No description provided for @podcastYouTubeChaptersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When a podcast episode has no chapters, check its linked or matching YouTube video (re-checks every 24h)'**
+  String get podcastYouTubeChaptersSubtitle;
+
+  /// No description provided for @podcastChaptersRefreshTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for chapters'**
+  String get podcastChaptersRefreshTooltip;
+
+  /// No description provided for @podcastChaptersUpdatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Loaded 1 chapter} other{Loaded {count} chapters}}'**
+  String podcastChaptersUpdatedToast(int count);
+
+  /// No description provided for @podcastChaptersNoneFoundToast.
+  ///
+  /// In en, this message translates to:
+  /// **'No chapters found yet'**
+  String get podcastChaptersNoneFoundToast;
 }
 
 class _AppLocalizationsDelegate

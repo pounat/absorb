@@ -297,6 +297,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _podcastSponsorSkipNotify = true;
   String _podcastSponsorSkipKeywords = '';
   bool _podcastSponsorSkipSponsorBlock = true;
+  bool _podcastYouTubeChapters = true;
   List<String> _podcastSponsorBlockCategories =
       List<String>.from(PlayerSettings.defaultSponsorBlockCategories);
   bool _statsTabShown = true;
@@ -752,6 +753,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final podcastSponsorSkipKeywords = await PlayerSettings.getPodcastSponsorSkipKeywords();
     final podcastSponsorSkipSponsorBlock = await PlayerSettings.getPodcastSponsorSkipSponsorBlock();
     final podcastSponsorBlockCategories = await PlayerSettings.getPodcastSponsorBlockCategories();
+    final podcastYouTubeChapters = await PlayerSettings.getPodcastYouTubeChaptersEnabled();
     if (mounted) {
       setState(() {
         _bookQueueMode = bookMode;
@@ -763,6 +765,7 @@ class SettingsScreenState extends State<SettingsScreen> {
         _podcastSponsorSkipKeywords = podcastSponsorSkipKeywords;
         _podcastSponsorSkipSponsorBlock = podcastSponsorSkipSponsorBlock;
         _podcastSponsorBlockCategories = podcastSponsorBlockCategories;
+        _podcastYouTubeChapters = podcastYouTubeChapters;
       });
     }
   }
@@ -1556,6 +1559,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final podcastSponsorSkipKeywords = await PlayerSettings.getPodcastSponsorSkipKeywords();
     final podcastSponsorSkipSponsorBlock = await PlayerSettings.getPodcastSponsorSkipSponsorBlock();
     final podcastSponsorBlockCategories = await PlayerSettings.getPodcastSponsorBlockCategories();
+    final podcastYouTubeChapters = await PlayerSettings.getPodcastYouTubeChaptersEnabled();
     if (mounted) setState(() {
       _podcastSponsorSkip = podcastSponsorSkip;
       _podcastSponsorSkipIntroOutro = podcastSponsorSkipIntroOutro;
@@ -1563,6 +1567,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       _podcastSponsorSkipKeywords = podcastSponsorSkipKeywords;
       _podcastSponsorSkipSponsorBlock = podcastSponsorSkipSponsorBlock;
       _podcastSponsorBlockCategories = podcastSponsorBlockCategories;
+      _podcastYouTubeChapters = podcastYouTubeChapters;
       _podcastTabEnabled = podcastTabEnabled;
       _podcastTabLibraryId = podcastTabLibraryId;
       _statsTabShown = statsTabShown;
@@ -3897,6 +3902,19 @@ class SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ],
                     ],
+                    const Divider(height: 1, indent: 16, endIndent: 16),
+                    SwitchListTile(
+                      title: Text(l.podcastYouTubeChaptersTitle),
+                      subtitle: Text(
+                        l.podcastYouTubeChaptersSubtitle,
+                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                      ),
+                      value: _podcastYouTubeChapters,
+                      onChanged: _loaded ? (v) {
+                        setState(() => _podcastYouTubeChapters = v);
+                        PlayerSettings.setPodcastYouTubeChaptersEnabled(v);
+                      } : null,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),

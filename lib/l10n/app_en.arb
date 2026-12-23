@@ -7685,5 +7685,15 @@
   "podcastSponsorBlockLinkButton": "Link YT",
   "podcastSponsorBlockChangeButton": "Change",
   "podcastSponsorBlockEmptyHint": "No chapters or SponsorBlock segments detected for this episode yet. Tap \"Link YT\" above to link its YouTube video.",
-  "sectionSponsorSkip": "Podcast Sponsor Skip"
+  "sectionSponsorSkip": "Podcast Sponsor Skip",
+  "podcastYouTubeChaptersTitle": "Fetch missing podcast chapters from YouTube",
+  "podcastYouTubeChaptersSubtitle": "When a podcast episode has no chapters, check its linked or matching YouTube video (re-checks every 24h)",
+  "podcastChaptersRefreshTooltip": "Check for chapters",
+  "podcastChaptersUpdatedToast": "{count, plural, =1{Loaded 1 chapter} other{Loaded {count} chapters}}",
+  "@podcastChaptersUpdatedToast": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "podcastChaptersNoneFoundToast": "No chapters found yet"
 }

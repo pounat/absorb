@@ -9,6 +9,7 @@ import '../services/chromecast_service.dart';
 import '../services/sponsor_skip_service.dart';
 import 'absorbing_shared.dart';
 import 'adaptive_modal.dart';
+import 'overlay_toast.dart';
 
 void showChaptersSheet({
   required BuildContext context,
@@ -77,36 +78,81 @@ void showChaptersSheet({
                 ),
               ),
             ),
-            Text(
-              chapters.isNotEmpty
-                  ? l.chaptersCount(chapters.length)
-                  : l.podcastSponsorBlockSheetTitle,
-              style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-            ),
             if (isPlaybackActive && player.currentEpisodeId != null)
-              _SponsorBlockStatusBar(player: player, accent: accent),
-            const SizedBox(height: 8),
-            Expanded(
-              child: chapters.isNotEmpty
-                  ? CardChaptersList(
-                      accent: accent,
-                      chapters: chapters,
-                      totalDuration: totalDuration,
-                      currentPosition: currentPosition,
-                      isPlaybackActive: isPlaybackActive,
-                      isCastingThis: isCastingThis,
-                      displaySpeed: displaySpeed,
-                      player: player,
-                      itemId: itemId,
-                      scrollController: sc,
-                      closeOnSelection: true,
-                    )
-                  : _SponsorSegmentsOnlyList(
-                      player: player,
-                      accent: accent,
-                      scrollController: sc,
+              ListenableBuilder(
+                listenable: player,
+                builder: (context, _) {
+                  final liveChapters =
+                      player.chapters.isNotEmpty ? player.chapters : chapters;
+                  return Expanded(
+                    child: Column(
+                      children: [
+                        Text(
+                          liveChapters.isNotEmpty
+                              ? l.chaptersCount(liveChapters.length)
+                              : l.podcastSponsorBlockSheetTitle,
+                          style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        _SponsorBlockStatusBar(player: player, accent: accent),
+                        const SizedBox(height: 8),
+                        Expanded(
+                          child: liveChapters.isNotEmpty
+                              ? CardChaptersList(
+                                  accent: accent,
+                                  chapters: liveChapters,
+                                  totalDuration: player.totalDuration > 0
+                                      ? player.totalDuration
+                                      : totalDuration,
+                                  currentPosition: currentPosition,
+                                  isPlaybackActive: isPlaybackActive,
+                                  isCastingThis: isCastingThis,
+                                  displaySpeed: displaySpeed,
+                                  player: player,
+                                  itemId: itemId,
+                                  scrollController: sc,
+                                  closeOnSelection: true,
+                                )
+                              : _SponsorSegmentsOnlyList(
+                                  player: player,
+                                  accent: accent,
+                                  scrollController: sc,
+                                ),
+                        ),
+                      ],
                     ),
-            ),
+                  );
+                },
+              )
+            else ...[
+              Text(
+                chapters.isNotEmpty
+                    ? l.chaptersCount(chapters.length)
+                    : l.podcastSponsorBlockSheetTitle,
+                style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: chapters.isNotEmpty
+                    ? CardChaptersList(
+                        accent: accent,
+                        chapters: chapters,
+                        totalDuration: totalDuration,
+                        currentPosition: currentPosition,
+                        isPlaybackActive: isPlaybackActive,
+                        isCastingThis: isCastingThis,
+                        displaySpeed: displaySpeed,
+                        player: player,
+                        itemId: itemId,
+                        scrollController: sc,
+                        closeOnSelection: true,
+                      )
+                    : _SponsorSegmentsOnlyList(
+                        player: player,
+                        accent: accent,
+                        scrollController: sc,
+                      ),
+              ),
+            ],
           ],
         ),
       );
@@ -337,7 +383,7 @@ class CardChaptersList extends StatelessWidget {
   }
 }
 
-class _SponsorBlockStatusBar extends StatelessWidget {
+class _SponsorBlockStatusBar extends StatefulWidget {
   final AudioPlayerService player;
   final Color accent;
 
@@ -346,10 +392,36 @@ class _SponsorBlockStatusBar extends StatelessWidget {
     required this.accent,
   });
 
+  @override
+  State<_SponsorBlockStatusBar> createState() => _SponsorBlockStatusBarState();
+}
+
+class _SponsorBlockStatusBarState extends State<_SponsorBlockStatusBar> {
+  bool _refreshing = false;
+
+  Future<void> _refreshChapters() async {
+    if (_refreshing) return;
+    setState(() => _refreshing = true);
+    try {
+      final count = await widget.player.refreshEpisodeChapters();
+      if (!mounted) return;
+      final l = AppLocalizations.of(context)!;
+      showOverlayToast(
+        context,
+        count > 0
+            ? l.podcastChaptersUpdatedToast(count)
+            : l.podcastChaptersNoneFoundToast,
+        icon: Icons.refresh_rounded,
+      );
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
   Future<void> _showLinkDialog(BuildContext context) async {
     final l = AppLocalizations.of(context)!;
     final ctrl = TextEditingController(
-      text: player.currentEpisodeYouTubeId ?? '',
+      text: widget.player.currentEpisodeYouTubeId ?? '',
     );
     String? errorText;
     await showDialog<void>(
@@ -375,10 +447,10 @@ class _SponsorBlockStatusBar extends StatelessWidget {
             ],
           ),
           actions: [
-            if (player.currentEpisodeYouTubeId != null)
+            if (widget.player.currentEpisodeYouTubeId != null)
               TextButton(
                 onPressed: () async {
-                  await player.setManualYouTubeVideoId(null);
+                  await widget.player.setManualYouTubeVideoId(null);
                   if (ctx.mounted) Navigator.pop(ctx);
                 },
                 child: Text(l.clear),
@@ -389,7 +461,7 @@ class _SponsorBlockStatusBar extends StatelessWidget {
             ),
             FilledButton(
               onPressed: () async {
-                final ok = await player.setManualYouTubeVideoId(ctrl.text);
+                final ok = await widget.player.setManualYouTubeVideoId(ctrl.text);
                 if (!ok) {
                   setState(() {
                     errorText = l.podcastSponsorBlockInvalidId;
@@ -413,11 +485,12 @@ class _SponsorBlockStatusBar extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
     return ListenableBuilder(
-      listenable: player,
+      listenable: widget.player,
       builder: (context, _) {
-        final ytId = player.currentEpisodeYouTubeId;
-        final segCount = player.sponsorSegments.length;
-        final statusText = !player.isSponsorSkipEnabled
+        final ytId = widget.player.currentEpisodeYouTubeId;
+        final segCount = widget.player.sponsorSegments.length;
+        final statusText = (!widget.player.isSponsorSkipEnabled &&
+                !widget.player.isYouTubeChaptersEnabled)
             ? l.podcastSponsorBlockDisabledForShow
             : ytId != null
                 ? l.podcastSponsorBlockLinkedStatus(ytId, segCount)
@@ -437,7 +510,7 @@ class _SponsorBlockStatusBar extends StatelessWidget {
                       ? Icons.fast_forward_rounded
                       : Icons.link_off_rounded,
                   size: 16,
-                  color: ytId != null ? accent : cs.onSurfaceVariant,
+                  color: ytId != null ? widget.accent : cs.onSurfaceVariant,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -447,6 +520,22 @@ class _SponsorBlockStatusBar extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (_refreshing)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                else
+                  IconButton(
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    tooltip: l.podcastChaptersRefreshTooltip,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _refreshChapters,
+                  ),
                 TextButton(
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,

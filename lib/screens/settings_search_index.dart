@@ -72,6 +72,7 @@ List<SettingSearchEntry> settingsSearchEntries(BuildContext context) {
 
     // ── Podcast Sponsor Skip ──
     SettingSearchEntry('Sponsor Skip', l.sectionSponsorSkip, l.podcastSponsorSkipTitle, [l.podcastSponsorSkipSubtitle, l.podcastSponsorSkipIntroOutroTitle, l.podcastSponsorSkipKeywordsTitle, l.podcastSponsorSkipSponsorBlockTitle, l.podcastSponsorBlockCategoriesTitle, 'sponsor', 'sponsorblock', 'youtube', 'ad', 'skip']),
+    SettingSearchEntry('Sponsor Skip', l.sectionSponsorSkip, l.podcastYouTubeChaptersTitle, [l.podcastYouTubeChaptersSubtitle, 'youtube', 'chapters', 'podcast']),
 
     // ── Media Controls ──
     SettingSearchEntry('Media Controls', l.sectionMediaControls, l.chapterProgressInNotification, [l.chapterProgressInNotificationIos, l.chapterProgressOnSubtitle, l.chapterProgressOnSubtitleIos, l.chapterProgressOffSubtitle]),
