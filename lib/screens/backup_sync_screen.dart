@@ -39,6 +39,8 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
   bool _syncLook = true;
   DateTime? _lastSynced;
   String _connectionSummary = '';
+  List<SyncSnapshot> _history = const [];
+  int _historyKeep = 3;
 
   /// Set when the last sync attempt from this screen failed, so the status
   /// banner can say so instead of showing a stale success time.
@@ -48,6 +50,13 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
   void initState() {
     super.initState();
     _load();
+    SettingsSyncService.historyChanged.addListener(_loadHistory);
+  }
+
+  @override
+  void dispose() {
+    SettingsSyncService.historyChanged.removeListener(_loadHistory);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -57,8 +66,12 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
     final rmab = await _sync.getSyncRmab();
     final look = await _sync.getSyncLook();
     final last = await _sync.getLastSyncTime();
+    final history = await _sync.history();
+    final keep = await _sync.getHistoryKeep();
     if (!mounted) return;
     setState(() {
+      _history = history;
+      _historyKeep = keep;
       _enabled = enabled;
       _syncRmab = rmab;
       _syncLook = look;
@@ -66,6 +79,115 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
       _connectionSummary = _summarise(url, user);
       _loading = false;
     });
+  }
+
+  Future<void> _loadHistory() async {
+    final history = await _sync.history();
+    if (!mounted) return;
+    setState(() => _history = history);
+  }
+
+  Future<void> _setHistoryKeep(int count) async {
+    setState(() => _historyKeep = count);
+    await _sync.setHistoryKeep(count);
+  }
+
+  /// Turning sync on, or pointing it somewhere new, on a device that has
+  /// never synced: when a copy is already there the user picks which one
+  /// stays. Says nothing when there was no question to ask.
+  Future<void> _firstSync() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final result = await _sync.resolveFirstSync(byUser: true);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    const quiet = {'not needed', 'waiting', 'busy'};
+    if (result.status == SyncStatus.notConfigured || quiet.contains(result.message)) return;
+    await _run(() async => result);
+  }
+
+  String _historyWhen(SyncSnapshot snapshot) {
+    final at = DateTime.fromMillisecondsSinceEpoch(snapshot.at);
+    final loc = MaterialLocalizations.of(context);
+    return '${loc.formatMediumDate(at)}, ${loc.formatTimeOfDay(TimeOfDay.fromDateTime(at))}';
+  }
+
+  Future<void> _goBack(SyncSnapshot snapshot) async {
+    final l = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.history_rounded),
+        title: Text(l.syncHistoryGoBackTitle),
+        content: Text(l.syncHistoryGoBackBody(_historyWhen(snapshot))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.syncHistoryGoBack),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _run(() => _sync.restoreFromHistory(snapshot));
+  }
+
+  List<Widget> _historySection(AppLocalizations l, ColorScheme cs, TextTheme tt) {
+    String why(SyncSnapshot s) => switch (s.why) {
+          SyncSnapshot.beforeDownload => l.syncHistoryBeforeDownload,
+          SyncSnapshot.beforeGoingBack => l.syncHistoryBeforeGoBack,
+          _ => l.syncHistoryBeforeSync,
+        };
+    return [
+      Text(l.syncHistoryTitle, style: tt.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 4),
+      Text(l.syncHistoryBody, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: Text(l.syncHistoryKeep, style: tt.bodyMedium)),
+        SegmentedButton<int>(
+          showSelectedIcon: false,
+          segments: [
+            for (final count in const [2, 3, 4, 5]) ButtonSegment(value: count, label: Text('$count')),
+          ],
+          selected: {_historyKeep},
+          onSelectionChanged: _busy ? null : (picked) => _setHistoryKeep(picked.first),
+          style: const ButtonStyle(visualDensity: VisualDensity.compact),
+        ),
+      ]),
+      const SizedBox(height: 4),
+      AnimatedSize(
+        duration: paced(const Duration(milliseconds: 220)),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: Column(children: [
+          if (_history.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(l.syncHistoryEmpty, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+              ),
+            ),
+          for (final snapshot in _history)
+            ListTile(
+              key: ValueKey(snapshot.at),
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.history_rounded, color: cs.onSurfaceVariant),
+              title: Text(_historyWhen(snapshot)),
+              subtitle: Text(why(snapshot), style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+              trailing: TextButton(
+                onPressed: _busy ? null : () => _goBack(snapshot),
+                child: Text(l.syncHistoryGoBack),
+              ),
+            ),
+        ]),
+      ),
+    ];
   }
 
   static String _summarise(String? url, String? user) {
@@ -85,6 +207,7 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
   String _describe(AppLocalizations l, SyncResult r) {
     switch (r.status) {
       case SyncStatus.ok:
+        if (r.message == 'restored') return l.syncHistoryRestored;
         return r.message == 'applied'
             ? l.syncSettingsApplied
             : r.message == 'up to date'
@@ -531,6 +654,7 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
                           await _sync.setEnabled(v);
                           if (!mounted) return;
                           setState(() => _enabled = v);
+                          if (v) await _firstSync();
                         },
                 ),
 
@@ -562,6 +686,7 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
                               builder: (_) => const SyncConnectionScreen()),
                         );
                         await _load();
+                        await _firstSync();
                       },
                     ),
                   ),
@@ -615,6 +740,8 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
                       ),
                     ),
                   ]),
+                  const SizedBox(height: 26),
+                  ..._historySection(l, cs, tt),
                   const SizedBox(height: 20),
                   Text(
                     l.syncSettingsWhatTravels,

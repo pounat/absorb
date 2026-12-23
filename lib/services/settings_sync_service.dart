@@ -26,6 +26,34 @@ enum SyncStatus {
   tooLarge,
 }
 
+/// This device's preferences as they stood before a sync changed them.
+class SyncSnapshot {
+  static const beforeSync = 'sync';
+  static const beforeDownload = 'download';
+  static const beforeGoingBack = 'restore';
+
+  /// When it was taken, in epoch milliseconds.
+  final int at;
+  final String why;
+  final Map<String, dynamic> payload;
+
+  const SyncSnapshot({required this.at, required this.why, required this.payload});
+
+  Map<String, dynamic> toJson() => {'at': at, 'why': why, 'payload': payload};
+
+  static SyncSnapshot? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final at = raw['at'];
+    final payload = raw['payload'];
+    if (at is! num || payload is! Map) return null;
+    return SyncSnapshot(
+      at: at.toInt(),
+      why: '${raw['why'] ?? beforeSync}',
+      payload: Map<String, dynamic>.from(payload),
+    );
+  }
+}
+
 class SyncResult {
   final SyncStatus status;
   final String? message;
@@ -163,6 +191,7 @@ class SettingsSyncService {
     'queueAutoDownload',
     'autoDownloadOnStream',
     'autoSeriesDownloadDefault',
+    'autoShowDownloadDefault',
     'rollingDownloadCount',
     'rollingDownloadDeleteFinished',
     'deleteFinishedElsewhere',
@@ -305,6 +334,7 @@ class SettingsSyncService {
   Future<void> setEnabled(bool v) async {
     await ScopedPrefs.setBool('settingsSyncEnabled', v);
     if (v) {
+      _firstSyncLeftOpen = false;
       start();
     } else {
       stop();
@@ -468,6 +498,8 @@ class SettingsSyncService {
 
   static const _notContent = {'syncedAt', 'version', 'appVersion'};
 
+  static const _unreadable = 'unexpected file contents';
+
   /// One fingerprint per setting (`s:name`) and per other bucket (`b:name`).
   static Map<String, String> _prints(Map<String, dynamic> payload) {
     String print(Object? v) => sha256.convert(utf8.encode(_canonical(v))).toString().substring(0, 16);
@@ -539,6 +571,209 @@ class SettingsSyncService {
     return ms > 0 ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
   }
 
+  // Earlier copies.
+
+  /// What an earlier copy holds and puts back: preferences. Lists, notes and
+  /// highlights keep growing on every device, and going back to an old copy
+  /// of those would throw away what was added since.
+  static const _historyKeys = <String>{
+    'settings',
+    'autoRewind',
+    'autoSleep',
+    'equalizer',
+    'bookSpeeds',
+    'homeLayouts',
+    'librarySettings',
+    'navHold',
+    'podcastPrefs',
+    'bookSleepRewinds',
+  };
+
+  /// Counters in the settings bucket that move as the app is used. Going
+  /// back must not wind them back.
+  static const _countingSettings = <String>{'statsTimeSaved', 'statsTimeSavedSince'};
+
+  /// Moves when an earlier copy is added or dropped.
+  static final ValueNotifier<int> historyChanged = ValueNotifier(0);
+
+  static Map<String, dynamic> _preferencesIn(Map<String, dynamic> payload) {
+    final out = <String, dynamic>{
+      for (final key in _historyKeys)
+        if (payload[key] != null) key: payload[key],
+    };
+    final settings = out['settings'];
+    if (settings is Map) {
+      out['settings'] = Map<String, dynamic>.from(settings)
+        ..removeWhere((k, _) => _countingSettings.contains(k));
+    }
+    return out;
+  }
+
+  Future<int> getHistoryKeep() async =>
+      (await ScopedPrefs.getInt('settingsSyncHistoryKeep') ?? 3).clamp(2, 5);
+
+  Future<void> setHistoryKeep(int count) async {
+    final keep = count.clamp(2, 5);
+    await ScopedPrefs.setInt('settingsSyncHistoryKeep', keep);
+    final all = await history();
+    if (all.length <= keep) return;
+    await _setHistory(all.sublist(0, keep));
+  }
+
+  /// The earlier copies kept on this device for this account, newest first.
+  Future<List<SyncSnapshot>> history() async {
+    final raw = await ScopedPrefs.getString('settingsSyncHistory');
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw);
+      if (list is! List) return [];
+      return [
+        for (final entry in list)
+          if (SyncSnapshot.fromJson(entry) case final snapshot?) snapshot,
+      ];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> _setHistory(List<SyncSnapshot> all) async {
+    await ScopedPrefs.setString('settingsSyncHistory', jsonEncode([for (final s in all) s.toJson()]));
+    historyChanged.value++;
+  }
+
+  /// Keeps the preferences in [held], this device's copy, before a sync
+  /// replaces part of it. With [incoming], only when that copy would change
+  /// one of them: a sync that only moves lists is not worth a place.
+  Future<void> _remember(Map<String, dynamic> held, String why, {Map<String, dynamic>? incoming}) async {
+    try {
+      final mine = _preferencesIn(held);
+      if (incoming != null && _countChanges(mine, _preferencesIn(incoming)) == 0) return;
+      final all = await history();
+      if (all.isNotEmpty && _canonical(all.first.payload) == _canonical(mine)) return;
+      final keep = await getHistoryKeep();
+      await _setHistory([
+        SyncSnapshot(at: DateTime.now().millisecondsSinceEpoch, why: why, payload: mine),
+        ...all,
+      ].take(keep).toList());
+    } catch (e) {
+      debugPrint('[SettingsSync] could not keep an earlier copy: $e');
+    }
+  }
+
+  /// Puts this device's preferences back to [snapshot] and sends them on, so
+  /// the other devices follow. What the device holds right now is kept
+  /// first, so going back can itself be undone.
+  Future<SyncResult> restoreFromHistory(SyncSnapshot snapshot) async {
+    if (_busy) return const SyncResult(SyncStatus.ok, 'busy');
+    final safe = <String, dynamic>{'version': 3, ..._preferencesIn(snapshot.payload)};
+    final settings = _stripSettings(safe['settings']);
+    if (!await getSyncLook()) {
+      settings.removeWhere((k, _) => _lookSettings.contains(k));
+    }
+    safe['settings'] = settings;
+    await _remember(await buildPayload(), SyncSnapshot.beforeGoingBack);
+    _suppressPushUntil = DateTime.now().add(_suppressAfterImport);
+    await BackupService.importSettings(safe);
+    await _applyToRunningApp();
+    _debounce?.cancel();
+    _debounce = null;
+    debugPrint('[SettingsSync] went back to the copy from ${snapshot.at}');
+    if (!await getEnabled()) return const SyncResult(SyncStatus.ok, 'restored');
+    // Through the look first, so what the other devices added to the lists
+    // since is kept and only what was just put back goes over theirs.
+    final sent = await pushIfChanged(ignoreBackoff: true);
+    return sent.ok ? const SyncResult(SyncStatus.ok, 'restored') : sent;
+  }
+
+  // The first sync on a device.
+
+  bool _asking = false;
+  bool _firstSyncLeftOpen = false;
+
+  @visibleForTesting
+  static Future<bool?> Function()? testFirstSyncChoice;
+
+  /// True until this device has sent or taken a copy on this account.
+  Future<bool> _neverSynced() async => await _base() == null && await _lastSeen() == 0;
+
+  /// A device new to sync holds settings nobody has compared with the copy
+  /// the other devices share, and sending them would replace that copy for
+  /// all of them. So when one is already there the user picks which to keep,
+  /// and nothing is sent until they have. With nothing there yet, this
+  /// device's copy starts it off.
+  ///
+  /// Left unanswered, the question comes back on the next launch, or right
+  /// away when [byUser] says it was just asked for.
+  Future<SyncResult> resolveFirstSync({bool byUser = false}) async {
+    if (!await getEnabled()) return const SyncResult(SyncStatus.notConfigured);
+    if (!await _neverSynced()) return const SyncResult(SyncStatus.ok, 'not needed');
+    if (_asking) return const SyncResult(SyncStatus.ok, 'busy');
+    if (!byUser && _firstSyncLeftOpen) return const SyncResult(SyncStatus.ok, 'waiting');
+    final there = await testConnection();
+    if (there.status == SyncStatus.noRemote) return push();
+    if (!there.ok) {
+      if (there.status == SyncStatus.network) _noteNetworkFailure();
+      return there;
+    }
+    _asking = true;
+    bool? download;
+    try {
+      download = await _askFirstSync();
+    } finally {
+      _asking = false;
+    }
+    if (download == null) {
+      debugPrint('[SettingsSync] first sync left undecided - nothing sent');
+      _firstSyncLeftOpen = true;
+      return const SyncResult(SyncStatus.ok, 'waiting');
+    }
+    _firstSyncLeftOpen = false;
+    if (!download) {
+      debugPrint('[SettingsSync] first sync - this device replaces the copy on the server');
+      final sent = await push();
+      if (!byUser) sent.ok ? _toastUploaded() : _toastProblem();
+      return sent;
+    }
+    debugPrint('[SettingsSync] first sync - taking the copy on the server');
+    final taken = await pull(force: true);
+    if (taken.status == SyncStatus.noRemote) return push();
+    if (!byUser) {
+      if (taken.ok && taken.message == 'applied') {
+        _toastApplied(_lastApplyCount);
+      } else if (!taken.ok) {
+        _toastProblem();
+      }
+    }
+    return taken;
+  }
+
+  Future<bool?> _askFirstSync() async {
+    final test = testFirstSyncChoice;
+    if (test != null) return test();
+    final context = rootNavigatorKey.currentState?.context;
+    if (context == null || !context.mounted) return null;
+    final l = AppLocalizations.of(context);
+    if (l == null) return null;
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.cloud_sync_rounded),
+        title: Text(l.syncFirstTitle),
+        content: Text(l.syncFirstBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.syncFirstUseDevice),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.syncFirstDownload),
+          ),
+        ],
+      ),
+    );
+  }
+
   // Lifecycle.
 
   /// Begin watching for settings changes when the user has this turned on.
@@ -571,6 +806,24 @@ class SettingsSyncService {
     _changeCheck = null;
     PlayerSettings.settingsChanged.removeListener(_onSettingsChanged);
     debugPrint('[SettingsSync] stopped');
+  }
+
+  /// Sync is set up per account, and what was running belonged to the last
+  /// one. Starts it for the account that is active now and looks for a newer
+  /// copy, the way a launch does.
+  Future<void> onAccountChanged() async {
+    _debounce?.cancel();
+    _debounce = null;
+    _lastPullAt = null;
+    _networkFailures = 0;
+    _retryAfter = null;
+    _firstSyncLeftOpen = false;
+    if (!await getEnabled()) {
+      stop();
+      return;
+    }
+    start();
+    await onAppForegrounded();
   }
 
   void _onSettingsChanged() {
@@ -609,6 +862,10 @@ class SettingsSyncService {
     _lastPullAt = now;
     // Coming back to the app is a natural moment to try again.
     _retryAfter = null;
+    if (await _neverSynced()) {
+      await resolveFirstSync();
+      return;
+    }
     // The pull keeps whatever this device changed and has not sent yet - a
     // change made just before the app was swiped away never got its push -
     // and takes the other device's copy for everything else. The push below
@@ -731,6 +988,7 @@ class SettingsSyncService {
     final context = navigator?.context;
     if (context == null || !context.mounted) return;
     final l = AppLocalizations.of(context)!;
+    _asking = true;
     final useBackup = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -747,7 +1005,7 @@ class SettingsSyncService {
           ),
         ],
       ),
-    );
+    ).whenComplete(() => _asking = false);
     if (useBackup == null) return;
     if (useBackup) {
       final r = await push();
@@ -838,6 +1096,7 @@ class SettingsSyncService {
     } catch (e) {
       debugPrint('[SettingsSync] change check failed: $e');
     }
+    if (await _neverSynced()) return resolveFirstSync();
     // Look before sending: the other device may have uploaded since this one
     // last looked, and sending over that would undo its changes. Only once
     // this device has a record of what it changed, or the look would take
@@ -845,6 +1104,15 @@ class SettingsSyncService {
     if (await _base() != null) {
       final pulled = await pull();
       if (pulled.status == SyncStatus.authFailed) return pulled;
+      // The look did not get through, so what the other devices sent is
+      // unknown and this device's whole copy would go over it. A file that
+      // arrived but cannot be read is replaced, or nothing would ever sync
+      // again.
+      if (pulled.status == SyncStatus.network && pulled.message != _unreadable) {
+        debugPrint('[SettingsSync] could not look first - not pushing this time');
+        _noteNetworkFailure();
+        return pulled;
+      }
       if (pulled.ok && pulled.message == 'applied') _toastApplied(_lastApplyCount);
     }
     return push();
@@ -857,6 +1125,9 @@ class SettingsSyncService {
     _debounce = null;
     _changeCheck?.cancel();
     _changeCheck = null;
+    // The first sync may have a question to ask, which cannot be put to
+    // someone who is leaving.
+    if (await _neverSynced()) return;
     await pushIfChanged();
   }
 
@@ -1042,11 +1313,17 @@ class SettingsSyncService {
         return SyncResult(SyncStatus.network, null, _http(resp, uri, 'GET'));
       }
 
-      final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+      final Object? decoded;
+      try {
+        decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+      } on FormatException catch (e) {
+        debugPrint('[SettingsSync] pull failed: the file could not be read - $e');
+        return SyncResult(SyncStatus.network, _unreadable, _err(e, uri, 'GET'));
+      }
       if (decoded is! Map<String, dynamic>) {
         return SyncResult(
           SyncStatus.network,
-          'unexpected file contents',
+          _unreadable,
           'GET $uri returned ${resp.statusCode} but the body was not a JSON '
               'object. First 200 chars:\n'
               '${resp.body.substring(0, resp.body.length.clamp(0, 200))}',
@@ -1118,6 +1395,11 @@ class SettingsSyncService {
       } catch (_) {
         _lastApplyCount = 0;
       }
+      await _remember(
+        local,
+        force ? SyncSnapshot.beforeDownload : SyncSnapshot.beforeSync,
+        incoming: safe,
+      );
       _suppressPushUntil = DateTime.now().add(_suppressAfterImport);
       await BackupService.importSettings(safe);
       await _applyToRunningApp();
