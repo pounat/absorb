@@ -514,6 +514,8 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
       double duration = 0;
       List<dynamic> chapters = [];
       String? episodeTitle;
+      String? showTitle;
+      String? showAuthor;
       Map<String, dynamic>? ebookFile;
       if (dl.sessionData != null) {
         try {
@@ -522,6 +524,11 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
           chapters = session['chapters'] as List<dynamic>? ?? [];
           episodeTitle = session['episodeTitle'] as String? ??
               session['displayTitle'] as String?;
+          final meta = session['mediaMetadata'];
+          if (meta is Map) {
+            showTitle = meta['title'] as String?;
+            showAuthor = meta['author'] as String? ?? meta['authorName'] as String?;
+          }
           ebookFile = resolveEbookFile(
               session['libraryItem'] as Map<String, dynamic>?);
         } catch (_) {}
@@ -542,9 +549,11 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
             'chapters': chapters,
           },
           'media': {
+            // An episode's download keeps the episode as its title and the
+            // show as its author; the card wants the show's own name here.
             'metadata': {
-              'title': dl.title ?? 'Unknown Title',
-              'authorName': dl.author ?? '',
+              'title': showTitle ?? dl.author ?? dl.title ?? 'Unknown Title',
+              'authorName': showAuthor ?? '',
             },
             'duration': duration,
             'chapters': chapters,
@@ -647,6 +656,8 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
       double duration = 0;
       List<dynamic> chapters = [];
       String? episodeTitle;
+      String? showTitle;
+      String? showAuthor;
       Map<String, dynamic>? ebookFile;
       if (dl.sessionData != null) {
         try {
@@ -655,6 +666,11 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
           chapters = session['chapters'] as List<dynamic>? ?? [];
           episodeTitle = session['episodeTitle'] as String? ??
               session['displayTitle'] as String?;
+          final meta = session['mediaMetadata'];
+          if (meta is Map) {
+            showTitle = meta['title'] as String?;
+            showAuthor = meta['author'] as String? ?? meta['authorName'] as String?;
+          }
           ebookFile = resolveEbookFile(
               session['libraryItem'] as Map<String, dynamic>?);
         } catch (_) {}
@@ -674,9 +690,11 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
             'chapters': chapters,
           },
           'media': {
+            // An episode's download keeps the episode as its title and the
+            // show as its author; the card wants the show's own name here.
             'metadata': {
-              'title': dl.title ?? 'Unknown Title',
-              'authorName': dl.author ?? '',
+              'title': showTitle ?? dl.author ?? dl.title ?? 'Unknown Title',
+              'authorName': showAuthor ?? '',
             },
             'duration': duration,
             'chapters': chapters,

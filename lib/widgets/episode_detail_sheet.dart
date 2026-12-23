@@ -1,11 +1,7 @@
 import 'dart:math' as math;
 import 'dart:async';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
-    show ImageRenderMethodForWeb;
 import '../l10n/app_localizations.dart';
 import '../services/wording.dart';
 import '../providers/library_provider.dart';
@@ -35,6 +31,8 @@ import '../screens/app_shell.dart';
 import 'episode_list_sheet.dart';
 import '../utils/duration_format.dart';
 import '../utils/app_platform.dart';
+import 'podcast_sheet_look.dart';
+import 'tonal_book_theme.dart';
 
 class EpisodeDetailSheet extends StatefulWidget {
   static final Set<String> _openEpisodeKeys = <String>{};
@@ -85,12 +83,12 @@ class EpisodeDetailSheet extends StatefulWidget {
       coverOf: podcastItem['id'] as String?,
       initialChildSize: 0.75,
       maxChildSize: 0.95,
-      builder: (_, scrollController) => EpisodeDetailSheet._(
+      builder: (_, scrollController) => TonalBookTheme(child: EpisodeDetailSheet._(
         podcastItem: podcastItem,
         episode: episode,
         scrollController: scrollController,
         sourcePlaylistId: sourcePlaylistId,
-      ),
+      )),
     ).whenComplete(() => _openEpisodeKeys.remove(openKey));
   }
 
@@ -106,13 +104,13 @@ class EpisodeDetailSheet extends StatefulWidget {
       useSafeArea: true,
       initialChildSize: 0.55,
       maxChildSize: 0.92,
-      builder: (_, scrollController) => EpisodeDetailSheet._(
+      builder: (_, scrollController) => TonalBookTheme(child: EpisodeDetailSheet._(
         podcastItem: podcastItem,
         episode: episode,
         scrollController: scrollController,
         sourcePlaylistId: sourcePlaylistId,
         quick: true,
-      ),
+      )),
     );
   }
 
@@ -393,6 +391,16 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
     return auth.apiService?.getCoverUrl(_itemId, width: 800);
   }
 
+  bool _tinted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_tinted) return;
+    _tinted = true;
+    tintPodcastSheet(context, _coverUrl, context.read<LibraryProvider>().mediaHeaders);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -568,7 +576,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
         borderRadius: sheetCorners(context),
       ),
       child: Stack(children: [
-        ..._bgLayers(context, coverUrl, lib),
+        ...podcastSheetBackground(context, coverUrl, lib.mediaHeaders),
         if (beside == null)
           list
         else
@@ -578,35 +586,6 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
           ]),
       ]),
     );
-  }
-
-  List<Widget> _bgLayers(BuildContext context, String? coverUrl, LibraryProvider lib) {
-    return [
-      // Blurred cover background
-      if (coverUrl != null)
-        Positioned.fill(
-          child: RepaintBoundary(
-            child: CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
-              imageUrl: coverUrl, fit: BoxFit.cover,
-              httpHeaders: lib.mediaHeaders,
-              imageBuilder: (_, p) => ImageFiltered(
-                imageFilter: ImageFilter.blur(sigmaX: 50, sigmaY: 50, tileMode: TileMode.decal),
-                child: Image(image: p, fit: BoxFit.cover)),
-              placeholder: (_, __) => const SizedBox(),
-              errorWidget: (_, __, ___) => const SizedBox(),
-            ),
-          ),
-        ),
-      // Gradient overlay
-      Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
-        begin: Alignment.topCenter, end: Alignment.bottomCenter,
-        colors: [
-          sheetFill(context, Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.6), keep: 0.4),
-          sheetFill(context, Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.85), keep: 0.4),
-          sheetFill(context, Theme.of(context).scaffoldBackgroundColor, keep: 0.4),
-        ],
-      )))),
-    ];
   }
 
   Widget _playButton(ColorScheme cs, TextTheme tt, AppLocalizations l, double progress, bool isFinished) {
@@ -906,7 +885,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
+              if (!ModalSurface.isDesktopOf(ctx)) Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)))),
               ActionPillGrid(items: _episodeActionItems(lib, dlKey, progress, isFinished,
                 dismiss: () => Navigator.pop(ctx))),
