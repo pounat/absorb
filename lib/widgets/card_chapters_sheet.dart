@@ -582,13 +582,6 @@ class _SponsorBlockStatusBarState extends State<_SponsorBlockStatusBar> {
     );
   }
 
-  String _formatOffsetLabel(SponsorAlignment alignment) {
-    final sec = alignment.preRollOffsetSeconds.round();
-    final sign = sec > 0 ? '+' : '';
-    final mode = alignment.isManualOverride ? 'Manual' : 'Auto';
-    return 'Sync $sign${sec}s ($mode)';
-  }
-
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -601,7 +594,6 @@ class _SponsorBlockStatusBarState extends State<_SponsorBlockStatusBar> {
         final ytId = widget.player.currentEpisodeYouTubeId;
         final segCount = widget.player.sponsorSegments.length;
         final savedSec = widget.player.totalSponsorSavedSeconds;
-        final alignment = widget.player.sponsorAlignment;
 
         final String statusText;
         if (!enabled) {
@@ -618,153 +610,86 @@ class _SponsorBlockStatusBarState extends State<_SponsorBlockStatusBar> {
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
               color: cs.surfaceContainerHighest.withValues(alpha: 0.45),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Icon(
-                      enabled && (ytId != null || segCount > 0)
-                          ? Icons.fast_forward_rounded
-                          : Icons.link_off_rounded,
-                      size: 16,
-                      color: enabled && (ytId != null || segCount > 0)
-                          ? widget.accent
-                          : cs.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: segCount > 0
-                            ? () => _showSegmentsDialog(context)
-                            : null,
-                        child: Text(
-                          statusText,
-                          style: tt.labelMedium?.copyWith(
-                            color: enabled
-                                ? cs.onSurface
-                                : cs.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                    if (_refreshing)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8),
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      )
-                    else
-                      IconButton(
-                        icon: const Icon(Icons.refresh_rounded, size: 18),
-                        tooltip: l.podcastChaptersRefreshTooltip,
-                        visualDensity: VisualDensity.compact,
-                        onPressed: _refreshChapters,
-                      ),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                      ),
-                      onPressed: () => _showLinkDialog(context),
-                      child: Text(
-                        ytId != null
-                            ? l.podcastSponsorBlockChangeButton
-                            : l.podcastSponsorBlockLinkButton,
-                      ),
-                    ),
-                    SizedBox(
-                      height: 28,
-                      child: Switch.adaptive(
-                        value: enabled,
-                        onChanged: (_) => widget.player.toggleSponsorSkip(),
-                      ),
-                    ),
-                  ],
+                Icon(
+                  enabled && (ytId != null || segCount > 0)
+                      ? Icons.fast_forward_rounded
+                      : Icons.link_off_rounded,
+                  size: 16,
+                  color: enabled && (ytId != null || segCount > 0)
+                      ? widget.accent
+                      : cs.onSurfaceVariant,
                 ),
-                if (enabled && (ytId != null || segCount > 0)) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.tune_rounded,
-                        size: 14,
-                        color: cs.onSurfaceVariant,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: segCount > 0
+                        ? () => _showSegmentsDialog(context)
+                        : null,
+                    child: Text(
+                      statusText,
+                      style: tt.labelMedium?.copyWith(
+                        color: enabled ? cs.onSurface : cs.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          _formatOffsetLabel(alignment),
-                          style: tt.labelSmall?.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (segCount > 0)
-                        TextButton(
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            minimumSize: Size.zero,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                          ),
-                          onPressed: () => _showSegmentsDialog(context),
-                          child: Text('Skips', style: tt.labelSmall),
-                        ),
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          minimumSize: Size.zero,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 4,
-                          ),
-                        ),
-                        onPressed: () => widget.player.nudgeSponsorOffset(-5),
-                        child: Text('-5s', style: tt.labelSmall),
-                      ),
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          minimumSize: Size.zero,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 4,
-                          ),
-                        ),
-                        onPressed: () => widget.player.nudgeSponsorOffset(5),
-                        child: Text('+5s', style: tt.labelSmall),
-                      ),
-                      if (alignment.isManualOverride)
-                        TextButton(
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            minimumSize: Size.zero,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 4,
-                            ),
-                          ),
-                          onPressed: () =>
-                              widget.player.setSponsorOffsetSeconds(null),
-                          child: Text('Auto', style: tt.labelSmall),
-                        ),
-                    ],
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ],
+                ),
+                if (enabled && segCount > 0)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      minimumSize: Size.zero,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                    ),
+                    onPressed: () => _showSegmentsDialog(context),
+                    child: Text('Skips', style: tt.labelSmall),
+                  ),
+                if (_refreshing)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                else
+                  IconButton(
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    tooltip: l.podcastChaptersRefreshTooltip,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _refreshChapters,
+                  ),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  onPressed: () => _showLinkDialog(context),
+                  child: Text(
+                    ytId != null
+                        ? l.podcastSponsorBlockChangeButton
+                        : l.podcastSponsorBlockLinkButton,
+                  ),
+                ),
+                SizedBox(
+                  height: 28,
+                  child: Switch.adaptive(
+                    value: enabled,
+                    onChanged: (_) => widget.player.toggleSponsorSkip(),
+                  ),
+                ),
               ],
             ),
           ),
