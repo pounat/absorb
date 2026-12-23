@@ -30,7 +30,7 @@ RUN flutter pub get \
         --release \
         --base-href /absorb/ \
         --no-web-resources-cdn \
-        --no-wasm-dry-run
+        --wasm
 
 # Just the built files, for the zip on each release:
 #   docker buildx build -f Dockerfile.web --target files --output type=local,dest=out .

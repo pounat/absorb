@@ -143,24 +143,28 @@
   <script>
     const loadingShell = document.getElementById('absorb-loading');
     const loadingLabel = loadingShell?.querySelector('.absorb-loading-label');
-    const stalledTimer = window.setTimeout(() => {
+    const showStalled = () => {
       loadingShell?.classList.add('is-stalled');
       if (loadingLabel) loadingLabel.textContent = 'Absorb could not finish loading';
-    }, 45000);
+    };
+    const stalledTimer = window.setTimeout(showStalled, 45000);
+    let scriptFailedTimer;
 
     loadingShell?.querySelector('.absorb-loading-retry')?.addEventListener('click', () => {
       window.location.reload();
     });
 
+    // One script failing does not always stop the app from starting, so the
+    // spinner stays a little longer before this is called a failure.
     window.addEventListener('error', (event) => {
-      if (event.target instanceof HTMLScriptElement) {
-        loadingShell?.classList.add('is-stalled');
-        if (loadingLabel) loadingLabel.textContent = 'Absorb could not finish loading';
-      }
+      if (!(event.target instanceof HTMLScriptElement) || !loadingShell?.isConnected) return;
+      console.warn('Absorb: a script did not load: ' + event.target.src);
+      scriptFailedTimer ??= window.setTimeout(showStalled, 8000);
     }, true);
 
     window.addEventListener('flutter-first-frame', () => {
       window.clearTimeout(stalledTimer);
+      window.clearTimeout(scriptFailedTimer);
       loadingShell?.remove();
     }, {once: true});
   </script>

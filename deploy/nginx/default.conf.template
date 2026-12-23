@@ -56,6 +56,13 @@ server {
     location ^~ /absorb/ {
         add_header Cache-Control "no-cache";
         try_files $uri $uri/ /absorb/index.html;
+
+        # The script that starts the WebAssembly build has to be labeled as a script.
+        location ~ \.mjs$ {
+            types { }
+            default_type application/javascript;
+            add_header Cache-Control "no-cache";
+        }
     }
 
     location / {

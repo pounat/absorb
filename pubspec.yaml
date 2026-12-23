@@ -77,7 +77,7 @@ dependencies:
   open_filex: ^4.5.0
   
   # Shake detection for sleep timer
-  sensors_plus: ^4.0.2
+  sensors_plus: ^6.1.1
 
   # Download notifications
   flutter_local_notifications: ^17.2.1
