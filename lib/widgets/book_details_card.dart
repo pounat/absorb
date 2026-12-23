@@ -16,6 +16,7 @@ import '../utils/screen_corner.dart';
 import '../utils/desktop_workspace.dart';
 import '../utils/local_path.dart';
 import '../utils/phone_sideways.dart';
+import '../services/frame_watch.dart';
 import 'absorbing_shared.dart' show CoverPlaceholder, OutsideShadowDecoration;
 import 'adaptive_modal.dart';
 import 'books_sheet_shared.dart';
@@ -1027,6 +1028,7 @@ class _BookDetailsCardState extends State<_BookDetailsCard> {
   @override
   void initState() {
     super.initState();
+    FrameWatch.opening('book details');
     _route.animation!.addStatusListener(_onStatus);
   }
 

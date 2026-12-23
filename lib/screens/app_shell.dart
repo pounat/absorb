@@ -503,6 +503,7 @@ class _AppShellState extends State<AppShell>
     final barShown = shouldShowDesktopNowPlayingBar(_currentIndex, paneRouteOpen: _paneRouteOpen);
     final episodeId = _player.currentEpisodeId;
     if (index == 2 && barShown) {
+      FrameWatch.opening('player from the bar');
       PlayerCoverFlight.toPlayer(context,
           player: _player, bar: _barCoverKey, itemId: itemId, episodeId: episodeId, pageShift: () => _laidPageShift);
     } else if (index != 2 && (!barShown || PlayerCoverFlight.growing)) {
@@ -923,7 +924,9 @@ class _AppShellState extends State<AppShell>
         NativeTab(
           id: ids[i],
           title: destinations[i].label,
-          icon: _glassSymbol(ids[i], isPodcast),
+          icon: ids[i] == 'library' && _dockSelected
+              ? 'tray.and.arrow.down'
+              : _glassSymbol(ids[i], isPodcast),
         ),
     ];
     final selected = ids[_selectedDest(lib, podcastsShown)];
@@ -967,10 +970,15 @@ class _AppShellState extends State<AppShell>
     });
   }
 
+  /// BookOrbit's Book Dock is a place to sort new files: it has no Home
+  /// page, and its Library tab is the Dock.
+  bool get _dockSelected =>
+      context.read<LibraryProvider>().selectedLibraryId == ApiService.bookDockLibraryId;
+
   /// The bar's slots in order, by stable tab key. Podcasts only sits there
   /// when enabled and Stats can be hidden, so slot numbers are never fixed.
   List<String> _destTabs(bool podcastsShown) => [
-        'home',
+        if (!_dockSelected) 'home',
         'library',
         if (podcastsShown) 'podcasts',
         'absorbing',
@@ -1000,7 +1008,10 @@ class _AppShellState extends State<AppShell>
         lib.selectedLibraryId == _podcastTabLibraryId) {
       return tabs.indexOf('podcasts');
     }
-    final dest = tabs.indexWhere((t) => _pageForTab(t) == _currentIndex);
+    // The Dock has no Home, so the moment before Home gives way to it
+    // already counts as the Dock.
+    final page = _currentIndex == 0 && !tabs.contains('home') ? 1 : _currentIndex;
+    final dest = tabs.indexWhere((t) => _pageForTab(t) == page);
     // A page with no slot, like Stats opened while its tab is hidden, leaves
     // the bar on Settings, where the way to it lives.
     return dest >= 0 ? dest : tabs.indexOf('settings');
@@ -1302,6 +1313,12 @@ class _AppShellState extends State<AppShell>
         // schedules a frame for the new surface and the launch sits on the
         // splash screen - and that engine never saw a backgrounded state.
         WidgetsBinding.instance.scheduleForcedFrame();
+        // A window on a computer is rarely hidden, only left for another
+        // one, so coming back to it is when to look for what changed on
+        // other devices.
+        if (AppPlatform.lacksPhonePlugins && !_lifecycleBackgrounded) {
+          unawaited(SettingsSyncService().onAppForegrounded());
+        }
         _handleAppForegrounded();
         break;
       case AppLifecycleState.hidden:
@@ -1401,8 +1418,7 @@ class _AppShellState extends State<AppShell>
   Future<void> _checkDesktopWorkspaceCollapse() async {
     if (!mounted) return;
     final view = View.of(context);
-    final width = view.physicalSize.width / view.devicePixelRatio;
-    if (width >= kDesktopWorkspaceBreakpoint) {
+    if (workspaceLayoutTierFor(view.physicalSize / view.devicePixelRatio) != WorkspaceLayoutTier.mobile) {
       _desktopCollapseCheckScheduled = false;
       return;
     }
@@ -1410,9 +1426,9 @@ class _AppShellState extends State<AppShell>
     if (!mounted) return;
     _desktopCollapseCheckScheduled = false;
     final currentView = View.of(context);
-    final currentWidth =
-        currentView.physicalSize.width / currentView.devicePixelRatio;
-    if (allowed && currentWidth < kDesktopWorkspaceBreakpoint) {
+    final stillSmall =
+        workspaceLayoutTierFor(currentView.physicalSize / currentView.devicePixelRatio) == WorkspaceLayoutTier.mobile;
+    if (allowed && stillSmall) {
       setState(() => _desktopCollapseAllowed = true);
     }
   }
@@ -1449,6 +1465,11 @@ class _AppShellState extends State<AppShell>
   @override
   Widget build(BuildContext context) {
     FrameWatch.place = const ['home', 'library', 'absorbing', 'stats', 'settings'][_currentIndex.clamp(0, 4)];
+    if (_currentIndex == 0 && _dockSelected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _currentIndex == 0 && _dockSelected) _navigateTo(1);
+      });
+    }
     if (AppPlatform.isWeb && _addressIndex != null && _addressIndex != _currentIndex) {
       _addressIndex = _currentIndex;
       WidgetsBinding.instance.addPostFrameCallback((_) => _reportAddressTab());
@@ -1462,7 +1483,7 @@ class _AppShellState extends State<AppShell>
     return LayoutBuilder(
       builder: (context, constraints) {
         final workspaceTier = AppPlatform.lacksPhonePlugins
-            ? workspaceLayoutTierForWidth(constraints.maxWidth)
+            ? workspaceLayoutTierFor(constraints.biggest)
             : WorkspaceLayoutTier.mobile;
         final desktopRequested = workspaceTier != WorkspaceLayoutTier.mobile;
         var useDesktopWorkspace = desktopRequested;
@@ -1661,7 +1682,8 @@ class _AppShellState extends State<AppShell>
         _libraryKey.currentState?.clearSearch();
         return;
       }
-      if (_currentIndex != 0) _navigateTo(0);
+      final first = _dockSelected ? 1 : 0;
+      if (_currentIndex != first) _navigateTo(first);
       return;
     }
 
@@ -2304,7 +2326,16 @@ class _AppShellState extends State<AppShell>
       _libraryKey.currentState?.clearSearch();
       return;
     }
-    _syncTabLibrary(dest, podcastsShown);
+    final tabs = _destTabs(podcastsShown);
+    _syncTabLibrary(
+      switch (tabs[dest.clamp(0, tabs.length - 1)]) {
+        'home' => 0,
+        'library' => 1,
+        'podcasts' => 2,
+        _ => -1,
+      },
+      podcastsShown,
+    );
     _navigateToPrepared(page);
     if (page >= 0 && page <= 3) _refreshDataForTab(page);
   }
@@ -3220,29 +3251,39 @@ class _AppShellState extends State<AppShell>
     // With the dedicated Podcasts tab, Home/Library always wear their book
     // labels - the podcast library being selected must not morph them.
     final isPodcast = !podcastsShown && lib.isPodcastLibrary;
+    final dock = lib.selectedLibraryId == ApiService.bookDockLibraryId;
 
     // tooltip: '' everywhere: the default label Tooltip registers its own
     // long-press recognizer, which silently wins the gesture arena over the
     // bar-level long-press handler (quick actions per slot).
     return [
-      NavigationDestination(
-        icon: Icon(isPodcast ? Icons.explore_outlined : Icons.home_outlined),
-        selectedIcon: Icon(
-          isPodcast ? Icons.explore_rounded : Icons.home_rounded,
+      if (!dock)
+        NavigationDestination(
+          icon: Icon(isPodcast ? Icons.explore_outlined : Icons.home_outlined),
+          selectedIcon: Icon(
+            isPodcast ? Icons.explore_rounded : Icons.home_rounded,
+          ),
+          label: isPodcast ? l.appShellDiscoverTab : l.appShellHomeTab,
+          tooltip: '',
         ),
-        label: isPodcast ? l.appShellDiscoverTab : l.appShellHomeTab,
-        tooltip: '',
-      ),
-      NavigationDestination(
-        icon: Icon(
-          isPodcast ? Icons.podcasts_outlined : Icons.library_books_outlined,
+      if (dock)
+        NavigationDestination(
+          icon: const Icon(Icons.move_to_inbox_outlined),
+          selectedIcon: const Icon(Icons.move_to_inbox_rounded),
+          label: l.appShellDockTab,
+          tooltip: '',
+        )
+      else
+        NavigationDestination(
+          icon: Icon(
+            isPodcast ? Icons.podcasts_outlined : Icons.library_books_outlined,
+          ),
+          selectedIcon: Icon(
+            isPodcast ? Icons.podcasts_rounded : Icons.library_books_rounded,
+          ),
+          label: isPodcast ? l.appShellShowsTab : l.appShellLibraryTab,
+          tooltip: '',
         ),
-        selectedIcon: Icon(
-          isPodcast ? Icons.podcasts_rounded : Icons.library_books_rounded,
-        ),
-        label: isPodcast ? l.appShellShowsTab : l.appShellLibraryTab,
-        tooltip: '',
-      ),
       if (podcastsShown)
         NavigationDestination(
           icon: const Icon(Icons.podcasts_outlined),

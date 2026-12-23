@@ -17,6 +17,7 @@ import '../services/socket_service.dart';
 import '../services/download_service.dart';
 import '../services/audio_player_service.dart';
 import '../widgets/tints.dart';
+import '../widgets/reduce_motion.dart';
 import '../widgets/absorb_page_header.dart';
 import '../widgets/library_picker_sheet.dart';
 import '../widgets/library_search_results.dart';
@@ -56,6 +57,8 @@ import '../l10n/app_localizations.dart';
 import 'smart_scope_editor_screen.dart';
 import '../widgets/new_list_flow.dart';
 import '../widgets/cover_glow.dart';
+import '../widgets/refresh_spin_icon.dart';
+import '../widgets/book_dock_batch.dart';
 import '../widgets/adaptive_modal.dart';
 
 /// Responsive grid column count based on available width and the cover size
@@ -523,6 +526,7 @@ class LibraryScreenState extends State<LibraryScreen>
 
   // ── Batch selection (books tab and authors tab) ──
   bool _selectionMode = false;
+  bool _refreshingTab = false;
   bool _batchActionBusy = false;
   bool _matchingAuthors = false;
   String? _matchingAuthorId;
@@ -730,7 +734,8 @@ class LibraryScreenState extends State<LibraryScreen>
       _dropGlassPill();
       return;
     }
-    final hidden = NativeTabBar.shownPage.value != 1;
+    // It also gives its place to the selection bar while books are picked.
+    final hidden = NativeTabBar.shownPage.value != 1 || _selectionMode;
     final l = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final labels = [
@@ -3072,7 +3077,7 @@ class LibraryScreenState extends State<LibraryScreen>
                   )
                 : null)
           : authorSelectionAvailable
-          ? DesktopBatchActionBar(
+          ? _aboveBottomBar(DesktopBatchActionBar(
               selectedCount: _selectedItemIds.length,
               selectableCount: selectableCount,
               busy: _batchActionBusy,
@@ -3089,9 +3094,9 @@ class LibraryScreenState extends State<LibraryScreen>
               onMarkFinished: () {},
               onMarkUnfinished: () {},
               onDelete: () {},
-            )
+            ))
           : bookSelectionAvailable
-          ? DesktopBatchActionBar(
+          ? _aboveBottomBar(DesktopBatchActionBar(
               selectedCount: _selectedItemIds.length,
               selectableCount: selectableCount,
               busy: _batchActionBusy,
@@ -3099,6 +3104,9 @@ class LibraryScreenState extends State<LibraryScreen>
               canQuickMatch: _canQuickMatchBooks(auth, libWatch),
               canMarkProgress: !libWatch.isPodcastLibrary,
               canDelete: auth.canDelete,
+              actions: libWatch.selectedLibraryId == ApiService.bookDockLibraryId
+                  ? _dockBatchActions()
+                  : null,
               canDownload: !AppPlatform.lacksDownloads && !libWatch.isPodcastLibrary,
               onSelectAll: _toggleSelectAll,
               onClear: _clearSelection,
@@ -3141,7 +3149,7 @@ class LibraryScreenState extends State<LibraryScreen>
                   _selectedItemIds.toList(),
                 ),
               ),
-            )
+            ))
           : null,
       body: Stack(
         children: [
@@ -3218,7 +3226,8 @@ class LibraryScreenState extends State<LibraryScreen>
                       // Translate only; skip the Opacity saveLayer that was
                       // forcing a per-frame re-raster of the BackdropFilter
                       // pill. Skip painting entirely once basically hidden.
-                      builder: (_, reveal, child) {
+                      builder: (_, scrolled, child) => _awayWhileSelecting((away) {
+                        final reveal = scrolled * away;
                         if (reveal < 0.02) return const SizedBox.shrink();
                         // Narrows along with the floating pill on its way
                         // down, so it looks like it slides in behind it.
@@ -3237,7 +3246,7 @@ class LibraryScreenState extends State<LibraryScreen>
                                 : child,
                           ),
                         );
-                      },
+                      }),
                       child: RepaintBoundary(child: _buildFloatingTabBar(cs)),
                     ),
                   ),
@@ -3251,7 +3260,8 @@ class LibraryScreenState extends State<LibraryScreen>
                       // With the floating pill, this row comes and goes with
                       // it, whichever tab it was shrunk on.
                       valueListenable: NativeTabBar.floatingPill ? NativeTabBar.pillReveal : _revealDriver.notifier,
-                      builder: (_, reveal, child) {
+                      builder: (_, scrolled, child) => _awayWhileSelecting((away) {
+                        final reveal = scrolled * away;
                         if (reveal < 0.02) return const SizedBox.shrink();
                         return IgnorePointer(
                           ignoring: reveal < 0.5,
@@ -3260,7 +3270,7 @@ class LibraryScreenState extends State<LibraryScreen>
                             child: child,
                           ),
                         );
-                      },
+                      }),
                       child: RepaintBoundary(
                         child: Center(
                           child: Row(
@@ -3283,6 +3293,25 @@ class LibraryScreenState extends State<LibraryScreen>
         ],
       ),
     );
+  }
+
+  /// The row at the bottom gives its place to the selection bar while books
+  /// are being picked, sliding away as it does on a scroll.
+  Widget _awayWhileSelecting(Widget Function(double shown) builder) =>
+      TweenAnimationBuilder<double>(
+        tween: Tween(end: _selectionMode ? 0 : 1),
+        duration: paced(const Duration(milliseconds: 220)),
+        curve: Curves.easeOutCubic,
+        builder: (_, shown, __) => builder(shown),
+      );
+
+  /// The selection bar floats over the page, and so does a bottom bar that
+  /// the page runs under, which the bar has to clear.
+  Widget _aboveBottomBar(Widget bar) {
+    if (!NativeTabBar.overPage) return bar;
+    final media = MediaQuery.of(context);
+    final under = media.padding.bottom - media.viewPadding.bottom;
+    return under <= 0 ? bar : Padding(padding: EdgeInsets.only(bottom: under), child: bar);
   }
 
   /// Build the floating SliverAppBar header that goes at the top of each
@@ -4018,9 +4047,18 @@ class LibraryScreenState extends State<LibraryScreen>
                 tooltip: l.refreshTooltip,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-                onPressed: _refreshCurrentTab,
-                icon: Icon(
-                  Icons.refresh_rounded,
+                onPressed: _refreshingTab
+                    ? null
+                    : () async {
+                        setState(() => _refreshingTab = true);
+                        try {
+                          await _refreshCurrentTab();
+                        } finally {
+                          if (mounted) setState(() => _refreshingTab = false);
+                        }
+                      },
+                icon: RefreshSpinIcon(
+                  busy: _refreshingTab,
                   size: 20,
                   color: cs.onSurfaceVariant,
                 ),
@@ -4460,6 +4498,49 @@ class LibraryScreenState extends State<LibraryScreen>
       _batchActionBusy = false;
       if (success == true) _resetSelectionState();
     });
+  }
+
+  /// Book Dock files aren't books yet: they get filed, matched and removed
+  /// the Book Dock's way, not marked finished or downloaded.
+  List<BatchBarAction> _dockBatchActions() {
+    final l = AppLocalizations.of(context)!;
+    VoidCallback run(
+      Future<bool?> Function(BuildContext, List<Map<String, dynamic>>,
+              {void Function(int done, int total)? onProgress})
+          action,
+    ) =>
+        () => _runBatchAction(() async {
+              final ok = await action(
+                context,
+                _selectableVisibleItems()
+                    .where((i) => _selectedItemIds.contains(i['id']))
+                    .toList(),
+                onProgress: (done, total) {
+                  if (mounted) setState(() => _bookMatchProgress = '$done/$total');
+                },
+              );
+              if (mounted) setState(() => _bookMatchProgress = null);
+              return ok;
+            });
+    return [
+      BatchBarAction(
+          icon: Icons.library_add_rounded,
+          tooltip: l.bookDockAddToLibrary,
+          onPressed: run(BookDockBatch.addToLibrary)),
+      BatchBarAction(
+          icon: Icons.auto_fix_high_rounded,
+          tooltip: l.bookDockUseFound,
+          onPressed: run(BookDockBatch.useFoundDetails)),
+      BatchBarAction(
+          icon: Icons.travel_explore_rounded,
+          tooltip: l.bookDockLookUpAgain,
+          onPressed: run(BookDockBatch.lookUpAgain)),
+      BatchBarAction(
+          icon: Icons.delete_outline_rounded,
+          tooltip: l.remove,
+          danger: true,
+          onPressed: run(BookDockBatch.remove)),
+    ];
   }
 
   /// Audiobookshelf admins, and on BookOrbit anyone who may edit metadata.

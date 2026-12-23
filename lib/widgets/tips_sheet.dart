@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../services/wording.dart';
 import '../utils/app_platform.dart';
+import '../utils/desktop_workspace.dart';
 import 'adaptive_modal.dart';
 
 void showTipsSheet(BuildContext context) {
@@ -228,11 +229,12 @@ void showTipsSheet(BuildContext context) {
               title: l.tipsSheetEditLayoutTitle,
               desc: l.tipsSheetEditLayoutDesc,
             ),
-            _tipCard(cs, tt,
-              icon: Icons.ads_click_rounded,
-              title: l.tipsSheetNavLongPressTitle,
-              desc: l.tipsSheetNavLongPressDesc,
-            ),
+            if (!isDesktopWorkspace(context))
+              _tipCard(cs, tt,
+                icon: Icons.ads_click_rounded,
+                title: l.tipsSheetNavLongPressTitle,
+                desc: l.tipsSheetNavLongPressDesc,
+              ),
             _tipCard(cs, tt,
               icon: Icons.sync_rounded,
               title: l.tipsSheetSettingsSyncTitle,

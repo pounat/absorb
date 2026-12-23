@@ -35,6 +35,7 @@ import '../utils/desktop_workspace.dart';
 import '../utils/phone_sideways.dart';
 import '../widgets/cover_glow.dart';
 import '../widgets/adaptive_modal.dart';
+import '../widgets/refresh_spin_icon.dart';
 import '../utils/haptics.dart';
 
 const double _kAbsorbingDesktopPanelRailWidth = 48;
@@ -162,16 +163,20 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     PlayerSettings.settingsChanged.addListener(_loadSwipeStyle);
     _loadSwipeStyle();
     _restoreLastFinished();
+    _prefsReloaded = context.read<LibraryProvider>().prefsReloaded..addListener(_restoreLastFinished);
     _loadMergeLibraries();
     _loadQueueMode();
     _loadDesktopPanel();
   }
 
+  Listenable? _prefsReloaded;
+
+  /// Also run after a sync or a restore, which can take the saved card away.
   Future<void> _restoreLastFinished() async {
     final saved = await ScopedPrefs.getString('absorbing_last_finished');
-    if (saved != null && saved.isNotEmpty && mounted) {
-      setState(() => _lastFinishedId = saved);
-    }
+    final id = saved != null && saved.isNotEmpty ? saved : null;
+    if (!mounted || id == _lastFinishedId) return;
+    setState(() => _lastFinishedId = id);
   }
 
   Future<void> _loadMergeLibraries() async {
@@ -282,6 +287,7 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
     _cast.removeListener(_rebuild);
     PlayerSettings.settingsChanged.removeListener(_loadQueueMode);
     PlayerSettings.settingsChanged.removeListener(_loadSwipeStyle);
+    _prefsReloaded?.removeListener(_restoreLastFinished);
     _frontMove.dispose();
     _pageController.dispose();
     _desktopQueueScrollController.dispose();
@@ -1042,20 +1048,11 @@ class _AbsorbingScreenState extends State<AbsorbingScreen> {
                           shape: BoxShape.circle,
                           border: Border.all(color: subtleBorder),
                         ),
-                        child: _isSyncing
-                            ? SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: AdaptiveSpinner(
-                                  strokeWidth: 1.5,
-                                  color: muted,
-                                ),
-                              )
-                            : Icon(
-                                Icons.refresh_rounded,
-                                size: 18,
-                                color: muted,
-                              ),
+                        child: RefreshSpinIcon(
+                          busy: _isSyncing,
+                          size: 18,
+                          color: muted,
+                        ),
                       ),
                     ),
                   if (desktopWorkspace && FullScreen.supported)

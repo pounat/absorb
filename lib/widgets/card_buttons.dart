@@ -2525,7 +2525,6 @@ class CardActionDelegate {
   /// does by handing them that much less width.
   Widget buildRoundActions(Color accent, TextTheme tt, {double drawnScale = 1}) {
     final l = AppLocalizations.of(context)!;
-    final cs = Theme.of(context).colorScheme;
     final ids = _shownOrder
         .take(visibleButtonCount)
         .where((id) => id == '_more' || buttonDefById(id) != null)
@@ -2534,16 +2533,20 @@ class CardActionDelegate {
     if (ids.isEmpty) return const SizedBox.shrink();
     final big = desktopRow || MediaQuery.sizeOf(context).height > 700;
     final fullSide = big ? 48.0 : 42.0;
-    Widget name(String text, {Color? color}) => Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: big ? 12 : 11,
-            fontWeight: color == null ? FontWeight.w500 : FontWeight.w700,
-            color: color ?? cs.onSurfaceVariant,
-            fontFeatures: color == null ? null : const [FontFeature.tabularFigures()],
+    // The gray comes from where the name sits, which is inside the card's
+    // own colors. This builder's context is above them.
+    Widget name(String text, {Color? color}) => Builder(
+          builder: (nameContext) => Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: big ? 12 : 11,
+              fontWeight: color == null ? FontWeight.w500 : FontWeight.w700,
+              color: color ?? Theme.of(nameContext).colorScheme.onSurfaceVariant,
+              fontFeatures: color == null ? null : const [FontFeature.tabularFigures()],
+            ),
           ),
         );
     // The timer's name is its countdown while it runs, and the download's
@@ -2725,7 +2728,6 @@ class CardActionDelegate {
 
   Widget _buildInlineMoreButton(Color accent, {bool compact = false, bool short = false, bool? icons, bool? forceLarge}) {
     final iconsOnly = icons ?? this.iconsOnly;
-    final cs = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
     final large = forceLarge ?? MediaQuery.sizeOf(context).height > 700;
     // Same height as the other buttons: icon, padding and border.
@@ -2736,9 +2738,11 @@ class CardActionDelegate {
     final radius = compact ? 10.0 : (large ? 14.0 : 12.0);
     return ListenableBuilder(
       listenable: ChromecastService(),
-      // This builder's own context sits in the row's slot; the card's context
-      // doesn't, so More came out with every corner rounded.
+      // This builder's own context sits in the row's slot and inside the
+      // card's own colors; the card's context doesn't, so More came out with
+      // every corner rounded and in the playing book's color.
       builder: (slotContext, __) {
+        final cs = Theme.of(slotContext).colorScheme;
         final castActive = ChromecastService().isCasting && !showsOnCard('cast');
         final iconColor = castActive ? accent : cs.onSurfaceVariant;
         final moreIcon = castActive ? Icons.cast_connected_rounded : Icons.more_horiz_rounded;

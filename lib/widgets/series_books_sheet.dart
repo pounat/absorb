@@ -1091,7 +1091,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
           animation: flyIn ? route!.animation! : kAlwaysCompleteAnimation,
           child: ColoredBox(
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            child: SizedBox.expand(child: _coverImage(lib, id)),
+            child: SizedBox.expand(child: _coverImage(lib, id, w)),
           ),
           builder: (context, image) {
             final out = flyIn ? ((route!.shown - 0.06) * 4).clamp(0.0, 1.0) : 1.0;
@@ -1148,22 +1148,30 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     return url;
   }
 
-  Widget _coverImage(LibraryProvider lib, String bookId) {
+  Widget _coverImage(LibraryProvider lib, String bookId, double shownWidth) {
     final url = _stripUrl(lib, bookId);
     if (url == null || url.isEmpty) return const ColoredBox(color: Colors.black26);
     // Decoded as the tile this opened from does, so the ones on it are there
     // from the first frame.
     final tile = BookDetailsCardScope.maybeOf(context)?.route.origin?.widget;
     final decodeWidth = (tile?.pile ?? 0) > 0 ? tile!.decodeWidth : coverGridDecodeWidth(context);
-    if (isLocalFilePath(url)) return Image.file(File(url), fit: BoxFit.cover, cacheWidth: decodeWidth);
-    return CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
-      imageUrl: url,
-      httpHeaders: lib.mediaHeaders,
-      memCacheWidth: decodeWidth,
-      fadeInDuration: const Duration(milliseconds: 180),
-      fit: BoxFit.cover,
-      errorWidget: (_, __, ___) => const ColoredBox(color: Colors.black26),
-    );
+    Widget image(int? width) {
+      if (isLocalFilePath(url)) return Image.file(File(url), fit: BoxFit.cover, cacheWidth: width);
+      return CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
+        imageUrl: url,
+        httpHeaders: lib.mediaHeaders,
+        memCacheWidth: width,
+        fadeInDuration: const Duration(milliseconds: 180),
+        fit: BoxFit.cover,
+        errorWidget: (_, __, ___) => const ColoredBox(color: Colors.black26),
+      );
+    }
+
+    // A small tile's picture is too coarse for the size shown here, so the
+    // sharp one comes in over it.
+    final sharpWidth = coverTileDecodeWidth(context, shownWidth);
+    if (decodeWidth == null || decodeWidth >= sharpWidth) return image(decodeWidth);
+    return Stack(fit: StackFit.expand, children: [image(decodeWidth), image(sharpWidth)]);
   }
 
   Widget _stat(String value, String label, ColorScheme cs, TextTheme tt) => Expanded(

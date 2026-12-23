@@ -11,6 +11,11 @@ class FrameWatch {
 
   static const _on = bool.fromEnvironment('DEV_BUILD');
 
+  /// The web version has no dev build, so a web build made with FRAME_LOG
+  /// writes the same lines.
+  static const _onWeb = bool.fromEnvironment('FRAME_LOG');
+  static bool get _watching => kIsWeb ? _onWeb : _on;
+
   /// The tab on screen, named in each line.
   static String place = '';
 
@@ -40,7 +45,7 @@ class FrameWatch {
   /// Writes out every frame of the next second, build and draw, under
   /// [what], to show which part of a page opening is slow.
   static void opening(String what) {
-    if (!_on || kIsWeb) return;
+    if (!_watching) return;
     _endOpening();
     _opening = what;
     _openedAt = DateTime.now();
@@ -59,7 +64,7 @@ class FrameWatch {
   static String _ms(Duration d) => (d.inMicroseconds / 1000).toStringAsFixed(1);
 
   static void start() {
-    if (!_on || kIsWeb) return;
+    if (!_watching) return;
     SchedulerBinding.instance.addTimingsCallback(_note);
   }
 
@@ -86,9 +91,18 @@ class FrameWatch {
     }
   }
 
+  /// The screen's refresh rate, which says how long a frame may take: late
+  /// is counted against 120 Hz, so a 60 Hz screen has twice that.
+  static String get _screen {
+    final views = SchedulerBinding.instance.platformDispatcher.views;
+    if (views.isEmpty) return '';
+    return ' on a ${views.first.display.refreshRate.round()} Hz screen';
+  }
+
   static void _report() {
     if (_frames > 0) {
-      debugPrint('[Frames] $place: $_frames frames, $_lateFrames late, '
+      final seconds = _last.difference(_from ?? _last).inMilliseconds / 1000;
+      debugPrint('[Frames] $place: $_frames frames in ${seconds.toStringAsFixed(1)} s$_screen, $_lateFrames late, '
           'slowest build ${_worstBuild.inMicroseconds / 1000} ms, '
           'slowest draw ${_worstRaster.inMicroseconds / 1000} ms');
     }

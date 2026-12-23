@@ -76,6 +76,7 @@ import 'absorb_wave_icon.dart';
 import '../utils/phone_sideways.dart';
 import 'adaptive_modal.dart';
 import 'book_details_card.dart';
+import 'book_dock_batch.dart';
 import 'book_dock_join_sheet.dart';
 import 'flip_to_player.dart';
 import 'stackable_sheet.dart';
@@ -3055,51 +3056,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
   }
 
   Future<BookDockDestination?> _pickDockDestination(BuildContext context,
-      List<BookDockDestination> destinations, BookDockInfo dock) {
-    final l = AppLocalizations.of(context)!;
-    final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
-    // A library with more than one folder names the folder too.
-    final folderCount = <String, int>{};
-    for (final d in destinations) {
-      folderCount[d.libraryId] = (folderCount[d.libraryId] ?? 0) + 1;
-    }
-    return showAdaptiveActionMenu<BookDockDestination>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      desktopScrollWrap: false,
-      builder: (ctx) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.6),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(l.bookDockPickLibrary, style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-              ),
-            ),
-            Flexible(
-              child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 16), children: [
-                for (final d in destinations)
-                  ListTile(
-                    leading: Icon(Icons.auto_stories_rounded, color: cs.onSurfaceVariant),
-                    title: Text(d.libraryName),
-                    subtitle: (folderCount[d.libraryId] ?? 0) > 1 ? Text(d.folderName) : null,
-                    // The destination BookOrbit already set for this file.
-                    trailing: d.libraryId == dock.targetLibraryId && d.folderId == dock.targetFolderId
-                        ? Icon(Icons.check_circle_rounded, color: cs.primary)
-                        : null,
-                    onTap: () => Navigator.pop(ctx, d),
-                  ),
-              ]),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
+          List<BookDockDestination> destinations, BookDockInfo dock) =>
+      pickBookDockDestination(context, destinations,
+          targetLibraryId: dock.targetLibraryId, targetFolderId: dock.targetFolderId);
 
   Future<void> _removeDockItem(BuildContext context, AuthProvider auth,
       LibraryProvider lib, String title, {bool confirm = true}) async {

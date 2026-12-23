@@ -302,10 +302,17 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
                       const SizedBox(width: 24),
                       Expanded(
                         flex: 3,
-                        child: Row(
+                        // A narrow window keeps the speed and the timer and
+                        // lets go of the rest, the volume first.
+                        child: LayoutBuilder(builder: (context, side) => ListenableBuilder(
+                          listenable: SleepTimerService(),
+                          builder: (context, _) {
+                          // A running timer shows its time left beside the icon.
+                          final room = side.maxWidth - (SleepTimerService().isActive ? 56 : 0);
+                          return Row(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            Tooltip(
+                            if (room >= 176) Tooltip(
                               message: l.bookmarks,
                               child: IconButton(
                                 onPressed: player.currentItemId == null
@@ -318,18 +325,20 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
                                 ),
                               ),
                             ),
-                            _SleepTimerButton(
-                              onPressed: () =>
-                                  showSleepTimerSheet(context, cs.primary),
-                            ),
-                            const SizedBox(width: 8),
+                            if (room >= 120) ...[
+                              _SleepTimerButton(
+                                onPressed: () =>
+                                    showSleepTimerSheet(context, cs.primary),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
                             _SpeedControl(
                               speed: player.speed,
                               presets: _speedPresets,
                               onSelected: player.setSpeed,
                             ),
-                            const SizedBox(width: 12),
-                            Tooltip(
+                            if (room >= 236) const SizedBox(width: 12),
+                            if (room >= 236) Tooltip(
                               message: _volume <= 0 ? l.desktopUnmute : l.desktopMute,
                               child: IconButton(
                                 onPressed: _toggleMute,
@@ -340,7 +349,7 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
                                 ),
                               ),
                             ),
-                            Flexible(
+                            if (room >= 308) Flexible(
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(
                                   minWidth: 72,
@@ -366,7 +375,8 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
                               ),
                             ),
                           ],
-                        ),
+                        );
+                        })),
                       ),
                     ],
                   ),
