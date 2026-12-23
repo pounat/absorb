@@ -4589,27 +4589,64 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
               final installed = !f.downloadable || svc.isInstalled(f.id);
               final downloading = svc.isDownloading(f.id);
               final tooLarge = svc.tooLarge(f);
+              final newer = f.replacedBy == null ? null : readerFontById(f.replacedBy!);
+              final update = newer != null && installed && !svc.isInstalled(newer.id);
+              final updating = newer != null && svc.isDownloading(newer.id);
               return ListTile(
                 dense: true,
                 enabled: !tooLarge,
                 subtitle: tooLarge
                     ? Text(AppLocalizations.of(ctx)!.readerFontTooLarge,
                         style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant))
-                    : null,
+                    : (update
+                        ? Text(AppLocalizations.of(ctx)!.readerFontNewerVersion(newer.label),
+                            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant))
+                        : null),
                 leading: Icon(
                   selected
                       ? Icons.radio_button_checked_rounded
                       : Icons.radio_button_unchecked_rounded,
                   color: selected ? cs.primary : cs.onSurfaceVariant,
                 ),
+                // Each name in its own face, so the look can be judged here.
                 title: Text(f.label,
                     style: TextStyle(
                         color: cs.onSurface,
+                        fontSize: 16,
+                        fontFamily: switch (f.id) {
+                          'serif' => 'serif',
+                          _ => svc.previewFamily(f),
+                        },
+                        fontFamilyFallback: f.id == 'serif' ? const ['Georgia', 'Noto Serif', 'Times New Roman'] : null,
                         fontWeight: selected ? FontWeight.w700 : FontWeight.w400)),
-                trailing: downloading
+                trailing: downloading || updating
                     ? const SizedBox(
                         width: 20, height: 20,
                         child: AdaptiveSpinner(strokeWidth: 2))
+                    : update
+                        ? Row(mainAxisSize: MainAxisSize.min, children: [
+                            IconButton(
+                              icon: Icon(Icons.download_rounded, color: cs.primary),
+                              tooltip: AppLocalizations.of(context)!.readerFontGetNewer,
+                              onPressed: () async {
+                                final ok = await svc.download(newer);
+                                if (!mounted) return;
+                                if (!ok) {
+                                  showOverlayToast(context, AppLocalizations.of(context)!.readerFontDownloadFailed(newer.label),
+                                      icon: Icons.error_outline_rounded);
+                                  return;
+                                }
+                                // The newer one takes the old one's place.
+                                if (_fontId == f.id) _updateReaderFont(newer.id);
+                                await svc.remove(f.id);
+                              },
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.delete_outline_rounded, color: cs.onSurfaceVariant),
+                              tooltip: AppLocalizations.of(context)!.readerFontRemove,
+                              onPressed: () => svc.remove(f.id),
+                            ),
+                          ])
                     : (f.downloadable
                         ? (installed
                             ? IconButton(
@@ -4641,6 +4678,13 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
               );
             }
 
+            // A font once downloaded sits with the built-in ones; only those
+            // still to get stay below.
+            bool have(ReaderFont f) => svc.isInstalled(f.id) && !svc.isDownloading(f.id);
+            // Skips any already loaded or loading, so it is cheap on each pass.
+            unawaited(svc.loadPreviews([...kDownloadableReaderFonts, ...kRetiredReaderFonts, ...svc.serverFonts]));
+            final serverToGet = svc.serverFonts.where((f) => !have(f)).toList();
+            final moreToGet = kDownloadableReaderFonts.where((f) => !have(f)).toList();
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -4666,22 +4710,29 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                 Flexible(
                   child: ListView(
                     shrinkWrap: true,
+                    // The last font clear of the screen's bottom edge.
+                    padding: EdgeInsets.only(bottom: ModalSurface.isDesktopOf(ctx) ? 8 : 28),
                     children: [
                       for (final f in kBuiltinReaderFonts) tile(f),
-                      if (svc.serverFonts.isNotEmpty) ...[
+                      for (final f in svc.serverFonts) if (have(f)) tile(f),
+                      for (final f in kDownloadableReaderFonts) if (have(f)) tile(f),
+                      for (final f in kRetiredReaderFonts) if (have(f)) tile(f),
+                      if (serverToGet.isNotEmpty) ...[
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                           child: Text(AppLocalizations.of(ctx)!.readerServerFonts,
                               style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
                         ),
-                        for (final f in svc.serverFonts) tile(f),
+                        for (final f in serverToGet) tile(f),
                       ],
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                        child: Text(AppLocalizations.of(ctx)!.readerMoreFonts,
-                            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                      ),
-                      for (final f in kDownloadableReaderFonts) tile(f),
+                      if (moreToGet.isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                          child: Text(AppLocalizations.of(ctx)!.readerMoreFonts,
+                              style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                        ),
+                        for (final f in moreToGet) tile(f),
+                      ],
                     ],
                   ),
                 ),
@@ -9039,8 +9090,8 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                               size: 46,
                               playing: playing,
                               color: accent,
-                              child: Icon(
-                                playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                              child: PlayPauseGlyph(
+                                playing: playing,
                                 size: 26,
                                 color: ThemeData.estimateBrightnessForColor(accent) == Brightness.dark
                                     ? Colors.white
@@ -9227,7 +9278,6 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
       listenable: Listenable.merge([AudioPlayerService(), expressiveNotifier]),
       builder: (context, _) {
         final playing = _thisBookPlaying;
-        final icon = playing ? Icons.pause_rounded : Icons.play_arrow_rounded;
         return IconButton(
           style: snug,
           constraints: const BoxConstraints.tightFor(width: 48, height: 48),
@@ -9240,7 +9290,8 @@ class EbookReaderViewState extends State<EbookReaderView> with WidgetsBindingObs
                   size: 40,
                   playing: playing,
                   color: accent,
-                  child: Icon(icon,
+                  child: PlayPauseGlyph(
+                      playing: playing,
                       size: 23,
                       color: ThemeData.estimateBrightnessForColor(accent) == Brightness.dark
                           ? Colors.white

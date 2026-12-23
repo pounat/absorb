@@ -6279,6 +6279,13 @@
   "readerMoreFonts": "Download more fonts",
   "readerFontRemove": "Remove download",
   "readerServerFonts": "From your server",
+  "readerFontNewerVersion": "A newer version is out: {name}",
+  "@readerFontNewerVersion": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "readerFontGetNewer": "Get the newer version",
   "readerFontTooLarge": "Too large to use in the reader",
   "readerFontDownloadFailed": "Couldn't download {font}",
   "@readerFontDownloadFailed": {

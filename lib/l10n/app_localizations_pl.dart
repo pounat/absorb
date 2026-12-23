@@ -11713,6 +11713,14 @@ class AppLocalizationsPl extends AppLocalizations {
   String get readerServerFonts => 'Z twojego serwera';
 
   @override
+  String readerFontNewerVersion(String name) {
+    return 'A newer version is out: $name';
+  }
+
+  @override
+  String get readerFontGetNewer => 'Get the newer version';
+
+  @override
   String get readerFontTooLarge => 'Zbyt duża, aby użyć jej w czytniku';
 
   @override

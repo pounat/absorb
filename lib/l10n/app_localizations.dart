@@ -19673,6 +19673,18 @@ abstract class AppLocalizations {
   /// **'From your server'**
   String get readerServerFonts;
 
+  /// No description provided for @readerFontNewerVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer version is out: {name}'**
+  String readerFontNewerVersion(String name);
+
+  /// No description provided for @readerFontGetNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the newer version'**
+  String get readerFontGetNewer;
+
   /// No description provided for @readerFontTooLarge.
   ///
   /// In en, this message translates to:

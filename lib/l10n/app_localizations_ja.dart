@@ -11249,6 +11249,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get readerServerFonts => 'サーバーから取得';
 
   @override
+  String readerFontNewerVersion(String name) {
+    return 'A newer version is out: $name';
+  }
+
+  @override
+  String get readerFontGetNewer => 'Get the newer version';
+
+  @override
   String get readerFontTooLarge => 'サイズが大きすぎてリーダーで使用できません';
 
   @override

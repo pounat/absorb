@@ -11638,6 +11638,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get readerServerFonts => 'Depuis votre serveur';
 
   @override
+  String readerFontNewerVersion(String name) {
+    return 'A newer version is out: $name';
+  }
+
+  @override
+  String get readerFontGetNewer => 'Get the newer version';
+
+  @override
   String get readerFontTooLarge => 'Trop volumineux pour le lecteur';
 
   @override

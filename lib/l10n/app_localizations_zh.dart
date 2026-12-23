@@ -11096,6 +11096,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerServerFonts => '来自你的服务器';
 
   @override
+  String readerFontNewerVersion(String name) {
+    return 'A newer version is out: $name';
+  }
+
+  @override
+  String get readerFontGetNewer => 'Get the newer version';
+
+  @override
   String get readerFontTooLarge => '太大，无法在阅读器中使用';
 
   @override
