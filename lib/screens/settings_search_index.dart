@@ -223,5 +223,8 @@ List<SettingSearchEntry> settingsSearchEntries(
     SettingSearchEntry('Advanced', l.sectionAdvanced, l.adminRmab, [l.adminRmabConnected, l.adminRmabAskAdmin]),
     SettingSearchEntry('Advanced', l.sectionAdvanced, l.readAlong, [l.readAlongSettingsSubtitle, l.readAlongOpens, l.lyricsFontSize, l.readAlongFollow, l.readAlongStyle, l.readAlongColor, l.readAlongAsReading]),
     SettingSearchEntry('Advanced', l.sectionAdvanced, l.transcriptionTitle, [l.transcriptionAdvancedSubtitle, l.syncReadingListening]),
+    // ── Podcast Sponsor Skip ──
+    SettingSearchEntry('Sponsor Skip', l.sectionSponsorSkip, l.podcastSponsorSkipTitle, [l.podcastSponsorSkipSubtitle, l.podcastSponsorSkipIntroOutroTitle, l.podcastSponsorSkipKeywordsTitle, l.podcastSponsorSkipSponsorBlockTitle, l.podcastSponsorBlockCategoriesTitle, 'sponsor', 'sponsorblock', 'youtube', 'ad', 'skip']),
+    SettingSearchEntry('Sponsor Skip', l.sectionSponsorSkip, l.podcastYouTubeChaptersTitle, [l.podcastYouTubeChaptersSubtitle, 'youtube', 'chapters', 'podcast']),
   ];
 }

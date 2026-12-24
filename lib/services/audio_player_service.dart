@@ -32,6 +32,7 @@ import 'now_playing_layout.dart';
 import 'cold_start_play_policy.dart';
 import 'playback_error_policy.dart';
 import 'player_settings.dart';
+import 'sponsor_skip_service.dart';
 import 'session_cache.dart';
 import 'home_widget_service.dart';
 import 'bookmark_service.dart';
@@ -1857,6 +1858,7 @@ class AudioPlayerService extends ChangeNotifier {
         _handler!.refreshPlaybackState();
       }
     });
+    unawaited(_refreshSponsorSegments());
     PlayerSettings.getLockSeekBar().then((v) {
       if (_handler != null && v != _handler!._cachedLockSeekBar) {
         _handler!._cachedLockSeekBar = v;
@@ -2093,9 +2095,578 @@ class AudioPlayerService extends ChangeNotifier {
   /// The second line of the media controls for the current item.
   String get nowPlayingSubtitle => nowPlayingLines.subtitle;
 
+  List<SponsorSegment> _sponsorSegments = const [];
+  List<SponsorSegment> _rawSponsorBlockSegments = const [];
+  List<Map<String, dynamic>> _rawYouTubeChapters = const [];
+  SponsorAlignment _sponsorAlignment = SponsorAlignment.zero;
+  double? _manualSponsorOffset;
+  bool _lastSponsorIncludeIntroOutro = false;
+  List<String> _lastSponsorCustomKeywords = const [];
+  final Set<String> _suppressedSponsorKeys = {};
+  bool _sponsorSkipEnabled = false;
+  bool _sponsorSkipNotify = true;
+  String? _currentEpisodeDescription;
+  String? _currentEpisodeYouTubeId;
+  bool _hasNativeChapters = false;
+  bool _ytChaptersEnabled = false;
+  bool _sponsorSkipInFlight = false;
+  Future<void>? _sponsorRefreshInFlight;
+  bool _sponsorRefreshPending = false;
+  bool _sponsorRefreshPendingForce = false;
+
+  List<SponsorSegment> get sponsorSegments => _sponsorSegments;
+  SponsorAlignment get sponsorAlignment => _sponsorAlignment;
+  double? get manualSponsorOffset => _manualSponsorOffset;
+  double get totalSponsorSavedSeconds =>
+      _sponsorSegments.fold(0.0, (sum, s) => sum + s.duration);
+  bool get isSponsorSkipEnabled => _sponsorSkipEnabled;
+  bool get isYouTubeChaptersEnabled => _ytChaptersEnabled;
+  String? get currentEpisodeYouTubeId =>
+      (_currentEpisodeYouTubeId != null && _currentEpisodeYouTubeId!.isNotEmpty)
+          ? _currentEpisodeYouTubeId
+          : null;
+
+  /// One-tap toggle for podcast Sponsor Skip from the player/chapters sheet.
+  Future<void> toggleSponsorSkip() async {
+    final itemId = _currentItemId;
+    if (itemId == null) return;
+    final globalEnabled = await PlayerSettings.getPodcastSponsorSkipEnabled();
+    final showOverride =
+        await PlayerSettings.getPodcastSponsorSkipOverride(itemId);
+    final currentlyOn = showOverride ?? globalEnabled;
+    if (!currentlyOn) {
+      if (!globalEnabled && showOverride == null) {
+        await PlayerSettings.setPodcastSponsorSkipEnabled(true);
+      } else {
+        await PlayerSettings.setPodcastSponsorSkipOverride(
+          itemId,
+          globalEnabled ? null : true,
+        );
+      }
+    } else {
+      if (showOverride == true && !globalEnabled) {
+        await PlayerSettings.setPodcastSponsorSkipOverride(itemId, null);
+      } else {
+        await PlayerSettings.setPodcastSponsorSkipOverride(itemId, false);
+      }
+    }
+    _suppressedSponsorKeys.clear();
+    await _refreshSponsorSegments();
+  }
+
+  /// Sets a manual per-episode sync offset (in seconds) for SponsorBlock
+  /// segments and YouTube chapters, or `null` to return to automatic DAI sync.
+  Future<void> setSponsorOffsetSeconds(double? offsetSeconds) async {
+    final itemId = _currentItemId;
+    final episodeId = _currentEpisodeId;
+    if (itemId == null || episodeId == null) return;
+
+    final clamped = offsetSeconds?.clamp(-120.0, 300.0);
+    await PlayerSettings.setPodcastSponsorOffset(itemId, episodeId, clamped);
+    _manualSponsorOffset = clamped;
+    _suppressedSponsorKeys.clear();
+    _reapplySponsorAlignment();
+    notifyListeners();
+    if ((_player?.playing ?? false) && _sponsorSkipEnabled) {
+      unawaited(_maybeSkipSponsorAt(position.inMilliseconds / 1000.0));
+    }
+  }
+
+  /// Nudges the current episode's sync offset by [deltaSeconds] (e.g. -5 / +5).
+  Future<void> nudgeSponsorOffset(double deltaSeconds) {
+    final base = _manualSponsorOffset ?? _sponsorAlignment.preRollOffsetSeconds;
+    final next = (base + deltaSeconds).roundToDouble();
+    return setSponsorOffsetSeconds(next);
+  }
+
+  void _reapplySponsorAlignment() {
+    final ytId = _currentEpisodeYouTubeId;
+    final ytDur = (ytId != null && ytId.isNotEmpty)
+        ? SponsorSkipService.getCachedVideoDuration(ytId)
+        : null;
+    _sponsorAlignment = SponsorSkipService.computeAlignment(
+      episodeDurationSeconds: _totalDuration,
+      ytVideoDurationSeconds: ytDur,
+      manualOffsetSeconds: _manualSponsorOffset,
+    );
+
+    if (!_hasNativeChapters && _rawYouTubeChapters.isNotEmpty) {
+      final shifted = SponsorSkipService.shiftChapters(
+        _rawYouTubeChapters,
+        offsetSeconds: _sponsorAlignment.preRollOffsetSeconds,
+        totalDuration: _totalDuration,
+      );
+      _chapters = shifted;
+      _handler?.updateChaptersQueue(shifted);
+    }
+
+    if (!_sponsorSkipEnabled) {
+      _sponsorSegments = const [];
+      return;
+    }
+
+    final alignedSb = SponsorSkipService.alignSponsorBlockSegments(
+      _rawSponsorBlockSegments,
+      episodeDurationSeconds: _totalDuration,
+      ytVideoDurationSeconds: ytDur,
+      manualOffsetSeconds: _manualSponsorOffset,
+    );
+    final localSegments = SponsorSkipService.detectSegments(
+      chapters: _chapters,
+      description: _currentEpisodeDescription,
+      totalDuration: _totalDuration,
+      includeIntroOutro: _lastSponsorIncludeIntroOutro,
+      customKeywords: _lastSponsorCustomKeywords,
+    );
+    _sponsorSegments = SponsorSkipService.mergeSegments([
+      ...localSegments,
+      ...alignedSb,
+    ]);
+  }
+
+  /// Re-checks ABS metadata and (if enabled) YouTube for updated chapters on
+  /// the active podcast episode, bypassing the 24h cooldown.
+  Future<int> refreshEpisodeChapters() async {
+    await _refreshSponsorSegments(forceChapterRefresh: true);
+    return _chapters.length;
+  }
+
+  /// Saves a manual YouTube video ID/URL override for the active podcast
+  /// episode (or clears it when [input] is null/empty) and refreshes segments.
+  Future<bool> setManualYouTubeVideoId(String? input) async {
+    final itemId = _currentItemId;
+    final episodeId = _currentEpisodeId;
+    if (itemId == null || episodeId == null) return false;
+
+    final trimmed = input?.trim() ?? '';
+    String? videoId;
+    if (trimmed.isNotEmpty) {
+      videoId = SponsorSkipService.extractYouTubeVideoId(
+        trimmed,
+        allowBareId: true,
+      );
+      if (videoId == null) return false;
+    }
+
+    await PlayerSettings.setPodcastEpisodeYouTubeId(itemId, episodeId, videoId);
+    if (videoId == null) {
+      await PlayerSettings.setPodcastCachedYouTubeId(itemId, episodeId, null);
+    }
+    _currentEpisodeYouTubeId = videoId;
+    _rawSponsorBlockSegments = const [];
+    _rawYouTubeChapters = const [];
+    _suppressedSponsorKeys.clear();
+    await _refreshSponsorSegments(forceChapterRefresh: true);
+    return true;
+  }
+
+  Future<void> _refreshSponsorSegments({
+    bool forceChapterRefresh = false,
+  }) async {
+    if (_sponsorRefreshInFlight != null) {
+      _sponsorRefreshPending = true;
+      if (forceChapterRefresh) _sponsorRefreshPendingForce = true;
+      return _sponsorRefreshInFlight!;
+    }
+
+    final completer = Completer<void>();
+    _sponsorRefreshInFlight = completer.future;
+    var nextForce = forceChapterRefresh;
+    try {
+      while (true) {
+        _sponsorRefreshPending = false;
+        _sponsorRefreshPendingForce = false;
+        await _runRefreshSponsorSegments(forceChapterRefresh: nextForce);
+        if (!_sponsorRefreshPending) break;
+        nextForce = _sponsorRefreshPendingForce;
+      }
+    } finally {
+      _sponsorRefreshInFlight = null;
+      if (!completer.isCompleted) completer.complete();
+    }
+  }
+
+  Future<void> _runRefreshSponsorSegments({
+    bool forceChapterRefresh = false,
+  }) async {
+    final itemId = _currentItemId;
+    final episodeId = _currentEpisodeId;
+    if (itemId == null || episodeId == null) {
+      _sponsorSegments = const [];
+      _sponsorSkipEnabled = false;
+      _ytChaptersEnabled = false;
+      return;
+    }
+
+    final results = await Future.wait<Object?>([
+      SponsorSkipService.isEnabledForShow(itemId),
+      PlayerSettings.getPodcastSponsorSkipIntroOutro(),
+      PlayerSettings.getPodcastSponsorSkipNotify(),
+      PlayerSettings.getPodcastSponsorSkipKeywords(),
+      PlayerSettings.getPodcastSponsorSkipSponsorBlock(),
+      PlayerSettings.getPodcastSponsorBlockCategories(),
+      PlayerSettings.getPodcastEpisodeYouTubeId(itemId, episodeId),
+      PlayerSettings.getPodcastYouTubeChaptersEnabled(),
+      PlayerSettings.getPodcastCachedYouTubeId(itemId, episodeId),
+      PlayerSettings.getPodcastSponsorOffset(itemId, episodeId),
+    ]);
+
+    if (_currentItemId != itemId || _currentEpisodeId != episodeId) return;
+
+    final enabled = results[0] as bool;
+    final includeIntroOutro = results[1] as bool;
+    final notify = results[2] as bool;
+    final customKeywords =
+        SponsorSkipService.parseCustomKeywords(results[3] as String);
+    final useSponsorBlock = results[4] as bool;
+    final sbCategories = results[5] as List<String>;
+    final manualYtId = results[6] as String?;
+    final ytChaptersEnabled = results[7] as bool;
+    final cachedAutoYtId = results[8] as String?;
+    final manualOffset = results[9] as double?;
+
+    _sponsorSkipEnabled = enabled;
+    _sponsorSkipNotify = notify;
+    _ytChaptersEnabled = ytChaptersEnabled;
+    _manualSponsorOffset = manualOffset;
+    _lastSponsorIncludeIntroOutro = includeIntroOutro;
+    _lastSponsorCustomKeywords = customKeywords;
+
+    if (!enabled && !(ytChaptersEnabled && (!_hasNativeChapters || forceChapterRefresh))) {
+      if (_sponsorSegments.isNotEmpty) {
+        _sponsorSegments = const [];
+        notifyListeners();
+      }
+      return;
+    }
+
+    if (manualYtId != null && manualYtId.isNotEmpty) {
+      _currentEpisodeYouTubeId = manualYtId;
+    } else if ((_currentEpisodeYouTubeId == null ||
+            _currentEpisodeYouTubeId!.isEmpty) &&
+        cachedAutoYtId != null &&
+        cachedAutoYtId.isNotEmpty) {
+      _currentEpisodeYouTubeId = cachedAutoYtId;
+    }
+
+    var localSegments = enabled
+        ? SponsorSkipService.detectSegments(
+            chapters: _chapters,
+            description: _currentEpisodeDescription,
+            totalDuration: _totalDuration,
+            includeIntroOutro: includeIntroOutro,
+            customKeywords: customKeywords,
+          )
+        : const <SponsorSegment>[];
+
+    String? showTitleForSearch = _currentTitle;
+    String? epTitleForSearch = _currentEpisodeTitle;
+
+    final needEpisodeMetadata = _api != null &&
+        (forceChapterRefresh ||
+            (enabled && localSegments.isEmpty && _currentEpisodeDescription == null) ||
+            ((useSponsorBlock || ytChaptersEnabled) && _currentEpisodeYouTubeId == null));
+
+    if (needEpisodeMetadata) {
+      try {
+        final item = await _api!.getLibraryItem(itemId);
+        if (_currentItemId != itemId || _currentEpisodeId != episodeId) return;
+        final media = item?['media'] as Map<String, dynamic>?;
+        final metaTitle =
+            (media?['metadata'] as Map<String, dynamic>?)?['title'] as String?;
+        if (metaTitle != null && metaTitle.trim().isNotEmpty) {
+          showTitleForSearch = metaTitle;
+        }
+        final episodes = media?['episodes'] as List<dynamic>? ?? const [];
+        for (final rawEp in episodes) {
+          if (rawEp is Map && rawEp['id'] == episodeId) {
+            _currentEpisodeDescription =
+                (rawEp['description'] as String?) ?? '';
+            final rawEpTitle = rawEp['title'] as String?;
+            if (rawEpTitle != null && rawEpTitle.trim().isNotEmpty) {
+              epTitleForSearch = rawEpTitle;
+            }
+            final epChapters = rawEp['chapters'] as List<dynamic>? ?? const [];
+            if (epChapters.isNotEmpty) {
+              _chapters = epChapters;
+              _hasNativeChapters = true;
+              _handler?.updateChaptersQueue(epChapters);
+            }
+            if (_currentEpisodeYouTubeId == null ||
+                _currentEpisodeYouTubeId!.isEmpty) {
+              _currentEpisodeYouTubeId =
+                  SponsorSkipService.extractYouTubeVideoIdFromEpisode(rawEp);
+            }
+            break;
+          }
+        }
+        _currentEpisodeDescription ??= '';
+        if (enabled) {
+          localSegments = SponsorSkipService.detectSegments(
+            chapters: _chapters,
+            description: _currentEpisodeDescription,
+            totalDuration: _totalDuration,
+            includeIntroOutro: includeIntroOutro,
+            customKeywords: customKeywords,
+          );
+        }
+      } catch (e) {
+        debugPrint('[SponsorSkip] Failed to fetch episode metadata: $e');
+      }
+    }
+
+    if ((useSponsorBlock || ytChaptersEnabled) &&
+        (_currentEpisodeYouTubeId == null ||
+            (forceChapterRefresh && _currentEpisodeYouTubeId!.isEmpty))) {
+      final epTitle = epTitleForSearch ?? '';
+      if (epTitle.trim().isNotEmpty) {
+        final foundId = await SponsorSkipService.searchYouTubeVideoId(
+          showTitle: showTitleForSearch,
+          episodeTitle: epTitle,
+          expectedDurationSeconds: _totalDuration,
+        );
+        if (_currentItemId != itemId || _currentEpisodeId != episodeId) return;
+        if (foundId != null && foundId.isNotEmpty) {
+          _currentEpisodeYouTubeId = foundId;
+          await PlayerSettings.setPodcastCachedYouTubeId(
+            itemId,
+            episodeId,
+            foundId,
+          );
+        } else if (_totalDuration > 0) {
+          // Only mark as "searched, not found" once duration is known so early
+          // startup calls don't permanently block a later retry.
+          _currentEpisodeYouTubeId = '';
+        }
+      }
+    }
+
+    final ytId = _currentEpisodeYouTubeId;
+
+    // Fetch SponsorBlock segments BEFORE YouTube chapters so pre-roll sponsors
+    // are detected and skipped immediately without waiting for watch-page HTML.
+    var sbSegments = const <SponsorSegment>[];
+    if (enabled && useSponsorBlock && ytId != null && ytId.isNotEmpty) {
+      _rawSponsorBlockSegments =
+          await SponsorSkipService.fetchSponsorBlockSegments(
+        ytId,
+        categories: sbCategories,
+        includeIntroOutro: includeIntroOutro,
+        episodeDurationSeconds: _totalDuration,
+        applyAlignment: false,
+      );
+      if (_currentItemId != itemId || _currentEpisodeId != episodeId) return;
+
+      final ytDur = SponsorSkipService.getCachedVideoDuration(ytId);
+      _sponsorAlignment = SponsorSkipService.computeAlignment(
+        episodeDurationSeconds: _totalDuration,
+        ytVideoDurationSeconds: ytDur,
+        manualOffsetSeconds: _manualSponsorOffset,
+      );
+      sbSegments = SponsorSkipService.alignSponsorBlockSegments(
+        _rawSponsorBlockSegments,
+        episodeDurationSeconds: _totalDuration,
+        ytVideoDurationSeconds: ytDur,
+        manualOffsetSeconds: _manualSponsorOffset,
+      );
+      _sponsorSegments = SponsorSkipService.mergeSegments([
+        ...localSegments,
+        ...sbSegments,
+      ]);
+      notifyListeners();
+      // Skip immediately if playback is already inside a pre-roll or sponsor
+      // segment when SponsorBlock responds.
+      if ((_player?.playing ?? false) && _sponsorSegments.isNotEmpty) {
+        unawaited(
+          _maybeSkipSponsorAt(position.inMilliseconds / 1000.0),
+        );
+      }
+    }
+    if (ytChaptersEnabled &&
+        !_hasNativeChapters &&
+        ytId != null &&
+        ytId.isNotEmpty) {
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      const cooldownMs = Duration.millisecondsPerDay; // 24h
+      int? checkedAtMs;
+      String? cachedVideoId;
+      List<Map<String, dynamic>> cachedChapters = const [];
+
+      final rawCache = await PlayerSettings.getPodcastYouTubeChaptersCache(
+        itemId,
+        episodeId,
+      );
+      if (rawCache != null && rawCache.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(rawCache);
+          if (decoded is Map) {
+            checkedAtMs = (decoded['checkedAtMs'] as num?)?.toInt();
+            cachedVideoId = decoded['videoId']?.toString();
+            final rawList = decoded['chapters'];
+            if (rawList is List) {
+              cachedChapters = rawList
+                  .whereType<Map>()
+                  .map((c) => Map<String, dynamic>.from(c))
+                  .toList();
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (_chapters.isEmpty &&
+          cachedVideoId == ytId &&
+          cachedChapters.isNotEmpty) {
+        _rawYouTubeChapters = cachedChapters;
+        final shiftedCached = SponsorSkipService.shiftChapters(
+          cachedChapters,
+          offsetSeconds: _sponsorAlignment.preRollOffsetSeconds,
+          totalDuration: _totalDuration,
+        );
+        _chapters = shiftedCached;
+        _handler?.updateChaptersQueue(shiftedCached);
+      }
+
+      final cacheFresh = checkedAtMs != null &&
+          cachedVideoId == ytId &&
+          (nowMs - checkedAtMs) < cooldownMs;
+
+      if (forceChapterRefresh || !cacheFresh) {
+        final fetchedChapters = await SponsorSkipService.fetchYouTubeChapters(
+          ytId,
+          totalDuration: _totalDuration,
+          forceRefresh: forceChapterRefresh,
+        );
+        if (_currentItemId != itemId || _currentEpisodeId != episodeId) return;
+
+        await PlayerSettings.setPodcastYouTubeChaptersCache(
+          itemId,
+          episodeId,
+          jsonEncode({
+            'checkedAtMs': nowMs,
+            'videoId': ytId,
+            'chapters': fetchedChapters,
+          }),
+        );
+
+        if (fetchedChapters.isNotEmpty) {
+          _rawYouTubeChapters = fetchedChapters;
+          final shiftedChapters = SponsorSkipService.shiftChapters(
+            fetchedChapters,
+            offsetSeconds: _sponsorAlignment.preRollOffsetSeconds,
+            totalDuration: _totalDuration,
+          );
+          _chapters = shiftedChapters;
+          _handler?.updateChaptersQueue(shiftedChapters);
+          if (enabled) {
+            localSegments = SponsorSkipService.detectSegments(
+              chapters: _chapters,
+              description: _currentEpisodeDescription,
+              totalDuration: _totalDuration,
+              includeIntroOutro: includeIntroOutro,
+              customKeywords: customKeywords,
+            );
+          }
+        }
+      }
+    }
+
+    if (!enabled) {
+      if (_sponsorSegments.isNotEmpty) {
+        _sponsorSegments = const [];
+      }
+      notifyListeners();
+      return;
+    }
+
+    final segments = SponsorSkipService.mergeSegments([
+      ...localSegments,
+      ...sbSegments,
+    ]);
+
+    _sponsorSegments = segments;
+    debugPrint(
+      '[SponsorSkip] Refreshed for $itemId-$episodeId: '
+      'segments=${segments.length}, chapters=${_chapters.length}, '
+      'yt=${ytId != null && ytId.isNotEmpty ? ytId : 'none'}, '
+      'offset=${_sponsorAlignment.preRollOffsetSeconds.toStringAsFixed(1)}s'
+      '(${_sponsorAlignment.isManualOverride ? 'manual' : 'auto'}), '
+      'postRoll=${_sponsorAlignment.postRollDurationSeconds.toStringAsFixed(1)}s, '
+      'sb=${sbSegments.length}, local=${localSegments.length}',
+    );
+    notifyListeners();
+    if ((_player?.playing ?? false) && _sponsorSegments.isNotEmpty) {
+      unawaited(
+        _maybeSkipSponsorAt(position.inMilliseconds / 1000.0),
+      );
+    }
+  }
+
+  void _suppressSponsorAt(double posSec) {
+    final seg = SponsorSkipService.findSegmentAt(_sponsorSegments, posSec);
+    if (seg != null) {
+      _suppressedSponsorKeys.add(seg.key);
+    }
+  }
+
+  Future<void> _maybeSkipSponsorAt(double posSec) async {
+    if (_currentEpisodeId == null ||
+        !_sponsorSkipEnabled ||
+        _sponsorSkipInFlight ||
+        _isLoadingNewItem ||
+        _sponsorSegments.isEmpty) {
+      return;
+    }
+    final seg = SponsorSkipService.findSegmentAt(_sponsorSegments, posSec);
+    if (seg == null || _suppressedSponsorKeys.contains(seg.key)) return;
+
+    _sponsorSkipInFlight = true;
+    _suppressedSponsorKeys.add(seg.key);
+    try {
+      final rawTarget = seg.end;
+      final targetSec = (_totalDuration > 0 && rawTarget >= _totalDuration - 1.0)
+          ? (_totalDuration - 0.5).clamp(0.0, _totalDuration)
+          : rawTarget;
+      if (targetSec <= posSec + 0.5) return;
+
+      final fromDur = Duration(milliseconds: (posSec * 1000).round());
+      final toDur = Duration(milliseconds: (targetSec * 1000).round());
+      debugPrint(
+        '[SponsorSkip] Skipping "${seg.label}" (${posSec.toStringAsFixed(1)}s -> ${targetSec.toStringAsFixed(1)}s)',
+      );
+      await _seekAbsolute(targetSec);
+      _logEvent(
+        PlaybackEventType.sponsorSkip,
+        detail: '${seg.label} (${_formatPos(fromDur)} → ${_formatPos(toDur)})',
+        overridePosition: posSec,
+      );
+      notifyListeners();
+
+      if (_sponsorSkipNotify) {
+        showNavigatorOverlayToast(
+          rootNavigatorKey.currentState,
+          'Skipped ${seg.label} • Tap to undo',
+          icon: Icons.fast_forward_rounded,
+          onTap: () {
+            _suppressedSponsorKeys.add(seg.key);
+            unawaited(
+              seekTo(
+                fromDur,
+                logDetail: 'Undo sponsor skip: ${seg.label}',
+              ),
+            );
+          },
+        );
+      }
+    } finally {
+      _sponsorSkipInFlight = false;
+    }
+  }
+
   void updateChapters(List<dynamic> chapters) {
     _chapters = chapters;
+    _hasNativeChapters = chapters.isNotEmpty;
     _handler?.updateChaptersQueue(chapters);
+    unawaited(_refreshSponsorSegments());
     notifyListeners();
   }
 
@@ -2389,7 +2960,16 @@ class AudioPlayerService extends ChangeNotifier {
     _totalDuration = (next['duration'] as num?)?.toDouble() ?? 0;
     _metaDuration = _totalDuration;
     _chapters = (next['chapters'] as List<dynamic>?) ?? [];
+    _hasNativeChapters = _chapters.isNotEmpty;
     _handler?.updateChaptersQueue(_chapters);
+    _suppressedSponsorKeys.clear();
+    _currentEpisodeDescription = null;
+    _currentEpisodeYouTubeId = null;
+    _rawSponsorBlockSegments = const [];
+    _rawYouTubeChapters = const [];
+    _sponsorAlignment = SponsorAlignment.zero;
+    _manualSponsorOffset = null;
+    unawaited(_refreshSponsorSegments());
     _trackStartOffsets = [0.0, _totalDuration];
     _currentTrackIndex = 0;
     _playbackSessionId = null;
@@ -4160,7 +4740,17 @@ class AudioPlayerService extends ChangeNotifier {
     _totalDuration = totalDuration;
     _metaDuration = totalDuration;
     _chapters = chapters;
+    _hasNativeChapters = chapters.isNotEmpty;
     _shortLocalDurationSec = null; // re-evaluated per source in _playFromLocal
+    _suppressedSponsorKeys.clear();
+    _currentEpisodeDescription = null;
+    _currentEpisodeYouTubeId = null;
+    _sponsorSegments = const [];
+    _rawSponsorBlockSegments = const [];
+    _rawYouTubeChapters = const [];
+    _sponsorAlignment = SponsorAlignment.zero;
+    _manualSponsorOffset = null;
+    unawaited(_refreshSponsorSegments());
     _handler?.updateChaptersQueue(chapters);
     // New book = fresh session — clear any auto sleep dismissal
     SleepTimerService().resetDismiss();
@@ -5586,6 +6176,7 @@ class AudioPlayerService extends ChangeNotifier {
           chapters = sessionChapters;
           _chapters = sessionChapters;
           _handler?.updateChaptersQueue(sessionChapters);
+          unawaited(_refreshSponsorSegments());
         }
         final sessionDur = (retrySession['duration'] as num?)?.toDouble() ?? 0;
         if (sessionDur > 0) {
@@ -5602,6 +6193,7 @@ class AudioPlayerService extends ChangeNotifier {
         chapters = sessionChapters;
         _chapters = sessionChapters;
         _handler?.updateChaptersQueue(sessionChapters);
+        unawaited(_refreshSponsorSegments());
         debugPrint(
           '[Player] Loaded ${sessionChapters.length} chapters from session',
         );
@@ -6798,6 +7390,20 @@ class AudioPlayerService extends ChangeNotifier {
     _nativeAutoAdvanceSub?.cancel();
     _nativeAutoAdvanceSub = null;
     _lastKnownPositionSec = 0;
+    _sponsorSegments = const [];
+    _rawSponsorBlockSegments = const [];
+    _rawYouTubeChapters = const [];
+    _sponsorAlignment = SponsorAlignment.zero;
+    _manualSponsorOffset = null;
+    _suppressedSponsorKeys.clear();
+    _sponsorSkipEnabled = false;
+    _ytChaptersEnabled = false;
+    _hasNativeChapters = false;
+    _currentEpisodeDescription = null;
+    _currentEpisodeYouTubeId = null;
+    _sponsorSkipInFlight = false;
+    _sponsorRefreshPending = false;
+    _sponsorRefreshPendingForce = false;
 
     _bgSaveTimer?.cancel();
     _bgSaveTimer = null;
@@ -7257,6 +7863,11 @@ class AudioPlayerService extends ChangeNotifier {
         if (_isBackgrounded) {
           if (sec == _lastBgProcessedSec) return;
           _lastBgProcessedSec = sec;
+        }
+
+        if (_currentEpisodeId != null && _sponsorSkipEnabled) {
+          await _maybeSkipSponsorAt(posSec);
+          if (_sponsorSkipInFlight) return;
         }
 
         // ─── Chapter change detection ──────────────────────────
@@ -9118,8 +9729,10 @@ class AudioPlayerService extends ChangeNotifier {
     }
     _resetStuckDetection();
     if (_player != null && !_player!.playing) _seekedWhilePaused = true;
+    final targetSec = pos.inMilliseconds / 1000.0;
+    _suppressSponsorAt(targetSec);
     final from = position;
-    await _seekAbsolute(pos.inMilliseconds / 1000.0);
+    await _seekAbsolute(targetSec);
     _logEvent(
       logAs,
       detail: logDetail ?? '${_formatPos(from)} → ${_formatPos(pos)}',
@@ -9166,7 +9779,9 @@ class AudioPlayerService extends ChangeNotifier {
       '[Service] skipForward(${seconds}s × ${speed}x = ${adjusted}s) — playing=${_player!.playing}',
     );
     final newPos = position + Duration(seconds: adjusted);
-    await _seekAbsolute(newPos.inMilliseconds / 1000.0);
+    final targetSec = newPos.inMilliseconds / 1000.0;
+    _suppressSponsorAt(targetSec);
+    await _seekAbsolute(targetSec);
     _logEvent(
       PlaybackEventType.skipForward,
       detail: '+${seconds}s (${adjusted}s @ ${speed}x)',
@@ -9207,6 +9822,7 @@ class AudioPlayerService extends ChangeNotifier {
         if (!recentSnap) {
           // Snap to chapter start instead of crossing
           _lastRewindChapterSnap = now;
+          _suppressSponsorAt(chapterStart);
           await _seekAbsolute(chapterStart);
           _logEvent(
             PlaybackEventType.skipBackward,
@@ -9220,6 +9836,7 @@ class AudioPlayerService extends ChangeNotifier {
     }
 
     var n = targetS < 0 ? 0.0 : targetS;
+    _suppressSponsorAt(n);
     await _seekAbsolute(n);
     _logEvent(
       PlaybackEventType.skipBackward,
@@ -9262,6 +9879,7 @@ class AudioPlayerService extends ChangeNotifier {
       final start = (_chapters[i]['start'] as num?)?.toDouble() ?? 0;
       if (start < posS - 3.0) {
         debugPrint('[Service] skipToPreviousChapter → chapter $i at ${start}s');
+        _suppressSponsorAt(start);
         await _seekAbsolute(start);
         _logEvent(PlaybackEventType.seek, detail: 'prev chapter');
         notifyListeners();
@@ -9269,6 +9887,7 @@ class AudioPlayerService extends ChangeNotifier {
       }
     }
     // If at the very start, seek to 0
+    _suppressSponsorAt(0);
     await _seekAbsolute(0);
     notifyListeners();
   }

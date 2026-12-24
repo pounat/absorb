@@ -12,6 +12,7 @@ import 'package:just_audio/just_audio.dart' show AudioPlayer;
 import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
+import '../services/sponsor_skip_service.dart';
 import '../services/download_service.dart';
 import '../services/home_widget_service.dart';
 import '../services/android_auto_service.dart';
@@ -362,6 +363,14 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _mergeAbsorbingLibraries = false;
   bool _podcastTabEnabled = false;
   String _podcastTabLibraryId = '';
+  bool _podcastSponsorSkip = false;
+  bool _podcastSponsorSkipIntroOutro = false;
+  bool _podcastSponsorSkipNotify = true;
+  String _podcastSponsorSkipKeywords = '';
+  bool _podcastSponsorSkipSponsorBlock = true;
+  bool _podcastYouTubeChapters = true;
+  List<String> _podcastSponsorBlockCategories =
+      List<String>.from(PlayerSettings.defaultSponsorBlockCategories);
   bool _statsTabShown = true;
   bool _liquidGlassNav = false;
   bool _liquidGlassSupported = false;
@@ -780,15 +789,130 @@ class SettingsScreenState extends State<SettingsScreen> {
 
   Listenable? _prefsReloaded;
 
+  String _sponsorBlockCategoryLabel(AppLocalizations l, String cat) {
+    switch (cat) {
+      case 'sponsor':
+        return l.podcastSponsorBlockCategorySponsor;
+      case 'selfpromo':
+        return l.podcastSponsorBlockCategorySelfpromo;
+      case 'interaction':
+        return l.podcastSponsorBlockCategoryInteraction;
+      case 'preview':
+        return l.podcastSponsorBlockCategoryPreview;
+      case 'filler':
+        return l.podcastSponsorBlockCategoryFiller;
+      case 'music_offtopic':
+        return l.podcastSponsorBlockCategoryMusicOfftopic;
+      default:
+        return cat;
+    }
+  }
+
+  String _sponsorBlockCategoryDesc(AppLocalizations l, String cat) {
+    switch (cat) {
+      case 'sponsor':
+        return l.podcastSponsorBlockCategorySponsorDesc;
+      case 'selfpromo':
+        return l.podcastSponsorBlockCategorySelfpromoDesc;
+      case 'interaction':
+        return l.podcastSponsorBlockCategoryInteractionDesc;
+      case 'preview':
+        return l.podcastSponsorBlockCategoryPreviewDesc;
+      case 'filler':
+        return l.podcastSponsorBlockCategoryFillerDesc;
+      case 'music_offtopic':
+        return l.podcastSponsorBlockCategoryMusicOfftopicDesc;
+      default:
+        return '';
+    }
+  }
+
+  String _sponsorBlockCategoriesSummary(AppLocalizations l) {
+    if (_podcastSponsorBlockCategories.isEmpty) {
+      return l.podcastSponsorBlockCategorySponsor;
+    }
+    return _podcastSponsorBlockCategories
+        .map((c) => _sponsorBlockCategoryLabel(l, c))
+        .join(', ');
+  }
+
+  Future<void> _showSponsorBlockCategoriesDialog(AppLocalizations l) async {
+    final selected = Set<String>.from(_podcastSponsorBlockCategories);
+    final saved = await showDialog<List<String>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(l.podcastSponsorBlockCategoriesTitle),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final cat in SponsorSkipService.selectableSponsorBlockCategories)
+                  CheckboxListTile(
+                    value: selected.contains(cat),
+                    title: Text(_sponsorBlockCategoryLabel(l, cat)),
+                    subtitle: Text(_sponsorBlockCategoryDesc(l, cat)),
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    onChanged: (checked) {
+                      setDialogState(() {
+                        if (checked == true) {
+                          selected.add(cat);
+                        } else if (selected.length > 1) {
+                          selected.remove(cat);
+                        }
+                      });
+                    },
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(
+                ctx,
+                SponsorSkipService.selectableSponsorBlockCategories
+                    .where(selected.contains)
+                    .toList(),
+              ),
+              child: Text(l.save),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved == null || saved.isEmpty || !mounted) return;
+    setState(() => _podcastSponsorBlockCategories = saved);
+    await PlayerSettings.setPodcastSponsorBlockCategories(saved);
+  }
+
   void _onExternalSettingsChange() async {
     final bookMode = await PlayerSettings.getBookQueueMode();
     final podMode = await PlayerSettings.getPodcastQueueMode();
     final qpId = await PlayerSettings.getQueuePlaylistId();
+    final podcastSponsorSkip = await PlayerSettings.getPodcastSponsorSkipEnabled();
+    final podcastSponsorSkipIntroOutro = await PlayerSettings.getPodcastSponsorSkipIntroOutro();
+    final podcastSponsorSkipNotify = await PlayerSettings.getPodcastSponsorSkipNotify();
+    final podcastSponsorSkipKeywords = await PlayerSettings.getPodcastSponsorSkipKeywords();
+    final podcastSponsorSkipSponsorBlock = await PlayerSettings.getPodcastSponsorSkipSponsorBlock();
+    final podcastSponsorBlockCategories = await PlayerSettings.getPodcastSponsorBlockCategories();
+    final podcastYouTubeChapters = await PlayerSettings.getPodcastYouTubeChaptersEnabled();
     if (mounted) {
       setState(() {
         _bookQueueMode = bookMode;
         _podcastQueueMode = podMode;
         _queuePlaylistId = qpId;
+        _podcastSponsorSkip = podcastSponsorSkip;
+        _podcastSponsorSkipIntroOutro = podcastSponsorSkipIntroOutro;
+        _podcastSponsorSkipNotify = podcastSponsorSkipNotify;
+        _podcastSponsorSkipKeywords = podcastSponsorSkipKeywords;
+        _podcastSponsorSkipSponsorBlock = podcastSponsorSkipSponsorBlock;
+        _podcastSponsorBlockCategories = podcastSponsorBlockCategories;
+        _podcastYouTubeChapters = podcastYouTubeChapters;
       });
     }
   }
@@ -1607,7 +1731,21 @@ class SettingsScreenState extends State<SettingsScreen> {
     final carPodcastSort = await PlayerSettings.getCarPodcastSort();
     final carEpisodesOldestFirst = await PlayerSettings.getCarEpisodesOldestFirst();
     final carGroupContinue = await PlayerSettings.getCarGroupContinue();
+    final podcastSponsorSkip = await PlayerSettings.getPodcastSponsorSkipEnabled();
+    final podcastSponsorSkipIntroOutro = await PlayerSettings.getPodcastSponsorSkipIntroOutro();
+    final podcastSponsorSkipNotify = await PlayerSettings.getPodcastSponsorSkipNotify();
+    final podcastSponsorSkipKeywords = await PlayerSettings.getPodcastSponsorSkipKeywords();
+    final podcastSponsorSkipSponsorBlock = await PlayerSettings.getPodcastSponsorSkipSponsorBlock();
+    final podcastSponsorBlockCategories = await PlayerSettings.getPodcastSponsorBlockCategories();
+    final podcastYouTubeChapters = await PlayerSettings.getPodcastYouTubeChaptersEnabled();
     if (mounted) setState(() {
+      _podcastSponsorSkip = podcastSponsorSkip;
+      _podcastSponsorSkipIntroOutro = podcastSponsorSkipIntroOutro;
+      _podcastSponsorSkipNotify = podcastSponsorSkipNotify;
+      _podcastSponsorSkipKeywords = podcastSponsorSkipKeywords;
+      _podcastSponsorSkipSponsorBlock = podcastSponsorSkipSponsorBlock;
+      _podcastSponsorBlockCategories = podcastSponsorBlockCategories;
+      _podcastYouTubeChapters = podcastYouTubeChapters;
       _podcastTabEnabled = podcastTabEnabled;
       _podcastTabLibraryId = podcastTabLibraryId;
       _statsTabShown = statsTabShown;
@@ -2212,6 +2350,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       _SettingsSectionDestination('Appearance', Icons.palette_outlined, l.sectionAppearance),
       _SettingsSectionDestination('Customize Stats', Icons.bar_chart_rounded, l.settingsCustomizeStats),
       _SettingsSectionDestination('Playback', Icons.play_circle_outline_rounded, l.sectionPlayback),
+      _SettingsSectionDestination('Sponsor Skip', Icons.fast_forward_rounded, l.sectionSponsorSkip),
       _SettingsSectionDestination('Sleep Timer', Icons.bedtime_outlined, l.sectionSleepTimer),
       if (AppPlatform.isWindows)
         _SettingsSectionDestination('Downloads & Storage', Icons.download_outlined, l.sectionDownloadsAndStorage),
@@ -2594,6 +2733,20 @@ class SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 16),
 
+                // ── Podcast Sponsor Skip ──
+                SettingsSectionTile(
+                  key: _keyFor('Sponsor Skip'),
+                  icon: Icons.fast_forward_rounded,
+                  title: l.sectionSponsorSkip,
+                  summary: _podcastSponsorSkip
+                      ? (_podcastSponsorSkipSponsorBlock
+                          ? 'SponsorBlock · ${_sponsorBlockCategoriesSummary(l)}'
+                          : l.podcastSponsorSkipTitle)
+                      : l.off,
+                  onTap: () => _openSection('Sponsor Skip'),
+                ),
+                const SizedBox(height: 16),
+
                 // ── Media Controls ──
                 if (!isDesktopSettings)
                 SettingsSectionTile(
@@ -2954,6 +3107,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       'Appearance' => (l.sectionAppearance, _appearanceGroups),
       'Customize Stats' => (l.settingsCustomizeStats, _statsGroups),
       'Playback' => (l.sectionPlayback, _playbackGroups),
+      'Sponsor Skip' => (l.sectionSponsorSkip, _sponsorSkipGroups),
       'Media Controls' => (l.sectionMediaControls, _mediaControlsGroups),
       'Car' => (AppPlatform.isIOS ? l.sectionCarIos : l.sectionCar, _carGroups),
       'Siri' => (l.sectionSiri, _siriGroups),
@@ -4328,6 +4482,126 @@ class SettingsScreenState extends State<SettingsScreen> {
         PlayerSettings.setNotificationChapterProgress(v);
       } : null,
     );
+  }
+
+  List<Widget> _sponsorSkipGroups(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
+    return [
+      SettingsGroup(
+        children: [
+          SettingsSwitchTile(
+            title: l.podcastSponsorSkipTitle,
+            subtitle: l.podcastSponsorSkipSubtitle,
+            value: _podcastSponsorSkip,
+            onChanged: _loaded ? (v) {
+              setState(() => _podcastSponsorSkip = v);
+              PlayerSettings.setPodcastSponsorSkipEnabled(v);
+            } : null,
+          ),
+          if (_podcastSponsorSkip) ...[
+            SettingsSwitchTile(
+              title: l.podcastSponsorSkipIntroOutroTitle,
+              subtitle: l.podcastSponsorSkipIntroOutroSubtitle,
+              value: _podcastSponsorSkipIntroOutro,
+              onChanged: _loaded ? (v) {
+                setState(() => _podcastSponsorSkipIntroOutro = v);
+                PlayerSettings.setPodcastSponsorSkipIntroOutro(v);
+              } : null,
+            ),
+            SettingsSwitchTile(
+              title: l.podcastSponsorSkipNotifyTitle,
+              subtitle: l.podcastSponsorSkipNotifySubtitle,
+              value: _podcastSponsorSkipNotify,
+              onChanged: _loaded ? (v) {
+                setState(() => _podcastSponsorSkipNotify = v);
+                PlayerSettings.setPodcastSponsorSkipNotify(v);
+              } : null,
+            ),
+            SettingsTile(
+              title: l.podcastSponsorSkipKeywordsTitle,
+              subtitle: _podcastSponsorSkipKeywords.trim().isEmpty
+                  ? l.podcastSponsorSkipKeywordsNone
+                  : _podcastSponsorSkipKeywords,
+              trailing: Icon(Icons.edit_outlined, size: 18, color: cs.onSurfaceVariant),
+              onTap: _loaded ? () async {
+                final ctrl = TextEditingController(
+                  text: _podcastSponsorSkipKeywords,
+                );
+                final saved = await showDialog<String>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text(l.podcastSponsorSkipKeywordsTitle),
+                    content: TextField(
+                      controller: ctrl,
+                      autofocus: true,
+                      maxLines: 2,
+                      decoration: InputDecoration(
+                        hintText: l.podcastSponsorSkipKeywordsHint,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: Text(l.cancel),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+                        child: Text(l.save),
+                      ),
+                    ],
+                  ),
+                );
+                ctrl.dispose();
+                if (saved == null || !mounted) return;
+                setState(() => _podcastSponsorSkipKeywords = saved);
+                await PlayerSettings.setPodcastSponsorSkipKeywords(saved);
+              } : null,
+            ),
+          ],
+        ],
+      ),
+      if (_podcastSponsorSkip) ...[
+        const SizedBox(height: 16),
+        SettingsGroup(
+          label: 'SponsorBlock',
+          children: [
+            SettingsSwitchTile(
+              title: l.podcastSponsorSkipSponsorBlockTitle,
+              subtitle: l.podcastSponsorSkipSponsorBlockSubtitle,
+              value: _podcastSponsorSkipSponsorBlock,
+              onChanged: _loaded ? (v) {
+                setState(() => _podcastSponsorSkipSponsorBlock = v);
+                PlayerSettings.setPodcastSponsorSkipSponsorBlock(v);
+              } : null,
+            ),
+            if (_podcastSponsorSkipSponsorBlock)
+              SettingsTile(
+                title: l.podcastSponsorBlockCategoriesTitle,
+                subtitle: _sponsorBlockCategoriesSummary(l),
+                trailing: Icon(Icons.tune_rounded, size: 18, color: cs.onSurfaceVariant),
+                onTap: _loaded ? () => _showSponsorBlockCategoriesDialog(l) : null,
+              ),
+          ],
+        ),
+      ],
+      const SizedBox(height: 16),
+      SettingsGroup(
+        label: 'YouTube',
+        children: [
+          SettingsSwitchTile(
+            title: l.podcastYouTubeChaptersTitle,
+            subtitle: l.podcastYouTubeChaptersSubtitle,
+            value: _podcastYouTubeChapters,
+            onChanged: _loaded ? (v) {
+              setState(() => _podcastYouTubeChapters = v);
+              PlayerSettings.setPodcastYouTubeChaptersEnabled(v);
+            } : null,
+          ),
+        ],
+      ),
+    ];
   }
 
   List<Widget> _mediaControlsGroups(BuildContext context) {
