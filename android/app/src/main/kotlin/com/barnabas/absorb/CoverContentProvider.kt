@@ -41,7 +41,14 @@ class CoverContentProvider : ContentProvider() {
         }
     }
 
-    override fun onCreate(): Boolean = true
+    override fun onCreate(): Boolean {
+        // Nothing to do with covers: a provider is created before every
+        // activity, service and receiver of a fresh process, so this is
+        // the one place that runs ahead of anything opening the Flutter
+        // preferences file (GH #506).
+        context?.let { PrefsRescue.trimIfTooBig(it) }
+        return true
+    }
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
         val itemId = extractItemId(uri) ?: return null
