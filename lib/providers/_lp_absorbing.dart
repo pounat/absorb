@@ -55,16 +55,35 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
     final cacheList =
         await ScopedPrefs.getStringList('absorbing_item_cache_v2');
     _absorbingItemCache = {};
+    var slimmed = false;
     for (final s in cacheList) {
       try {
         final m = jsonDecode(s) as Map<String, dynamic>;
+        // Saved before the episode list was left out: dropped here, so the
+        // entry is small in memory and the save below writes it back small.
+        final media = m['media'];
+        if (media is Map && media.remove('episodes') != null) slimmed = true;
         final key = m['_absorbingKey'] as String? ?? m['id'] as String?;
         if (key != null) _absorbingItemCache[key] = m;
       } catch (_) {}
     }
-    if (_dedupeAbsorbingIds()) {
+    if (_dedupeAbsorbingIds() || slimmed) {
       await _saveManualAbsorbing();
     }
+  }
+
+  /// A queue entry as it is saved. An entry made from a whole show carries
+  /// every episode of it in `media`, and each queued episode of that show
+  /// saved its own copy, which ran the app out of memory (GH #506). Shelf
+  /// entries come without the list, so what reads it already falls back to
+  /// `recentEpisode` or to the server.
+  static Map<String, dynamic> _withoutEpisodeList(Map<String, dynamic> entry) {
+    final media = entry['media'];
+    if (media is! Map || !media.containsKey('episodes')) return entry;
+    return {
+      ...entry,
+      'media': Map<String, dynamic>.from(media)..remove('episodes'),
+    };
   }
 
   Future<void> _saveManualAbsorbing() async {
@@ -79,8 +98,11 @@ mixin _AbsorbingMixin on ChangeNotifier, _StateMixin, _CoreMixin {
         'absorbing_manual_removes', _manualAbsorbRemoves.toList());
     await ScopedPrefs.setStringList(
         'absorbing_seen_ids', _absorbingBookIds.toList());
-    await ScopedPrefs.setStringList('absorbing_item_cache_v2',
-        _absorbingItemCache.values.map((e) => jsonEncode(e)).toList());
+    await ScopedPrefs.setStringList(
+        'absorbing_item_cache_v2',
+        _absorbingItemCache.values
+            .map((e) => jsonEncode(_withoutEpisodeList(e)))
+            .toList());
   }
 
   static const _downloadSeenKey = 'download_seen_at';
