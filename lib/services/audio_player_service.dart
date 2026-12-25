@@ -18,6 +18,7 @@ import 'playback_history_service.dart' hide PlaybackEvent;
 import 'progress_sync_service.dart';
 import 'local_session_service.dart';
 import 'missed_listening.dart';
+import 'linux_media_controls.dart';
 import 'sync_logic.dart';
 import 'transcription_service.dart';
 import 'sleep_timer_service.dart';
@@ -3099,12 +3100,11 @@ class AudioPlayerService extends ChangeNotifier {
     }
   }
 
-  /// The Windows player loses a seek that moves to another file: it applies
-  /// the position while the old file is still open, so starting deep in a
-  /// multi-file book played from the top of the right file instead. There the
-  /// source loads already sitting at the start spot, with no seek at all.
-  ({int index, Duration position})? _windowsStartPoint(double startTime) {
-    if (!AppPlatform.isWindows || startTime <= 0) return null;
+  /// On Windows and Linux, a seek across files can be lost when the files
+  /// have the same duration. Load the target file at its local offset instead.
+  ({int index, Duration position})? _desktopStartPoint(double startTime) {
+    if (!AppPlatform.isWindows && !AppPlatform.isLinux) return null;
+    if (startTime <= 0) return null;
     final last = _trackStartOffsets.length - 2;
     if (last < 1) return null;
     for (var i = 0; i <= last; i++) {
@@ -3250,15 +3250,14 @@ class AudioPlayerService extends ChangeNotifier {
     try {
       final fwdSkip = await PlayerSettings.getForwardSkip();
       final backSkip = await PlayerSettings.getBackSkip();
-      // Windows has no audio_service or just_audio implementation: without
-      // this AudioService.init threw, no player existed, and play spun
-      // forever. media_kit plays the audio; the handler runs standalone.
-      if (AppPlatform.isWindows) {
+      // Windows and Linux use media_kit for audio and expose desktop media
+      // controls separately from audio_service.
+      if (AppPlatform.isWindows || AppPlatform.isLinux) {
         // With pitch control on, speed runs through mpv's old scaletempo
         // filter, which sounds robotic above 1x. Off, mpv picks scaletempo2.
         // The pitch slider is Android-only, so nothing is lost.
         JustAudioMediaKit.pitch = false;
-        JustAudioMediaKit.ensureInitialized(windows: true, linux: false);
+        JustAudioMediaKit.ensureInitialized();
         _handler = AudioPlayerHandler();
       } else {
         _handler = await AudioService.init<AudioPlayerHandler>(
@@ -3285,6 +3284,9 @@ class AudioPlayerService extends ChangeNotifier {
       }
       // Bind service so handler routes play/pause through service (for auto-rewind)
       _handler!.bindService(_instance);
+      if (AppPlatform.isLinux) {
+        unawaited(LinuxMediaControls(_instance, _handler!).start());
+      }
       _instance._audioServiceErrorSub ??= AudioService.asyncError.listen(
         (error) => debugPrint('[AudioService] Platform error: $error'),
       );
@@ -4982,7 +4984,7 @@ class AudioPlayerService extends ChangeNotifier {
         forceStartTime: forceStartTime,
         speed: speed,
       );
-      final startPoint = _windowsStartPoint(startTime);
+      final startPoint = _desktopStartPoint(startTime);
       if (startPoint != null) _noteStartPoint(startPoint, startTime);
 
       _resetPreBufferState();
@@ -5265,7 +5267,7 @@ class AudioPlayerService extends ChangeNotifier {
         forceStartTime: forceStartTime,
         speed: speed,
       );
-      final startPoint = _windowsStartPoint(startTime);
+      final startPoint = _desktopStartPoint(startTime);
       if (startPoint != null) _noteStartPoint(startPoint, startTime);
 
       _resetPreBufferState();
@@ -5745,7 +5747,7 @@ class AudioPlayerService extends ChangeNotifier {
         forceStartTime: forceStartTime,
         speed: speed,
       );
-      final startPoint = _windowsStartPoint(startTime);
+      final startPoint = _desktopStartPoint(startTime);
       if (startPoint != null) _noteStartPoint(startPoint, startTime);
 
       _resetPreBufferState();

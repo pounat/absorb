@@ -2,3 +2,4 @@ packages/** linguist-vendored
 assets/foliate/** linguist-vendored
 lib/l10n/app_localizations*.dart linguist-generated
 *.envsh text eol=lf
+scripts/package-linux text eol=lf
