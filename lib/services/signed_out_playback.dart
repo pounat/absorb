@@ -3,6 +3,7 @@ import 'api_service.dart';
 import 'audio_player_service.dart';
 import 'download_service.dart';
 import 'user_account_service.dart';
+import '../utils/app_platform.dart';
 
 /// Using the app after the session expired. The account stays saved with its
 /// token cleared and remains the active scope, so progress and listening
@@ -27,7 +28,9 @@ class SignedOutPlayback {
   }
 
   static bool get available =>
-      expiredAccount() != null && DownloadService().downloadedItems.isNotEmpty;
+      !AppPlatform.lacksDownloads &&
+      expiredAccount() != null &&
+      DownloadService().downloadedItems.isNotEmpty;
 
   /// Every server call fails straight away as unreachable, which the sync
   /// paths already treat as offline: kept, and sent after the next sign-in.
