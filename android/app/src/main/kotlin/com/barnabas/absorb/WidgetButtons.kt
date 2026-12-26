@@ -21,6 +21,12 @@ internal object WidgetButtons {
 
     data class Colors(val playFill: Int, val playInk: Int, val skipFill: Int, val skipInk: Int)
 
+    // PILL squares off while playing; CIRCLE stays round; EXPRESSIVE morphs
+    // from the play cookie to a soft square turned on its corner.
+    enum class PlayStyle { PILL, CIRCLE, EXPRESSIVE }
+
+    enum class BoxStyle { ROUNDED, CIRCLE, SOFT }
+
     // White pill, dark icon: what the buttons wear when the app has handed
     // over no colors for the book showing.
     private val plain = Colors(0xFFFFFFFF.toInt(), 0xFF1A1A1A.toInt(), 0x33FFFFFF, 0xFFFFFFFF.toInt())
@@ -48,7 +54,15 @@ internal object WidgetButtons {
     // with the icon drawn in.
     // [densityDpi] is the screen's own, so the bitmap is shown at its pixel
     // size even when the display size setting is not the default.
-    fun drawPlay(widthPx: Int, heightPx: Int, morph: Float, icon: Icon, colors: Colors, densityDpi: Int): Bitmap {
+    fun drawPlay(
+        widthPx: Int,
+        heightPx: Int,
+        morph: Float,
+        icon: Icon,
+        colors: Colors,
+        densityDpi: Int,
+        style: PlayStyle = PlayStyle.PILL,
+    ): Bitmap {
         val w = widthPx.coerceAtLeast(1)
         val h = heightPx.coerceAtLeast(1)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -56,12 +70,27 @@ internal object WidgetButtons {
         val canvas = Canvas(bmp)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colors.playFill }
         val t = morph.coerceIn(0f, 1f)
-        val radius = h * (0.5f - 0.2f * t)
-        canvas.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, paint)
+        when (style) {
+            PlayStyle.PILL -> {
+                val radius = h * (0.5f - 0.2f * t)
+                canvas.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, paint)
+            }
+            PlayStyle.CIRCLE -> canvas.drawCircle(w / 2f, h / 2f, minOf(w, h) / 2f, paint)
+            PlayStyle.EXPRESSIVE -> {
+                val radius = minOf(w, h) / 2f
+                canvas.save()
+                canvas.translate(w / 2f, h / 2f)
+                canvas.rotate(45f * t)
+                canvas.scale(radius, radius)
+                canvas.drawPath(WidgetLook.wavyPath(WidgetLook.PLAY_COOKIE, WidgetLook.SOFT_SQUARE, t), paint)
+                canvas.restore()
+            }
+        }
         if (icon == Icon.NONE) return bmp
 
-        // The icons' 24-unit drawings, scaled to a little over half the height.
-        val unit = h * 0.54f / 24f
+        // The icons' 24-unit drawings, scaled to a little over half the
+        // height, or about half a round button.
+        val unit = if (style == PlayStyle.PILL) h * 0.54f / 24f else minOf(w, h) * 0.49f / 24f
         val left = (w - 24f * unit) / 2f
         val top = (h - 24f * unit) / 2f
         paint.color = colors.playInk
@@ -80,14 +109,33 @@ internal object WidgetButtons {
         return bmp
     }
 
-    fun drawSkipBox(widthPx: Int, heightPx: Int, colors: Colors, densityDpi: Int): Bitmap {
+    fun drawSkipBox(
+        widthPx: Int,
+        heightPx: Int,
+        colors: Colors,
+        densityDpi: Int,
+        style: BoxStyle = BoxStyle.ROUNDED,
+    ): Bitmap {
         val w = widthPx.coerceAtLeast(1)
         val h = heightPx.coerceAtLeast(1)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         bmp.density = densityDpi
+        val canvas = Canvas(bmp)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colors.skipFill }
-        val radius = minOf(w, h) * 0.32f
-        Canvas(bmp).drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, paint)
+        when (style) {
+            BoxStyle.ROUNDED -> {
+                val radius = minOf(w, h) * 0.32f
+                canvas.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, paint)
+            }
+            BoxStyle.CIRCLE -> canvas.drawCircle(w / 2f, h / 2f, minOf(w, h) / 2f * 0.84f, paint)
+            BoxStyle.SOFT -> {
+                val radius = minOf(w, h) / 2f * 0.98f
+                canvas.translate(w / 2f, h / 2f)
+                canvas.rotate(45f)
+                canvas.scale(radius, radius)
+                canvas.drawPath(WidgetLook.wavyPath(WidgetLook.SOFT_SQUARE), paint)
+            }
+        }
         return bmp
     }
 

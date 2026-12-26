@@ -118,6 +118,16 @@ internal object WidgetClock {
                 android.util.Log.e("WidgetClock", "render failed", e)
             }
         }
+        for (id in ids(context, mgr, CardPlayerWidget::class.java)) {
+            try { CardPlayerWidget.updateWidget(context, mgr, id) } catch (e: Exception) {
+                android.util.Log.e("WidgetClock", "render failed", e)
+            }
+        }
+        for (id in ids(context, mgr, ContinueWidget::class.java)) {
+            try { ContinueWidget.updateWidget(context, mgr, id) } catch (e: Exception) {
+                android.util.Log.e("WidgetClock", "render failed", e)
+            }
+        }
     }
 
     // Shared ACTION_TOGGLE_PLAYBACK handler for all three widget sizes.
@@ -167,6 +177,8 @@ internal object WidgetClock {
 
     data class ScopeTimes(val elapsedMs: Long, val remainingMs: Long, val fraction: Float)
 
+    enum class Scope { BOOK, CHAPTER }
+
     // Live position for the clocks and the bar. The app only pushes state
     // every couple of seconds (and much less often in the background), so
     // extrapolate from the last pushed position + timestamp + speed. In
@@ -175,8 +187,9 @@ internal object WidgetClock {
     // the next chapter on time even between pushes. Times are displayed as
     // listening time (content time / speed), matching the app and the
     // notification at non-1x speeds; it also makes the clock advance one
-    // second per real second instead of jumping.
-    fun computeTimes(widgetData: SharedPreferences): ScopeTimes? {
+    // second per real second instead of jumping. With no [scope] it follows
+    // the app's chapter progress setting.
+    fun computeTimes(widgetData: SharedPreferences, scope: Scope? = null): ScopeTimes? {
         val baseMs = widgetData.getInt("widget_pos_abs_ms", -1)
         val totalMs = widgetData.getInt("widget_total_ms", 0)
         if (baseMs < 0 || totalMs <= 0) return null
@@ -194,7 +207,8 @@ internal object WidgetClock {
 
         var scopeStart = 0L
         var scopeEnd = totalMs.toLong()
-        if (widgetData.getBoolean("widget_chapter_mode", false)) {
+        val chapterScope = scope?.let { it == Scope.CHAPTER } ?: widgetData.getBoolean("widget_chapter_mode", false)
+        if (chapterScope) {
             val json = widgetData.getString("np_chapters_json", null)
             if (!json.isNullOrEmpty()) {
                 try {
@@ -227,12 +241,16 @@ internal object WidgetClock {
     // Progress bar drawn by hand so we can give it the Android-Auto squiggle:
     // the played portion waves while playing and flattens when paused, the
     // rest stays a dim straight track. The wave is static, not animated.
+    // The card widget passes its own colors, and waves only in Expressive.
     fun drawProgressBar(
         widthPx: Int,
         heightPx: Int,
         fraction: Float,
         playing: Boolean,
-        density: Float
+        density: Float,
+        activeColor: Int = 0xFFFFFFFF.toInt(),
+        trackColor: Int = 0x66FFFFFF,
+        wave: Boolean = playing,
     ): Bitmap {
         val w = widthPx.coerceAtLeast(1)
         val h = heightPx.coerceAtLeast(1)
@@ -244,13 +262,13 @@ internal object WidgetClock {
         val progressX = (w * fraction.coerceIn(0f, 1f)).coerceIn(inset, w - inset)
 
         val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0x66FFFFFF
+            color = trackColor
             style = Paint.Style.STROKE
             strokeWidth = stroke
             strokeCap = Paint.Cap.ROUND
         }
         val activePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFFFFFFFF.toInt()
+            color = activeColor
             style = Paint.Style.STROKE
             strokeWidth = stroke
             strokeCap = Paint.Cap.ROUND
@@ -258,7 +276,7 @@ internal object WidgetClock {
 
         canvas.drawLine(progressX, centerY, w - inset, centerY, trackPaint)
 
-        if (playing) {
+        if (wave) {
             // Capped so the wave fits thinner bars (the compact strip).
             val amplitude = minOf(1.8f * density, (h - stroke * 2) / 2f).coerceAtLeast(0.75f)
             val wavelength = 36f * density
@@ -277,6 +295,13 @@ internal object WidgetClock {
         }
 
         return bmp
+    }
+
+    // The Now playing widget's bar, in the black widgets' colors.
+    fun bigBar(views: RemoteViews, palette: WidgetPalette.Palette, widthDp: Int, fraction: Float, playing: Boolean, density: Float) {
+        palette.bitmap(views, R.id.widget_progress) {
+            drawProgressBar(bigBarWidthPx(widthDp, density), (12 * density).toInt(), fraction, playing, density, it.accent, it.track)
+        }
     }
 
     // Bar bitmap width estimates per widget. The bars are stretched with
@@ -327,7 +352,9 @@ internal object WidgetClock {
             // needs ticks - only the big and (2+ cells wide) tiny widgets do.
             val mgr = AppWidgetManager.getInstance(app)
             shouldTick = ids(app, mgr, NowPlayingWidget::class.java).isNotEmpty() ||
-                ids(app, mgr, NowPlayingWidgetTiny::class.java).any { cellsFor(minWidthDp(mgr, it)) >= 2 }
+                ids(app, mgr, NowPlayingWidgetTiny::class.java).any { cellsFor(minWidthDp(mgr, it)) >= 2 } ||
+                ids(app, mgr, CardPlayerWidget::class.java).isNotEmpty() ||
+                ids(app, mgr, ContinueWidget::class.java).isNotEmpty()
         }
         if (shouldTick && !ticking) {
             ticking = true
@@ -376,17 +403,35 @@ internal object WidgetClock {
             mgr.partiallyUpdateAppWidget(id, partial)
         }
 
-        for (id in ids(context, mgr, NowPlayingWidget::class.java)) {
+        val bigIds = ids(context, mgr, NowPlayingWidget::class.java)
+        val palette = if (refreshBar && bigIds.isNotEmpty()) WidgetPalette.read(context, widgetData) else null
+        for (id in bigIds) {
             val partial = RemoteViews(context.packageName, R.layout.now_playing_widget)
             partial.setTextViewText(R.id.widget_time_elapsed, elapsed)
             partial.setTextViewText(R.id.widget_time_remaining, remaining)
-            if (refreshBar) {
-                partial.setImageViewBitmap(
-                    R.id.widget_progress,
-                    drawProgressBar(bigBarWidthPx(minWidthDp(mgr, id), density), (12 * density).toInt(), times.fraction, true, density)
-                )
+            if (palette != null) {
+                bigBar(partial, palette, minWidthDp(mgr, id), times.fraction, true, density)
             }
             mgr.partiallyUpdateAppWidget(id, partial)
+        }
+
+        for (id in ids(context, mgr, CardPlayerWidget::class.java)) {
+            try {
+                CardPlayerWidget.tick(context, mgr, id, times, refreshBar, elapsed, remaining)
+            } catch (e: Exception) {
+                android.util.Log.e("WidgetClock", "card tick failed", e)
+            }
+        }
+
+        // Its percent and time left move by the minute, so every so often is enough.
+        if (refreshBar) {
+            for (id in ids(context, mgr, ContinueWidget::class.java)) {
+                try {
+                    ContinueWidget.tick(context, mgr, id)
+                } catch (e: Exception) {
+                    android.util.Log.e("WidgetClock", "continue tick failed", e)
+                }
+            }
         }
     }
 }

@@ -73,6 +73,22 @@ class AbsorbingScreen extends StatefulWidget {
     return true;
   }
 
+  /// Scroll to the card for [key], the item id or `itemId-episodeId`. False
+  /// when the screen is not built yet or has no such card.
+  static bool showCard(String key) {
+    final state = globalKey.currentState;
+    if (state == null || !state.mounted || !state._pageController.hasClients) return false;
+    final books = state._getAbsorbingBooks(state.context.read<LibraryProvider>());
+    final idx = books.indexWhere((b) => state._absorbingKey(b) == key);
+    if (idx < 0) return false;
+    state._pageController.animateToPage(
+      idx,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+    );
+    return true;
+  }
+
   /// Scroll to the first card (used when re-tapping the Absorbing tab)
   static void scrollToFirst() {
     final state = globalKey.currentState;

@@ -108,6 +108,59 @@ Color gradientCoverStart(Color cover, {required bool dark}) {
       .toColor();
 }
 
+/// The shade laid over a card background [kind] from top to bottom, so text
+/// reads on it. The blurred cover needs the heaviest; Solid and Tonal none.
+List<Color> cardScrimColors(String kind, {required bool dark}) {
+  if (kind == 'blurred') {
+    return dark
+        ? [
+            Colors.black.withValues(alpha: 0.3),
+            Colors.black.withValues(alpha: 0.6),
+            Colors.black.withValues(alpha: 0.85),
+          ]
+        : [
+            Colors.white.withValues(alpha: 0.4),
+            Colors.white.withValues(alpha: 0.7),
+            Colors.white.withValues(alpha: 0.9),
+          ];
+  }
+  if (kind == 'solid' || kind == 'tonal') {
+    return const [Colors.transparent, Colors.transparent, Colors.transparent];
+  }
+  return dark
+      ? [
+          Colors.black.withValues(alpha: 0.15),
+          Colors.black.withValues(alpha: 0.4),
+          Colors.black.withValues(alpha: 0.68),
+        ]
+      : [
+          Colors.white.withValues(alpha: 0.25),
+          Colors.white.withValues(alpha: 0.55),
+          Colors.white.withValues(alpha: 0.8),
+        ];
+}
+
+/// [cover] drawn [width] pixels across and blurred, for the blurred card
+/// background. Small, as the blur hides the detail anyway.
+Future<ui.Image> blurCoverImage(ui.Image cover, {int width = 200}) async {
+  final height = math.max(1, (width * cover.height / cover.width).round());
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()));
+  final paint = Paint()..imageFilter = ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30, tileMode: TileMode.decal);
+  canvas.drawImageRect(
+    cover,
+    Rect.fromLTWH(0, 0, cover.width.toDouble(), cover.height.toDouble()),
+    Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+    paint,
+  );
+  final picture = recorder.endRecording();
+  try {
+    return await picture.toImage(width, height);
+  } finally {
+    picture.dispose();
+  }
+}
+
 /// A glass surface on the player card: a pale see-through fill, brighter
 /// along the top, with a thin bright edge. The card behind is flat color or
 /// already blurred, so nothing is blurred again here.

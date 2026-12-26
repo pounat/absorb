@@ -2382,6 +2382,36 @@ abstract class AppLocalizations {
   /// **'Goal reached'**
   String get statsGoalReached;
 
+  /// No description provided for @widgetTimeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String widgetTimeLeft(String time);
+
+  /// No description provided for @widgetChapterTimeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left in chapter'**
+  String widgetChapterTimeLeft(String time);
+
+  /// No description provided for @widgetNothingToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to continue'**
+  String get widgetNothingToContinue;
+
+  /// No description provided for @widgetDayStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Day streak'**
+  String get widgetDayStreak;
+
+  /// No description provided for @widgetChangeOnLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} on last week'**
+  String widgetChangeOnLastWeek(String percent);
+
   /// No description provided for @statsChartTitle.
   ///
   /// In en, this message translates to:
@@ -28150,6 +28180,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Deleted 1 download finished elsewhere} other{Deleted {count} downloads finished elsewhere}}'**
   String lpDeletedFinishedElsewhere(int count);
+
+  /// No description provided for @homeScreenWidgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Home screen widgets'**
+  String get homeScreenWidgets;
+
+  /// No description provided for @homeScreenWidgetsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what each widget shows'**
+  String get homeScreenWidgetsSubtitle;
+
+  /// No description provided for @homeScreenWidgetsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No Continue or Stats widget on your home screen yet. Long-press an empty spot on the home screen, tap Widgets and find Absorb.'**
+  String get homeScreenWidgetsNone;
+
+  /// No description provided for @widgetSettingsContinueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue widget'**
+  String get widgetSettingsContinueTitle;
+
+  /// No description provided for @widgetSettingsStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats widget'**
+  String get widgetSettingsStatsTitle;
+
+  /// No description provided for @widgetSettingsBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get widgetSettingsBook;
+
+  /// No description provided for @widgetSettingsMostRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Most recent'**
+  String get widgetSettingsMostRecent;
+
+  /// No description provided for @widgetSettingsMostRecentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The book you played last'**
+  String get widgetSettingsMostRecentSubtitle;
+
+  /// No description provided for @widgetSettingsBookNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A picked book stays in front while you are still on it.'**
+  String get widgetSettingsBookNote;
+
+  /// No description provided for @widgetSettingsNoBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Books you are listening to show up here.'**
+  String get widgetSettingsNoBooks;
+
+  /// No description provided for @widgetSettingsShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get widgetSettingsShow;
+
+  /// No description provided for @widgetSettingsChapterLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Time left in chapter'**
+  String get widgetSettingsChapterLeft;
+
+  /// No description provided for @widgetSettingsLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get widgetSettingsLayout;
+
+  /// No description provided for @widgetLayoutAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get widgetLayoutAuto;
+
+  /// No description provided for @widgetLayoutAutoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Picks one for the widget\'s size'**
+  String get widgetLayoutAutoSubtitle;
+
+  /// No description provided for @widgetLayoutSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'One book'**
+  String get widgetLayoutSingle;
+
+  /// No description provided for @widgetLayoutFeatured.
+  ///
+  /// In en, this message translates to:
+  /// **'One book and a list'**
+  String get widgetLayoutFeatured;
+
+  /// No description provided for @widgetLayoutList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get widgetLayoutList;
+
+  /// No description provided for @widgetLayoutRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Row'**
+  String get widgetLayoutRow;
+
+  /// No description provided for @widgetContinueListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue listening'**
+  String get widgetContinueListening;
+
+  /// No description provided for @widgetSettingsPlayButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Play button'**
+  String get widgetSettingsPlayButton;
+
+  /// No description provided for @widgetSettingsTopLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Top left'**
+  String get widgetSettingsTopLeft;
+
+  /// No description provided for @widgetSettingsTopRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Top right'**
+  String get widgetSettingsTopRight;
+
+  /// No description provided for @widgetSettingsBottomLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom left'**
+  String get widgetSettingsBottomLeft;
+
+  /// No description provided for @widgetSettingsBottomRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom right'**
+  String get widgetSettingsBottomRight;
+
+  /// No description provided for @widgetSettingsSmallShows.
+  ///
+  /// In en, this message translates to:
+  /// **'Small size shows'**
+  String get widgetSettingsSmallShows;
+
+  /// No description provided for @widgetSettingsSmallNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger sizes show your week and your goals.'**
+  String get widgetSettingsSmallNote;
+
+  /// No description provided for @widgetSettingsGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This widget is no longer on your home screen'**
+  String get widgetSettingsGone;
+
+  /// No description provided for @widgetColorsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors'**
+  String get widgetColorsLabel;
+
+  /// No description provided for @widgetColorsBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get widgetColorsBlack;
+
+  /// No description provided for @widgetColorsSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System colors'**
+  String get widgetColorsSystem;
+
+  /// No description provided for @widgetColorsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'For the Now playing, Adjustable cover and Stats widgets. The Player card widget follows your player card, and Continue uses the book\'s cover.'**
+  String get widgetColorsNote;
 }
 
 class _AppLocalizationsDelegate

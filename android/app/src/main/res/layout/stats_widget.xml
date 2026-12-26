@@ -1,205 +1,220 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- This week large with the change on last week, then today, the daily
+     average, the streak and books. The week's bars go beside on wide sizes
+     or below on tall ones, and a goal under them when there is room. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_outer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingStart="5dp"
-    android:paddingEnd="5dp"
-    android:paddingTop="35dp"
-    android:paddingBottom="35dp">
+    android:padding="5dp">
 
-    <LinearLayout
-        android:id="@+id/widget_root"
+<FrameLayout
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/card_widget_shape"
+    android:clipToOutline="true">
+
+    <ImageView
+        android:id="@+id/stats_bg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_background"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
         android:orientation="vertical"
-        android:background="@drawable/widget_background"
-        android:clipToOutline="true"
-        android:padding="10dp">
+        android:padding="14dp">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="5"
+            android:layout_height="wrap_content"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="3"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_stat_week_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="This week"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="12sp"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <TextView
+                    android:id="@+id/widget_stat_week_value"
+                    android:layout_width="match_parent"
+                    android:layout_height="34dp"
+                    android:gravity="center_vertical"
+                    android:text="0m"
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:includeFontPadding="false"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="16sp"
+                    android:autoSizeMaxTextSize="28sp"
+                    android:autoSizeStepGranularity="1sp" />
+
+                <TextView
+                    android:id="@+id/widget_stat_change"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:visibility="gone" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
                     android:orientation="horizontal">
 
                     <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
                         <TextView
                             android:id="@+id/widget_stat_today_value"
                             android:layout_width="match_parent"
-                            android:layout_height="0dp"
-                            android:layout_weight="3"
-                            android:gravity="bottom|center_horizontal"
+                            android:layout_height="20dp"
                             android:text="0m"
                             android:textColor="#FFFFFF"
-                            android:textSize="20sp"
+                            android:textSize="15sp"
                             android:textStyle="bold"
                             android:fontFamily="sans-serif-medium"
                             android:maxLines="1"
                             android:includeFontPadding="false"
                             android:autoSizeTextType="uniform"
-                            android:autoSizeMinTextSize="11sp"
-                            android:autoSizeMaxTextSize="20sp"
+                            android:autoSizeMinTextSize="10sp"
+                            android:autoSizeMaxTextSize="15sp"
                             android:autoSizeStepGranularity="1sp" />
 
                         <TextView
+                            android:id="@+id/widget_stat_today_label"
                             android:layout_width="match_parent"
-                            android:layout_height="0dp"
-                            android:layout_weight="2"
-                            android:gravity="top|center_horizontal"
+                            android:layout_height="wrap_content"
                             android:text="Today"
                             android:textColor="#99FFFFFF"
-                            android:textSize="11sp"
+                            android:textSize="10sp"
                             android:maxLines="1"
-                            android:includeFontPadding="false"
-                            android:autoSizeTextType="uniform"
-                            android:autoSizeMinTextSize="8sp"
-                            android:autoSizeMaxTextSize="11sp"
-                            android:autoSizeStepGranularity="1sp" />
+                            android:ellipsize="end" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
                         <TextView
-                            android:id="@+id/widget_stat_week_value"
+                            android:id="@+id/widget_stat_avg_value"
                             android:layout_width="match_parent"
-                            android:layout_height="0dp"
-                            android:layout_weight="3"
-                            android:gravity="bottom|center_horizontal"
+                            android:layout_height="20dp"
                             android:text="0m"
                             android:textColor="#FFFFFF"
-                            android:textSize="20sp"
+                            android:textSize="15sp"
                             android:textStyle="bold"
                             android:fontFamily="sans-serif-medium"
                             android:maxLines="1"
                             android:includeFontPadding="false"
                             android:autoSizeTextType="uniform"
-                            android:autoSizeMinTextSize="11sp"
-                            android:autoSizeMaxTextSize="20sp"
+                            android:autoSizeMinTextSize="10sp"
+                            android:autoSizeMaxTextSize="15sp"
                             android:autoSizeStepGranularity="1sp" />
 
                         <TextView
+                            android:id="@+id/widget_stat_avg_label"
                             android:layout_width="match_parent"
-                            android:layout_height="0dp"
-                            android:layout_weight="2"
-                            android:gravity="top|center_horizontal"
-                            android:text="This week"
+                            android:layout_height="wrap_content"
+                            android:text="Daily average"
                             android:textColor="#99FFFFFF"
-                            android:textSize="11sp"
+                            android:textSize="10sp"
                             android:maxLines="1"
-                            android:includeFontPadding="false"
-                            android:autoSizeTextType="uniform"
-                            android:autoSizeMinTextSize="8sp"
-                            android:autoSizeMaxTextSize="11sp"
-                            android:autoSizeStepGranularity="1sp" />
+                            android:ellipsize="end" />
                     </LinearLayout>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:orientation="horizontal">
 
                     <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
                         <TextView
                             android:id="@+id/widget_stat_streak_value"
                             android:layout_width="match_parent"
-                            android:layout_height="0dp"
-                            android:layout_weight="3"
-                            android:gravity="bottom|center_horizontal"
+                            android:layout_height="20dp"
                             android:text="0"
                             android:textColor="#FFFFFF"
-                            android:textSize="20sp"
+                            android:textSize="15sp"
                             android:textStyle="bold"
                             android:fontFamily="sans-serif-medium"
                             android:maxLines="1"
                             android:includeFontPadding="false"
                             android:autoSizeTextType="uniform"
-                            android:autoSizeMinTextSize="11sp"
-                            android:autoSizeMaxTextSize="20sp"
+                            android:autoSizeMinTextSize="10sp"
+                            android:autoSizeMaxTextSize="15sp"
                             android:autoSizeStepGranularity="1sp" />
 
                         <TextView
+                            android:id="@+id/widget_stat_streak_label"
                             android:layout_width="match_parent"
-                            android:layout_height="0dp"
-                            android:layout_weight="2"
-                            android:gravity="top|center_horizontal"
+                            android:layout_height="wrap_content"
                             android:text="Day streak"
                             android:textColor="#99FFFFFF"
-                            android:textSize="11sp"
+                            android:textSize="10sp"
                             android:maxLines="1"
-                            android:includeFontPadding="false"
-                            android:autoSizeTextType="uniform"
-                            android:autoSizeMinTextSize="8sp"
-                            android:autoSizeMaxTextSize="11sp"
-                            android:autoSizeStepGranularity="1sp" />
+                            android:ellipsize="end" />
                     </LinearLayout>
 
                     <LinearLayout
+                        android:id="@+id/widget_stat_books_cell"
                         android:layout_width="0dp"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
                         <TextView
                             android:id="@+id/widget_stat_books_year_value"
                             android:layout_width="match_parent"
-                            android:layout_height="0dp"
-                            android:layout_weight="3"
-                            android:gravity="bottom|center_horizontal"
+                            android:layout_height="20dp"
                             android:text="0"
                             android:textColor="#FFFFFF"
-                            android:textSize="20sp"
+                            android:textSize="15sp"
                             android:textStyle="bold"
                             android:fontFamily="sans-serif-medium"
                             android:maxLines="1"
                             android:includeFontPadding="false"
                             android:autoSizeTextType="uniform"
-                            android:autoSizeMinTextSize="11sp"
-                            android:autoSizeMaxTextSize="20sp"
+                            android:autoSizeMinTextSize="10sp"
+                            android:autoSizeMaxTextSize="15sp"
                             android:autoSizeStepGranularity="1sp" />
 
                         <TextView
+                            android:id="@+id/widget_stat_books_label"
                             android:layout_width="match_parent"
-                            android:layout_height="0dp"
-                            android:layout_weight="2"
-                            android:gravity="top|center_horizontal"
+                            android:layout_height="wrap_content"
                             android:text="Books this year"
                             android:textColor="#99FFFFFF"
-                            android:textSize="11sp"
+                            android:textSize="10sp"
                             android:maxLines="1"
-                            android:includeFontPadding="false"
-                            android:autoSizeTextType="uniform"
-                            android:autoSizeMinTextSize="8sp"
-                            android:autoSizeMaxTextSize="11sp"
-                            android:autoSizeStepGranularity="1sp" />
+                            android:ellipsize="end" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -208,8 +223,8 @@
                 android:id="@+id/widget_stats_bars_side"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="2"
-                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:layout_marginStart="12dp"
                 android:scaleType="fitCenter"
                 android:visibility="gone"
                 android:contentDescription="This week by day" />
@@ -219,11 +234,55 @@
             android:id="@+id/widget_stats_bars_below"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="4"
-            android:layout_marginTop="6dp"
+            android:layout_weight="1"
+            android:layout_marginTop="12dp"
             android:scaleType="fitCenter"
             android:visibility="gone"
             android:contentDescription="This week by day" />
+
+        <LinearLayout
+            android:id="@+id/widget_stats_goal_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/widget_stats_goal_ring"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:importantForAccessibility="no" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="10dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_stats_goal_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <TextView
+                    android:id="@+id/widget_stats_goal_progress"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 
+</FrameLayout>
 </FrameLayout>

@@ -1098,24 +1098,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
       stream.addListener(listener);
 
       final srcImage = await completer.future;
-      // Render at reduced size for performance (blur hides detail anyway)
-      const targetWidth = 200;
-      final aspect = srcImage.height / srcImage.width;
-      final targetHeight = (targetWidth * aspect).round();
-
-      final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, targetWidth.toDouble(), targetHeight.toDouble()));
-      final paint = Paint()
-        ..imageFilter = ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30, tileMode: TileMode.decal);
-      canvas.drawImageRect(
-        srcImage,
-        Rect.fromLTWH(0, 0, srcImage.width.toDouble(), srcImage.height.toDouble()),
-        Rect.fromLTWH(0, 0, targetWidth.toDouble(), targetHeight.toDouble()),
-        paint,
-      );
-      final picture = recorder.endRecording();
-      final blurred = await picture.toImage(targetWidth, targetHeight);
-      picture.dispose();
+      final blurred = await blurCoverImage(srcImage);
 
       final topLuminance = await topStripLuminance(blurred);
 
@@ -1603,32 +1586,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
                   end: Alignment.bottomCenter,
                   // Lighter scrim over the gradient/off backgrounds so the cover
                   // tint reads through; the blurred photo still needs the heavier one.
-                  colors: _cardBackground == 'blurred'
-                    ? (isDark
-                        ? [
-                            Colors.black.withValues(alpha: 0.3),
-                            Colors.black.withValues(alpha: 0.6),
-                            Colors.black.withValues(alpha: 0.85),
-                          ]
-                        : [
-                            Colors.white.withValues(alpha: 0.4),
-                            Colors.white.withValues(alpha: 0.7),
-                            Colors.white.withValues(alpha: 0.9),
-                          ])
-                    : _cardBackground == 'solid' || _cardBackground == 'tonal'
-                    // The solid shade is already as dark as it should be.
-                    ? const [Colors.transparent, Colors.transparent, Colors.transparent]
-                    : (isDark
-                        ? [
-                            Colors.black.withValues(alpha: 0.15),
-                            Colors.black.withValues(alpha: 0.4),
-                            Colors.black.withValues(alpha: 0.68),
-                          ]
-                        : [
-                            Colors.white.withValues(alpha: 0.25),
-                            Colors.white.withValues(alpha: 0.55),
-                            Colors.white.withValues(alpha: 0.8),
-                          ]),
+                  colors: cardScrimColors(_cardBackground, dark: isDark),
                 ),
               ),
             ),

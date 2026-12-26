@@ -181,6 +181,7 @@ class BackupService {
       'readAlongColor': await PlayerSettings.getReadAlongColor(),
       'readAlongMode': await PlayerSettings.getReadAlongMode(),
       'readAlongStyle': await PlayerSettings.getReadAlongStyle(),
+      'widgetColors': await PlayerSettings.getWidgetColors(),
       'readAlongAsReading': await PlayerSettings.getReadAlongAsReading(),
       'lyricsFontSize': await PlayerSettings.getLyricsFontSize(),
       'readAlongInReader': await PlayerSettings.getReadAlongInReader(),
@@ -786,6 +787,7 @@ class BackupService {
     if (s['readAlongColor'] is int) await PlayerSettings.setReadAlongColor(s['readAlongColor'] as int);
     if (s['readAlongMode'] is String) await PlayerSettings.setReadAlongMode(s['readAlongMode'] as String);
     if (s['readAlongStyle'] is String) await PlayerSettings.setReadAlongStyle(s['readAlongStyle'] as String);
+    if (s['widgetColors'] is String) await PlayerSettings.setWidgetColors(s['widgetColors'] as String);
     if (s['readAlongAsReading'] is bool) await PlayerSettings.setReadAlongAsReading(s['readAlongAsReading'] as bool);
     if (s['lyricsFontSize'] is num) await PlayerSettings.setLyricsFontSize((s['lyricsFontSize'] as num).toDouble());
     if (s['readAlongInReader'] is bool) await PlayerSettings.setReadAlongInReader(s['readAlongInReader'] as bool);

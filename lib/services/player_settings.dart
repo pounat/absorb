@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'narrated_books.dart';
 import 'scoped_prefs.dart';
 import '../utils/app_platform.dart';
+import '../utils/widget_options.dart';
 import '../widgets/card_button_config.dart';
 import '../widgets/reduce_motion.dart';
 
@@ -380,6 +381,18 @@ class PlayerSettings {
   static Future<void> setReadAlongStyle(String value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('readAlongStyle', value);
+  }
+
+  /// The colors of the black home screen widgets: 'black' or 'system'. Kept
+  /// for the phone rather than the account, like the widgets themselves.
+  static Future<String> getWidgetColors() async {
+    final prefs = await SharedPreferences.getInstance();
+    return widgetColorsValue(prefs.getString('widgetColors'));
+  }
+  static Future<void> setWidgetColors(String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('widgetColors', widgetColorsValue(value));
+    _notify();
   }
 
   /// Whether time spent reading along counts as reading instead of listening.

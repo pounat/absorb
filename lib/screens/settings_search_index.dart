@@ -124,6 +124,8 @@ List<SettingSearchEntry> settingsSearchEntries(
       if (AppPlatform.isAndroid) ...[
         SettingSearchEntry('Media Controls', l.sectionMediaControls, l.settingsDuckInterruptions, [l.settingsDuckInterruptionsOnSubtitle, l.settingsDuckInterruptionsOffSubtitle]),
         SettingSearchEntry('Media Controls', l.sectionMediaControls, l.speedBookmarkInControls, [l.speedBookmarkOnSubtitle, l.speedBookmarkOffSubtitle]),
+        if (!AppPlatform.isTv)
+          SettingSearchEntry('Media Controls', l.sectionMediaControls, l.homeScreenWidgets, [l.homeScreenWidgetsSubtitle, l.widgetSettingsContinueTitle, l.widgetSettingsStatsTitle]),
       ],
     ],
 

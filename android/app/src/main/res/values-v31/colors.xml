@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_system_surface">@android:color/system_neutral1_50</color>
+    <color name="widget_system_on_surface">@android:color/system_neutral1_900</color>
+    <color name="widget_system_on_surface_variant">@android:color/system_neutral2_700</color>
+    <color name="widget_system_accent">@android:color/system_accent1_600</color>
+    <color name="widget_system_on_accent">@android:color/system_accent1_0</color>
+    <color name="widget_system_track">@android:color/system_neutral2_200</color>
+</resources>

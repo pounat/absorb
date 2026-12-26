@@ -87,6 +87,7 @@ import '../widgets/sign_in_again.dart';
 import '../services/app_icon_service.dart';
 import '../widgets/app_icon_picker.dart';
 import 'bookorbit_library_visibility_screen.dart';
+import 'widget_settings_screen.dart';
 import '../widgets/cover_glow.dart';
 import '../widgets/absorbing_card_preview.dart';
 import '../utils/haptics.dart';
@@ -4398,6 +4399,21 @@ class SettingsScreenState extends State<SettingsScreen> {
           ],
         ],
       ),
+      if (AppPlatform.isAndroid && !AppPlatform.isTv)
+        SettingsGroup(
+          children: [
+            SettingsTile(
+              icon: Icons.widgets_outlined,
+              title: l.homeScreenWidgets,
+              subtitle: l.homeScreenWidgetsSubtitle,
+              trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const HomeWidgetsScreen()),
+              ),
+            ),
+          ],
+        ),
       // BookOrbit always casts through the phone, so there is nothing to pick.
       if (AppPlatform.isAndroid &&
           !AppPlatform.isTv &&
