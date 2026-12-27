@@ -2510,19 +2510,45 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     }
   }
 
-  Future<Map<String, dynamic>> _filterData(String libId) =>
-      _cached('filterdata:$libId', const Duration(minutes: 5), () => _loadFilterData(libId));
-
-  Future<Map<String, dynamic>> _loadFilterData(String libId) async {
-    final authors = (await _libraryAuthors(libId, const {}))['authors'] as List<dynamic>;
+  /// Every series by name, in one library or, with none given, in all the
+  /// user can see.
+  Future<List<Map<String, dynamic>>> _seriesList([String? libId]) async {
     final series = <Map<String, dynamic>>[];
     for (var page = 0; page < 30; page++) {
-      final res = await _boGet('/series', {'page': page, 'size': 100, 'sort': 'name', 'order': 'asc', 'libraryId': libId}) as Map<String, dynamic>;
+      final res = await _boGet('/series', {
+        'page': page,
+        'size': 100,
+        'sort': 'name',
+        'order': 'asc',
+        'libraryId': ?libId,
+      }) as Map<String, dynamic>;
       final items = (res['items'] as List<dynamic>? ?? const []).whereType<Map<String, dynamic>>().toList();
       series.addAll(items.map((s) => {'id': '${s['id']}', 'name': s['name'] ?? ''}));
       final total = (res['total'] as num?)?.toInt() ?? series.length;
       if (items.length < 100 || series.length >= total) break;
     }
+    return series;
+  }
+
+  /// Series, genre and tag names from every library the user can see, in
+  /// the shape of a library's filter data. For a Book Dock book, which is
+  /// in no library yet.
+  Future<Map<String, dynamic>> allLibrarySuggestions() =>
+      _cached('suggestions:all', const Duration(minutes: 5), () async {
+        final lists = await Future.wait<List<dynamic>>([
+          _seriesList(),
+          _entityNames('genre'),
+          _entityNames('tag'),
+        ]);
+        return {'series': lists[0], 'genres': lists[1], 'tags': lists[2]};
+      });
+
+  Future<Map<String, dynamic>> _filterData(String libId) =>
+      _cached('filterdata:$libId', const Duration(minutes: 5), () => _loadFilterData(libId));
+
+  Future<Map<String, dynamic>> _loadFilterData(String libId) async {
+    final authors = (await _libraryAuthors(libId, const {}))['authors'] as List<dynamic>;
+    final series = await _seriesList(libId);
     final lists = await Future.wait([
       _entityNames('genre'),
       _entityNames('tag'),
