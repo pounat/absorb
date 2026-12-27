@@ -52,6 +52,7 @@ const String _androidWidgetPackage = 'com.barnabas.absorb';
 const String _iOSWidgetName = 'NowPlayingWidget';
 const String _iOSArtWidgetName = 'NowPlayingArtWidget';
 const String _iOSStatsWidgetName = 'StatsWidget';
+const String _iOSContinueWidgetName = 'ContinueWidget';
 const String _appGroupId = 'group.com.barnabas.absorb';
 const Duration _statsThrottle = Duration(minutes: 15);
 
@@ -1142,6 +1143,9 @@ class HomeWidgetService {
       // A new book, or the spreading soak a step further.
       if (hasBook) WidgetLookService.instance.refresh();
       _scheduleBooksWrite();
+    } else if (AppPlatform.isIOS) {
+      await _saveWidgetText();
+      _scheduleBooksWrite();
     }
 
     await _updateAllWidgets();
@@ -1412,6 +1416,7 @@ class HomeWidgetService {
       await HomeWidget.updateWidget(iOSName: _iOSWidgetName);
       await HomeWidget.updateWidget(iOSName: _iOSArtWidgetName);
       await HomeWidget.updateWidget(iOSName: _iOSStatsWidgetName);
+      await HomeWidget.updateWidget(iOSName: _iOSContinueWidgetName);
     }
   }
 
@@ -1448,6 +1453,10 @@ class HomeWidgetService {
   }
 
   Future<void> _updateContinueWidget() async {
+    if (AppPlatform.isIOS) {
+      await HomeWidget.updateWidget(iOSName: _iOSContinueWidgetName);
+      return;
+    }
     if (!AppPlatform.isAndroid) return;
     await HomeWidget.updateWidget(
       name: _androidWidgetContinueName,
@@ -1455,10 +1464,11 @@ class HomeWidgetService {
     );
   }
 
-  /// The few words the Android widgets show, in the app's language. The
-  /// widgets fall back to English while this is missing.
+  /// The few words the Android widgets and the iPhone Continue widget show,
+  /// in the app's language. The widgets fall back to English while this is
+  /// missing.
   Future<void> _saveWidgetText() async {
-    if (!AppPlatform.isAndroid) return;
+    if (!AppPlatform.isAndroid && !AppPlatform.isIOS) return;
     final context = rootNavigatorKey.currentContext;
     final l = context == null ? null : AppLocalizations.of(context);
     if (l == null) return;
@@ -1924,7 +1934,7 @@ class HomeWidgetService {
   /// Saves the Continue widget's books soon, folding many calls into one.
   /// [now] saves straight away, for the app going to the background.
   void _scheduleBooksWrite({bool now = false}) {
-    if (!AppPlatform.isAndroid) return;
+    if (!AppPlatform.isAndroid && !AppPlatform.isIOS) return;
     // Joins the wait already running, so a steady stream of calls still saves.
     if (!now && _booksWait?.isActive == true) return;
     _booksWait?.cancel();
@@ -2020,7 +2030,8 @@ class HomeWidgetService {
 
     final withCovers = <WidgetBook>[];
     for (final b in books) {
-      withCovers.add(b.withCover(await _bookCoverPath(b.id, lib, api) ?? ''));
+      final cover = await _bookCoverPath(b.id, lib, api) ?? '';
+      withCovers.add(b.withCover(AppPlatform.isIOS ? await _coverInGroup(b.id, cover) : cover));
     }
     final sig = widgetBooksSignature(withCovers, liveKey: player.isPlaying ? liveKey : null);
     if (sig == _booksSig) return;
@@ -2064,6 +2075,30 @@ class HomeWidgetService {
     } catch (e) {
       debugPrint('[WidgetDebug] book cover failed for $itemId: $e');
       return null;
+    }
+  }
+
+  /// The iPhone widget can only read files in the App Group, so a cover kept
+  /// anywhere else is copied there. Empty when there is no readable copy.
+  Future<String> _coverInGroup(String itemId, String path) async {
+    final group = _groupContainerPath;
+    if (path.isEmpty || group == null) return '';
+    if (path.startsWith(group)) return path;
+    try {
+      final source = File(path);
+      if (!source.existsSync()) return '';
+      final name = path.split('/').last;
+      final dot = name.lastIndexOf('.');
+      final ext = dot > 0 && name.length - dot <= 6 ? name.substring(dot) : '.jpg';
+      final safeId = itemId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final copy = File('${(await _getCoverDirectory()).path}/book_$safeId$ext');
+      if (!copy.existsSync() || copy.lastModifiedSync().isBefore(source.lastModifiedSync())) {
+        await source.copy(copy.path);
+      }
+      return copy.path;
+    } catch (e) {
+      debugPrint('[WidgetDebug] cover copy failed for $itemId: $e');
+      return '';
     }
   }
 

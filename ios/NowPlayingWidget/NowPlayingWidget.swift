@@ -1158,5 +1158,6 @@ struct AbsorbWidgetBundle: WidgetBundle {
         AbsorbWidget()
         ArtNowPlayingWidget()
         StatsWidget()
+        ContinueWidget()
     }
 }
