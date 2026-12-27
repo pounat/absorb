@@ -193,6 +193,10 @@ class BoUser {
   final int libraryAccessCount;
   final String? provisioningMethod;
 
+  /// Whether a tag or genre rule hides books from them. False on a server
+  /// that doesn't say.
+  final bool hasContentFilters;
+
   const BoUser({
     required this.id,
     required this.username,
@@ -207,9 +211,12 @@ class BoUser {
     this.permissions = const {},
     this.libraryAccessCount = 0,
     this.provisioningMethod,
+    this.hasContentFilters = false,
   });
 
   bool get locked => lockedUntil != null && lockedUntil!.isAfter(DateTime.now());
+
+  bool get demoRestricted => permissions.contains('demo_restricted');
 
   /// Signed in through a single sign-on provider, so BookOrbit can't send
   /// it a password link.
@@ -229,6 +236,7 @@ class BoUser {
         permissions: _strings(j['permissions']),
         libraryAccessCount: _int(j['libraryAccessCount']),
         provisioningMethod: j['provisioningMethod'] as String?,
+        hasContentFilters: j['hasContentFilters'] == true,
       );
 }
 
@@ -308,6 +316,8 @@ const boPermissionGroups = [
     'library_delete_books',
     'library_merge_books',
     'library_generate_read_aloud',
+    'library_generate_story_guide',
+    'discover_external',
   ]),
   BoPermissionGroup('requests', [
     'book_request_access',
@@ -342,6 +352,111 @@ const boStandardPermissions = {
 };
 
 Set<String> get boAllPermissions => {for (final g in boPermissionGroups) ...g.permissions};
+
+/// Newer permissions and the feature a server announces once it has each.
+/// A server without the feature refuses the name, so it is neither offered
+/// nor sent.
+const boPermissionFeatures = {
+  'library_generate_story_guide': 'story-guides',
+  'discover_external': 'discover',
+};
+
+Set<String> boUnknownPermissions(Set<String> features) => {
+      for (final e in boPermissionFeatures.entries)
+        if (!features.contains(e.value)) e.key,
+    };
+
+/// Permissions that take something away. BookOrbit shows them under
+/// Restrictions and its presets leave them as they are.
+const boRestrictionPermissions = {'demo_restricted'};
+
+/// A tag or genre, by the id BookOrbit stores it under.
+class BoNamedItem {
+  final int id;
+  final String name;
+  const BoNamedItem(this.id, this.name);
+
+  /// Entries without a number id are skipped: they can't be saved.
+  static List<BoNamedItem> listFrom(Object? v) => [
+        for (final e in (v is List ? v : const []).whereType<Map>())
+          if (e['id'] is num) BoNamedItem((e['id'] as num).toInt(), '${e['name'] ?? ''}'),
+      ];
+
+  @override
+  bool operator ==(Object other) => other is BoNamedItem && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+}
+
+/// Which books a user may see, by tag and genre. [seeOwnRequestedBooks] is
+/// null on a server from before 2.9, which has no such setting.
+class BoContentFilters {
+  final List<BoNamedItem> includeTags;
+  final List<BoNamedItem> excludeTags;
+  final List<BoNamedItem> includeGenres;
+  final List<BoNamedItem> excludeGenres;
+  final bool? seeOwnRequestedBooks;
+
+  const BoContentFilters({
+    this.includeTags = const [],
+    this.excludeTags = const [],
+    this.includeGenres = const [],
+    this.excludeGenres = const [],
+    this.seeOwnRequestedBooks,
+  });
+
+  factory BoContentFilters.fromJson(Map<String, dynamic> j) => BoContentFilters(
+        includeTags: BoNamedItem.listFrom(j['includeTags']),
+        excludeTags: BoNamedItem.listFrom(j['excludeTags']),
+        includeGenres: BoNamedItem.listFrom(j['includeGenres']),
+        excludeGenres: BoNamedItem.listFrom(j['excludeGenres']),
+        seeOwnRequestedBooks: j['seeOwnRequestedBooks'] is bool ? j['seeOwnRequestedBooks'] as bool : null,
+      );
+
+  bool get hasRules =>
+      includeTags.isNotEmpty || excludeTags.isNotEmpty || includeGenres.isNotEmpty || excludeGenres.isNotEmpty;
+
+  /// What turning the limits off leaves: no rules, and requested books no
+  /// longer let through.
+  BoContentFilters cleared() =>
+      BoContentFilters(seeOwnRequestedBooks: seeOwnRequestedBooks == null ? null : false);
+
+  BoContentFilters copyWith({
+    List<BoNamedItem>? includeTags,
+    List<BoNamedItem>? excludeTags,
+    List<BoNamedItem>? includeGenres,
+    List<BoNamedItem>? excludeGenres,
+    bool? seeOwnRequestedBooks,
+  }) =>
+      BoContentFilters(
+        includeTags: includeTags ?? this.includeTags,
+        excludeTags: excludeTags ?? this.excludeTags,
+        includeGenres: includeGenres ?? this.includeGenres,
+        excludeGenres: excludeGenres ?? this.excludeGenres,
+        seeOwnRequestedBooks: seeOwnRequestedBooks ?? this.seeOwnRequestedBooks,
+      );
+
+  /// Same rules in any order, so only a real change counts.
+  bool sameAs(BoContentFilters o) {
+    String ids(List<BoNamedItem> items) => (items.map((i) => i.id).toList()..sort()).join('.');
+    return ids(includeTags) == ids(o.includeTags) &&
+        ids(excludeTags) == ids(o.excludeTags) &&
+        ids(includeGenres) == ids(o.includeGenres) &&
+        ids(excludeGenres) == ids(o.excludeGenres) &&
+        (seeOwnRequestedBooks ?? false) == (o.seeOwnRequestedBooks ?? false);
+  }
+
+  /// The server replaces every rule with these. Older servers refuse a field
+  /// they don't know, so the requested-books setting goes only when known.
+  Map<String, dynamic> toJson() => {
+        'includeTagIds': [for (final i in includeTags) i.id],
+        'excludeTagIds': [for (final i in excludeTags) i.id],
+        'includeGenreIds': [for (final i in includeGenres) i.id],
+        'excludeGenreIds': [for (final i in excludeGenres) i.id],
+        'seeOwnRequestedBooks': ?seeOwnRequestedBooks,
+      };
+}
 
 /// Requests that need others, added the way BookOrbit adds them itself.
 Set<String> boWithRequiredPermissions(Set<String> picked) {

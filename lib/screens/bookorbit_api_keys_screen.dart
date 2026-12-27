@@ -130,8 +130,11 @@ class _BookOrbitApiKeysScreenState extends State<BookOrbitApiKeysScreen> {
     final settings = _settings;
     if (api == null || settings == null) return;
     final owner = _owner(context.read<AuthProvider>());
+    final unknown = await api.adminUnknownPermissions();
+    if (!mounted) return;
     final request = await showBoApiKeyCreateSheet(
       context,
+      unknownPermissions: unknown,
       ownerPermissions: owner.permissions,
       ownerIsSuperuser: owner.superuser,
       libraries: _libraries,
@@ -542,12 +545,15 @@ Future<BoApiKeyRequest?> showBoApiKeyCreateSheet(
   required bool ownerIsSuperuser,
   required List<BoLibrary> libraries,
   required BoApiKeySettings settings,
+  Set<String> unknownPermissions = const {},
   String? forUser,
 }) {
   final l = AppLocalizations.of(context)!;
   final cs = Theme.of(context).colorScheme;
   final tt = Theme.of(context).textTheme;
-  final grantable = ownerIsSuperuser ? boApiKeyGrantable(boAllPermissions) : boApiKeyGrantable(ownerPermissions);
+  final grantable = ownerIsSuperuser
+      ? boApiKeyGrantable(boAllPermissions.difference(unknownPermissions))
+      : boApiKeyGrantable(ownerPermissions);
   final choices = boApiKeyExpiryChoices(settings.maxLifetimeDays);
   final name = TextEditingController();
   var write = true;

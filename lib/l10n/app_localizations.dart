@@ -22373,6 +22373,150 @@ abstract class AppLocalizations {
   /// **'The libraries this person can see.'**
   String get boUserLibrariesHint;
 
+  /// No description provided for @boUserRestrictions.
+  ///
+  /// In en, this message translates to:
+  /// **'Restrictions'**
+  String get boUserRestrictions;
+
+  /// No description provided for @boUserLimitBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit which books they see'**
+  String get boUserLimitBooks;
+
+  /// No description provided for @boUserLimitBooksSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show or hide books by tag or genre'**
+  String get boUserLimitBooksSubtitle;
+
+  /// No description provided for @boUserLimitOff.
+  ///
+  /// In en, this message translates to:
+  /// **'They can see every book in their libraries.'**
+  String get boUserLimitOff;
+
+  /// No description provided for @boUserLimitAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrators see every book, so book limits don\'t apply to them.'**
+  String get boUserLimitAdmin;
+
+  /// No description provided for @boUserLimitAfterCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Book limits can be set once the user is created.'**
+  String get boUserLimitAfterCreate;
+
+  /// No description provided for @boUserLimitLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this user\'s book limits.'**
+  String get boUserLimitLoadFailed;
+
+  /// No description provided for @boUserLimitOnlyTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Only show books with these tags'**
+  String get boUserLimitOnlyTags;
+
+  /// No description provided for @boUserLimitHideTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide books with these tags'**
+  String get boUserLimitHideTags;
+
+  /// No description provided for @boUserLimitOnlyGenres.
+  ///
+  /// In en, this message translates to:
+  /// **'Only show books with these genres'**
+  String get boUserLimitOnlyGenres;
+
+  /// No description provided for @boUserLimitHideGenres.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide books with these genres'**
+  String get boUserLimitHideGenres;
+
+  /// No description provided for @boUserLimitHowTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Type in a box to search this server\'s tags or genres, then tap one to add it. Add as many as you need.'**
+  String get boUserLimitHowTo;
+
+  /// No description provided for @boPickerNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on the server matches that.'**
+  String get boPickerNoMatch;
+
+  /// No description provided for @boPickerAllAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Every match is already added.'**
+  String get boPickerAllAdded;
+
+  /// No description provided for @boPickerSearchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t search. Check the connection and try again.'**
+  String get boPickerSearchFailed;
+
+  /// No description provided for @boUserLimitSearchTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Search tags'**
+  String get boUserLimitSearchTags;
+
+  /// No description provided for @boUserLimitSearchGenres.
+  ///
+  /// In en, this message translates to:
+  /// **'Search genres'**
+  String get boUserLimitSearchGenres;
+
+  /// No description provided for @boUserLimitSeeRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Let them see books they asked for'**
+  String get boUserLimitSeeRequested;
+
+  /// No description provided for @boUserLimitSeeRequestedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A book added from their own request shows up even if these limits would hide it.'**
+  String get boUserLimitSeeRequestedSubtitle;
+
+  /// No description provided for @boUserLimitsPartlySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other changes saved, but the book limits didn\'t. {reason}'**
+  String boUserLimitsPartlySaved(String reason);
+
+  /// No description provided for @boUserDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo account'**
+  String get boUserDemo;
+
+  /// No description provided for @boUserDemoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps this account to BookOrbit\'s limited demo mode'**
+  String get boUserDemoSubtitle;
+
+  /// No description provided for @boUserBadgeLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Limited books'**
+  String get boUserBadgeLimited;
+
+  /// No description provided for @boUserBadgeDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo'**
+  String get boUserBadgeDemo;
+
   /// No description provided for @boUserPasswordLink.
   ///
   /// In en, this message translates to:
@@ -26296,6 +26440,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Generate read-aloud books'**
   String get boPermLibraryGenerateReadAloud;
+
+  /// No description provided for @boPermLibraryGenerateStoryGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Build story guides'**
+  String get boPermLibraryGenerateStoryGuide;
+
+  /// No description provided for @boPermDiscoverExternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover books beyond the library'**
+  String get boPermDiscoverExternal;
 
   /// No description provided for @boPermApiKeys.
   ///
