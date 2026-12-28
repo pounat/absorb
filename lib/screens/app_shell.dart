@@ -105,6 +105,7 @@ import '../widgets/update_dialog.dart';
 import '../widgets/overlay_toast.dart';
 import '../widgets/announcement_popup.dart';
 import '../services/companion_reading.dart';
+import '../services/companion_service.dart';
 import '../widgets/tints.dart';
 import '../utils/app_platform.dart';
 import '../utils/desktop_right_click.dart';
@@ -869,6 +870,7 @@ class _AppShellState extends State<AppShell>
     final account = _announcementKey(auth);
     if (account == _announcementAccount) return;
     _announcementAccount = account;
+    CompanionService.instance.lookAgain();
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) _companionRound();
     });

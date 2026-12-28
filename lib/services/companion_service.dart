@@ -64,11 +64,20 @@ class CompanionService {
   @visibleForTesting
   static http.Client? testClient;
 
+  @visibleForTesting
+  static DateTime Function()? testNow;
+
+  static DateTime _now() => testNow?.call() ?? DateTime.now();
+
   /// The header every companion answer carries. A plain 404 without it came
   /// from something else at that address.
   static const answerHeader = 'x-absorb-companion';
 
   static const _missingFor = Duration(minutes: 2);
+
+  // A server that has said twice in a row that it has no companion is asked
+  // far less often.
+  static const _noneFor = Duration(minutes: 30);
 
   // An admin can switch a service on or off at any time, so what a companion
   // offers is asked again now and then.
@@ -76,6 +85,15 @@ class CompanionService {
 
   final _found = <String, ({CompanionInfo info, DateTime at})>{};
   final _missing = <String, DateTime>{};
+  final _saidNone = <String, int>{};
+  final _everFound = <String>{};
+
+  /// Asks again at the next look, for the moments a companion is most
+  /// likely to have just appeared.
+  void lookAgain() {
+    _missing.clear();
+    _saidNone.clear();
+  }
 
   /// Moves when a companion is found to offer something different from the
   /// last time it was asked, so a page built on what it offers can catch up
@@ -164,17 +182,27 @@ class CompanionService {
     final key = base.toString();
     if (!fresh) {
       final known = _found[key];
-      if (known != null && DateTime.now().difference(known.at) < _foundFor) return known.info;
+      if (known != null && _now().difference(known.at) < _foundFor) return known.info;
       final missed = _missing[key];
-      if (missed != null && DateTime.now().difference(missed) < _missingFor) return null;
+      if (missed != null) {
+        final wait = (_saidNone[key] ?? 0) >= 2 ? _noneFor : _missingFor;
+        if (_now().difference(missed) < wait) return null;
+      }
     }
-    final info = await _ask(base, headers);
+    final (:info, :saidNone) = await _ask(base, headers);
     if (info == null) {
       _found.remove(key);
-      _missing[key] = DateTime.now();
+      _missing[key] = _now();
+      // Only a clear answer counts, and never for a companion seen earlier:
+      // one that cannot be reached for a moment is asked again soon.
+      if (saidNone && !_everFound.contains(key)) {
+        _saidNone[key] = (_saidNone[key] ?? 0) + 1;
+      }
     } else {
       _missing.remove(key);
-      _found[key] = (info: info, at: DateTime.now());
+      _saidNone.remove(key);
+      _everFound.add(key);
+      _found[key] = (info: info, at: _now());
     }
     final offer = info == null ? '' : (info.features.toList()..sort()).join(',');
     final before = _lastOffer[key];
@@ -338,7 +366,9 @@ class CompanionService {
     }
   }
 
-  Future<CompanionInfo?> _ask(Uri base, Map<String, String> headers) async {
+  /// [saidNone] is true when the address answered and it was not a
+  /// companion, as against not answering at all.
+  Future<({CompanionInfo? info, bool saidNone})> _ask(Uri base, Map<String, String> headers) async {
     final uri = base.resolve('capabilities');
     // Only the headers a reverse proxy in front may want. The sign-in stays
     // home: this question is not about anyone in particular.
@@ -346,26 +376,31 @@ class CompanionService {
       for (final e in headers.entries)
         if (e.key.toLowerCase() != 'authorization') e.key: e.value,
     };
+    var answered = false;
     try {
       final c = testClient;
       final resp = await (c != null ? c.get(uri, headers: sent) : http.get(uri, headers: sent))
           .timeout(const Duration(seconds: 8));
       // A server with no companion can answer any address with its own page,
       // so a 200 alone proves nothing.
-      if (resp.statusCode != 200) return null;
+      if (resp.statusCode != 200) return (info: null, saidNone: resp.statusCode < 500);
+      answered = true;
       final body = jsonDecode(utf8.decode(resp.bodyBytes));
-      if (body is! Map || body['name'] != 'absorb-companion') return null;
+      if (body is! Map || body['name'] != 'absorb-companion') return (info: null, saidNone: true);
       final api = (body['api'] as num?)?.toInt() ?? 0;
-      if (api < 1) return null;
-      return CompanionInfo(
-        base: base,
-        api: api,
-        features: {for (final f in (body['features'] as List? ?? const [])) '$f'},
-        version: body['version'] is String && (body['version'] as String).isNotEmpty ? body['version'] as String : null,
+      if (api < 1) return (info: null, saidNone: true);
+      return (
+        info: CompanionInfo(
+          base: base,
+          api: api,
+          features: {for (final f in (body['features'] as List? ?? const [])) '$f'},
+          version: body['version'] is String && (body['version'] as String).isNotEmpty ? body['version'] as String : null,
+        ),
+        saidNone: false,
       );
     } catch (e) {
       debugPrint('[Companion] none at $uri: ${e.runtimeType}');
-      return null;
+      return (info: null, saidNone: answered);
     }
   }
 }

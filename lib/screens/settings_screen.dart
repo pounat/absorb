@@ -730,6 +730,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     _loadBookRequests();
     _loadTitleOrderOffered();
     _loadAdminIssueCount();
+    CompanionService.instance.lookAgain();
     _loadCompanionAdmin();
     CompanionService.instance.offeringChanged.addListener(_loadCompanionAdmin);
     CompanionService.instance.keyRefusalChanged.addListener(_onCompanionKeyRefusal);
