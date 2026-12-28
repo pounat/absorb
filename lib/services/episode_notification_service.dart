@@ -279,7 +279,7 @@ Future<void> _checkAndNotify({bool inApp = false}) async {
 
   final subscribed = await ScopedPrefs.getStringList('subscribed_podcasts');
   final backend = ServerBackend.loadActive(await SharedPreferences.getInstance());
-  if (subscribed.isEmpty && !backend.isBookOrbit) return;
+  if (backend.isAudnext || (subscribed.isEmpty && !backend.isBookOrbit)) return;
 
   final api = await _buildApiService();
   if (api == null) return;

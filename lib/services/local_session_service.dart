@@ -389,7 +389,7 @@ class LocalSessionService {
   /// Replay queued sessions (plus the in-progress active session) to the
   /// server. Called on reconnect / manual-offline-off.
   Future<void> flushPending({required ApiService api}) async {
-    if (_flushing) return;
+    if (api.isAudnext || _flushing) return;
     _flushing = true;
     try {
       await _loadActive();

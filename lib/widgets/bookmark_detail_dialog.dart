@@ -95,6 +95,7 @@ class _BookmarkDetailSheetState extends State<BookmarkDetailSheet> {
       ..clipLength = const Duration(seconds: 60)
       ..addListener(_onPreview);
     _loadDisplaySpeed();
+    if (widget.api?.isAudnext == true) return;
     PlayerSettings.getTranscriptionEnabled().then((on) {
       if (mounted && on) setState(() => _transcriptionOn = true);
     });
@@ -684,7 +685,7 @@ class _BookmarkDetailSheetState extends State<BookmarkDetailSheet> {
               _nudgeBtn('+5', _saving ? null : () => _nudge(5 * _displaySpeed)),
             ]),
             const SizedBox(height: 4),
-            Center(
+            if (widget.api?.isAudnext != true) Center(
               child: TextButton.icon(
                 icon: _preview.isLoading
                     ? const SizedBox(
@@ -699,7 +700,7 @@ class _BookmarkDetailSheetState extends State<BookmarkDetailSheet> {
             ),
             const SizedBox(height: 8),
             // A clip saves through the system's file screen, which TVs lack.
-            if (!AppPlatform.lacksPhonePlugins && !AppPlatform.isTv) ...[
+            if (widget.api?.isAudnext != true && !AppPlatform.lacksPhonePlugins && !AppPlatform.isTv) ...[
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(

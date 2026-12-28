@@ -9,6 +9,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'overlay_toast.dart';
+import 'audnext_tracks.dart';
 import 'narration_download_dialog.dart';
 import '../services/media_overlay.dart';
 import '../services/narration_service.dart';
@@ -303,6 +304,32 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
   // What the top of the card has shown, so only a first time is animated.
   final _arrived = <String>{};
   bool _bookmarksExpanded = false;
+  bool _savingFavorite = false;
+
+  bool _canDownload(AuthProvider auth, LibraryProvider lib) =>
+      !AppPlatform.lacksDownloads && (!auth.isAudnext ||
+          DownloadService().hasSavedCopy(widget.itemId) ||
+          (!lib.isOffline && _item?['audnext']?['downloadable'] == true));
+
+  Future<void> _toggleFavorite(AuthProvider auth, LibraryProvider lib) async {
+    final api = auth.apiService;
+    final data = _item?['audnext'];
+    if (api is! AudnextApiService || data == null || _savingFavorite) return;
+    final l = AppLocalizations.of(context)!;
+    setState(() => _savingFavorite = true);
+    try {
+      final value = await api.favorite(widget.itemId, data['favorite'] != true);
+      if (!mounted) return;
+      setState(() => _item!['audnext']['favorite'] = value);
+      unawaited(lib.refresh());
+    } catch (_) {
+      if (mounted) showOverlayToast(context, l.failedToUpdateCheckConnection,
+          icon: Icons.error_outline_rounded);
+    } finally {
+      if (mounted) setState(() => _savingFavorite = false);
+    }
+  }
+
   BookmarkPreviewPlayer? _preview;
   bool? _loggedPreviewVisible;
   List<Bookmark> _bookmarks = [];
@@ -979,7 +1006,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     // grace means an accidental tap-and-close doesn't hide it forever. Check
     // the override-aware progress fraction too - the server currentTime can
     // lag local playback.
-    final showPreview = !isEbookOnly && !isFinished && currentTime < 60 &&
+    final showPreview = !auth.isAudnext && !isEbookOnly && !isFinished && currentTime < 60 &&
         progress * duration < 60 && duration > 0;
     // Deduped on the value so this fires once per change, not once per rebuild.
     // "I don't have a preview button" needs the inputs, not just the outcome.
@@ -1309,6 +1336,9 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             final showFill = fetching || (!needsDownload && progress > 0 && !isFinished);
             // Offline with nothing to play: only the ebook may be on the
             // phone, and the Read button below still works.
+            if (auth.isAudnext && _item?['audnext']?['playable'] == false) {
+              return Center(child: Text(l.audnextNoPlayback, textAlign: TextAlign.center));
+            }
             if (lib.isOffline &&
                 !showAbsorbingState &&
                 !DownloadService().isDownloaded(widget.itemId)) {
@@ -1554,8 +1584,19 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       final saved = ebookCopy && DownloadService().isDownloaded(widget.itemId);
       final syncing = ReadListenSync.instance.syncing.value.containsKey(widget.itemId);
       final previewing = _preview?.isPlaying ?? false;
+      final favorite = _item?['audnext']?['favorite'] == true;
+      final api = auth.apiService;
       return ActionTileRows(items: [
         if (download != null) download,
+        if (auth.isAudnext)
+          ActionPillData(
+            icon: favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            label: favorite ? l.audnextRemoveFavorite : l.audnextAddFavorite,
+            tint: favorite ? accent : null,
+            busy: _savingFavorite,
+            enabled: !_savingFavorite && !lib.isOffline && !_shortCopy,
+            onTap: () => _toggleFavorite(auth, lib),
+          ),
         if (ebookCopy)
           ActionPillData(
             id: 'ebook',
@@ -1586,6 +1627,13 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             enabled: !syncing,
             onTap: () => ReadListenSync.instance.syncNow(widget.itemId),
           ),
+        if (api is AudnextApiService && api.supportsTrackFavorites && !lib.isOffline)
+          ActionPillData(
+            icon: Icons.queue_music_rounded,
+            label: l.tracks,
+            enabled: !lib.isOffline,
+            onTap: () => showAudnextTracks(context, api, itemId: widget.itemId),
+          ),
         if (showPreview)
           ActionPillData(
             id: 'preview',
@@ -1605,7 +1653,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     }
     final options = ListenableBuilder(
       listenable: Listenable.merge([DownloadService(), ReadListenSync.instance.syncing]),
-      builder: (context, _) => isEbookOnly || AppPlatform.lacksDownloads
+      builder: (context, _) => isEbookOnly || !_canDownload(auth, lib)
           ? tiles(null)
           : DownloadWideButton(
               itemId: widget.itemId,
@@ -2245,7 +2293,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         else if (!isEbookOnly)
           Row(children: [
             Expanded(child: _quickAbsorbButton(context, cs, tt, auth, accent, onAccent, title, authorName, duration, chapters, isFinished, progress)),
-            if (!AppPlatform.lacksDownloads) ...[
+            if (_canDownload(auth, lib)) ...[
               const SizedBox(width: 10),
               Expanded(child: DownloadWideButton(itemId: widget.itemId, coverUrl: _coverUrl, title: title, author: authorName, accent: accent)),
             ],
@@ -2310,7 +2358,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           });
         // BookOrbit has no playlists; its collections are personal, so
         // everyone gets Add to Collection there instead.
-        if (!lib.isOffline && !auth.isBookOrbit) {
+        if (!lib.isOffline && !auth.isBookOrbit && !auth.isAudnext) {
           add(Icons.playlist_add_rounded, l.addToPlaylist, () => PlaylistPickerSheet.show(context, widget.itemId));
         }
         if (!includeOpenDetails && !lib.isOffline) {
@@ -2345,7 +2393,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         }
         final listened = !isEbookOnly && (progress > 0 || isFinished);
         final read = lib.getEbookProgress(widget.itemId) > 0 || (isEbookOnly && (progress > 0 || isFinished));
-        if (listened || read) {
+        if (!auth.isAudnext && (listened || read)) {
           add(Icons.restart_alt_rounded, l.resetProgress,
             () => _resetProgress(context, auth, duration, listened: listened, read: read));
         }
@@ -2354,7 +2402,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           add(Icons.playlist_remove_rounded, reading ? l.removeFromContinueReading : l.removeFromContinueListening,
             () => _removeFromContinueListening(context, auth, lib, reading: reading));
         }
-        if (continueSeriesId != null && !lib.isOffline) {
+        if (!auth.isAudnext && continueSeriesId != null && !lib.isOffline) {
           add(Icons.bookmark_remove_rounded, l.removeSeriesFromContinueSeries, () => _removeSeriesFromContinueSeries(context, auth, lib, continueSeriesId));
         }
         if (auth.apiService != null && !lib.isOffline) {
@@ -2371,7 +2419,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           add(Icons.edit_rounded, l.edit, () => _openEditPage(auth, title, isEbookOnly));
         }
         final item = _item;
-        if (item != null) {
+        if (item != null && !auth.isAudnext) {
           add(Icons.info_outline_rounded, l.fileInfoTitle, () => showBookFilesSheet(context, item, onFilesChanged: _filesChanged));
         }
         if (auth.canDelete && !lib.isOffline) {
@@ -3950,6 +3998,12 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
   /// [startTime] plays from there instead of the saved position (a chapter
   /// tapped in the list); on the live session it is a seek.
   Future<void> _startAbsorb(BuildContext context, {required AuthProvider auth, required String title, required String author, required String? coverUrl, required double duration, required List<dynamic> chapters, double? startTime}) async {
+    if (auth.isAudnext && _item?['audnext']?['playable'] == false) {
+      if (mounted) setState(() => _isAbsorbing = false);
+      showOverlayToast(context, AppLocalizations.of(context)!.audnextNoPlayback,
+          icon: Icons.lock_outline_rounded);
+      return;
+    }
     // An Audiobookshelf narrated EPUB that can't stream right now plays once
     // its narration is downloaded: asked first, with the reason.
     if (_needsNarrationDownload(auth)) {
@@ -4108,7 +4162,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(w.markAsFullyAbsorbedQuestion),
-        content: Text(l.markAsFullyAbsorbedContent),
+        content: Text(auth.isAudnext ? l.audnextCompletionHint : l.markAsFullyAbsorbedContent),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(w.fullyAbsorbAction)),
@@ -4119,6 +4173,17 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     final api = auth.apiService;
     if (api == null) return;
     final player = AudioPlayerService();
+    if (api.isAudnext) {
+      // Completion is independent of playback. Save the revisioned change
+      // first, and let the player close its branch normally.
+      if (!await api.updateProgress(widget.itemId, currentTime: duration,
+          duration: duration, isFinished: true)) {
+        if (context.mounted) showOverlayToast(context, l.failedToUpdateCheckConnection,
+            icon: Icons.error_outline_rounded);
+        return;
+      }
+      if (player.currentItemId == widget.itemId) await player.stop();
+    }
     // Mark finished locally first so the card updates immediately
     // when the player stops (which triggers the expanded card to pop)
     if (context.mounted) {
@@ -4126,8 +4191,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     }
     if (player.currentItemId == widget.itemId) await player.stopWithoutSaving();
     try {
-      await api.markFinished(widget.itemId, duration);
-      await ProgressSyncService().deleteLocal(widget.itemId);
+      if (!api.isAudnext) await api.markFinished(widget.itemId, duration);
+      if (!api.isAudnext) await ProgressSyncService().deleteLocal(widget.itemId);
       if (context.mounted) {
         final lib = context.read<LibraryProvider>();
         await _loadItem();
@@ -4139,6 +4204,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
         }
       }
     } catch (_) {
+      if (api.isAudnext) return;
       await ProgressSyncService().saveFinishedOffline(widget.itemId, duration);
       if (context.mounted) {
         showOverlayToast(context, l.markedFinishedWillSync, icon: Icons.cloud_off_rounded);
@@ -4152,7 +4218,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l.markAsNotFinishedQuestion),
-        content: Text(l.markAsNotFinishedContent),
+        content: Text(auth.isAudnext ? l.audnextCompletionHint : l.markAsNotFinishedContent),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l.unmark)),

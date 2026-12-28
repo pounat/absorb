@@ -52,7 +52,7 @@ class ScopedPrefs {
     int copied = 0;
     for (final key in prefs.getKeys()) {
       // Skip keys that already have a scope prefix (contain ':')
-      if (key.contains(':')) continue;
+      if (key.contains(':') || key.startsWith('audnext.')) continue;
       // Skip known global keys
       if (_globalKeys.contains(key)) continue;
       // Skip Flutter framework keys

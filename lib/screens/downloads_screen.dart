@@ -44,7 +44,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   }
 
   Future<void> _load() async {
-    final items = DownloadService().downloadedItems;
+    final items = DownloadService().storedItems;
     final sizes = <String, int>{};
     for (final item in items) {
       sizes[item.itemId] = DownloadService().getItemFileSize(item.itemId);
@@ -178,7 +178,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final activeLibId = lib.selectedLibraryId;
     final shouldFilter = !lib.isOffline && !_mergeLibraries && activeLibId != null;
     final ds = DownloadService();
-    final completed = ds.downloadedItems;
+    final completed = ds.storedItems;
     final downloadedIds = completed.map((d) => d.itemId).toSet();
     final all = [...completed, ...ds.keptEbooks.where((e) => !downloadedIds.contains(e.itemId))];
     if (!shouldFilter) return all;
@@ -224,7 +224,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     if (confirmed != true || !mounted) return;
 
     final ds = DownloadService();
-    final downloadedIds = ds.downloadedItems.map((d) => d.itemId).toSet();
+    final downloadedIds = ds.storedItems.map((d) => d.itemId).toSet();
     for (final itemId in _selected.toList()) {
       if (downloadedIds.contains(itemId)) {
         await ds.deleteDownload(itemId, byUser: true);
@@ -321,7 +321,17 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   /// started offline stuck in a book library.
   Future<void> _play(DownloadInfo info) async {
     final api = context.read<AuthProvider>().apiService;
-    if (api == null || info.localPaths.isEmpty) return;
+    if (api == null || (!api.isAudnext && info.localPaths.isEmpty)) return;
+    if (DownloadService().interrupted(info.itemId)) {
+      final error = await DownloadService().downloadItem(
+        api: api, itemId: info.itemId, title: info.title ?? '',
+        author: info.author, libraryId: info.libraryId,
+      );
+      if (!mounted) return;
+      if (error != null) showErrorToast(context, error);
+      await _load();
+      return;
+    }
     debugPrint(
         '[Downloads] Play ${info.itemId} from the downloads list (library=${info.libraryId})');
     final isEpisode = info.itemId.length > 36;
@@ -456,7 +466,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
 
                         final active = filterByLibrary(ds.activeDownloads);
                         final queued = filterByLibrary(ds.queuedDownloads);
-                        final completed = filterByLibrary(ds.downloadedItems);
+                        final completed = filterByLibrary(ds.storedItems);
                         final downloadedIds = completed.map((d) => d.itemId).toSet();
                         final ebooks = filterByLibrary(ds.keptEbooks)
                             .where((e) => !downloadedIds.contains(e.itemId))
@@ -538,13 +548,16 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                               for (final info in completed)
                                 _DownloadCard(
                                   info: info,
-                                  fileSize: _fileSizes[info.itemId] ?? 0,
+                                  fileSize: _fileSizes[info.itemId] ?? ds.getItemFileSize(info.itemId),
                                   cs: cs,
                                   tt: tt,
                                   selecting: _selecting,
                                   isSelected: _selected.contains(info.itemId),
                                   onToggle: () => _toggleSelect(info.itemId),
                                   onPlay: () => _play(info),
+                                  playIcon: ds.interrupted(info.itemId)
+                                      ? Icons.refresh_rounded : Icons.play_circle_outline_rounded,
+                                  playTooltip: ds.interrupted(info.itemId) ? l.retry : null,
                                   onLongPress: () => _enterSelection(info.itemId),
                                   onDelete: () => _deleteSingle(info),
                                   formatBytes: _formatBytes,
@@ -728,6 +741,10 @@ class _DownloadCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                      if (info.status == DownloadStatus.error)
+                        Text(DownloadService().interrupted(info.itemId)
+                            ? l.audnextInterrupted : l.audnextCheckDownload,
+                            style: tt.bodySmall?.copyWith(color: cs.error)),
                       if (fileSize > 0)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),

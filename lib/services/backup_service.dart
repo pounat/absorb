@@ -9,6 +9,7 @@ import 'audio_player_service.dart';
 import 'reader_font_service.dart';
 import 'saved_words.dart';
 import 'scoped_prefs.dart';
+import 'server_backend.dart';
 import 'sleep_timer_service.dart';
 import 'user_account_service.dart';
 
@@ -468,9 +469,10 @@ class BackupService {
     if (includeAccounts) {
       accounts = UserAccountService()
           .accounts
+          .where((a) => !a.backend.isAudnext) // Device-local Keychain / Keystore reference
           .map((a) => a.toJson())
           .toList();
-      final headersJson = prefs.getString('custom_headers');
+      final headersJson = ServerBackend.active.isAudnext ? null : prefs.getString('custom_headers');
       if (headersJson != null) {
         try {
           customHeaders = Map<String, String>.from(jsonDecode(headersJson) as Map);

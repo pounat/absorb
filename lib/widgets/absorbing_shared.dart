@@ -272,7 +272,7 @@ class _DownloadWideButtonState extends State<DownloadWideButton> {
     final dl = _dl;
     if (dl == null) return const SizedBox.shrink();
     final downloading = dl.isDownloading(widget.itemId);
-    final downloaded = dl.isDownloaded(widget.itemId);
+    final downloaded = dl.hasSavedCopy(widget.itemId);
     final progress = dl.downloadProgress(widget.itemId);
     final l = AppLocalizations.of(context)!;
 
@@ -281,9 +281,13 @@ class _DownloadWideButtonState extends State<DownloadWideButton> {
     final IconData icon;
     final String label;
     final Color color;
-    if (downloaded) {
+    if (downloaded && !dl.isDownloaded(widget.itemId)) {
+      icon = Icons.cloud_off_rounded;
+      label = l.remove;
+      color = Theme.of(context).colorScheme.onSurfaceVariant;
+    } else if (downloaded) {
       icon = Icons.download_done_rounded;
-      label = l.saved;
+      label = context.read<AuthProvider>().isAudnext ? l.bookCardSaved : l.saved;
       color = dlGreen;
     } else if (downloading) {
       icon = Icons.downloading_rounded;
@@ -350,7 +354,7 @@ class _DownloadWideButtonState extends State<DownloadWideButton> {
     final api = auth.apiService;
     if (api == null) return;
     final l = AppLocalizations.of(context)!;
-    if (dl.isDownloaded(widget.itemId)) {
+    if (dl.hasSavedCopy(widget.itemId)) {
       final onPhone = await dl.onPhone(widget.itemId);
       if (!context.mounted) return;
       if (onPhone.audio && onPhone.ebookBytes != null && !onPhone.fromEbook) {

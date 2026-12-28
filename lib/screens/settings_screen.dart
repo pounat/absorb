@@ -2364,7 +2364,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                             Flexible(child: Text(auth.username ?? l.userFallback, style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                               overflow: TextOverflow.ellipsis)),
                             const SizedBox(width: 8),
-                            _serverKindTag(cs, tt, auth.isBookOrbit),
+                            _serverKindTag(cs, tt, auth),
                             if (auth.isAdmin) ...[
                               const SizedBox(width: 8),
                               Container(
@@ -4933,6 +4933,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   }
 
   List<Widget> _downloadsGroups(BuildContext context) {
+    final audnext = context.watch<AuthProvider>().isAudnext;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
@@ -4993,7 +4994,7 @@ class SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-          SettingsSwitchTile(
+          if (!audnext) SettingsSwitchTile(
             title: l.autoDownloadOnWifi,
             subtitle: _autoDownloadOnStream
                   ? l.autoDownloadOnWifiOnSubtitle
@@ -5008,9 +5009,9 @@ class SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
       SettingsGroup(
-        label: l.settingsGroupAutoDownloads,
+        label: audnext ? l.downloadsTitle : l.settingsGroupAutoDownloads,
         children: [
-          Column(
+          if (!audnext) Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SettingsTile(
@@ -5021,7 +5022,7 @@ class SettingsScreenState extends State<SettingsScreen> {
               _buildAutoDownloadSources(lib, l, cs, tt),
             ],
           ),
-          SettingsSwitchTile(
+          if (!audnext) SettingsSwitchTile(
             title: l.settingsAutoDownloadSeries,
             subtitle: _autoSeriesDownloadDefault
                   ? l.settingsAutoDownloadSeriesOnSubtitle
@@ -5044,7 +5045,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                 PlayerSettings.setAutoShowDownloadDefault(v);
               } : null,
             ),
-          Padding(
+          if (!audnext) Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -5104,7 +5105,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       SettingsGroup(
         label: l.settingsGroupStorage,
         children: [
-          if (!AppPlatform.isIOS && _canPickDownloadLocation)
+          if (!audnext && !AppPlatform.isIOS && _canPickDownloadLocation)
           SettingsTile(
             icon: Icons.folder_outlined,
             title: l.downloadLocation,
@@ -5129,7 +5130,7 @@ class SettingsScreenState extends State<SettingsScreen> {
             onTap: () => Navigator.push(context,
               MaterialPageRoute(builder: (_) => const DownloadsScreen())),
           ),
-          if (!AppPlatform.isDesktop)
+          if (!audnext && !AppPlatform.isDesktop)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
@@ -5671,7 +5672,7 @@ class SettingsScreenState extends State<SettingsScreen> {
           // The page origin is the server and the browser owns TLS, so
           // neither a LAN switch nor a certificate override applies.
           if (!AppPlatform.isWeb) ...[
-          SettingsSwitchTile(
+          if (!auth.isAudnext) SettingsSwitchTile(
             title: l.localServer,
             subtitle: _localServerEnabled
                   ? (auth.useLocalServer
@@ -5685,7 +5686,7 @@ class SettingsScreenState extends State<SettingsScreen> {
               auth.setLocalServerConfig(enabled: v, url: _localServerUrl);
             } : null,
           ),
-          if (_localServerEnabled) ...[
+          if (!auth.isAudnext && _localServerEnabled) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: TextField(
@@ -6534,7 +6535,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                 Flexible(child: Text(auth.username ?? l.userFallback, style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                   overflow: TextOverflow.ellipsis)),
                 const SizedBox(width: 8),
-                _serverKindTag(cs, tt, auth.isBookOrbit),
+                _serverKindTag(cs, tt, auth),
               ]),
               const SizedBox(height: 6),
               Row(children: [
@@ -6542,7 +6543,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(width: 6),
                 Expanded(child: Text(shortServer, style: tt.labelSmall?.copyWith(
                   color: cs.onSurfaceVariant.withValues(alpha: 0.5)), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                if (activeAccount != null)
+                if (activeAccount != null && !auth.isAudnext)
                   InkResponse(
                     onTap: () { Navigator.pop(ctx); _editServerConnection(context, activeAccount!); },
                     radius: 22,
@@ -6587,7 +6588,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                 ])),
               ]),
             ),
-          if (!auth.isBookOrbit || auth.canChangeBookOrbitPassword) ...[
+          if (!auth.isAudnext && (!auth.isBookOrbit || auth.canChangeBookOrbitPassword)) ...[
           InkWell(
             onTap: () {
               Navigator.pop(ctx);
@@ -6739,7 +6740,7 @@ class SettingsScreenState extends State<SettingsScreen> {
               final host = account.serverUrl
                   .replaceAll(RegExp(r'^https?://'), '')
                   .replaceAll(RegExp(r'/+$'), '');
-              final shortUrl = account.backend.isBookOrbit
+              final shortUrl = account.backend.isBookOrbit || account.backend.isAudnext
                   ? '$host - ${account.backend.displayName}'
                   : host;
               return InkWell(
@@ -6905,7 +6906,7 @@ class SettingsScreenState extends State<SettingsScreen> {
         Center(child: Container(width: 36, height: 4,
           decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(2)))),
         const SizedBox(height: 8),
-        ListTile(
+        if (!account.backend.isAudnext) ListTile(
           leading: Icon(Icons.dns_rounded, color: cs.onSurfaceVariant),
           title: Text(l.editServerConnectionAction),
           onTap: () { Navigator.pop(ctx); _editServerConnection(context, account); }),
@@ -7031,14 +7032,14 @@ class SettingsScreenState extends State<SettingsScreen> {
 
 /// The kind of server the account is on, spelled to show where the app's
 /// name comes from: ABS and orb, or abs and BookOrbit's ORB.
-Widget _serverKindTag(ColorScheme cs, TextTheme tt, bool bookOrbit) => Container(
+Widget _serverKindTag(ColorScheme cs, TextTheme tt, AuthProvider auth) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(
         color: cs.onSurface.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
-        bookOrbit ? 'absORB' : 'ABSorb',
+        auth.isAudnext ? auth.backend.displayName : auth.isBookOrbit ? 'absORB' : 'ABSorb',
         style: tt.labelSmall?.copyWith(
           color: cs.onSurfaceVariant,
           fontWeight: FontWeight.w600,

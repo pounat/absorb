@@ -2310,7 +2310,9 @@ class CardActionDelegate {
   /// The saved button order, less what this book has no use for.
   List<String> get _shownOrder {
     final narrated = _narratedEbook;
+    final audnext = context.read<AuthProvider>().isAudnext;
     return buttonOrder.where((id) {
+      if (audnext && const {'cast', 'download', 'lyrics', 'findinebook'}.contains(id)) return false;
       if (!showChaptersAction && id == 'chapters') return false;
       if (narrated && id == 'findinebook') return false;
       // A TV can't make a transcript, so read along shows only for a book

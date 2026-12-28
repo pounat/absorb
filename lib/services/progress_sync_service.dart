@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'api_service.dart';
+import 'bookmark_service.dart';
+import 'server_backend.dart';
 import 'download_service.dart';
 import 'local_session_service.dart';
 import 'scoped_prefs.dart';
@@ -72,7 +74,7 @@ class ProgressSyncService {
       'timestamp': DateTime.now().millisecondsSinceEpoch,
     };
     await ScopedPrefs.setString('progress_$itemId', jsonEncode(data));
-    if (_staysOnPhone(itemId)) return;
+    if (ServerBackend.active.isAudnext || _staysOnPhone(itemId)) return;
 
     final pendingList = await ScopedPrefs.getStringList('pending_syncs');
     if (!pendingList.contains(itemId)) {
@@ -351,6 +353,10 @@ class ProgressSyncService {
     required String itemId,
     String? sessionId,
   }) async {
+    if (api is AudnextApiService) {
+      await api.queue.retry();
+      return true;
+    }
     if (!_isOnline) {
       debugPrint('[Sync] Skipped — offline');
       return false;
@@ -409,6 +415,11 @@ class ProgressSyncService {
   /// Flush all pending syncs (call when coming back online).
   /// Compares local vs server timestamps — last-write-wins.
   Future<void> flushPendingSync({ApiService? api, int maxItems = 5}) async {
+    if (api is AudnextApiService) {
+      await api.retryPending();
+      return BookmarkService().retryAudnext(api);
+    }
+    if (ServerBackend.active.isAudnext) return;
     if (!_isOnline || api == null) return;
 
     if (_isFlushing) {
@@ -819,6 +830,7 @@ class ProgressSyncService {
   /// Called externally (e.g. from library_provider) and also internally
   /// from flushPendingSync's retry loop.
   Future<void> flushOfflineListeningTime({required ApiService api}) async {
+    if (api.isAudnext) return;
     if (!_isOnline) return;
     await _flushOfflineListeningTimeInternal(api: api);
   }

@@ -334,6 +334,11 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
         return;
       }
       _networkOffline = false;
+      if (_api is AudnextApiService) {
+        AudioPlayerService().setKnownOffline(false);
+        unawaited(_auth?.ensureUserInfoLoaded());
+        _startHealthCheckTimer();
+      }
       if (_api != null) {
         debugPrint('[Library] Manual offline off — flushing pending syncs');
         ProgressSyncService().flushPendingSync(api: _api!);
@@ -577,10 +582,10 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
       final progress = _resetItems.contains(dl.itemId)
           ? 0.0
           : _localProgressOverrides[dl.itemId] ??
-              (_progressMap[dl.itemId]?['progress'] as num?)?.toDouble() ??
+              (_bookProgress(dl.itemId)?['progress'] as num?)?.toDouble() ??
               0.0;
-      final isFinished =
-          _progressMap[dl.itemId]?['isFinished'] == true || progress >= 0.999;
+      final isFinished = _bookProgress(dl.itemId)?['isFinished'] == true ||
+          (_api?.isAudnext != true && progress >= 0.999);
 
       if (progress > 0 && !isFinished) continueEntities.add(entity);
       downloadedEntities.add(entity);
@@ -726,12 +731,26 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
 
   // ── Progress ──
 
+  Map<String, dynamic>? _bookProgress(String itemId) {
+    final api = _api;
+    // Audnext includes position and completion with each page of books.
+    // Its Continue shelf omits finished books and can be shorter than a page.
+    if (api is AudnextApiService) {
+      if (isOffline) {
+        final local = api.downloads.progress(itemId);
+        if (local != null) return local;
+      }
+      if (api.catalog.knownProgress.contains(itemId)) return api.catalog.progress[itemId];
+    }
+    return _progressMap[itemId];
+  }
+
   double getProgress(String? itemId) {
     if (itemId == null) return 0;
     if (_resetItems.contains(itemId)) return 0;
     final local = _localProgressOverrides[itemId];
     if (local != null) return local;
-    final mp = _progressMap[itemId];
+    final mp = _bookProgress(itemId);
     if (mp == null) return 0;
     final audio = (mp['progress'] as num?)?.toDouble() ?? 0;
     if (audio > 0) return audio;
@@ -835,7 +854,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   Map<String, dynamic>? getProgressData(String? itemId) {
     if (itemId == null) return null;
     if (_resetItems.contains(itemId)) return null;
-    final data = _progressMap[itemId];
+    final data = _bookProgress(itemId);
     if (_locallyFinishedItems.contains(itemId)) {
       debugPrint('[Progress] getProgressData($itemId) — forcing isFinished from local override (server isFinished=${data?['isFinished']})');
       return {...?data, 'isFinished': true};
@@ -1081,6 +1100,17 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   /// position there, drop the local copy too so the card and the next play
   /// don't carry on from the old spot.
   Future<void> markNotFinishedLocally(String itemId) async {
+    final api = _api;
+    if (api is AudnextApiService) {
+      // Audnext keeps the position, including a position at the end.
+      _resetItems.remove(itemId);
+      _locallyFinishedItems.remove(itemId);
+      _localProgressOverrides.remove(itemId);
+      final current = _bookProgress(itemId);
+      if (current != null) _progressMap[itemId] = {...current, 'isFinished': false};
+      notifyListeners();
+      return;
+    }
     // A loaded player still holds the old position in memory and would sync
     // it straight back on the next play, so let it go the way reset does.
     final player = AudioPlayerService();
@@ -1252,6 +1282,10 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
           _localProgressOverrides.removeWhere((key, localProgress) {
             if (pendingSyncs.contains(key)) return false;
             if (_locallyFinishedItems.contains(key)) return false;
+            if (_api?.isAudnext == true && AudioPlayerService().currentItemId != key) {
+              // A confirmed Audnext rewind is an intentional position change.
+              return true;
+            }
             // Keep the override if local progress is ahead of server
             final serverProgress = ((_progressMap[key]?['progress'] as num?)?.toDouble()) ?? 0;
             if (localProgress > serverProgress + 0.001) return false;
@@ -3315,7 +3349,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   }
 
   void _catchUpRollingDownloads() async {
-    if (AppPlatform.lacksDownloads ||
+    if (_api?.isAudnext == true || AppPlatform.lacksDownloads ||
         _api == null ||
         isOffline ||
         _rollingDownloadSeries.isEmpty) {
@@ -3369,7 +3403,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   }
 
   void _checkRollingDownloads(String playingKey) async {
-    if (AppPlatform.lacksDownloads) return;
+    if (_api?.isAudnext == true || AppPlatform.lacksDownloads) return;
     final api = _api;
     if (api == null || isOffline) return;
     // With the "auto series download" default on, a book in a series enables
@@ -4017,7 +4051,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   }
 
   Future<void> _catchUpQueueAutoDownloads() async {
-    if (AppPlatform.lacksDownloads) return;
+    if (_api?.isAudnext == true || AppPlatform.lacksDownloads) return;
     final itemId = AudioPlayerService().currentItemId;
     if (itemId == null) {
       debugPrint(
@@ -4033,7 +4067,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
   Future<void> syncQueueAutoDownloads() => _catchUpQueueAutoDownloads();
 
   void _checkAutoDownloadOnStream(String playingKey) async {
-    if (AppPlatform.lacksDownloads || _api == null || isOffline) {
+    if (_api?.isAudnext == true || AppPlatform.lacksDownloads || _api == null || isOffline) {
       return;
     }
     final enabled = await PlayerSettings.getAutoDownloadOnStream();

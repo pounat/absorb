@@ -126,6 +126,156 @@ abstract class AppLocalizations {
   /// **'A B S O R B'**
   String get appTitle;
 
+  /// No description provided for @audnextServerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTPS site address without /abs'**
+  String get audnextServerHint;
+
+  /// No description provided for @audnextTelegram.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram binding code'**
+  String get audnextTelegram;
+
+  /// No description provided for @audnextTelegramHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 12-character code from your site’s bot.'**
+  String get audnextTelegramHint;
+
+  /// No description provided for @audnextVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Your site requires GeeTest verification'**
+  String get audnextVerify;
+
+  /// No description provided for @audnextVerifyError.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification was cancelled or expired. Please try again.'**
+  String get audnextVerifyError;
+
+  /// No description provided for @audnextConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Which position should be saved?'**
+  String get audnextConflict;
+
+  /// No description provided for @audnextConflictHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Both histories will be kept. Choosing the server position keeps this session in history only until you stop playback.'**
+  String get audnextConflictHint;
+
+  /// No description provided for @audnextThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get audnextThisDevice;
+
+  /// No description provided for @audnextServerPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on server'**
+  String get audnextServerPosition;
+
+  /// No description provided for @audnextFavoriteTracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite tracks'**
+  String get audnextFavoriteTracks;
+
+  /// No description provided for @audnextSaveTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Save track'**
+  String get audnextSaveTrack;
+
+  /// No description provided for @audnextRemoveTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorite tracks'**
+  String get audnextRemoveTrack;
+
+  /// No description provided for @audnextNoTracks.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorite tracks yet'**
+  String get audnextNoTracks;
+
+  /// No description provided for @audnextOldTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'The audio has changed. Open the book to choose a current track.'**
+  String get audnextOldTrack;
+
+  /// No description provided for @audnextFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get audnextFavorites;
+
+  /// No description provided for @audnextAddFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get audnextAddFavorite;
+
+  /// No description provided for @audnextRemoveFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get audnextRemoveFavorite;
+
+  /// No description provided for @audnextNoPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'This site or account does not allow playback of this book.'**
+  String get audnextNoPlayback;
+
+  /// No description provided for @audnextCompletionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This changes the finished status without moving your saved position.'**
+  String get audnextCompletionHint;
+
+  /// No description provided for @audnextInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'Download interrupted. Tap Retry to resume.'**
+  String get audnextInterrupted;
+
+  /// No description provided for @audnextCheckDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline access unavailable. Play online to check access again.'**
+  String get audnextCheckDownload;
+
+  /// No description provided for @audnextDeviceLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device limit has been reached. Remove an unused device on your site before signing in.'**
+  String get audnextDeviceLimit;
+
+  /// No description provided for @audnextMembershipEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your membership has ended. Visit your site to renew it.'**
+  String get audnextMembershipEnded;
+
+  /// No description provided for @audnextSiteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the HTTPS address and your site’s certificate.'**
+  String get audnextSiteError;
+
+  /// No description provided for @audnextRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'This device was revoked. Sign in again to register it.'**
+  String get audnextRevoked;
+
   /// No description provided for @online.
   ///
   /// In en, this message translates to:

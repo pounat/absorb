@@ -383,7 +383,7 @@ class SocketService {
 
     // BookOrbit has its own socket namespaces and no progress events, so
     // its accounts run on the refresh timers instead.
-    if (ServerBackend.active.isBookOrbit) return;
+    if (ServerBackend.active != ServerBackend.audiobookshelf) return;
 
     _token = token;
     _serverUrl = serverUrl;
@@ -606,7 +606,7 @@ class SocketService {
   /// Reconnect after a soft disconnect, reusing saved credentials.
   void softReconnect() {
     if (_socket != null) return; // already connected
-    if (ServerBackend.active.isBookOrbit) return;
+    if (ServerBackend.active != ServerBackend.audiobookshelf) return;
     if (PlayerSettings.einkMode) return;
     final url = _serverUrl;
     final token = _token;

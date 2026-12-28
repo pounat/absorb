@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/server_url.dart';
 import 'api_service.dart';
+import 'audnext/client.dart';
 import 'auth_tokens.dart';
 import 'server_backend.dart';
 
@@ -35,6 +36,7 @@ class SavedAccount {
     final cleanUrl = serverUrl
         .replaceAll(RegExp(r'^https?://'), '')
         .replaceAll(RegExp(r'/+$'), '');
+    if (backend.isAudnext) return AudnextClient.accountScope(serverUrl, userId ?? username);
     return '${cleanUrl}_$username';
   }
 
@@ -175,6 +177,12 @@ class UserAccountService {
     } catch (e) {
       debugPrint('[UserAccount] beforeAccountChange failed: $e');
     }
+    for (final old in _accounts) {
+      if (old.backend.isAudnext && old.serverUrl == account.serverUrl &&
+          old.username == account.username && old.token != account.token) {
+        await AudnextClient.forget(old.serverUrl, old.token);
+      }
+    }
     // Remove existing entry for same server+username (update token)
     _accounts.removeWhere(
         (a) => a.serverUrl == account.serverUrl && a.username == account.username);
@@ -200,6 +208,11 @@ class UserAccountService {
   /// Remove a saved account. Does NOT delete its scoped data (in case the
   /// user wants to re-add later). Returns true if found and removed.
   Future<bool> removeAccount(String serverUrl, String username) async {
+    for (final old in _accounts) {
+      if (old.backend.isAudnext && old.serverUrl == serverUrl && old.username == username) {
+        await AudnextClient.forget(serverUrl, old.token);
+      }
+    }
     final before = _accounts.length;
     _accounts.removeWhere(
         (a) => a.serverUrl == serverUrl && a.username == username);

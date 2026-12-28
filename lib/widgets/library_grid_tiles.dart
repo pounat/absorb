@@ -93,7 +93,9 @@ class _GridBookTileState extends State<GridBookTile> {
     final metadata = media['metadata'] as Map<String, dynamic>? ?? {};
     final title = metadata['title'] as String? ?? l.unknown;
     final subtitle = metadata['subtitle'] as String? ?? '';
-    final author = metadata['authorName'] as String? ?? '';
+    final name = metadata['authorName'] as String? ?? '';
+    final library = widget.item['shelfLibrary'] as String?;
+    final author = library == null ? name : [library, if (name.isNotEmpty) name].join(' · ');
     // The 400 thumbnail blurs on desktop and web tiles, and on any tile past
     // 400 physical pixels: ask for the big cover there. Phones keep the
     // thumbnail, which is sharp at their tile size and a fraction of the

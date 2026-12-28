@@ -6,6 +6,8 @@ import '../l10n/app_localizations.dart';
 /// title-cases the ID.
 String sectionLabel(String id, String? fallback, AppLocalizations l) {
   switch (id) {
+    case 'audnext-favorites':
+      return l.audnextFavorites;
     case 'continue-listening':
       return l.continueListening;
     case 'continue-reading':

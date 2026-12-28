@@ -22,6 +22,13 @@ List<(LibrarySort, String, IconData)> librarySortOptions(
   required bool isPodcastLibrary,
   bool inSeriesFilter = false,
 }) {
+  if (ServerBackend.active.isAudnext && tab != LibraryTab.narrators) {
+    return [
+      if (tab == LibraryTab.library)
+        (LibrarySort.recentlyAdded, l.dateAdded, Icons.schedule_rounded),
+      (LibrarySort.alphabetical, tab == LibraryTab.library ? l.title : l.name, Icons.sort_by_alpha_rounded),
+    ];
+  }
   switch (tab) {
     case LibraryTab.series:
       return [
@@ -350,7 +357,8 @@ class _SortFilterSheetState extends State<SortFilterSheet> with SingleTickerProv
           final selected = sort == widget.currentSort;
           return SheetOption(
             icon: icon, label: label, selected: selected, selectedColor: cs.primary,
-            trailing: selected && sort != LibrarySort.random
+            trailing: selected && sort != LibrarySort.random &&
+                (!ServerBackend.active.isAudnext || widget.libraryTab == LibraryTab.narrators)
                 ? GestureDetector(
                     onTap: widget.onSortDirectionToggled,
                     child: Container(
@@ -366,7 +374,7 @@ class _SortFilterSheetState extends State<SortFilterSheet> with SingleTickerProv
             onTap: () => widget.onSortChanged(sort),
           );
         }),
-        if (widget.libraryTab == LibraryTab.library && !widget.isPodcastLibrary)
+        if (!ServerBackend.active.isAudnext && widget.libraryTab == LibraryTab.library && !widget.isPodcastLibrary)
           GestureDetector(
             onTap: () {
               setState(() => _collapseSeries = !_collapseSeries);
@@ -608,6 +616,7 @@ class _SortFilterSheetState extends State<SortFilterSheet> with SingleTickerProv
             optionIcon: Icons.bookmark_outline_rounded,
             valueLabel: (value) => readStatusLabel(l, value),
           ),
+        if (!ServerBackend.active.isAudnext) ...[
         ..._buildSeriesFilterSection(cs, l),
         ..._buildNamedFilterSection(
           cs: cs,
@@ -751,6 +760,7 @@ class _SortFilterSheetState extends State<SortFilterSheet> with SingleTickerProv
                     );
                   }).toList()),
           ),
+        ],
       ],
     );
   }

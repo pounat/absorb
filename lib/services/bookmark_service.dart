@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/episode_key.dart';
 import 'api_service.dart';
+import 'audnext/client.dart' show AudnextClient;
 import 'scoped_prefs.dart';
 import 'settings_sync_service.dart';
 import 'user_account_service.dart';
@@ -134,6 +135,19 @@ class BookmarkService {
   /// them (the watch gets the playing book's list).
   static final ValueNotifier<int> changes = ValueNotifier<int>(0);
 
+  String _storageKey(String itemId) =>
+      ScopedPrefs.keyForScope(UserAccountService().activeScopeKey, '$_keyPrefix$itemId');
+
+  void _changed() => changes.value++;
+
+  Future<void> retryAudnext(AudnextApiService api) async {
+    if (api.client.closed || await api.client.offline) return;
+    final account = UserAccountService().activeScopeKey;
+    if (api.client.closed ||
+        account != AudnextClient.accountScope(api.client.origin, api.client.userId)) return;
+    await api.bookmarks.retry(_storageKey(''), onChange: _changed);
+  }
+
   Future<void> _store(String key, List<String> rows) async {
     await ScopedPrefs.setStringList(key, rows);
     changes.value++;
@@ -247,7 +261,8 @@ class BookmarkService {
     final bookmarks = <Bookmark>[];
     for (final json in stored) {
       try {
-        bookmarks.add(Bookmark.fromJson(jsonDecode(json)));
+        final row = jsonDecode(json);
+        if (row['removed'] != true) bookmarks.add(Bookmark.fromJson(row));
       } catch (e) {
         debugPrint('[Bookmarks] Failed to parse: $e');
       }
@@ -279,6 +294,11 @@ class BookmarkService {
       note: note,
     );
 
+    if (api is AudnextApiService) {
+      await api.bookmarks.sync(itemId, _storageKey(itemId),
+          create: bookmark.toJson(), onChange: _changed);
+      return bookmark;
+    }
     final key = '$_keyPrefix$itemId';
     final existing = (await ScopedPrefs.getStringList(key)).toList();
     existing.add(jsonEncode(bookmark.toJson()));
@@ -349,6 +369,10 @@ class BookmarkService {
     String? note,
     ApiService? api,
   }) async {
+    if (api is AudnextApiService) {
+      return api.bookmarks.sync(itemId, _storageKey(itemId),
+          id: bookmarkId, title: title, note: note, onChange: _changed);
+    }
     final key = '$_keyPrefix$itemId';
     final stored = await ScopedPrefs.getStringList(key);
 
@@ -396,6 +420,10 @@ class BookmarkService {
     ApiService? api,
   }) async {
     final newPos = newPositionSeconds < 0 ? 0.0 : newPositionSeconds;
+    if (api is AudnextApiService) {
+      return api.bookmarks.sync(itemId, _storageKey(itemId),
+          id: bookmarkId, moveTo: newPos, onChange: _changed);
+    }
     final key = '$_keyPrefix$itemId';
     final stored = await ScopedPrefs.getStringList(key);
 
@@ -466,6 +494,10 @@ class BookmarkService {
     required String bookmarkId,
     ApiService? api,
   }) async {
+    if (api is AudnextApiService) {
+      return api.bookmarks.sync(itemId, _storageKey(itemId),
+          id: bookmarkId, delete: true, onChange: _changed);
+    }
     final key = '$_keyPrefix$itemId';
     final stored = await ScopedPrefs.getStringList(key);
 
@@ -525,6 +557,9 @@ class BookmarkService {
   /// Merges local and server bookmarks by position (time).
   /// If [preloadedServerBookmarks] is provided, uses that instead of fetching.
   Future<void> syncBookmarks(String itemId, ApiService api, {List<Map<String, dynamic>>? preloadedServerBookmarks}) async {
+    if (api is AudnextApiService) {
+      return api.bookmarks.sync(itemId, _storageKey(itemId), onChange: _changed);
+    }
     // Episode bookmarks never reach the server, so there is nothing to merge -
     // and an empty server list here would read as "deleted everywhere" and
     // wipe them.
@@ -662,7 +697,8 @@ class BookmarkService {
       final bookmarks = <Bookmark>[];
       for (final json in stored) {
         try {
-          bookmarks.add(Bookmark.fromJson(jsonDecode(json)));
+          final row = jsonDecode(json);
+          if (row['removed'] != true) bookmarks.add(Bookmark.fromJson(row));
         } catch (_) {}
       }
       if (bookmarks.isNotEmpty) {
