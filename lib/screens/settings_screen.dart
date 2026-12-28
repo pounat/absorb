@@ -72,6 +72,7 @@ import '../widgets/color_wheel_picker.dart';
 import '../widgets/absorb_slider.dart';
 import '../widgets/card_scrubber_mode_selector.dart';
 import '../widgets/card_background_picker.dart';
+import '../widgets/bookorbit_title_order_row.dart';
 import '../widgets/bookorbit_year_goal_row.dart';
 import '../widgets/overlay_toast.dart';
 import '../widgets/tips_sheet.dart';
@@ -451,6 +452,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   bool _includePreReleases = false;
   String? _rmabBaseUrl;
   bool _bookRequestsOn = false;
+  bool _titleOrderOffered = false;
 
   ApiService? _inboxApi;
   bool _boNotificationsOn = false;
@@ -592,6 +594,12 @@ class SettingsScreenState extends State<SettingsScreen> {
     final on = api != null && (await api.bookRequestAccess()).canRequest;
     if (mounted && on != _bookRequestsOn) setState(() => _bookRequestsOn = on);
   }
+
+  Future<void> _loadTitleOrderOffered() async {
+    final api = context.read<AuthProvider>().apiService;
+    final on = api != null && await api.titleOrderOffered();
+    if (mounted && on != _titleOrderOffered) setState(() => _titleOrderOffered = on);
+  }
   String? _rmabApiToken;
   bool _loaded = false;
   int _adminIssueCount = 0;
@@ -674,6 +682,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       if (mounted) setState(() => _deleteFinishedElsewhere = on);
     });
     _loadBookRequests();
+    _loadTitleOrderOffered();
     _loadAdminIssueCount();
     _refreshSyncStatus();
     SocketService().addItemsChangedListener(_onServerItemsChanged);
@@ -2816,7 +2825,7 @@ class SettingsScreenState extends State<SettingsScreen> {
             SliverToBoxAdapter(
               child: SettingsSearchResults(
                 results: filterSettingEntries(
-                    settingsSearchEntries(context, expressive: _materialExpressive, background: _background, eink: _einkMode, ownColor: _colorSource == 'manual', podcasts: lib.hasPodcastLibrary),
+                    settingsSearchEntries(context, expressive: _materialExpressive, background: _background, eink: _einkMode, ownColor: _colorSource == 'manual', podcasts: lib.hasPodcastLibrary, titleOrder: _titleOrderOffered),
                     _settingsQuery),
                 onOpen: _openSearchResult,
               ),
@@ -5247,6 +5256,7 @@ class SettingsScreenState extends State<SettingsScreen> {
               PlayerSettings.setHideEbookOnly(v);
             } : null,
           ),
+          if (_titleOrderOffered) const BookOrbitTitleOrderRow(),
           Consumer<LibraryProvider>(builder: (context, lib, _) {
             final podcastLibs = lib.libraries
                 .whereType<Map<String, dynamic>>()

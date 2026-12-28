@@ -17,7 +17,8 @@ class SettingSearchEntry {
 /// [expressive] is whether Expressive shapes is on, [background] is 'glow',
 /// 'tonal' or 'flat', and [eink] whether E-ink is on. Each has rows the others
 /// don't, and only the ones on the page now are listed. [ownColor] is whether
-/// the app color is one the user picked.
+/// the app color is one the user picked. [titleOrder] is whether the server
+/// keeps a title order for the account.
 List<SettingSearchEntry> settingsSearchEntries(
   BuildContext context, {
   bool expressive = false,
@@ -25,6 +26,7 @@ List<SettingSearchEntry> settingsSearchEntries(
   bool eink = false,
   bool ownColor = false,
   bool podcasts = false,
+  bool titleOrder = false,
 }) {
   final l = AppLocalizations.of(context)!;
   final w = Wording.of(context);
@@ -187,6 +189,8 @@ List<SettingSearchEntry> settingsSearchEntries(
     SettingSearchEntry('Library', l.sectionLibrary, l.settingsPodcastTab, [l.settingsPodcastTabDesc]),
     SettingSearchEntry('Library', l.sectionLibrary, l.settingsPodcastTabLibrary, const []),
     SettingSearchEntry('Library', l.sectionLibrary, l.hideEbookOnlyTitles, [l.hideEbookOnlyOnSubtitle, l.hideEbookOnlyOffSubtitle]),
+    if (titleOrder)
+      SettingSearchEntry('Library', l.sectionLibrary, l.titleOrderTitle, [l.titleOrderSkipArticles, l.titleOrderAsWritten]),
     SettingSearchEntry('Library', l.sectionLibrary, l.showGoodreadsButton, [l.showGoodreadsOnSubtitle, l.showGoodreadsOffSubtitle]),
     SettingSearchEntry('Library', l.sectionLibrary, l.showExplicitBadge, [l.showExplicitBadgeOnSubtitle, l.showExplicitBadgeOffSubtitle]),
     SettingSearchEntry('Library', l.sectionLibrary, l.showEbookBadge, [l.showEbookBadgeOnSubtitle, l.showEbookBadgeOffSubtitle]),

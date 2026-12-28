@@ -194,6 +194,30 @@ class YearBookGoalResult {
   bool get ok => status == YearBookGoalStatus.ok;
 }
 
+/// How the server files titles and series names: [library] skips a leading
+/// article, [original] takes them as written.
+enum TitleOrderMode { library, original }
+
+enum TitleOrderStatus { ok, unsupported, offline, timeout, refused, serverError }
+
+/// The account's title order as the server holds it.
+class TitleOrderResult {
+  static final _saved = StreamController<TitleOrderMode>.broadcast();
+
+  /// The order each time a change is saved, so lists sorted by title reload.
+  static Stream<TitleOrderMode> get saved => _saved.stream;
+
+  final TitleOrderStatus status;
+
+  /// Only meaningful when [ok].
+  final TitleOrderMode? mode;
+  final String? message;
+
+  const TitleOrderResult(this.status, {this.mode, this.message});
+
+  bool get ok => status == TitleOrderStatus.ok;
+}
+
 class ApiService {
   /// Remove sidecar metadata files from every item in a library (admin only).
   /// [extension] is the server-supported sidecar type: `json` or `abs`.
@@ -614,6 +638,12 @@ class ApiService {
   /// Sets the books-a-year goal, or clears it when [books] is null.
   Future<YearBookGoalResult> setYearBookGoal(int? books) async =>
       const YearBookGoalResult(YearBookGoalStatus.unsupported);
+
+  /// Whether the server keeps a title order for the account. Only BookOrbit does.
+  Future<bool> titleOrderOffered() async => false;
+  Future<TitleOrderResult> titleOrder() async => const TitleOrderResult(TitleOrderStatus.unsupported);
+  Future<TitleOrderResult> setTitleOrder(TitleOrderMode mode) async =>
+      const TitleOrderResult(TitleOrderStatus.unsupported);
 
   /// The account's achievements. Only BookOrbit has them.
   Future<AchievementCatalogue?> achievements({bool fresh = false}) async => null;
@@ -2954,6 +2984,14 @@ class ApiService {
   /// Start a finished book over as a re-read, on a server that keeps a
   /// re-reading status of its own. False when it has none or did not take it.
   Future<bool> startReread(String itemId) async => false;
+
+  /// Whether a read can be merged with the one before it, on a server that
+  /// keeps a book's reads apart.
+  Future<bool> canMergeReads() async => false;
+
+  /// Makes a read and the one before it a single read. False when the server
+  /// has no such thing or did not take it.
+  Future<bool> mergeReadWithPrevious(String itemId, int attemptId, int previousAttemptId) async => false;
 
   /// Update media progress directly (for offline sync).
   /// PATCH /api/me/progress/:id

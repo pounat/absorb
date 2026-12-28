@@ -1030,6 +1030,36 @@ class LibraryScreenState extends State<LibraryScreen>
       }
     });
     PlayerSettings.settingsChanged.addListener(_onSettingsChanged);
+    _titleOrderSub = TitleOrderResult.saved.listen(_onTitleOrderSaved);
+  }
+
+  StreamSubscription<TitleOrderMode>? _titleOrderSub;
+
+  // The server files titles in the new order, so lists sorted by title load again.
+  void _onTitleOrderSaved(TitleOrderMode _) {
+    if (!mounted) return;
+    context.read<LibraryProvider>().clearSeriesTabCache();
+    if (_sort == LibrarySort.alphabetical) {
+      _loadGeneration++;
+      setState(() {
+        _items.clear();
+        _page = 0;
+        _hasMore = true;
+        _isLoadingPage = false;
+      });
+      if (_scrollController.hasClients) _scrollController.jumpTo(0);
+      _loadPage();
+    }
+    if (_seriesSort == LibrarySort.alphabetical) {
+      setState(() {
+        _seriesItems.clear();
+        _seriesPage = 0;
+        _hasMoreSeries = true;
+        _isLoadingSeriesPage = false;
+      });
+      if (_seriesScrollController.hasClients) _seriesScrollController.jumpTo(0);
+      if (_currentTab == 1) _loadSeriesPage();
+    }
   }
 
   Future<void> _restoreSortFilter() async {
@@ -1383,6 +1413,7 @@ class LibraryScreenState extends State<LibraryScreen>
     _tabController?.removeListener(_onTabChanged);
     _tabController?.dispose();
     PlayerSettings.settingsChanged.removeListener(_onSettingsChanged);
+    _titleOrderSub?.cancel();
     try {
       final lib = context.read<LibraryProvider>();
       lib.removeListener(_onLibraryChanged);

@@ -851,6 +851,11 @@ class AuthProvider extends ChangeNotifier {
           'Password sign-in is turned off on this server. Sign in with a magic link or single sign-on.';
       return false;
     }
+    if (result?['bookOrbitMagicLinkBrowserOnly'] == true) {
+      _errorMessage = l?.authBookOrbitMagicLinkBrowserOnly ??
+          'This server only accepts magic links in a browser. Sign in with your password or an API key instead.';
+      return false;
+    }
     if (result?['bookOrbitDefaultPassword'] == true) {
       _needsNewBookOrbitPassword = true;
       _errorMessage = l?.authBookOrbitDefaultPassword ??

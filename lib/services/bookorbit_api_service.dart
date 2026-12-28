@@ -931,6 +931,10 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
           .timeout(const Duration(seconds: 20));
       if (r.statusCode != 200 && r.statusCode != 201) {
         debugPrint('[BookOrbit] magic link login failed: ${r.statusCode} ${r.body}');
+        // The server's browser check for magic links, which only its web page can pass.
+        if (r.statusCode == 403 && _errorCode(r.body) == 'magic_link_verification_failed') {
+          return (<String, dynamic>{'bookOrbitMagicLinkBrowserOnly': true}, 403);
+        }
         return (null, r.statusCode);
       }
       final data = jsonDecode(r.body) as Map<String, dynamic>;
@@ -5501,6 +5505,26 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     }
   }
 
+  // No flag of its own: merging reads came in the same release as `reading-timeline`.
+  @override
+  Future<bool> canMergeReads() async => (await _features()).contains('reading-timeline');
+
+  /// The server keeps the later read and refuses with a 409 when the read
+  /// before it is no longer [previousAttemptId].
+  @override
+  Future<bool> mergeReadWithPrevious(String itemId, int attemptId, int previousAttemptId) async {
+    if (itemId.length > 36 || attemptId == previousAttemptId || previousAttemptId < 1) return false;
+    try {
+      await _boPost('/books/$itemId/reading-attempts/$attemptId/merge', {'previousAttemptId': previousAttemptId});
+      _forgetProgress(itemId);
+      _forgetListeningStats();
+      return true;
+    } catch (e) {
+      debugPrint('[BookOrbit] Merging read $previousAttemptId into $attemptId failed: $e');
+      return false;
+    }
+  }
+
   @override
   Future<bool> resetProgress(String itemId, double duration, {String? progressId}) async {
     try {
@@ -5605,10 +5629,62 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     }
   }
 
-  /// BookOrbit can move a session to another time but not change its
-  /// length, so a new length is logged as a new session in place of the old.
+  /// The length the server's session edit accepts, in seconds.
+  static const sessionEditMinSeconds = 10;
+  static const sessionEditMaxSeconds = 86400;
+
+  /// Servers with `reading-timeline` change a session's start and length in
+  /// place. Older ones can only move it, so there a new length is logged as
+  /// a new session in place of the old.
   @override
   Future<bool> updateListeningSession(Map<String, dynamic> session) async {
+    final id = _boSessionNumber(session['id']);
+    final bookId = '${session['libraryItemId'] ?? ''}';
+    if (id != null && bookId.isNotEmpty && (await _features()).contains('reading-timeline')) {
+      final direct = await _editSessionInPlace(id, bookId, session);
+      if (direct != null) return direct;
+    }
+    return _replaceListeningSession(session);
+  }
+
+  /// Null when the server has no such route, so the older way is tried.
+  Future<bool?> _editSessionInPlace(int id, String bookId, Map<String, dynamic> session) async {
+    final origStart = (session['startedAt'] as num?)?.toInt();
+    final origEnd = (session['boEndedAt'] as num?)?.toInt();
+    final origSeconds = (session['boSeconds'] as num?)?.toInt();
+    final newEnd = (session['updatedAt'] as num?)?.toInt();
+    final newSeconds = (session['timeListening'] as num?)?.round();
+    if (origStart == null || origEnd == null || origSeconds == null || newEnd == null || newSeconds == null) {
+      return false;
+    }
+    // The edit keeps the time of day and moves the date.
+    final start = DateTime.fromMillisecondsSinceEpoch(origStart + newEnd - origEnd);
+    final lengthChanged = newSeconds ~/ 60 != origSeconds ~/ 60;
+    final moved = start.millisecondsSinceEpoch != origStart;
+    if (!lengthChanged && !moved) return true;
+    if (lengthChanged && (newSeconds < sessionEditMinSeconds || newSeconds > sessionEditMaxSeconds)) return false;
+    if (moved && start.isAfter(DateTime.now())) return false;
+    try {
+      await _boPatch('/books/$bookId/sessions/$id', {
+        if (moved) 'startedAt': _iso(start),
+        if (lengthChanged) 'durationSeconds': newSeconds,
+      });
+      _forgetListeningStats();
+      return true;
+    } on _BoHttpError catch (e) {
+      if (e.status == 404) {
+        debugPrint('[BookOrbit] No session edit route for $id, using the older way');
+        return null;
+      }
+      debugPrint('[BookOrbit] Editing listening session $id failed: $e');
+      return false;
+    } catch (e) {
+      debugPrint('[BookOrbit] Editing listening session $id failed: $e');
+      return false;
+    }
+  }
+
+  Future<bool> _replaceListeningSession(Map<String, dynamic> session) async {
     final id = _boSessionNumber(session['id']);
     final bookId = '${session['libraryItemId'] ?? ''}';
     final origStart = (session['startedAt'] as num?)?.toInt();
@@ -7626,6 +7702,49 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     } catch (e) {
       debugPrint('[BookOrbit] Saving the yearly book goal ($books) failed: $e');
       return _yearBookGoalFailure(e);
+    }
+  }
+
+  static TitleOrderResult _titleOrderFailure(Object e) => switch (e) {
+        _BoHttpError(status: >= 500) => const TitleOrderResult(TitleOrderStatus.serverError),
+        _BoHttpError() => TitleOrderResult(TitleOrderStatus.refused, message: e.serverMessage),
+        TimeoutException() => const TitleOrderResult(TitleOrderStatus.timeout),
+        http.ClientException() => const TitleOrderResult(TitleOrderStatus.offline),
+        _ => const TitleOrderResult(TitleOrderStatus.serverError),
+      };
+
+  /// An absent or unknown mode is the server's default, Library Order.
+  static TitleOrderMode _titleOrderOf(Object? res) {
+    final settings = res is Map ? res['settings'] : null;
+    return settings is Map && settings['mode'] == 'original' ? TitleOrderMode.original : TitleOrderMode.library;
+  }
+
+  @override
+  Future<bool> titleOrderOffered() async => (await _features()).contains('title-sorting');
+
+  @override
+  Future<TitleOrderResult> titleOrder() async {
+    try {
+      if (!await titleOrderOffered()) return const TitleOrderResult(TitleOrderStatus.unsupported);
+      return TitleOrderResult(TitleOrderStatus.ok, mode: _titleOrderOf(await _boGet('/user-preferences/title-order')));
+    } catch (e) {
+      debugPrint('[BookOrbit] Reading the title order failed: $e');
+      return _titleOrderFailure(e);
+    }
+  }
+
+  @override
+  Future<TitleOrderResult> setTitleOrder(TitleOrderMode mode) async {
+    try {
+      if (!await titleOrderOffered()) return const TitleOrderResult(TitleOrderStatus.unsupported);
+      await _boPut('/user-preferences/title-order', {
+        'settings': {'mode': mode.name},
+      });
+      TitleOrderResult._saved.add(mode);
+      return TitleOrderResult(TitleOrderStatus.ok, mode: mode);
+    } catch (e) {
+      debugPrint('[BookOrbit] Saving the title order (${mode.name}) failed: $e');
+      return _titleOrderFailure(e);
     }
   }
 

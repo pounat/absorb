@@ -2388,6 +2388,42 @@ abstract class AppLocalizations {
   /// **'The goal wasn\'t saved'**
   String get statsServerBookGoalNotSaved;
 
+  /// No description provided for @titleOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title order'**
+  String get titleOrderTitle;
+
+  /// No description provided for @titleOrderSkipArticles.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip A, An and The'**
+  String get titleOrderSkipArticles;
+
+  /// No description provided for @titleOrderAsWritten.
+  ///
+  /// In en, this message translates to:
+  /// **'As written'**
+  String get titleOrderAsWritten;
+
+  /// No description provided for @titleOrderLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the title order'**
+  String get titleOrderLoadFailed;
+
+  /// No description provided for @titleOrderOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the server, so the title order wasn\'t saved'**
+  String get titleOrderOffline;
+
+  /// No description provided for @titleOrderNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The title order wasn\'t saved'**
+  String get titleOrderNotSaved;
+
   /// No description provided for @statsServerBookGoalRefused.
   ///
   /// In en, this message translates to:
@@ -20831,6 +20867,36 @@ abstract class AppLocalizations {
   /// **'Couldn\'t delete the session'**
   String get readingLogDeleteFailed;
 
+  /// No description provided for @readingLogMergeAttempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge with the attempt before'**
+  String get readingLogMergeAttempt;
+
+  /// No description provided for @readingLogMergeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge attempt {later} with attempt {earlier}?'**
+  String readingLogMergeTitle(int later, int earlier);
+
+  /// No description provided for @readingLogMergeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They become one attempt with the sessions of both. It starts when attempt {earlier} did and ends the way attempt {later} did. This can\'t be undone.'**
+  String readingLogMergeBody(int later, int earlier);
+
+  /// No description provided for @readingLogMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get readingLogMerge;
+
+  /// No description provided for @readingLogMergeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t merge the attempts. Check the list and try again.'**
+  String get readingLogMergeFailed;
+
   /// No description provided for @readingLogLoadFailed.
   ///
   /// In en, this message translates to:
@@ -21916,6 +21982,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Password sign-in is turned off on this server. Sign in with a magic link or single sign-on.'**
   String get authBookOrbitPasswordOff;
+
+  /// No description provided for @authBookOrbitMagicLinkBrowserOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This server only accepts magic links in a browser. Sign in with your password or an API key instead.'**
+  String get authBookOrbitMagicLinkBrowserOnly;
 
   /// No description provided for @authServerIsBookOrbit.
   ///

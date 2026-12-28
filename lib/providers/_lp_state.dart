@@ -322,6 +322,8 @@ mixin _StateMixin on ChangeNotifier {
     _seriesTabCache[key] = {'items': items, 'total': total};
   }
 
+  void clearSeriesTabCache() => _seriesTabCache.clear();
+
   // Monotonic: only ever advances. A slow/stale personalized load that carries
   // a pre-change snapshot must not write an older timestamp over a newer one, or
   // it would mask a server change (e.g. an ebook file just added) from widgets

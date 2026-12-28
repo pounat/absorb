@@ -1286,6 +1286,25 @@ class AppLocalizationsPt extends AppLocalizations {
   String get statsServerBookGoalNotSaved => 'The goal wasn\'t saved';
 
   @override
+  String get titleOrderTitle => 'Title order';
+
+  @override
+  String get titleOrderSkipArticles => 'Skip A, An and The';
+
+  @override
+  String get titleOrderAsWritten => 'As written';
+
+  @override
+  String get titleOrderLoadFailed => 'Couldn\'t load the title order';
+
+  @override
+  String get titleOrderOffline =>
+      'Couldn\'t reach the server, so the title order wasn\'t saved';
+
+  @override
+  String get titleOrderNotSaved => 'The title order wasn\'t saved';
+
+  @override
   String statsServerBookGoalRefused(String reason) {
     return 'The goal wasn\'t saved: $reason';
   }
@@ -12167,6 +12186,26 @@ class AppLocalizationsPt extends AppLocalizations {
   String get readingLogDeleteFailed => 'Couldn\'t delete the session';
 
   @override
+  String get readingLogMergeAttempt => 'Merge with the attempt before';
+
+  @override
+  String readingLogMergeTitle(int later, int earlier) {
+    return 'Merge attempt $later with attempt $earlier?';
+  }
+
+  @override
+  String readingLogMergeBody(int later, int earlier) {
+    return 'They become one attempt with the sessions of both. It starts when attempt $earlier did and ends the way attempt $later did. This can\'t be undone.';
+  }
+
+  @override
+  String get readingLogMerge => 'Merge';
+
+  @override
+  String get readingLogMergeFailed =>
+      'Couldn\'t merge the attempts. Check the list and try again.';
+
+  @override
   String get readingLogLoadFailed => 'Couldn\'t load the reading log';
 
   @override
@@ -12788,6 +12827,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get authBookOrbitPasswordOff =>
       'Password sign-in is turned off on this server. Sign in with a magic link or single sign-on.';
+
+  @override
+  String get authBookOrbitMagicLinkBrowserOnly =>
+      'This server only accepts magic links in a browser. Sign in with your password or an API key instead.';
 
   @override
   String get authServerIsBookOrbit =>
