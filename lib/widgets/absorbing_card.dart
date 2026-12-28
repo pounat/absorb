@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'glass_look.dart';
+import 'card_motion.dart';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -281,6 +282,10 @@ class AbsorbingCardState extends State<AbsorbingCard>
   String get _cardBackground => PlayerSettings.einkMode
       ? 'off'
       : tonalLook && !AppPlatform.isTv ? 'tonal' : _cardBackgroundSet;
+
+  /// What moves on this card while its book plays, over any background.
+  String get _motion =>
+      PlayerSettings.einkMode || AppPlatform.isTv ? 'off' : PlayerSettings.cardMotion.value;
   bool _speedAdjustedTime = true;
   double _progressTextScale = 1.0; // elapsed/remaining/percent text size (GH #230)
   double _savedSpeed = 1.0; // per-book or default speed for inactive display
@@ -504,6 +509,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
     ChromecastService().addListener(_onCastChanged);
     DownloadService().addListener(_onDownloadChanged);
     PlayerSettings.settingsChanged.addListener(_reloadButtonOrder);
+    PlayerSettings.cardMotion.addListener(_onMotionChanged);
     NativeTabBar.active.addListener(_onLookChanged);
     LyricsService.instance.addListener(_onWords);
     if (_wantsWords) {
@@ -569,6 +575,10 @@ class AbsorbingCardState extends State<AbsorbingCard>
     if (mounted) setState(() {});
   }
 
+  void _onMotionChanged() {
+    if (mounted) setState(() {});
+  }
+
   void _reloadButtonOrder() {
     // The buttons read the fill themselves; the card only has to redraw them.
     if (mounted && PlayerSettings.cardButtonFill != _buttonFill) {
@@ -610,6 +620,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
     PlayerSettings.getProgressTextScale().then((v) {
       if (mounted && v != _progressTextScale) setState(() => _progressTextScale = v);
     });
+    PlayerSettings.getCardMotion();
     PlayerSettings.getCardBackground().then((v) {
       if (AppPlatform.isTv) return;
       if (mounted && v != _cardBackgroundSet) setState(() => _cardBackgroundSet = v);
@@ -876,6 +887,7 @@ class AbsorbingCardState extends State<AbsorbingCard>
     _liftTick.dispose();
     widget.player.removeListener(_onPlaybackMoved);
     PlayerSettings.settingsChanged.removeListener(_reloadButtonOrder);
+    PlayerSettings.cardMotion.removeListener(_onMotionChanged);
     NativeTabBar.active.removeListener(_onLookChanged);
     _colorSettings.removeListener(_onColorSettings);
     CoverAccents.changes.removeListener(_onCoverAccentsChanged);
@@ -1591,6 +1603,20 @@ class AbsorbingCardState extends State<AbsorbingCard>
               ),
             ),
           ),
+          // Over the shade, which would otherwise hide most of it.
+          if (!desktopPresentation && cardMotionKinds.contains(_motion))
+            ListenableBuilder(
+              listenable: Listenable.merge([widget.player, ChromecastService()]),
+              builder: (_, __) => CardMotion(
+                kind: _motion,
+                coverKey: _coverBoxKey,
+                playing: _isCastingThis
+                    ? ChromecastService().isReceiverActive
+                    : _isActive && widget.player.isPlaying,
+                color: _backgroundCoverColor ?? cs.primary,
+                dark: isDark,
+              ),
+            ),
           // Layer 3: Content. Grown toward full screen it keeps clear of the
           // status and navigation bars, easing in as it reaches the edges.
           Padding(

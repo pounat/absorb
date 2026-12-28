@@ -256,6 +256,7 @@ class SettingsSyncService {
     'useColorEverywhere',
     'trueCoverColors',
     'cardBackground',
+    'cardMotion',
     'materialExpressive',
     'liquidGlassNav',
   };

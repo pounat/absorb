@@ -140,6 +140,7 @@ class BackupService {
       'coverSeedColor': await PlayerSettings.getCoverSeedColor(),
       'speedPresets': await PlayerSettings.getSpeedPresets(),
       'cardBackground': await PlayerSettings.getCardBackgroundRaw(),
+      'cardMotion': await PlayerSettings.getCardMotionRaw(),
       'lockSeekBar': await PlayerSettings.getLockSeekBar(),
       'mediaControlsSpeedBookmark': await PlayerSettings.getMediaControlsSpeedBookmark(),
       'progressTextScale': await PlayerSettings.getProgressTextScale(),
@@ -757,6 +758,7 @@ class BackupService {
       await PlayerSettings.setSpeedPresets((s['speedPresets'] as List).map((e) => (e as num).toDouble()).toList());
     }
     if (s['cardBackground'] != null) await PlayerSettings.setCardBackground(s['cardBackground'] as String);
+    if (s['cardMotion'] is String) await PlayerSettings.setCardMotion(s['cardMotion'] as String);
     if (s['lockSeekBar'] != null) await PlayerSettings.setLockSeekBar(s['lockSeekBar'] as bool);
     if (s['mediaControlsSpeedBookmark'] != null) await PlayerSettings.setMediaControlsSpeedBookmark(s['mediaControlsSpeedBookmark'] as bool);
     if (s['progressTextScale'] != null) await PlayerSettings.setProgressTextScale((s['progressTextScale'] as num).toDouble());

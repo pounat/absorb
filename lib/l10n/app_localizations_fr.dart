@@ -5937,6 +5937,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cardBackgroundSolid => 'Uni';
 
   @override
+  String get cardMotionTitle => 'While playing';
+
+  @override
+  String get cardMotionSubtitle => 'On the card of the book that is playing';
+
+  @override
+  String get cardMotionGlow => 'Glow';
+
+  @override
+  String get cardMotionFireflies => 'Fireflies';
+
+  @override
   String get cardBackgroundTonal => 'Tonal';
 
   @override

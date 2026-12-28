@@ -47,6 +47,8 @@ List<SettingSearchEntry> settingsSearchEntries(
       SettingSearchEntry('Appearance', l.sectionAppearance, l.tonalStrengthLabel, const []),
     if (!desktop && !eink && (!tonal || AppPlatform.isTv))
       SettingSearchEntry('Appearance', l.sectionAppearance, l.bookCardsBackground, [l.bookCardsBackgroundSubtitle, l.cardBackground, l.cardBackgroundBlurred, l.cardBackgroundGradient, l.cardBackgroundHydroDip, l.cardBackgroundSoak, l.cardBackgroundSoakIn, l.cardBackgroundTonal, l.cardBackgroundSolid, l.off]),
+    if (!desktop && !eink && !AppPlatform.isTv)
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.cardMotionTitle, [l.cardMotionSubtitle, l.cardMotionGlow, l.cardMotionFireflies]),
     if (!eink && background == 'glow')
       SettingSearchEntry('Appearance', l.sectionAppearance, l.glowStrengthLabel, const []),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.appColorLabel, [if (tonal) ...[l.appColorCover, l.appColorCoverDescription] else ...[l.appColorSoftCover, l.appColorTrueCover, l.appColorSoftCoverDescription, l.appColorTrueCoverDescription], l.appColorMine, l.appColorMineDescription, l.colorSourceCustom, if (WallpaperColor.known != null) l.colorSourceWallpaper]),

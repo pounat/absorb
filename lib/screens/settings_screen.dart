@@ -406,6 +406,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   double _curLibSpeed = 1.0;
   bool _coverPlayButton = false;
   String _cardBackground = 'blurred';
+  String _cardMotion = 'off';
   String _cardSwipeStyle = 'classic';
   double _progressTextScale = 1.0;
   String _themeMode = 'dark';
@@ -1580,6 +1581,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final lockSeek = results[50] as bool;
     final cardBg = results[51] as String;
     final cardSwipeStyle = await PlayerSettings.getCardSwipeStyle();
+    final cardMotion = await PlayerSettings.getCardMotion();
     final rmabBaseUrl = await ScopedPrefs.getString(kRmabBaseUrlKey);
     final rmabApiToken = await ScopedPrefs.getString(kRmabApiTokenKey);
     final sleepRewind = await PlayerSettings.getSleepRewindSeconds();
@@ -1702,6 +1704,7 @@ class SettingsScreenState extends State<SettingsScreen> {
       _cardControlShapes = cardControlShapes;
       _coverPlayButton = coverPlay;
       _cardBackground = cardBg;
+      _cardMotion = cardMotion;
       _cardSwipeStyle = cardSwipeStyle;
       _progressTextScale = progressScale;
       _skipChapterBarrier = skipBarrier;
@@ -3597,6 +3600,28 @@ class SettingsScreenState extends State<SettingsScreen> {
               ),
             ]),
           )),
+          if (!isDesktopWorkspace(context) && !AppPlatform.isTv)
+            GrowIn(
+              show: !_einkMode,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(l.cardMotionTitle, style: settingsRowTitleStyle(context)),
+                  const SizedBox(height: 4),
+                  Text(l.cardMotionSubtitle, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                  const SizedBox(height: 12),
+                  CardMotionPicker(
+                    value: _cardMotion,
+                    onChanged: _loaded
+                        ? (v) {
+                            setState(() => _cardMotion = v);
+                            PlayerSettings.setCardMotion(v);
+                          }
+                        : null,
+                  ),
+                ]),
+              ),
+            ),
           GrowIn(show: !_einkMode, child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Column(

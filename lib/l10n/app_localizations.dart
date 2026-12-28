@@ -10266,6 +10266,30 @@ abstract class AppLocalizations {
   /// **'Solid'**
   String get cardBackgroundSolid;
 
+  /// No description provided for @cardMotionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'While playing'**
+  String get cardMotionTitle;
+
+  /// No description provided for @cardMotionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On the card of the book that is playing'**
+  String get cardMotionSubtitle;
+
+  /// No description provided for @cardMotionGlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Glow'**
+  String get cardMotionGlow;
+
+  /// No description provided for @cardMotionFireflies.
+  ///
+  /// In en, this message translates to:
+  /// **'Fireflies'**
+  String get cardMotionFireflies;
+
   /// No description provided for @cardBackgroundTonal.
   ///
   /// In en, this message translates to:
