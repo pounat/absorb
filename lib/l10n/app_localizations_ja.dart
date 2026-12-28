@@ -1248,6 +1248,37 @@ class AppLocalizationsJa extends AppLocalizations {
   String get statsBookChallengeDesc => '今年完了するブック数';
 
   @override
+  String get statsBookChallengeOnServer => 'Saved on your server';
+
+  @override
+  String statsServerBookGoalRange(int max) {
+    return 'Enter a number from 1 to $max';
+  }
+
+  @override
+  String get statsServerBookGoalLoadFailed => 'Couldn\'t load the goal';
+
+  @override
+  String get statsServerBookGoalOffline =>
+      'Couldn\'t reach the server, so the goal wasn\'t saved';
+
+  @override
+  String get statsServerBookGoalTimeout =>
+      'The server took too long, so the goal wasn\'t saved';
+
+  @override
+  String get statsServerBookGoalServerError =>
+      'The server had a problem, so the goal wasn\'t saved';
+
+  @override
+  String get statsServerBookGoalNotSaved => 'The goal wasn\'t saved';
+
+  @override
+  String statsServerBookGoalRefused(String reason) {
+    return 'The goal wasn\'t saved: $reason';
+  }
+
+  @override
   String get statsDailyGoal => '毎日の目標';
 
   @override

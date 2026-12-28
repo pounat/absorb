@@ -106,6 +106,7 @@ class _StatsScreenState extends State<StatsScreen>
   bool _hasMoreSessions = true;
   bool _isLoadingMoreSessions = false;
   final ScrollController _scrollController = ScrollController();
+  StreamSubscription<int?>? _serverGoalSub;
 
   @override
   void initState() {
@@ -116,6 +117,7 @@ class _StatsScreenState extends State<StatsScreen>
         CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic);
     _scrollController.addListener(_onScroll);
     PlayerSettings.settingsChanged.addListener(_onSettingsChanged);
+    _serverGoalSub = YearBookGoalResult.saved.listen(_onServerGoalSaved);
     _loadStats();
     _loadGoalSettings();
     SharedPreferences.getInstance().then((prefs) {
@@ -161,8 +163,10 @@ class _StatsScreenState extends State<StatsScreen>
   Map<String, dynamic> _kindDays(Object? days) =>
       days is Map ? days.cast<String, dynamic>() : const {};
 
+  /// On BookOrbit the account's yearly goal is the book goal, and a goal set
+  /// on the device is not used.
   int get _bookGoalOrServer {
-    if (_bookGoal > 0) return _bookGoal;
+    if (_bookGoal > 0 && !context.read<AuthProvider>().isBookOrbit) return _bookGoal;
     final bo = _stats?['bookOrbit'];
     return bo is Map ? (bo['goalBooks'] as num?)?.toInt() ?? 0 : 0;
   }
@@ -171,6 +175,7 @@ class _StatsScreenState extends State<StatsScreen>
   void dispose() {
     _scrollController.removeListener(_onScroll);
     PlayerSettings.settingsChanged.removeListener(_onSettingsChanged);
+    _serverGoalSub?.cancel();
     _scrollController.dispose();
     _animController.dispose();
     super.dispose();
@@ -205,6 +210,15 @@ class _StatsScreenState extends State<StatsScreen>
   }
 
   void _onSettingsChanged() => _loadGoalSettings();
+
+  void _onServerGoalSaved(int? books) {
+    final bo = _stats?['bookOrbit'];
+    if (!mounted || bo is! Map) return;
+    setState(() => _stats = {
+          ..._stats!,
+          'bookOrbit': <String, dynamic>{...bo, 'goalBooks': books},
+        });
+  }
 
   Future<void> _loadGoalSettings() async {
     final minutes = <String, int>{

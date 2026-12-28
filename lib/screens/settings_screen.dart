@@ -72,6 +72,7 @@ import '../widgets/color_wheel_picker.dart';
 import '../widgets/absorb_slider.dart';
 import '../widgets/card_scrubber_mode_selector.dart';
 import '../widgets/card_background_picker.dart';
+import '../widgets/bookorbit_year_goal_row.dart';
 import '../widgets/overlay_toast.dart';
 import '../widgets/tips_sheet.dart';
 import '../widgets/feature_hint.dart';
@@ -3971,30 +3972,34 @@ class SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l.statsBookChallengeTitle, style: settingsRowTitleStyle(context)),
-                _statsStepperRow(cs, tt, l.statsBookChallengeDesc,
-                    _statsBookGoal == 0 ? l.statsGoalOff : l.statsBooksShort(_statsBookGoal),
-                    onTapValue: _editStatsBookTarget,
-                    onMinus: _statsBookGoal > 0
-                        ? () {
-                            setState(() => _statsBookGoal--);
-                            PlayerSettings.setStatsBookGoal(_statsBookGoal);
-                          }
-                        : null,
-                    onPlus: _statsBookGoal < 500
-                        ? () {
-                            setState(() => _statsBookGoal++);
-                            PlayerSettings.setStatsBookGoal(_statsBookGoal);
-                          }
-                        : null),
-              ],
+          // On BookOrbit the book goal is the account's yearly goal on the server.
+          if (context.read<AuthProvider>().isBookOrbit)
+            const BookOrbitYearGoalRow()
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.statsBookChallengeTitle, style: settingsRowTitleStyle(context)),
+                  _statsStepperRow(cs, tt, l.statsBookChallengeDesc,
+                      _statsBookGoal == 0 ? l.statsGoalOff : l.statsBooksShort(_statsBookGoal),
+                      onTapValue: _editStatsBookTarget,
+                      onMinus: _statsBookGoal > 0
+                          ? () {
+                              setState(() => _statsBookGoal--);
+                              PlayerSettings.setStatsBookGoal(_statsBookGoal);
+                            }
+                          : null,
+                      onPlus: _statsBookGoal < 500
+                          ? () {
+                              setState(() => _statsBookGoal++);
+                              PlayerSettings.setStatsBookGoal(_statsBookGoal);
+                            }
+                          : null),
+                ],
+              ),
             ),
-          ),
         ],
       ),
       SettingsGroup(

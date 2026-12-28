@@ -7575,6 +7575,60 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     }
   }
 
+  /// Read the way the server's own stats read it: a positive number, rounded.
+  static int? _readingGoalOf(Object? settings) {
+    final config = settings is Map ? settings['dashboardConfig'] : null;
+    final goal = config is Map ? config['readingGoal'] : null;
+    return goal is num && goal.isFinite && goal > 0 ? goal.round() : null;
+  }
+
+  static YearBookGoalResult _yearBookGoalFailure(Object e) => switch (e) {
+        _BoHttpError(status: >= 500) => const YearBookGoalResult(YearBookGoalStatus.serverError),
+        _BoHttpError() => YearBookGoalResult(YearBookGoalStatus.refused, message: e.serverMessage),
+        TimeoutException() => const YearBookGoalResult(YearBookGoalStatus.timeout),
+        http.ClientException() => const YearBookGoalResult(YearBookGoalStatus.offline),
+        _ => const YearBookGoalResult(YearBookGoalStatus.serverError),
+      };
+
+  @override
+  Future<YearBookGoalResult> yearBookGoal() async {
+    try {
+      return YearBookGoalResult(YearBookGoalStatus.ok, books: _readingGoalOf(await _mySettings(fresh: true)));
+    } catch (e) {
+      debugPrint('[BookOrbit] Reading the yearly book goal failed: $e');
+      return _yearBookGoalFailure(e);
+    }
+  }
+
+  @override
+  Future<YearBookGoalResult> setYearBookGoal(int? books) async {
+    if (books != null && !YearBookGoalResult.isValid(books)) {
+      return const YearBookGoalResult(YearBookGoalStatus.invalid);
+    }
+    try {
+      // The server swaps in the whole dashboardConfig, so the rest of it
+      // (cards, libraries) goes back as it was.
+      final stored = (await _mySettings(fresh: true))['dashboardConfig'];
+      final config = stored is Map ? Map<String, dynamic>.from(stored) : <String, dynamic>{};
+      if (books == null) {
+        config.remove('readingGoal');
+      } else {
+        config['readingGoal'] = books;
+      }
+      final res = await _boPatch('/users/me/settings', {
+        'settings': {'dashboardConfig': config},
+      });
+      _recent.remove(_key('auth-me'));
+      _forgetListeningStats();
+      final saved = res is Map && res['settings'] is Map ? _readingGoalOf(res['settings']) : books;
+      YearBookGoalResult._saved.add(saved);
+      return YearBookGoalResult(YearBookGoalStatus.ok, books: saved);
+    } catch (e) {
+      debugPrint('[BookOrbit] Saving the yearly book goal ($books) failed: $e');
+      return _yearBookGoalFailure(e);
+    }
+  }
+
   @override
   Future<AchievementCatalogue?> achievements({bool fresh = false}) async {
     try {

@@ -2346,6 +2346,54 @@ abstract class AppLocalizations {
   /// **'Books to finish this year'**
   String get statsBookChallengeDesc;
 
+  /// No description provided for @statsBookChallengeOnServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on your server'**
+  String get statsBookChallengeOnServer;
+
+  /// No description provided for @statsServerBookGoalRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from 1 to {max}'**
+  String statsServerBookGoalRange(int max);
+
+  /// No description provided for @statsServerBookGoalLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the goal'**
+  String get statsServerBookGoalLoadFailed;
+
+  /// No description provided for @statsServerBookGoalOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the server, so the goal wasn\'t saved'**
+  String get statsServerBookGoalOffline;
+
+  /// No description provided for @statsServerBookGoalTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The server took too long, so the goal wasn\'t saved'**
+  String get statsServerBookGoalTimeout;
+
+  /// No description provided for @statsServerBookGoalServerError.
+  ///
+  /// In en, this message translates to:
+  /// **'The server had a problem, so the goal wasn\'t saved'**
+  String get statsServerBookGoalServerError;
+
+  /// No description provided for @statsServerBookGoalNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The goal wasn\'t saved'**
+  String get statsServerBookGoalNotSaved;
+
+  /// No description provided for @statsServerBookGoalRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The goal wasn\'t saved: {reason}'**
+  String statsServerBookGoalRefused(String reason);
+
   /// No description provided for @statsDailyGoal.
   ///
   /// In en, this message translates to:

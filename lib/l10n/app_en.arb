@@ -648,6 +648,20 @@
   },
   "statsBookChallengeTitle": "Reading challenge",
   "statsBookChallengeDesc": "Books to finish this year",
+  "statsBookChallengeOnServer": "Saved on your server",
+  "statsServerBookGoalRange": "Enter a number from 1 to {max}",
+  "@statsServerBookGoalRange": {
+    "placeholders": { "max": { "type": "int" } }
+  },
+  "statsServerBookGoalLoadFailed": "Couldn't load the goal",
+  "statsServerBookGoalOffline": "Couldn't reach the server, so the goal wasn't saved",
+  "statsServerBookGoalTimeout": "The server took too long, so the goal wasn't saved",
+  "statsServerBookGoalServerError": "The server had a problem, so the goal wasn't saved",
+  "statsServerBookGoalNotSaved": "The goal wasn't saved",
+  "statsServerBookGoalRefused": "The goal wasn't saved: {reason}",
+  "@statsServerBookGoalRefused": {
+    "placeholders": { "reason": { "type": "String" } }
+  },
   "statsDailyGoal": "Daily goal",
   "statsWeeklyGoal": "Weekly goal",
   "statsMonthlyGoal": "Monthly goal",

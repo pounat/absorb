@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../services/api_service.dart';
 import '../services/home_widget_service.dart';
 import '../services/player_settings.dart';
+import '../services/server_backend.dart';
 import '../utils/app_platform.dart';
 import '../utils/widget_options.dart';
 import '../widgets/overlay_toast.dart';
@@ -51,7 +52,8 @@ Future<Set<String>> _goalsOn() async {
     for (final p in PlayerSettings.statsGoalPeriods) {
       if (await PlayerSettings.getStatsGoalMinutesFor(p) > 0) on.add(p);
     }
-    if (await PlayerSettings.getStatsBookGoal() > 0) on.add('year');
+    // On BookOrbit only the server's goal counts, which the saved widget value below holds.
+    if (!ServerBackend.active.isBookOrbit && await PlayerSettings.getStatsBookGoal() > 0) on.add('year');
   } catch (e) {
     debugPrint('[WidgetSettings] could not read goals: $e');
   }

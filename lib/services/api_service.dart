@@ -164,6 +164,36 @@ class PasswordChangeResult {
   const PasswordChangeResult(this.status, {this.message});
 }
 
+enum YearBookGoalStatus { ok, unsupported, invalid, offline, timeout, refused, serverError }
+
+/// The account's books-a-year goal as the server holds it.
+class YearBookGoalResult {
+  /// The range BookOrbit's own goal editor accepts.
+  static const min = 1;
+  static const max = 999;
+
+  static bool isValid(int books) => books >= min && books <= max;
+
+  static final _saved = StreamController<int?>.broadcast();
+
+  /// The goal each time a change is saved on the server, null when cleared,
+  /// so stats already on screen follow without fetching again.
+  static Stream<int?> get saved => _saved.stream;
+
+  final YearBookGoalStatus status;
+
+  /// The goal the server holds after the call, null when none is set.
+  /// Only meaningful when [ok].
+  final int? books;
+
+  /// The server's own reason for turning a change down, when it gave one.
+  final String? message;
+
+  const YearBookGoalResult(this.status, {this.books, this.message});
+
+  bool get ok => status == YearBookGoalStatus.ok;
+}
+
 class ApiService {
   /// Remove sidecar metadata files from every item in a library (admin only).
   /// [extension] is the server-supported sidecar type: `json` or `abs`.
@@ -577,6 +607,13 @@ class ApiService {
   /// BookOrbit's own account switch, so it reads the same everywhere.
   Future<bool?> achievementsEnabled() async => null;
   Future<bool> setAchievementsEnabled(bool enabled) async => false;
+
+  /// The account's books-a-year goal. Only BookOrbit keeps one.
+  Future<YearBookGoalResult> yearBookGoal() async => const YearBookGoalResult(YearBookGoalStatus.unsupported);
+
+  /// Sets the books-a-year goal, or clears it when [books] is null.
+  Future<YearBookGoalResult> setYearBookGoal(int? books) async =>
+      const YearBookGoalResult(YearBookGoalStatus.unsupported);
 
   /// The account's achievements. Only BookOrbit has them.
   Future<AchievementCatalogue?> achievements({bool fresh = false}) async => null;
