@@ -5875,6 +5875,16 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String companionUpdateAvailable(String version) {
+    return 'Companion update $version available';
+  }
+
+  @override
+  String webUpdateAvailable(String version) {
+    return 'Web update $version available';
+  }
+
+  @override
   String get justNow => 'Just now';
 
   @override

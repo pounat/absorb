@@ -10296,6 +10296,18 @@ abstract class AppLocalizations {
   /// **'Server update {version} available'**
   String serverUpdateAvailable(String version);
 
+  /// No description provided for @companionUpdateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Companion update {version} available'**
+  String companionUpdateAvailable(String version);
+
+  /// No description provided for @webUpdateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Web update {version} available'**
+  String webUpdateAvailable(String version);
+
   /// No description provided for @justNow.
   ///
   /// In en, this message translates to:

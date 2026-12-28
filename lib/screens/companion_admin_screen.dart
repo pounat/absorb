@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
@@ -13,6 +14,7 @@ import '../services/companion_podcasts.dart';
 import '../services/companion_series.dart';
 import '../services/companion_server_key.dart';
 import '../services/companion_service.dart';
+import '../services/release_notice_service.dart';
 import '../widgets/adaptive_modal.dart';
 import '../widgets/audible_series_sheet.dart' show showAudibleRegionPicker;
 import '../widgets/grow_in.dart';
@@ -35,6 +37,7 @@ class _CompanionAdminScreenState extends State<CompanionAdminScreen> {
   List<CompanionFeature>? _features;
   bool _loading = true;
   String? _version;
+  ReleaseNotice? _update;
   String? _saving;
 
   List<Announcement>? _announcements;
@@ -82,9 +85,18 @@ class _CompanionAdminScreenState extends State<CompanionAdminScreen> {
       _version = s?.info.version;
       _loading = false;
     });
+    unawaited(_loadUpdate());
     await _loadSeries();
     await _loadAnnouncements();
     await _loadPodcasts();
+  }
+
+  Future<void> _loadUpdate() async {
+    final version = _version;
+    final auth = context.read<AuthProvider>();
+    if (version == null || _features == null || !(auth.isAdmin || auth.bookOrbitAdmin?.any == true)) return;
+    final notice = await ReleaseNoticeService.companion(version);
+    if (mounted && _version == version) setState(() => _update = notice);
   }
 
   Future<void> _loadPodcasts() async {
@@ -943,6 +955,18 @@ class _CompanionAdminScreenState extends State<CompanionAdminScreen> {
           Text(l.companionVersion(_version!),
               textAlign: TextAlign.center,
               style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant.withValues(alpha: 0.7))),
+        GrowIn(
+          show: _update != null,
+          child: Center(
+            child: TextButton.icon(
+              onPressed: _update == null
+                  ? null
+                  : () => unawaited(launchUrl(Uri.parse(_update!.releaseUrl), mode: LaunchMode.externalApplication)),
+              icon: const Icon(Icons.system_update_alt_rounded, size: 16),
+              label: Text(_update == null ? '' : l.companionUpdateAvailable(_update!.latestVersion)),
+            ),
+          ),
+        ),
       ]),
     );
   }

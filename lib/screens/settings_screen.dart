@@ -29,6 +29,7 @@ import '../build_info.dart';
 import '../services/update_checker_service.dart';
 import '../services/window_backdrop.dart';
 import '../services/audiobookshelf_update_service.dart';
+import '../services/release_notice_service.dart';
 import '../widgets/adaptive_modal.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/nav_hold_options.dart';
@@ -613,6 +614,10 @@ class SettingsScreenState extends State<SettingsScreen> {
   AudiobookshelfServerUpdate? _serverUpdate;
   String? _serverUpdateCheckedFor;
   bool _serverUpdateCheckRunning = false;
+  ReleaseNotice? _companionUpdate;
+  String? _companionUpdateFor;
+  ReleaseNotice? _webUpdate;
+  String? _webUpdateFor;
   String _downloadLocationLabel = 'App Internal Storage (Default)';
   bool _canPickDownloadLocation = false;
   int _totalDownloadSizeBytes = 0;
@@ -893,6 +898,36 @@ class SettingsScreenState extends State<SettingsScreen> {
     if (!mounted || _serverUpdateCheckedFor != currentVersion) return;
     setState(() => _serverUpdate = update);
   }
+
+  Future<void> _loadCompanionUpdate(String currentVersion) async {
+    final notice = await ReleaseNoticeService.companion(currentVersion);
+    if (!mounted || _companionUpdateFor != currentVersion) return;
+    setState(() => _companionUpdate = notice);
+  }
+
+  Future<void> _loadWebUpdate(String currentVersion) async {
+    final notice = await ReleaseNoticeService.web(currentVersion);
+    if (!mounted || _webUpdateFor != currentVersion) return;
+    setState(() => _webUpdate = notice);
+  }
+
+  ReleaseNotice? _shownCompanionUpdate(AuthProvider auth) {
+    final notice = _companionUpdate;
+    if (notice == null || !_companionAdmin || !_isServerAdmin(auth)) return null;
+    return notice.currentVersion == _companionVersion ? notice : null;
+  }
+
+  ReleaseNotice? _shownWebUpdate(AuthProvider auth) {
+    final notice = _webUpdate;
+    if (notice == null || !_webUpdateWanted || !_isServerAdmin(auth)) return null;
+    return notice.currentVersion == _appVersion ? notice : null;
+  }
+
+  // A browser page cannot update itself, and a dev build holds work no
+  // release has yet.
+  static bool get _webUpdateWanted => AppPlatform.isWeb && !const bool.fromEnvironment('DEV_BUILD');
+
+  static bool _isServerAdmin(AuthProvider auth) => auth.isAdmin || auth.bookOrbitAdmin?.any == true;
 
   @override
   void dispose() {
@@ -2347,13 +2382,29 @@ class SettingsScreenState extends State<SettingsScreen> {
       });
     }
     final serverVersion = auth.serverVersion?.trim();
-    final serverAdmin = auth.isAdmin || auth.bookOrbitAdmin?.any == true;
+    final serverAdmin = _isServerAdmin(auth);
     if (serverAdmin && serverVersion != null && serverVersion.isNotEmpty &&
         !_serverUpdateCheckRunning && _serverUpdateCheckedFor != serverVersion) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _loadServerUpdate(serverVersion);
       });
     }
+    final companionVersion = _companionVersion;
+    if (serverAdmin && _companionAdmin && companionVersion != null && _companionUpdateFor != companionVersion) {
+      _companionUpdateFor = companionVersion;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadCompanionUpdate(companionVersion);
+      });
+    }
+    final appVersion = _appVersion;
+    if (serverAdmin && _webUpdateWanted && appVersion.isNotEmpty && _webUpdateFor != appVersion) {
+      _webUpdateFor = appVersion;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadWebUpdate(appVersion);
+      });
+    }
+    final companionUpdate = _shownCompanionUpdate(auth);
+    final webUpdate = _shownWebUpdate(auth);
     if (lib.selectedLibraryId != null && lib.selectedLibraryId != _curLibId) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _loadCurrentLibraryOverrides(lib.selectedLibraryId!);
@@ -2733,6 +2784,21 @@ class SettingsScreenState extends State<SettingsScreen> {
                                   style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant.withValues(alpha: 0.7))),
                                 const SizedBox(width: 6),
                               ],
+                              GrowIn(
+                                axis: Axis.horizontal,
+                                show: companionUpdate != null,
+                                child: Padding(
+                                  padding: const EdgeInsetsDirectional.only(end: 6),
+                                  child: ServerAdminStatusBadges(
+                                    issueCount: 0,
+                                    updateVersion: companionUpdate?.latestVersion,
+                                    updateTooltip: companionUpdate == null
+                                        ? ''
+                                        : l.companionUpdateAvailable(companionUpdate.latestVersion),
+                                    releaseUrl: companionUpdate?.releaseUrl,
+                                  ),
+                                ),
+                              ),
                               Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
                             ],
                           ),
@@ -3119,6 +3185,17 @@ class SettingsScreenState extends State<SettingsScreen> {
                     label: Text(l.checkForUpdate),
                   )),
                 ],
+                GrowIn(
+                  show: webUpdate != null,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Center(child: TextButton.icon(
+                      onPressed: webUpdate == null ? null : () => _openReleasePage(webUpdate.releaseUrl),
+                      icon: const Icon(Icons.system_update_alt_rounded, size: 16),
+                      label: Text(webUpdate == null ? '' : l.webUpdateAvailable(webUpdate.latestVersion)),
+                    )),
+                  ),
+                ),
                 ],
 
                 const SizedBox(height: 100),
@@ -3203,6 +3280,9 @@ class SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  void _openReleasePage(String url) =>
+      unawaited(launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication));
+
   Future<void> _checkForUpdate() async {
     final l = AppLocalizations.of(context)!;
     final info = await UpdateCheckerService.check(force: true, includePreReleases: _includePreReleases);
@@ -3224,6 +3304,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     final version = auth.serverVersion == null
         ? _versionLine(l)
         : '${_versionLine(l)}${l.appVersionServerSuffix(auth.serverVersion!)}';
+    final webUpdate = _shownWebUpdate(auth);
     return [
       _SettingsSideRow(
         icon: Icons.cloud_sync_rounded,
@@ -3281,6 +3362,17 @@ class SettingsScreenState extends State<SettingsScreen> {
           label: l.checkForUpdate,
           onTap: _checkForUpdate,
         ),
+      GrowIn(
+        show: webUpdate != null,
+        child: _SettingsSideRow(
+          icon: Icons.system_update_alt_rounded,
+          label: webUpdate == null ? '' : l.webUpdateAvailable(webUpdate.latestVersion),
+          selected: true,
+          onTap: () {
+            if (webUpdate != null) _openReleasePage(webUpdate.releaseUrl);
+          },
+        ),
+      ),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
         child: Text(

@@ -2956,6 +2956,22 @@
       }
     }
   },
+  "companionUpdateAvailable": "Companion update {version} available",
+  "@companionUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "webUpdateAvailable": "Web update {version} available",
+  "@webUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "justNow": "Just now",
   "minutesAgo": "{count}m ago",
   "@minutesAgo": {
