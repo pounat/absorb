@@ -26,11 +26,16 @@ case "${ABSORB_AT_ROOT:-}" in
         ABSORB_ROOT_RULES="$ABSORB_ROOT_RULES
     location = /index.html { $absorb_page }"
       else
+        # A browser only runs the WebAssembly start script when it is labeled as a script.
+        absorb_type=
+        case "$absorb_name" in
+          *.mjs) absorb_type=' types { } default_type application/javascript;' ;;
+        esac
         ABSORB_ROOT_RULES="$ABSORB_ROOT_RULES
-    location = /$absorb_name { $absorb_file }"
+    location = /$absorb_name { $absorb_file$absorb_type }"
       fi
     done
-    unset absorb_dir absorb_file absorb_page absorb_entry absorb_name
+    unset absorb_dir absorb_file absorb_page absorb_entry absorb_name absorb_type
     ;;
 esac
 export ABSORB_ROOT_RULES
