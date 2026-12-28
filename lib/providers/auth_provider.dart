@@ -1255,7 +1255,8 @@ class AuthProvider extends ChangeNotifier {
 
   /// Load local server settings from PlayerSettings.
   Future<void> _loadLocalServerSettings() async {
-    if (AppPlatform.lacksPhonePlugins) {
+    // In a browser the page's own address is the server.
+    if (AppPlatform.isWeb) {
       _localServerEnabled = false;
       _localServerUrl = '';
       _useLocalServer = false;
@@ -1289,7 +1290,11 @@ class AuthProvider extends ChangeNotifier {
     _useLocalServer = false;
     if (_localServerEnabled && _localServerUrl.isNotEmpty) {
       final connectivity = await Connectivity().checkConnectivity();
-      if (connectivity.contains(ConnectivityResult.wifi)) {
+      // A computer is as likely wired or on a VPN as on WiFi.
+      if (AppPlatform.isDesktop ||
+          connectivity.contains(ConnectivityResult.wifi) ||
+          connectivity.contains(ConnectivityResult.ethernet) ||
+          connectivity.contains(ConnectivityResult.vpn)) {
         final localReachable = await ApiService.pingServer(
           _localServerUrl,
           customHeaders: _customHeaders,
@@ -1386,7 +1391,7 @@ class AuthProvider extends ChangeNotifier {
   /// Check if the configured local server is reachable.
   /// Called on WiFi connectivity changes by LibraryProvider.
   Future<void> checkLocalServer() async {
-    if (AppPlatform.lacksPhonePlugins) return;
+    if (AppPlatform.isWeb) return;
     if (!_localServerEnabled || _localServerUrl.isEmpty || _serverUrl == null)
       return;
     final wasLocal = _useLocalServer;
@@ -1445,7 +1450,7 @@ class AuthProvider extends ChangeNotifier {
     required bool enabled,
     required String url,
   }) async {
-    if (AppPlatform.lacksPhonePlugins) return;
+    if (AppPlatform.isWeb) return;
     final normalizedUrl = normalizeServerUrl(url);
     _localServerEnabled = enabled;
     _localServerUrl = normalizedUrl;
