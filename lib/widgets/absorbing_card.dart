@@ -2113,7 +2113,8 @@ class AbsorbingCardState extends State<AbsorbingCard>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 12),
-                if (_titleUnderCover || episodeName != null)
+                // The bar below already names an episode that has no chapters.
+                if (_titleUnderCover || (episodeName != null && !(_episodeId != null && _chapters.isEmpty)))
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Text(
