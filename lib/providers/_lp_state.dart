@@ -461,6 +461,11 @@ mixin _StateMixin on ChangeNotifier {
         online ? overrides.coverUrlFor(itemId) : overrides.coverFileFor(itemId);
     if (overrideCover != null) return overrideCover;
 
+    if (online && itemId.length > 37) {
+      final own = _api!.episodeCoverUrl(apiItemId, itemId.substring(37));
+      if (own != null) return own;
+    }
+
     if (_itemsWithoutCover.contains(apiItemId)) return null;
 
     if (online) {
@@ -475,12 +480,16 @@ mixin _StateMixin on ChangeNotifier {
     final kept = DownloadService().keptEbook(itemId);
     if (kept?.localCoverPath != null) return kept!.localCoverPath;
 
-    if (dl.status == DownloadStatus.none) {
-      final match = DownloadService()
+    if (dl.status == DownloadStatus.none || isCompositeKey) {
+      final saved = DownloadService()
           .downloadedItems
           .where((d) =>
-              d.itemId.startsWith('$itemId-') && d.localCoverPath != null)
-          .firstOrNull;
+              d.itemId.startsWith('$apiItemId-') && d.localCoverPath != null);
+      // An episode saved with a picture of its own does not stand in for the show.
+      final match = saved
+              .where((d) => _api?.episodeCoverUrl(apiItemId, d.itemId.substring(apiItemId.length + 1)) == null)
+              .firstOrNull ??
+          saved.firstOrNull;
       if (match?.localCoverPath != null) {
         return match!.localCoverPath;
       }

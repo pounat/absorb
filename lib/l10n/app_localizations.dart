@@ -7164,6 +7164,54 @@ abstract class AppLocalizations {
   /// **'This can\'t be undone. Send them first if you might want them.'**
   String get clearLogsContent;
 
+  /// No description provided for @appLogsView.
+  ///
+  /// In en, this message translates to:
+  /// **'View log'**
+  String get appLogsView;
+
+  /// No description provided for @appLogsViewSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch what the app is doing as it happens'**
+  String get appLogsViewSubtitle;
+
+  /// No description provided for @appLogsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App log'**
+  String get appLogsTitle;
+
+  /// No description provided for @appLogsOffNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines are only kept while the app is open. Turn on logging to also save them to a file.'**
+  String get appLogsOffNote;
+
+  /// No description provided for @appLogsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged yet'**
+  String get appLogsEmpty;
+
+  /// No description provided for @appLogsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to file'**
+  String get appLogsSave;
+
+  /// No description provided for @logsNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No lines match'**
+  String get logsNoMatch;
+
+  /// No description provided for @logsBackToNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to newest'**
+  String get logsBackToNewest;
+
   /// No description provided for @sectionAdvanced.
   ///
   /// In en, this message translates to:
@@ -13721,6 +13769,78 @@ abstract class AppLocalizations {
   /// **'(scanned today)'**
   String get upcomingReleasesScannedToday;
 
+  /// No description provided for @upcomingReleasesServerScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Server scan'**
+  String get upcomingReleasesServerScan;
+
+  /// No description provided for @upcomingReleasesServerInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned by the server'**
+  String get upcomingReleasesServerInfoTitle;
+
+  /// No description provided for @upcomingReleasesServerInfoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'An admin set this scan up to run on the server, so it stays up to date for everyone. You can still check one book or one series again from its menu.'**
+  String get upcomingReleasesServerInfoBody;
+
+  /// No description provided for @upcomingReleasesServerNeedsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a server key in Absorb companion first'**
+  String get upcomingReleasesServerNeedsKey;
+
+  /// No description provided for @upcomingReleasesServerNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the scan'**
+  String get upcomingReleasesServerNotStarted;
+
+  /// No description provided for @upcomingReleasesServerNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save that to the server'**
+  String get upcomingReleasesServerNotSaved;
+
+  /// No description provided for @upcomingReleasesServerSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Server scan settings'**
+  String get upcomingReleasesServerSettings;
+
+  /// No description provided for @upcomingReleasesServerSettingsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule and Audible store'**
+  String get upcomingReleasesServerSettingsDesc;
+
+  /// No description provided for @upcomingReleasesServerScanNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This scan runs on the server and covers every library, for everyone.'**
+  String get upcomingReleasesServerScanNote;
+
+  /// No description provided for @upcomingReleasesServerScanning.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is starting a scan'**
+  String get upcomingReleasesServerScanning;
+
+  /// No description provided for @upcomingReleasesServerNoScanYet.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has not scanned yet'**
+  String get upcomingReleasesServerNoScanYet;
+
+  /// No description provided for @upcomingReleasesServerNoScanAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Scan series to start the first one.'**
+  String get upcomingReleasesServerNoScanAdmin;
+
   /// No description provided for @upcomingReleasesScannedYesterday.
   ///
   /// In en, this message translates to:
@@ -20044,6 +20164,1068 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep your settings in step through your own WebDAV server'**
   String get syncSettingsSubtitle;
+
+  /// No description provided for @syncSettingsSubtitleCompanion.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your settings in step through this server\'s Absorb companion or your own WebDAV server'**
+  String get syncSettingsSubtitleCompanion;
+
+  /// No description provided for @syncSettingsKeptOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep them on'**
+  String get syncSettingsKeptOn;
+
+  /// No description provided for @syncSettingsOnCompanion.
+  ///
+  /// In en, this message translates to:
+  /// **'Absorb companion'**
+  String get syncSettingsOnCompanion;
+
+  /// No description provided for @syncSettingsOnWebdav.
+  ///
+  /// In en, this message translates to:
+  /// **'WebDAV'**
+  String get syncSettingsOnWebdav;
+
+  /// No description provided for @syncSettingsCompanionDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept on your server, under your account. Nothing to set up.'**
+  String get syncSettingsCompanionDescription;
+
+  /// No description provided for @syncSettingsNoCompanion.
+  ///
+  /// In en, this message translates to:
+  /// **'No Absorb companion answered on this server'**
+  String get syncSettingsNoCompanion;
+
+  /// No description provided for @syncSettingsCompanionAuthFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept your sign-in'**
+  String get syncSettingsCompanionAuthFailed;
+
+  /// No description provided for @companionAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Absorb companion'**
+  String get companionAdmin;
+
+  /// No description provided for @companionAdminSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what the companion offers everyone on this server'**
+  String get companionAdminSubtitle;
+
+  /// No description provided for @companionAdminIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The companion runs beside your server and keeps things the server has no place for. Whatever is switched on here is there for every account.'**
+  String get companionAdminIntro;
+
+  /// No description provided for @companionGroupPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get companionGroupPersonal;
+
+  /// No description provided for @companionGroupShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared'**
+  String get companionGroupShared;
+
+  /// No description provided for @companionGroupCompanion.
+  ///
+  /// In en, this message translates to:
+  /// **'Companion'**
+  String get companionGroupCompanion;
+
+  /// No description provided for @companionFeatureSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings sync'**
+  String get companionFeatureSync;
+
+  /// No description provided for @companionFeatureSyncSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Each person can keep their Absorb settings in step between their devices'**
+  String get companionFeatureSyncSubtitle;
+
+  /// No description provided for @companionFeatureLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out in the container\'s own settings'**
+  String get companionFeatureLocked;
+
+  /// No description provided for @companionAdminLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the companion\'s settings'**
+  String get companionAdminLoadFailed;
+
+  /// No description provided for @companionAdminSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save that'**
+  String get companionAdminSaveFailed;
+
+  /// No description provided for @companionVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String companionVersion(String version);
+
+  /// No description provided for @companionLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs'**
+  String get companionLogs;
+
+  /// No description provided for @companionLogsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What the companion has been doing'**
+  String get companionLogsSubtitle;
+
+  /// No description provided for @companionLogsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged yet'**
+  String get companionLogsEmpty;
+
+  /// No description provided for @companionLogsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the log'**
+  String get companionLogsFailed;
+
+  /// No description provided for @companionLogsTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the companion to see its log here'**
+  String get companionLogsTooOld;
+
+  /// No description provided for @companionLogsNotAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an admin of the server can read this'**
+  String get companionLogsNotAdmin;
+
+  /// No description provided for @companionLogsSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept this sign-in'**
+  String get companionLogsSignIn;
+
+  /// No description provided for @companionLogsUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the companion'**
+  String get companionLogsUnreachable;
+
+  /// No description provided for @companionLogsAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'The companion answered {status}'**
+  String companionLogsAnswered(int status);
+
+  /// No description provided for @companionLogsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to file'**
+  String get companionLogsSave;
+
+  /// No description provided for @companionFeatureSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Series scan'**
+  String get companionFeatureSeries;
+
+  /// No description provided for @companionFeatureSeriesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The companion checks every series for upcoming and missing books, so nobody\'s phone has to. Needs a server key'**
+  String get companionFeatureSeriesSubtitle;
+
+  /// No description provided for @companionFeaturePodcasts.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcasts'**
+  String get companionFeaturePodcasts;
+
+  /// No description provided for @companionFeaturePodcastsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A Podcasts library for BookOrbit. Episodes download to the companion\'s data folder'**
+  String get companionFeaturePodcastsSubtitle;
+
+  /// No description provided for @companionPodcastsWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Who sees podcasts'**
+  String get companionPodcastsWho;
+
+  /// No description provided for @companionPodcastsOnlyAdmins.
+  ///
+  /// In en, this message translates to:
+  /// **'Only admins'**
+  String get companionPodcastsOnlyAdmins;
+
+  /// No description provided for @companionPodcastsPickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Admins always see podcasts. People show up here once they have opened Absorb on this server.'**
+  String get companionPodcastsPickHint;
+
+  /// No description provided for @seriesScanSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'How often'**
+  String get seriesScanSchedule;
+
+  /// No description provided for @seriesScanOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get seriesScanOff;
+
+  /// No description provided for @seriesScanDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get seriesScanDaily;
+
+  /// No description provided for @seriesScanWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get seriesScanWeekly;
+
+  /// No description provided for @seriesScanMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get seriesScanMonthly;
+
+  /// No description provided for @seriesScanDayOfMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Day of the month'**
+  String get seriesScanDayOfMonth;
+
+  /// No description provided for @seriesScanShortMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorter months use their last day'**
+  String get seriesScanShortMonths;
+
+  /// No description provided for @seriesScanStartsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled scans start around {time}'**
+  String seriesScanStartsAt(String time);
+
+  /// No description provided for @seriesScanScheduleDeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep scan on the schedule'**
+  String get seriesScanScheduleDeep;
+
+  /// No description provided for @seriesScanScheduleDeepDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks every series, even finished ones, and finds missing books. Takes longer.'**
+  String get seriesScanScheduleDeepDesc;
+
+  /// No description provided for @seriesScanStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Audible store'**
+  String get seriesScanStore;
+
+  /// No description provided for @seriesScanNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan now'**
+  String get seriesScanNow;
+
+  /// No description provided for @seriesScanStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get seriesScanStop;
+
+  /// No description provided for @seriesScanNeedsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a server key below first'**
+  String get seriesScanNeedsKey;
+
+  /// No description provided for @seriesScanStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting the scan'**
+  String get seriesScanStarting;
+
+  /// No description provided for @seriesScanChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking {name} ({done} of {total})'**
+  String seriesScanChecking(String name, int done, int total);
+
+  /// No description provided for @seriesScanLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last scan {date}: {upcoming} upcoming, {recent} new, {missing} missing'**
+  String seriesScanLast(String date, int upcoming, int recent, int missing);
+
+  /// No description provided for @seriesScanNever.
+  ///
+  /// In en, this message translates to:
+  /// **'No scan yet'**
+  String get seriesScanNever;
+
+  /// No description provided for @seriesScanDidNotFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'The last scan did not finish'**
+  String get seriesScanDidNotFinish;
+
+  /// No description provided for @companionKeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server key'**
+  String get companionKeyTitle;
+
+  /// No description provided for @companionKeyIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'With an API key, the companion can do work on the server by itself, with nobody\'s app open. It reads shared listening progress on Audiobookshelf and runs the series scan.'**
+  String get companionKeyIntro;
+
+  /// No description provided for @companionKeyCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a key'**
+  String get companionKeyCreate;
+
+  /// No description provided for @companionKeyPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a key'**
+  String get companionKeyPaste;
+
+  /// No description provided for @companionKeyCreateConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a server key?'**
+  String get companionKeyCreateConfirmTitle;
+
+  /// No description provided for @companionKeyCreateConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This makes an API key named Absorb companion on the server, with your admin access, and hands it to the companion. The companion keeps it in its data folder and never shows it again.'**
+  String get companionKeyCreateConfirmBody;
+
+  /// No description provided for @companionKeyPasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An API key with admin access'**
+  String get companionKeyPasteHint;
+
+  /// No description provided for @companionKeyAddedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by {name} on {date}'**
+  String companionKeyAddedBy(String name, String date);
+
+  /// No description provided for @companionKeyAddedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Added on {date}'**
+  String companionKeyAddedOn(String date);
+
+  /// No description provided for @companionKeyWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'The server accepts it'**
+  String get companionKeyWorking;
+
+  /// No description provided for @companionKeyNotWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'The server no longer accepts this key'**
+  String get companionKeyNotWorking;
+
+  /// No description provided for @companionKeyUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check it with the server just now'**
+  String get companionKeyUnchecked;
+
+  /// No description provided for @companionKeyRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get companionKeyRemove;
+
+  /// No description provided for @companionKeyRemoveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the server key?'**
+  String get companionKeyRemoveConfirmTitle;
+
+  /// No description provided for @companionKeyRemoveConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The companion forgets the key. The key stays on the server until you delete it there.'**
+  String get companionKeyRemoveConfirmBody;
+
+  /// No description provided for @companionKeyRemoveConfirmBodyBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'The companion forgets the key, and the key is deleted from the server.'**
+  String get companionKeyRemoveConfirmBodyBoth;
+
+  /// No description provided for @companionKeyCreateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not make a key'**
+  String get companionKeyCreateFailed;
+
+  /// No description provided for @companionKeyNotAKey.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not an API key of this server'**
+  String get companionKeyNotAKey;
+
+  /// No description provided for @companionKeyRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept that key'**
+  String get companionKeyRefused;
+
+  /// No description provided for @companionKeyNotAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'That key does not have admin access'**
+  String get companionKeyNotAdmin;
+
+  /// No description provided for @companionKeyAddFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not hand the key to the companion'**
+  String get companionKeyAddFailed;
+
+  /// No description provided for @companionKeyReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'That key can only read. Use an API key that can make changes'**
+  String get companionKeyReadOnly;
+
+  /// No description provided for @companionKeyUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check what that key can do. Sign in with your password, not an API key, and try again'**
+  String get companionKeyUnconfirmed;
+
+  /// No description provided for @companionSignInKeyReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Your API key can only read, so the companion cannot save your changes. Sign in with a key that can make changes, or with your password'**
+  String get companionSignInKeyReadOnly;
+
+  /// No description provided for @companionSignInKeyUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'The companion could not check your API key. Try again later'**
+  String get companionSignInKeyUnchecked;
+
+  /// No description provided for @companionKeyRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove the key'**
+  String get companionKeyRemoveFailed;
+
+  /// No description provided for @companionKeyStillOnServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed here, but the key is still on the server. Delete it there.'**
+  String get companionKeyStillOnServer;
+
+  /// No description provided for @companionFeatureRatings.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratings'**
+  String get companionFeatureRatings;
+
+  /// No description provided for @companionFeatureRatingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'People can rate books and see what others on this server gave them'**
+  String get companionFeatureRatingsSubtitle;
+
+  /// No description provided for @companionFeatureRatingNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Show names on ratings'**
+  String get companionFeatureRatingNames;
+
+  /// No description provided for @companionFeatureRatingNamesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, people see the average and their own rating only'**
+  String get companionFeatureRatingNamesSubtitle;
+
+  /// No description provided for @companionFeatureAnnouncements.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements'**
+  String get companionFeatureAnnouncements;
+
+  /// No description provided for @companionFeatureAnnouncementsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a short note to everyone on this server, or only to the people you pick'**
+  String get companionFeatureAnnouncementsSubtitle;
+
+  /// No description provided for @ratingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratings'**
+  String get ratingsTitle;
+
+  /// No description provided for @ratingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What people on this server rated'**
+  String get ratingsSubtitle;
+
+  /// No description provided for @ratingsYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating'**
+  String get ratingsYours;
+
+  /// No description provided for @ratingsTapOrDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap or drag the stars'**
+  String get ratingsTapOrDrag;
+
+  /// No description provided for @ratingsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get ratingsClear;
+
+  /// No description provided for @ratingsEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone on this server'**
+  String get ratingsEveryone;
+
+  /// No description provided for @ratingsOnServer.
+  ///
+  /// In en, this message translates to:
+  /// **'on this server'**
+  String get ratingsOnServer;
+
+  /// No description provided for @ratingsWriteReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a review'**
+  String get ratingsWriteReview;
+
+  /// No description provided for @ratingsYourReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review'**
+  String get ratingsYourReview;
+
+  /// No description provided for @ratingsReviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What did you think?'**
+  String get ratingsReviewHint;
+
+  /// No description provided for @ratingsRemoveReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove review'**
+  String get ratingsRemoveReview;
+
+  /// No description provided for @ratingsRemoveReviewConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this review? The stars stay.'**
+  String get ratingsRemoveReviewConfirm;
+
+  /// No description provided for @ratingsRemoveReviewFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove that'**
+  String get ratingsRemoveReviewFailed;
+
+  /// No description provided for @companionFeatureRecommendations.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommendations'**
+  String get companionFeatureRecommendations;
+
+  /// No description provided for @companionFeatureRecommendationsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'People can recommend a book to others on this server, and see who else uses Absorb here'**
+  String get companionFeatureRecommendationsSubtitle;
+
+  /// No description provided for @companionFeatureNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Private notes'**
+  String get companionFeatureNotes;
+
+  /// No description provided for @companionFeatureNotesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Each person can keep their own note on a book'**
+  String get companionFeatureNotesSubtitle;
+
+  /// No description provided for @companionFeatureReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading now'**
+  String get companionFeatureReading;
+
+  /// No description provided for @companionFeatureReadingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'People who choose to can share what they are reading and how far along they are'**
+  String get companionFeatureReadingSubtitle;
+
+  /// No description provided for @readingNowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading now'**
+  String get readingNowTitle;
+
+  /// No description provided for @readingNowSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What people on this server are reading'**
+  String get readingNowSubtitle;
+
+  /// No description provided for @readingShareMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Share what I\'m reading'**
+  String get readingShareMine;
+
+  /// No description provided for @readingShareMineSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'People on this server see the books you are part way through and how far along you are. Turning this off removes them.'**
+  String get readingShareMineSubtitle;
+
+  /// No description provided for @readingShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change that'**
+  String get readingShareFailed;
+
+  /// No description provided for @readingNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is sharing yet'**
+  String get readingNobody;
+
+  /// No description provided for @readingLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this'**
+  String get readingLoadFailed;
+
+  /// No description provided for @readingAlsoOnBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Also on this book'**
+  String get readingAlsoOnBook;
+
+  /// No description provided for @readingPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to the top'**
+  String get readingPin;
+
+  /// No description provided for @readingUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get readingUnpin;
+
+  /// No description provided for @readingListenFromHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen from here'**
+  String get readingListenFromHere;
+
+  /// No description provided for @readingListenConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen from {name}\'s spot?'**
+  String readingListenConfirmTitle(String name);
+
+  /// No description provided for @readingListenConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts at {spot}. Your own place in this book moves there.'**
+  String readingListenConfirmBody(String spot);
+
+  /// No description provided for @readingListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get readingListen;
+
+  /// No description provided for @readingListenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start that book'**
+  String get readingListenFailed;
+
+  /// No description provided for @recommendBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommend'**
+  String get recommendBook;
+
+  /// No description provided for @recommendTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommend to'**
+  String get recommendTo;
+
+  /// No description provided for @recommendNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note (optional)'**
+  String get recommendNoteHint;
+
+  /// No description provided for @recommendSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get recommendSend;
+
+  /// No description provided for @recommendSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommendation sent'**
+  String get recommendSent;
+
+  /// No description provided for @recommendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send that'**
+  String get recommendFailed;
+
+  /// No description provided for @recommendNoPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody else has opened Absorb on this server yet.'**
+  String get recommendNoPeople;
+
+  /// No description provided for @recommendationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommendations'**
+  String get recommendationsTitle;
+
+  /// No description provided for @recommendationsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Books people here picked for you'**
+  String get recommendationsSubtitle;
+
+  /// No description provided for @recommendationsForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'For you'**
+  String get recommendationsForYou;
+
+  /// No description provided for @recommendationsFromYou.
+  ///
+  /// In en, this message translates to:
+  /// **'From you'**
+  String get recommendationsFromYou;
+
+  /// No description provided for @recommendationsPopupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended for you'**
+  String get recommendationsPopupTitle;
+
+  /// No description provided for @seriesArrivalsPopupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New in your series'**
+  String get seriesArrivalsPopupTitle;
+
+  /// No description provided for @seriesArrivalsTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn these off'**
+  String get seriesArrivalsTurnOff;
+
+  /// No description provided for @seriesArrivalsOffToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned off. You can turn it back on in Scan Series settings.'**
+  String get seriesArrivalsOffToast;
+
+  /// No description provided for @seriesArrivalsSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'New books in my series'**
+  String get seriesArrivalsSetting;
+
+  /// No description provided for @seriesArrivalsSettingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a note when a book is added to a series I finished'**
+  String get seriesArrivalsSettingDesc;
+
+  /// No description provided for @recommendationFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String recommendationFrom(String name);
+
+  /// No description provided for @recommendationTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To {names}'**
+  String recommendationTo(String names);
+
+  /// No description provided for @recommendationOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open book'**
+  String get recommendationOpen;
+
+  /// No description provided for @recommendationsNoneForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing recommended to you yet'**
+  String get recommendationsNoneForYou;
+
+  /// No description provided for @recommendationsNoneFromYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not recommended anything yet'**
+  String get recommendationsNoneFromYou;
+
+  /// No description provided for @recommendationsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load recommendations'**
+  String get recommendationsLoadFailed;
+
+  /// No description provided for @recommendationRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove that'**
+  String get recommendationRemoveFailed;
+
+  /// No description provided for @ratingsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No one has rated this yet'**
+  String get ratingsNone;
+
+  /// No description provided for @ratingsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get ratingsYou;
+
+  /// No description provided for @ratingsSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All ratings'**
+  String get ratingsSeeAll;
+
+  /// No description provided for @ratingsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your rating'**
+  String get ratingsSaveFailed;
+
+  /// No description provided for @ratingsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load ratings'**
+  String get ratingsLoadFailed;
+
+  /// No description provided for @ratingsTabMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Mine'**
+  String get ratingsTabMine;
+
+  /// No description provided for @ratingsTabEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get ratingsTabEveryone;
+
+  /// No description provided for @ratingsSortRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest rated'**
+  String get ratingsSortRating;
+
+  /// No description provided for @ratingsSortCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Most rated'**
+  String get ratingsSortCount;
+
+  /// No description provided for @ratingsSortRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Most recent'**
+  String get ratingsSortRecent;
+
+  /// No description provided for @ratingsEmptyMine.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not rated anything yet'**
+  String get ratingsEmptyMine;
+
+  /// No description provided for @ratingsEmptyEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been rated on this server yet'**
+  String get ratingsEmptyEveryone;
+
+  /// No description provided for @ratingsYouGave.
+  ///
+  /// In en, this message translates to:
+  /// **'You gave it {value}'**
+  String ratingsYouGave(String value);
+
+  /// No description provided for @announcementsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements'**
+  String get announcementsTitle;
+
+  /// No description provided for @announcementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement'**
+  String get announcementTitle;
+
+  /// No description provided for @announcementFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String announcementFrom(String name);
+
+  /// No description provided for @announcementHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a short note'**
+  String get announcementHint;
+
+  /// No description provided for @announcementPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post'**
+  String get announcementPost;
+
+  /// No description provided for @announcementPostFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not post that'**
+  String get announcementPostFailed;
+
+  /// No description provided for @announcementDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete that'**
+  String get announcementDeleteFailed;
+
+  /// No description provided for @announcementDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this announcement?'**
+  String get announcementDeleteConfirm;
+
+  /// No description provided for @announcementNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing posted'**
+  String get announcementNone;
+
+  /// No description provided for @announcementTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get announcementTo;
+
+  /// No description provided for @announcementEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get announcementEveryone;
+
+  /// No description provided for @announcementForNames.
+  ///
+  /// In en, this message translates to:
+  /// **'For {names}'**
+  String announcementForNames(String names);
+
+  /// No description provided for @announcementPeopleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String announcementPeopleCount(int count);
+
+  /// No description provided for @announcementPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is this for'**
+  String get announcementPickTitle;
+
+  /// No description provided for @announcementPickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'People show up here once they have opened Absorb on this server.'**
+  String get announcementPickHint;
+
+  /// No description provided for @announcementsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes from this server\'s admins'**
+  String get announcementsSubtitle;
+
+  /// No description provided for @announcementsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load announcements'**
+  String get announcementsLoadFailed;
+
+  /// No description provided for @announcementNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get announcementNew;
 
   /// No description provided for @syncSettingsEnable.
   ///
@@ -28462,6 +29644,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 added to upcoming releases} other{{count} added to upcoming releases}}'**
   String audibleSeriesBulkAdded(int count);
+
+  /// No description provided for @settingsPodcastListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Count podcast listening'**
+  String get settingsPodcastListening;
+
+  /// No description provided for @settingsPodcastListeningDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your podcast time to your stats'**
+  String get settingsPodcastListeningDesc;
+
+  /// No description provided for @podcastListeningIntroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count podcast listening?'**
+  String get podcastListeningIntroTitle;
+
+  /// No description provided for @podcastListeningIntroBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your podcast listening will be kept on the Absorb companion and added to your stats in Absorb next to your books: total time, days, recent sessions and each episode\'s history.\n\nBookOrbit\'s own website won\'t show it, because BookOrbit only keeps listening for books in its library. Only listening from now on is counted.'**
+  String get podcastListeningIntroBody;
+
+  /// No description provided for @podcastListeningIntroConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get podcastListeningIntroConfirm;
+
+  /// No description provided for @podcastListeningChangeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change that, try again in a moment'**
+  String get podcastListeningChangeFailed;
 
   /// No description provided for @deleteFinishedElsewhere.
   ///

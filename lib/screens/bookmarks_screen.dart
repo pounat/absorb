@@ -294,13 +294,16 @@ class _BookmarksScreenState extends State<BookmarksScreen>
       }
     }
     // Sync each item with pre-loaded server data. Podcast episodes are keyed
-    // 'showId-episodeId' and never leave the device, so they have nothing to
-    // merge and an empty server list must not be read as "deleted".
+    // 'showId-episodeId' and on Audiobookshelf never leave the device, so they
+    // have nothing to merge and an empty server list must not be read as
+    // "deleted". On BookOrbit the companion keeps them.
     for (final itemId in itemIds) {
       if (!mounted) break;
-      if (isEpisodeKey(itemId)) continue;
+      if (isEpisodeKey(itemId) && !api.isBookOrbit) continue;
+      // An episode asks the companion itself: a list that failed to load
+      // would otherwise read as its bookmarks deleted everywhere.
       await BookmarkService().syncBookmarks(itemId, api,
-        preloadedServerBookmarks: serverByItem[itemId] ?? []);
+        preloadedServerBookmarks: isEpisodeKey(itemId) ? null : serverByItem[itemId] ?? []);
     }
     // Fetch titles for items not in any local cache
     bool titleCacheDirty = false;

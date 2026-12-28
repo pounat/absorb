@@ -9,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
 import '../services/mini_window.dart';
+import '../utils/episode_key.dart';
 import '../utils/local_path.dart';
 import '../utils/web_mini_stub.dart'
     if (dart.library.js_interop) '../utils/web_mini_web.dart';
@@ -24,7 +25,10 @@ class _MiniInfo {
         ? player.currentEpisodeTitle ?? player.currentTitle ?? ''
         : waiting?.miniTitle ?? '';
     author = hasBook ? player.currentAuthor ?? '' : waiting?.miniAuthor ?? '';
-    coverItemId = hasBook ? player.currentItemId : waiting?.miniItemId;
+    final playing = player.currentItemId;
+    coverItemId = hasBook
+        ? (playing == null ? null : episodeKeyFor(playing, player.currentEpisodeId))
+        : waiting?.miniItemId;
     if (title.isEmpty && !hasBook) title = l.absorbingNothingPlayingYet;
     final total = player.totalDuration;
     final pos = player.position.inMilliseconds / 1000.0;

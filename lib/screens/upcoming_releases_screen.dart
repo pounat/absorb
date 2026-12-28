@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../widgets/expressive.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +11,8 @@ import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
 import '../services/api_service.dart';
 import '../services/audio_player_service.dart';
+import '../services/companion_series.dart';
+import '../services/companion_service.dart';
 import '../services/rmab_service.dart';
 import '../services/scoped_prefs.dart';
 import '../services/upcoming_releases_service.dart';
@@ -27,6 +31,7 @@ import '../widgets/stackable_sheet.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/tints.dart';
 import '../widgets/adaptive_modal.dart';
+import 'companion_admin_screen.dart';
 import '../services/web_address.dart';
 
 class UpcomingReleasesScreen extends StatefulWidget {
@@ -50,6 +55,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
   final Set<String> _selectedAsins = {};
   bool get _selecting => _selectedAsins.isNotEmpty;
   bool _bulkBusy = false;
+  Timer? _serverWatch;
 
   @override
   void initState() {
@@ -62,16 +68,15 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
       _route = route;
       WebAddress.instance.opened(route, WebLocation.seriesScanPopup);
     });
-    _initAndStart();
+    // The chooser waits until it is known who scans, this device or the
+    // server, and stays shut while a scan the screen started itself runs.
+    _initAndStart().then((_) {
+      if (widget.openScanChooser && mounted && !_service.isRunning && !_service.serverRunning) {
+        _showScanChooserSheet();
+      }
+    });
     _loadRmabConfigured();
     _loadServerRequests();
-    if (widget.openScanChooser) {
-      // After the first frame so the sheet has a laid-out screen behind it,
-      // and not while a scan the screen kicked off itself is already running.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !_service.isRunning) _showScanChooserSheet();
-      });
-    }
   }
 
   Future<void> _loadRmabConfigured() async {
@@ -106,9 +111,18 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
       return;
     }
 
+    // When the server scans, this device does not: what the server found
+    // shows, kept up to date for everyone.
+    if (await _loadServerScan()) {
+      if (mounted) _onServiceChanged();
+      return;
+    }
+
     // Try loading cache first
     final hasCache = await _service.loadCache();
     if (mounted) setState(() {});
+    // A browser cannot ask Audible, so it never scans for itself.
+    if (kIsWeb) return;
     if (hasCache) {
       // If cache is stale, prompt for rescan
       if (_service.isCacheStale && mounted) {
@@ -121,7 +135,47 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
     _startScan();
   }
 
+  Future<bool> _loadServerScan() async {
+    final auth = context.read<AuthProvider>();
+    final libraryId = context.read<LibraryProvider>().selectedLibraryId;
+    final session = libraryId == null ? null : await CompanionSeries.session(auth);
+    if (session == null || libraryId == null) {
+      _service.leaveServer();
+      return false;
+    }
+    return _service.showServer(session, libraryId);
+  }
+
+  Future<void> _startServerScan({required bool deep}) async {
+    if (!_service.serverAdmin) return;
+    final l = AppLocalizations.of(context)!;
+    final why = await _service.startServerScan(deep: deep);
+    if (!mounted || why == null) return;
+    showOverlayToast(context,
+        why == 'no-key' ? l.upcomingReleasesServerNeedsKey : l.upcomingReleasesServerNotStarted,
+        icon: Icons.error_outline_rounded);
+  }
+
+  void _showServerScanInfo() {
+    final l = AppLocalizations.of(context)!;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.upcomingReleasesServerInfoTitle),
+        content: Text(l.upcomingReleasesServerInfoBody),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(l.ok)),
+        ],
+      ),
+    );
+  }
+
   void _startScan({bool deep = false}) {
+    if (_service.fromServer) {
+      _startServerScan(deep: deep);
+      return;
+    }
+    if (kIsWeb) return;
     final auth = context.read<AuthProvider>();
     final lib = context.read<LibraryProvider>();
     final api = auth.apiService;
@@ -132,7 +186,19 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
   }
 
   void _onServiceChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (_service.fromServer) {
+      if (_service.serverRegion.isNotEmpty) _region = _service.serverRegion;
+      _finishedAfterYears = _service.serverFinishedAfterYears;
+    }
+    // A scan running on the server is followed until it ends.
+    if (_service.serverRunning) {
+      _serverWatch ??= Timer.periodic(const Duration(seconds: 3), (_) => _service.pollServer());
+    } else {
+      _serverWatch?.cancel();
+      _serverWatch = null;
+    }
+    setState(() {});
   }
 
   bool get _hasViewChips =>
@@ -173,6 +239,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
 
   @override
   void dispose() {
+    _serverWatch?.cancel();
     _service.removeListener(_onServiceChanged);
     final route = _route;
     if (route != null) WebAddress.instance.closed(route);
@@ -186,6 +253,26 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     const options = [1, 2, 3, 0];
+    final fromServer = _service.fromServer;
+    // With a server scan these are the admin's to set, for everyone.
+    final canSet = !fromServer || _service.serverAdmin;
+    // Whether this person is told about new books in a series they
+    // finished. Their own choice, kept by the companion; null until known.
+    CompanionSession? tellSession;
+    bool? tellNew;
+    BuildContext? sheetContext;
+    StateSetter? refreshSheet;
+    if (fromServer) {
+      final auth = context.read<AuthProvider>();
+      unawaited(() async {
+        final s = await CompanionSeries.session(auth);
+        final got = s == null ? null : await CompanionSeries.newBooks(s);
+        if (got == null) return;
+        tellSession = s;
+        tellNew = !got.off;
+        if (sheetContext?.mounted ?? false) refreshSheet?.call(() {});
+      }());
+    }
     await showAppSheet(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
@@ -194,7 +281,10 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
       ),
       isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => SafeArea(
+        builder: (ctx, setSheetState) {
+          sheetContext = ctx;
+          refreshSheet = setSheetState;
+          return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -203,6 +293,12 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
               Center(child: Text(l.upcomingReleasesScanSettingsTitle,
                 style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600))),
               const SizedBox(height: 16),
+              if (fromServer) ...[
+                Text(l.upcomingReleasesServerInfoBody,
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant, fontSize: 12)),
+                const SizedBox(height: 16),
+              ],
+              if (canSet) ...[
               Text(l.upcomingReleasesFinishedAfterTitle,
                 style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
@@ -213,10 +309,22 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
                 for (final v in options) ...[
                   Expanded(
                     child: GestureDetector(
-                      onTap: () {
-                        PlayerSettings.setUpcomingFinishedAfterYears(v);
+                      onTap: () async {
+                        if (fromServer) {
+                          final saved = await _service.setServerFinishedAfterYears(v);
+                          if (!saved) {
+                            if (ctx.mounted) {
+                              showOverlayToast(ctx, l.upcomingReleasesServerNotSaved,
+                                  icon: Icons.error_outline_rounded);
+                            }
+                            return;
+                          }
+                        } else {
+                          PlayerSettings.setUpcomingFinishedAfterYears(v);
+                        }
+                        if (!mounted) return;
                         setState(() => _finishedAfterYears = v);
-                        setSheetState(() {});
+                        if (ctx.mounted) setSheetState(() {});
                       },
                       child: Container(
                         height: 40,
@@ -242,6 +350,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
                 ],
               ]),
               const SizedBox(height: 16),
+              ],
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.visibility_off_rounded, color: cs.onSurfaceVariant, size: 22),
@@ -274,6 +383,42 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
                     _showRemovedBooksSheet();
                   },
                 ),
+              if (tellNew != null)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  secondary: Icon(Icons.auto_stories_rounded, color: cs.onSurfaceVariant, size: 22),
+                  title: Text(l.seriesArrivalsSetting,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                  subtitle: Text(l.seriesArrivalsSettingDesc,
+                    style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                  value: tellNew!,
+                  onChanged: (on) async {
+                    setSheetState(() => tellNew = on);
+                    final saved = await CompanionSeries.setNewOff(tellSession!, !on);
+                    if (saved || !ctx.mounted) return;
+                    setSheetState(() => tellNew = !on);
+                    showOverlayToast(ctx, l.upcomingReleasesServerNotSaved);
+                  },
+                ),
+              if (fromServer && _service.serverAdmin)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.dns_rounded, color: cs.onSurfaceVariant, size: 22),
+                  title: Text(l.upcomingReleasesServerSettings,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                  subtitle: Text(l.upcomingReleasesServerSettingsDesc,
+                    style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                  trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
+                  dense: true,
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    await Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const CompanionAdminScreen()));
+                    _service.refreshServer();
+                  },
+                ),
+              if (!fromServer)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.language_rounded, color: cs.onSurfaceVariant, size: 22),
@@ -290,7 +435,8 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
               ),
             ]),
           ),
-        ),
+        );
+        },
       ),
     );
   }
@@ -345,6 +491,10 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
   }
 
   Future<void> _showScanChooserSheet() async {
+    // A server scan is an admin's to start, from a browser as well: the
+    // server does the work. Otherwise a browser cannot scan at all.
+    final fromServer = _service.fromServer;
+    if (fromServer ? !_service.serverAdmin : kIsWeb) return;
     final l = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
@@ -365,7 +515,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
             Center(child: Text(l.upcomingReleasesScanSeries,
               style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600))),
             const SizedBox(height: 12),
-            if (!_service.hasScanKnowledge)
+            if (fromServer || !_service.hasScanKnowledge)
               Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(bottom: 12),
@@ -378,7 +528,8 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
                   Icon(Icons.info_outline_rounded, size: 18, color: cs.onSurfaceVariant),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(l.upcomingReleasesFirstScanNote,
+                    child: Text(
+                      fromServer ? l.upcomingReleasesServerScanNote : l.upcomingReleasesFirstScanNote,
                       style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
                   ),
                 ]),
@@ -837,8 +988,27 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
             AbsorbPageHeader(
               title: l.upcomingReleasesTitle,
               actions: [
-                // Scan chooser (only when not already scanning)
-                if (!_service.isRunning)
+                // With a server scan only an admin starts one; everyone
+                // else is told who scans. Without, the chooser shows while
+                // this device is not already scanning.
+                if (_service.fromServer && !_service.serverAdmin)
+                  GestureDetector(
+                    onTap: _showServerScanInfo,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: cs.onSurface.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.dns_rounded, size: 14, color: cs.onSurfaceVariant),
+                        const SizedBox(width: 4),
+                        Text(l.upcomingReleasesServerScan,
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.onSurfaceVariant)),
+                      ]),
+                    ),
+                  )
+                else if (_service.fromServer ? !_service.serverRunning : (!_service.isRunning && !kIsWeb))
                   GestureDetector(
                     onTap: _showScanChooserSheet,
                     child: Container(
@@ -913,6 +1083,51 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
               ),
             ],
 
+            if (_service.serverRunning)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: _service.serverTotal > 0
+                            ? _service.serverDone / _service.serverTotal
+                            : null,
+                        minHeight: 3,
+                        backgroundColor: cs.surfaceContainerHighest,
+                        color: cs.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      Expanded(
+                        child: Text(
+                          _service.serverChecking.isNotEmpty
+                              ? l.upcomingReleasesCheckingSeries(
+                                  _service.serverChecking, _service.serverDone, _service.serverTotal)
+                              : l.upcomingReleasesServerScanning,
+                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant, fontSize: 11),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (_service.serverAdmin)
+                        GestureDetector(
+                          onTap: _service.stopServerScan,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 12),
+                            child: Text(l.seriesScanStop,
+                              style: tt.bodySmall?.copyWith(
+                                color: cs.primary, fontSize: 11, fontWeight: FontWeight.w600)),
+                          ),
+                        ),
+                    ]),
+                  ],
+                ),
+              ),
+
             // Summary when complete
             if (_service.isComplete)
               Padding(
@@ -928,8 +1143,12 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
                   ),
                   if (_service.hasCachedResults && _service.cacheTime != null) ...[
                     const SizedBox(width: 6),
-                    Text(_cacheAgeLabel(l), style: tt.bodySmall?.copyWith(
-                      color: cs.onSurfaceVariant.withValues(alpha: 0.5), fontSize: 11)),
+                    Text(
+                      _service.fromServer
+                          ? '${l.upcomingReleasesServerScan} ${_cacheAgeLabel(l)}'
+                          : _cacheAgeLabel(l),
+                      style: tt.bodySmall?.copyWith(
+                        color: cs.onSurfaceVariant.withValues(alpha: 0.5), fontSize: 11)),
                   ],
                   if (_service.skippedCount > 0) ...[
                     const SizedBox(width: 6),
@@ -1006,6 +1225,7 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
   }
 
   String _buildSummary(AppLocalizations l) {
+    if (_service.fromServer && !_service.serverHasScan) return l.upcomingReleasesServerNoScanYet;
     final totalUpcoming = _service.results.fold<int>(0, (sum, r) => sum + r.upcomingBooks.length);
     final totalRecent = _service.results.fold<int>(0, (sum, r) => sum + r.recentBooks.length);
     final parts = <String>[];
@@ -1042,12 +1262,22 @@ class _UpcomingReleasesScreenState extends State<UpcomingReleasesScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.event_available_rounded, size: 48, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
             const SizedBox(height: 12),
+            if (_service.fromServer && !_service.serverHasScan) ...[
+              Text(l.upcomingReleasesServerNoScanYet, style: tt.bodyLarge?.copyWith(color: cs.onSurfaceVariant),
+                textAlign: TextAlign.center),
+              const SizedBox(height: 4),
+              Text(_service.serverAdmin ? l.upcomingReleasesServerNoScanAdmin : l.upcomingReleasesServerInfoBody,
+                style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant.withValues(alpha: 0.6)),
+                textAlign: TextAlign.center),
+            ] else ...[
             Text(l.upcomingReleasesNoneFound, style: tt.bodyLarge?.copyWith(color: cs.onSurfaceVariant),
               textAlign: TextAlign.center),
             const SizedBox(height: 4),
-            Text(l.upcomingReleasesCheckedSeries(_service.totalSeries),
+            Text(l.upcomingReleasesCheckedSeries(
+                _service.fromServer ? (_service.lastReport?.checked ?? 0) : _service.totalSeries),
               style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant.withValues(alpha: 0.6)),
               textAlign: TextAlign.center),
+            ],
             if (_service.skippedCount > 0) ...[
               const SizedBox(height: 4),
               GestureDetector(
@@ -1687,6 +1917,10 @@ class _RemovedBooksSheetState extends State<_RemovedBooksSheet> {
     final l = AppLocalizations.of(context)!;
     final visible = await _service.restoreBook(entry.asin);
     if (!mounted) return;
+    if (visible == null) {
+      showOverlayToast(context, l.upcomingReleasesServerNotSaved, icon: Icons.error_outline_rounded);
+      return;
+    }
     showOverlayToast(
       context,
       visible ? l.upcomingReleasesRestoredToast : l.upcomingReleasesRestoredNextScan,
@@ -1802,18 +2036,28 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
     });
   }
 
+  /// With a server scan only an admin links a series to Audible or says
+  /// how it is scanned.
+  bool get _canDecide => !_service.fromServer || _service.serverAdmin;
+
+  Future<void> _saveOverride(Iterable<String> seriesIds, String choice) async {
+    final saved = await _service.setScanOverride(seriesIds, choice);
+    await _loadOverrides();
+    if (!saved && mounted) {
+      showOverlayToast(context, AppLocalizations.of(context)!.upcomingReleasesServerNotSaved,
+          icon: Icons.error_outline_rounded);
+    }
+  }
+
   Future<void> _bulkOverride({required bool always}) async {
-    setState(() {
-      final target = always ? _alwaysScan : _neverScan;
-      final other = always ? _neverScan : _alwaysScan;
-      target.addAll(_selected);
-      other.removeAll(_selected);
-    });
-    await ScopedPrefs.setStringList(
-        UpcomingReleasesService.alwaysScanPrefKey, _alwaysScan.toList());
-    await ScopedPrefs.setStringList(
-        UpcomingReleasesService.neverScanPrefKey, _neverScan.toList());
-    if (mounted) setState(() => _selected.clear());
+    setState(() => _bulkBusy = true);
+    await _saveOverride(List.of(_selected), always ? 'always' : 'never');
+    if (mounted) {
+      setState(() {
+        _bulkBusy = false;
+        _selected.clear();
+      });
+    }
   }
 
   Future<void> _bulkScanNow() async {
@@ -1868,30 +2112,17 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
   }
 
   Future<void> _loadOverrides() async {
-    final always = (await ScopedPrefs.getStringList(UpcomingReleasesService.alwaysScanPrefKey)).toSet();
-    final never = (await ScopedPrefs.getStringList(UpcomingReleasesService.neverScanPrefKey)).toSet();
+    final now = await _service.scanOverrides();
     if (!mounted) return;
     setState(() {
-      _alwaysScan = always;
-      _neverScan = never;
+      _alwaysScan = now.always;
+      _neverScan = now.never;
     });
   }
 
-  Future<void> _toggleOverride(SkippedSeries s, {required bool always}) async {
-    final target = always ? _alwaysScan : _neverScan;
-    final other = always ? _neverScan : _alwaysScan;
-    setState(() {
-      if (target.contains(s.seriesId)) {
-        target.remove(s.seriesId);
-      } else {
-        target.add(s.seriesId);
-        other.remove(s.seriesId);
-      }
-    });
-    await ScopedPrefs.setStringList(
-        UpcomingReleasesService.alwaysScanPrefKey, _alwaysScan.toList());
-    await ScopedPrefs.setStringList(
-        UpcomingReleasesService.neverScanPrefKey, _neverScan.toList());
+  Future<void> _toggleOverride(SkippedSeries s, {required bool always}) {
+    final on = (always ? _alwaysScan : _neverScan).contains(s.seriesId);
+    return _saveOverride([s.seriesId], on ? 'default' : (always ? 'always' : 'never'));
   }
 
   bool get _libraryMismatch {
@@ -2005,8 +2236,25 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
       return;
     }
     final asin = match.group(0)!.toUpperCase();
-    await _service.setSeriesAsin(seriesId: s.seriesId, seriesName: s.seriesName, asin: asin);
+    setState(() => _busySeriesId = s.seriesId);
+    final outcome = await _service.setSeriesAsin(seriesId: s.seriesId, seriesName: s.seriesName, asin: asin);
     if (!mounted) return;
+    setState(() => _busySeriesId = null);
+    // The server checks the series itself as it saves the link.
+    if (outcome != null) {
+      switch (outcome) {
+        case SingleScanOutcome.found:
+          showOverlayToast(context, l.upcomingReleasesSkippedScanFound(s.seriesName),
+              icon: Icons.event_available_rounded);
+        case SingleScanOutcome.none:
+          showOverlayToast(context, l.upcomingReleasesSkippedScanNone(s.seriesName),
+              icon: Icons.check_rounded);
+        case SingleScanOutcome.failed:
+          showOverlayToast(context, l.upcomingReleasesServerNotSaved,
+              icon: Icons.error_outline_rounded);
+      }
+      return;
+    }
     showOverlayToast(context, l.upcomingReleasesSetAsinSaved, icon: Icons.link_rounded);
     await _scanNow(SkippedSeries(
       seriesId: s.seriesId,
@@ -2059,6 +2307,7 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
               _scanNow(s);
             },
           ),
+          if (_canDecide)
           ListTile(
             leading: Icon(Icons.link_rounded, color: cs.onSurfaceVariant, size: 22),
             title: Text(l.upcomingReleasesSetSeriesAsin,
@@ -2069,6 +2318,7 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
               _promptSeriesAsin(s);
             },
           ),
+          if (_canDecide)
           ListTile(
             leading: Icon(isAlways ? Icons.check_circle_rounded : Icons.play_circle_outline_rounded,
               color: isAlways ? cs.primary : cs.onSurfaceVariant, size: 22),
@@ -2081,6 +2331,7 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
               _toggleOverride(s, always: true);
             },
           ),
+          if (_canDecide)
           ListTile(
             leading: Icon(isNever ? Icons.block_rounded : Icons.block_outlined,
               color: cs.error, size: 22),
@@ -2165,11 +2416,13 @@ class _SkippedSeriesSheetState extends State<_SkippedSeriesSheet> {
                       icon: Icon(Icons.refresh_rounded, color: cs.onSurfaceVariant),
                       onPressed: _bulkScanNow,
                     ),
+                    if (_canDecide)
                     IconButton(
                       tooltip: l.upcomingReleasesSkippedAlwaysScan,
                       icon: Icon(Icons.check_circle_outline_rounded, color: cs.onSurfaceVariant),
                       onPressed: () => _bulkOverride(always: true),
                     ),
+                    if (_canDecide)
                     IconButton(
                       tooltip: l.upcomingReleasesSkippedNeverScan,
                       icon: Icon(Icons.block_rounded, color: cs.error),

@@ -19,6 +19,7 @@ import '../services/scoped_prefs.dart';
 import '../services/user_account_service.dart';
 import '../services/year_review.dart';
 import '../utils/desktop_workspace.dart';
+import '../utils/episode_key.dart';
 import '../utils/stats_calendar.dart';
 import '../utils/stats_streak.dart';
 import '../widgets/absorb_page_header.dart';
@@ -3170,7 +3171,7 @@ class SessionDetailsSheetState extends State<SessionDetailsSheet> {
 
     final media = fullItem['media'] as Map<String, dynamic>? ?? {};
     final metadata = media['metadata'] as Map<String, dynamic>? ?? {};
-    final coverUrl = lib.getCoverUrl(itemId);
+    final coverUrl = lib.getCoverUrl(episodeKeyFor(itemId, episodeId));
 
     String title;
     String author;
@@ -3333,7 +3334,8 @@ class SessionDetailsSheetState extends State<SessionDetailsSheet> {
     final updatedAt = s['updatedAt'];
 
     final lib = context.read<LibraryProvider>();
-    final coverUrl = itemId != null ? lib.getCoverUrl(itemId) : null;
+    final epId = s['episodeId'];
+    final coverUrl = itemId != null ? lib.getCoverUrl(epId is String ? episodeKeyFor(itemId, epId) : itemId) : null;
 
     return AdaptiveDraggableScrollableSheet(
       initialChildSize: 0.7,

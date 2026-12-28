@@ -83,7 +83,7 @@ Future<Map<String, dynamic>> startTvPlayback(
       itemId: itemId,
       title: episodeTitle ?? names.title,
       author: episode != null ? names.title : names.author,
-      coverUrl: api.getCoverUrl(itemId),
+      coverUrl: api.coverForEpisode(itemId, episodeId),
       totalDuration: ((episode ?? media)['duration'] as num?)?.toDouble() ?? 0,
       chapters: ((episode ?? media)['chapters'] as List<dynamic>?) ?? const [],
       episodeId: episodeId,

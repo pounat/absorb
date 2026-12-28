@@ -372,7 +372,7 @@ Future<void> _checkAndNotify({bool inApp = false}) async {
             itemId: '$showId-$epId',
             title: ep['title'] as String? ?? 'Episode',
             author: showTitle,
-            coverUrl: api.getCoverUrl(showId),
+            coverUrl: api.coverForEpisode(showId, epId),
             episodeId: epId,
             libraryId: item['libraryId'] as String?,
           );
@@ -615,6 +615,7 @@ Future<ApiService?> _buildApiService() async {
   return ApiService.forSession(
     backend: ServerBackend.loadActive(prefs),
     baseUrl: baseUrl,
+    mainServerUrl: remoteUrl,
     token: token,
     refreshToken: refreshToken,
     isLegacyToken: refreshToken == null,

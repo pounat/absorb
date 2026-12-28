@@ -34,6 +34,7 @@ import '../widgets/update_dialog.dart';
 import '../widgets/nav_hold_options.dart';
 import '../widgets/now_playing_text_sheet.dart';
 import '../screens/admin_screen.dart';
+import '../screens/app_logs_screen.dart';
 import '../screens/bookorbit_admin_screen.dart';
 import '../screens/bookorbit_api_keys_screen.dart';
 import '../screens/bookorbit_email_screen.dart';
@@ -45,6 +46,10 @@ import '../services/bookorbit_notification_socket.dart';
 import '../services/api_service.dart';
 import '../screens/downloads_screen.dart';
 import '../screens/bookmarks_screen.dart';
+import '../screens/ratings_screen.dart';
+import '../screens/announcements_screen.dart';
+import '../screens/recommendations_screen.dart';
+import '../screens/reading_now_screen.dart';
 import '../screens/backup_sync_screen.dart';
 import '../services/settings_sync_service.dart';
 import '../screens/change_password_screen.dart';
@@ -55,6 +60,8 @@ import '../main.dart' show applyThemeMode, applyTrustAllCerts, applyFlatBackgrou
 import '../services/wording.dart';
 import '../services/native_tab_bar.dart';
 import '../services/chromecast_service.dart';
+import '../services/companion_service.dart';
+import 'companion_admin_screen.dart';
 import '../widgets/expressive.dart';
 import '../utils/app_platform.dart';
 import '../utils/tonal_scheme.dart';
@@ -662,6 +669,45 @@ class SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  final _addressPagesOpen = <String>{};
+
+  /// Opens one of [WebLocation.settingsPages], with its address in the
+  /// browser.
+  // The same checks that decide whether each page's entry shows here.
+  bool _addressPageAllowed(String name) => switch (name) {
+        'companion' => _companionAdmin,
+        'announcements' => _companionAnnouncements,
+        'recommendations' => _companionRecommendations,
+        'reading-now' => _companionReading,
+        'ratings' => _companionRatings,
+        _ => false,
+      };
+
+  Future<void> openAddressPage(String name) async {
+    if (!mounted || _addressPagesOpen.contains(name)) return;
+    // Typed into the address bar, it can come before the companion is known.
+    if (!_addressPageAllowed(name)) {
+      await _loadCompanionAdmin();
+      if (!mounted || _addressPagesOpen.contains(name) || !_addressPageAllowed(name)) return;
+    }
+    final Widget? page = switch (name) {
+      'companion' => const CompanionAdminScreen(),
+      'announcements' => const AnnouncementsScreen(),
+      'recommendations' => const RecommendationsScreen(),
+      'reading-now' => const ReadingNowScreen(),
+      'ratings' => const RatingsScreen(),
+      _ => null,
+    };
+    if (page == null) return;
+    _addressPagesOpen.add(name);
+    final route = MaterialPageRoute<void>(builder: (_) => page);
+    WebAddress.instance.opened(route, name);
+    unawaited(Navigator.of(context).push(route).whenComplete(() {
+      _addressPagesOpen.remove(name);
+      WebAddress.instance.closed(route);
+    }));
+  }
+
   bool _whatsNewOn = true;
 
   @override
@@ -684,6 +730,9 @@ class SettingsScreenState extends State<SettingsScreen> {
     _loadBookRequests();
     _loadTitleOrderOffered();
     _loadAdminIssueCount();
+    _loadCompanionAdmin();
+    CompanionService.instance.offeringChanged.addListener(_loadCompanionAdmin);
+    CompanionService.instance.keyRefusalChanged.addListener(_onCompanionKeyRefusal);
     _refreshSyncStatus();
     SocketService().addItemsChangedListener(_onServerItemsChanged);
     PlayerSettings.settingsChanged.addListener(_onExternalSettingsChange);
@@ -726,6 +775,94 @@ class SettingsScreenState extends State<SettingsScreen> {
     _issueBadgeDebounce = Timer(const Duration(seconds: 3), _loadAdminIssueCount);
   }
 
+  // True when this server runs an Absorb companion and the account is one of
+  // the server's admins, as the companion sees it.
+  bool _companionAdmin = false;
+  bool _companionRatings = false;
+  bool _companionAnnouncements = false;
+  bool _companionRecommendations = false;
+  bool _companionReading = false;
+  String? _companionVersion;
+  CompanionSession? _companionFound;
+  CompanionKeyRefusal? _companionKeyRefusal;
+
+  void _onCompanionKeyRefusal() {
+    final found = _companionFound;
+    final refusal = found == null ? null : CompanionService.instance.keyRefusal(found.info.base, found.headers);
+    if (mounted && refusal != _companionKeyRefusal) setState(() => _companionKeyRefusal = refusal);
+  }
+
+  // Whether podcast listening on the companion counts in stats; null hides
+  // the setting (not BookOrbit, or no companion podcasts).
+  bool? _podcastListening;
+
+  Future<void> _loadPodcastListening() async {
+    final api = context.read<AuthProvider>().apiService;
+    final on = api is BookOrbitApiService ? await api.podcastListeningRecorded() : null;
+    if (mounted && on != _podcastListening) setState(() => _podcastListening = on);
+  }
+
+  Future<void> _setPodcastListening(bool on) async {
+    final l = AppLocalizations.of(context)!;
+    final api = context.read<AuthProvider>().apiService;
+    if (api is! BookOrbitApiService) return;
+    if (on) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l.podcastListeningIntroTitle),
+          content: Text(l.podcastListeningIntroBody),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l.podcastListeningIntroConfirm)),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    setState(() => _podcastListening = on);
+    if (await api.setPodcastListeningRecorded(on)) return;
+    if (!mounted) return;
+    setState(() => _podcastListening = !on);
+    showOverlayToast(context, l.podcastListeningChangeFailed, icon: Icons.error_outline_rounded);
+  }
+  String? _companionCheckedFor;
+
+  Future<void> _loadCompanionAdmin() async {
+    unawaited(_loadPodcastListening());
+    final auth = context.read<AuthProvider>();
+    _companionCheckedFor = _companionKey(auth);
+    final found = await CompanionService.instance.session(auth);
+    final admin = found != null && await CompanionService.instance.isAdmin(found.serverUrl, found.headers);
+    final ratings = found != null && found.info.hasRatings;
+    final announcements = found != null && found.info.hasAnnouncements;
+    final recommendations = found != null && found.info.hasRecommendations;
+    final reading = found != null && found.info.hasReading;
+    final version = found?.info.version;
+    _companionFound = found;
+    _onCompanionKeyRefusal();
+    if (!mounted ||
+        (admin == _companionAdmin &&
+            ratings == _companionRatings &&
+            announcements == _companionAnnouncements &&
+            recommendations == _companionRecommendations &&
+            reading == _companionReading &&
+            version == _companionVersion)) {
+      return;
+    }
+    setState(() {
+      _companionVersion = version;
+      _companionReading = reading;
+      _companionAdmin = admin;
+      _companionRatings = ratings;
+      _companionAnnouncements = announcements;
+      _companionRecommendations = recommendations;
+    });
+  }
+
+  static String _companionKey(AuthProvider auth) =>
+      '${auth.activeServerUrl}|${auth.serverUrl}|${auth.username}';
+
   /// Sum missing/invalid item counts across all libraries so the Server Admin
   /// button can show a badge when there's cleanup to do, without opening admin.
   Future<void> _loadAdminIssueCount() async {
@@ -767,6 +904,8 @@ class SettingsScreenState extends State<SettingsScreen> {
         if (route.isActive && navigator.mounted) navigator.removeRoute(route);
       });
     }
+    CompanionService.instance.offeringChanged.removeListener(_loadCompanionAdmin);
+    CompanionService.instance.keyRefusalChanged.removeListener(_onCompanionKeyRefusal);
     SocketService().removeItemsChangedListener(_onServerItemsChanged);
     _issueBadgeDebounce?.cancel();
     PlayerSettings.settingsChanged.removeListener(_onExternalSettingsChange);
@@ -2188,6 +2327,14 @@ class SettingsScreenState extends State<SettingsScreen> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final auth = context.watch<AuthProvider>();
+    // A changed address or a switched account can have a companion the last
+    // one did not, and this page is often still open when that happens.
+    if (_companionCheckedFor != null && _companionCheckedFor != _companionKey(auth)) {
+      _companionCheckedFor = _companionKey(auth);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadCompanionAdmin();
+      });
+    }
     final lib = context.watch<LibraryProvider>();
     final l = AppLocalizations.of(context)!;
     // Libraries may not have loaded yet when initState fetched the admin issue
@@ -2552,6 +2699,78 @@ class SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
 
+                if (_companionAdmin && (!isDesktopSettings || _desktopSection == 'General'))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: Material(
+                      color: cs.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () => openAddressPage('companion'),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 14, 16, 14),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 40,
+                                child: Icon(Icons.hub_rounded, color: cs.onSurfaceVariant, size: 22),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(l.companionAdmin, style: tt.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w600)),
+                                  Text(l.companionAdminSubtitle,
+                                    style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                                ],
+                              )),
+                              if (_companionVersion != null) ...[
+                                const SizedBox(width: 8),
+                                Text(_companionVersion!,
+                                  style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant.withValues(alpha: 0.7))),
+                                const SizedBox(width: 6),
+                              ],
+                              Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                GrowIn(
+                  show: _companionKeyRefusal != null && (!isDesktopSettings || _desktopSection == 'General'),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: Material(
+                      color: cs.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(14),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 14, 16, 14),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 40,
+                              child: Icon(Icons.hub_rounded, color: cs.onSurfaceVariant, size: 22),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Text(
+                                _companionKeyRefusal == CompanionKeyRefusal.unchecked
+                                    ? l.companionSignInKeyUnchecked
+                                    : l.companionSignInKeyReadOnly,
+                                style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant, height: 1.3),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
                 const SizedBox(height: 20),
 
                 // On desktop the sidebar lists the sections, so the one it
@@ -2779,6 +2998,90 @@ class SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
 
+                if (_companionAnnouncements) ...[
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Card(
+                      elevation: 0,
+                      color: cs.surfaceContainerHigh,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      child: ListTile(
+                        leading: Icon(Icons.campaign_rounded, color: cs.onSurfaceVariant),
+                        title: Text(l.announcementsTitle),
+                        subtitle: Text(l.announcementsSubtitle,
+                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                        trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        onTap: () => openAddressPage('announcements'),
+                      ),
+                    ),
+                  ),
+                ],
+
+                if (_companionRecommendations) ...[
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Card(
+                      elevation: 0,
+                      color: cs.surfaceContainerHigh,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      child: ListTile(
+                        leading: Icon(Icons.recommend_rounded, color: cs.onSurfaceVariant),
+                        title: Text(l.recommendationsTitle),
+                        subtitle: Text(l.recommendationsSubtitle,
+                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                        trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        onTap: () => openAddressPage('recommendations'),
+                      ),
+                    ),
+                  ),
+                ],
+
+                if (_companionReading) ...[
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Card(
+                      elevation: 0,
+                      color: cs.surfaceContainerHigh,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      child: ListTile(
+                        leading: Icon(Icons.groups_rounded, color: cs.onSurfaceVariant),
+                        title: Text(l.readingNowTitle),
+                        subtitle: Text(l.readingNowSubtitle,
+                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                        trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        onTap: () => openAddressPage('reading-now'),
+                      ),
+                    ),
+                  ),
+                ],
+
+                if (_companionRatings) ...[
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Card(
+                      elevation: 0,
+                      color: cs.surfaceContainerHigh,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      child: ListTile(
+                        leading: Icon(Icons.star_rounded, color: cs.onSurfaceVariant),
+                        title: Text(l.ratingsTitle),
+                        subtitle: Text(l.ratingsSubtitle,
+                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                        trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        onTap: () => openAddressPage('ratings'),
+                      ),
+                    ),
+                  ),
+                ],
+
                 // ── Version Info ──
                 Center(child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -2936,6 +3239,34 @@ class SettingsScreenState extends State<SettingsScreen> {
         onTap: () => Navigator.push(context,
             MaterialPageRoute(builder: (_) => const BookmarksScreen())),
       ),
+      if (_companionAnnouncements)
+        _SettingsSideRow(
+          icon: Icons.campaign_rounded,
+          label: l.announcementsTitle,
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const AnnouncementsScreen())),
+        ),
+      if (_companionRecommendations)
+        _SettingsSideRow(
+          icon: Icons.recommend_rounded,
+          label: l.recommendationsTitle,
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const RecommendationsScreen())),
+        ),
+      if (_companionReading)
+        _SettingsSideRow(
+          icon: Icons.groups_rounded,
+          label: l.readingNowTitle,
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const ReadingNowScreen())),
+        ),
+      if (_companionRatings)
+        _SettingsSideRow(
+          icon: Icons.star_rounded,
+          label: l.ratingsTitle,
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const RatingsScreen())),
+        ),
       _SettingsSideRow(
         icon: Icons.coffee_rounded,
         label: l.supportTheDev,
@@ -3928,6 +4259,13 @@ class SettingsScreenState extends State<SettingsScreen> {
                 context,
                 MaterialPageRoute(builder: (_) => const StatsScreen(pushed: true)),
               ),
+            ),
+          if (_podcastListening != null)
+            SettingsSwitchTile(
+              title: l.settingsPodcastListening,
+              subtitle: l.settingsPodcastListeningDesc,
+              value: _podcastListening!,
+              onChanged: _setPodcastListening,
             ),
         ],
       ),
@@ -5647,6 +5985,14 @@ class SettingsScreenState extends State<SettingsScreen> {
                 icon: Icons.article_outlined,
               );
             } : null,
+          ),
+          SettingsTile(
+            icon: Icons.article_outlined,
+            title: l.appLogsView,
+            subtitle: l.appLogsViewSubtitle,
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => const AppLogsScreen())),
           ),
           if (_loggingEnabled && LogService().enabled) ...[
             SettingsTile(

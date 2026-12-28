@@ -943,7 +943,9 @@ class ProgressSyncService {
           // new one starts, so opening one here cut off the stream the player
           // had just started (GH #488). A phone-made session leaves it alone.
           var sent = false;
-          if (api.isBookOrbit || !_localSessionsUnsupported) {
+          final podcastOnBookOrbit = episodeId != null && BookOrbitApiService.isKnownPodcastShow(apiItemId);
+          final ownSessions = api.isBookOrbit && !podcastOnBookOrbit;
+          if (ownSessions || !_localSessionsUnsupported) {
             final session = _listeningSession(
               itemId: apiItemId,
               episodeId: episodeId,
@@ -956,9 +958,9 @@ class ProgressSyncService {
             // unanswered is then updated by the next try, not doubled.
             session['id'] = await ScopedPrefs.getString(idKey) ?? session['id'];
             await ScopedPrefs.setString(idKey, session['id'] as String);
-            if (!api.isBookOrbit) await _addTitles(api, session);
+            if (!ownSessions) await _addTitles(api, session);
             // The batch route also lets go of a book BookOrbit no longer has.
-            final result = api.isBookOrbit
+            final result = ownSessions
                 ? await api.syncLocalSessionsAll([session])
                 : await api.syncLocalSession(session);
             if (result.serverTooOld) {

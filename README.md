@@ -162,6 +162,48 @@ Set `SERVER_URL` to wherever the container can reach your server (its IP and por
 
 Want Absorb at the bare address, with no `/absorb/`? Add `ABSORB_AT_ROOT: "true"` under `environment` and `http://your-host:8080/` is Absorb. That is handy for a port of its own or a subdomain like `absorb.example.com`. `/absorb/` keeps working too. Leave it off if your server's own web page should still show at that address.
 
+You can also run the Absorb companion, a small store for things your server has no place for: keeping your Absorb settings in step between devices, star ratings and reviews that everyone on the server can see, recommending a book to someone else on the server, announcements from the server's admins, seeing what others are reading if they choose to share it, and a private note on a book for Audiobookshelf. It is its own container next to the web one, and the web container passes `/absorb/companion/` on to it. It is off unless you set `COMPANION_URL` on the web container. Run one companion per server, give it the same `SERVER_URL`, and give it somewhere to keep its files:
+
+```yaml
+services:
+  absorb-web:
+    image: ghcr.io/pounat/absorb-web:beta
+    restart: unless-stopped
+    environment:
+      SERVER_URL: http://192.168.1.50:13378
+      COMPANION_URL: http://absorb-companion:8787
+    ports:
+      - "8080:80"
+
+  absorb-companion:
+    image: ghcr.io/pounat/absorb-companion
+    restart: unless-stopped
+    environment:
+      SERVER_URL: http://192.168.1.50:13378
+    volumes:
+      - ./absorb-data:/data
+```
+
+The companion needs no port of its own, since only the web container talks to it. `ABSORB_COMPANION_FEATURES` (below) and the data folder are set on the companion container.
+
+Nobody signs in to it. The app sends the sign-in it already has, the companion asks your server who that is, and each person only ever reaches what is filed under their own account. Then pick Absorb companion under Settings > Backup and sync.
+
+The phone and desktop apps find the companion on the address they are signed in at, so there is nothing to type in. That means people sign in with this container's address (it passes everything through to your server, so the apps work the same). If your server already has its own address behind a reverse proxy, send `/absorb/` on that address to this container instead and nobody has to change anything. In Caddy that is:
+
+```
+reverse_proxy /absorb/* absorb-web:80
+```
+
+No reverse proxy, and don't want everyone changing the port they sign in with (Tailscale users too)? Give this container the port your server used to have and move the server to another one. Every sign-in keeps working.
+
+Custom headers set in the app go to the companion as well, and it hands them on when it asks your server who someone is. OpenID sign-ins work like any other. If people sign in with a new address, add that address to your identity provider's redirect list (`/auth/openid/callback` and `/auth/openid/mobile-redirect` on Audiobookshelf).
+
+Your server's own web page stays where it was either way. Server admins get an Absorb companion page in the app's settings to choose which companion services are on for everyone, and to write announcements, for everyone or for the people they pick. Ratings and recommendations start off until an admin turns them on, since they show people each other's names. To keep a service away from the app altogether, list the ones you do want in `ABSORB_COMPANION_FEATURES` (`sync`, `ratings`, `rating-names`, `announcements`, `recommendations`, `notes`, `reading`, `series`). Private notes are only offered on Audiobookshelf, since BookOrbit keeps its own.
+
+An admin can also give the companion an API key of the server from that page, either by letting the app create one named Absorb companion or by pasting one in. The key has to have admin access. The companion checks it with the server, keeps it in its data folder (`server-key.json`, so treat that folder like a password), and never sends it back to any app. Removing it from the page also deletes a key the app created from the server.
+
+With a key the companion can do two things by itself. On Audiobookshelf it reads the listening progress of the people who chose to share it, so what others see is right whatever app they listen with. And with the series scan switched on it checks every series against Audible for upcoming and missing books, on a schedule an admin picks: every day, a day of the week, or a day of the month. Everyone who can open a library sees the result on the Scan Series page, and the web version, which cannot ask Audible itself, gets that page too. While the server scans, the apps stop scanning whole libraries themselves. An admin can start a scan from that page, quick or deep, link a series to Audible, and say which series are always or never scanned. Anyone can have one book or one series checked again, and what comes back shows for everyone. A book an admin removes for good is gone for everyone; a book anyone else removes is gone for them alone. With the series scan on, the companion also notices books added to the server, and the app tells you when one lands in a series you had finished every book of. Which series you read is worked out in your own app and never sent to the companion, and each person can turn these notes off for themselves.
+
 It works the same on a home network address, over Tailscale, or behind a reverse proxy (point the proxy at this container instead of at the server). The web version is new, so for now it is only on the `beta` tag.
 
 Already run a reverse proxy and don't want another container? Every release has an `absorb-<version>-web.zip`. Unzip it and serve it at `/absorb/` on the same site as your server. In Caddy that looks like this:

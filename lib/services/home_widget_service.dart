@@ -872,7 +872,7 @@ class HomeWidgetService {
       author: episodeId != null
           ? title
           : metadata['authorName'] as String? ?? '',
-      coverUrl: api.getCoverUrl(itemId),
+      coverUrl: api.coverForEpisode(itemId, episodeId),
       duration: (episode?['duration'] as num?)?.toDouble() ?? duration,
       chapters: episodeId != null
           ? const []
@@ -953,7 +953,7 @@ class HomeWidgetService {
       episodeId: episodeId,
       title: title,
       author: info.author ?? '',
-      coverUrl: api.getCoverUrl(itemId),
+      coverUrl: api.coverForEpisode(itemId, episodeId),
       duration: duration,
       chapters: episodeId != null ? const [] : chapters,
       libraryId: info.libraryId,

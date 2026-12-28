@@ -14,6 +14,7 @@ import 'bookorbit_api_keys.dart';
 import 'bookorbit_email.dart';
 import 'bookorbit_match.dart';
 import 'bookorbit_mapper.dart';
+import 'companion_service.dart';
 import 'media_overlay.dart';
 import 'narration_service.dart';
 import 'narrated_books.dart';
@@ -38,6 +39,7 @@ import '../utils/percent_escapes.dart';
 import 'year_review.dart';
 
 part 'bookorbit_api_service.dart';
+part 'bookorbit_podcast_api.dart';
 part 'bookorbit_admin_api.dart';
 part 'bookorbit_api_key_api.dart';
 part 'bookorbit_email_api.dart';
@@ -409,10 +411,12 @@ class ApiService {
     Future<AuthTokens?> Function()? loadPersistedTokens,
     VoidCallback? onAuthExpired,
     ServerBackend? backend,
+    String? mainServerUrl,
   }) {
     if ((backend ?? ServerBackend.active).isBookOrbit) {
       return BookOrbitApiService(
         baseUrl: baseUrl,
+        mainServerUrl: mainServerUrl,
         token: token,
         refreshToken: refreshToken,
         isLegacyToken: isLegacyToken,
@@ -519,6 +523,18 @@ class ApiService {
   /// A private note on a book, or null to remove it. Only BookOrbit has this.
   Future<bool> setPersonalNote(String itemId, String? note) async => false;
 
+  /// Whether the server keeps your own stars for [itemId].
+  bool keepsPersonalRating(String itemId) => false;
+
+  /// Your own stars for a book, kept by the server itself, with the book's
+  /// title and author. Null when it could not be read or the server keeps
+  /// none (only BookOrbit does, in half stars).
+  Future<({double? stars, String title, String author})?> personalRating(String itemId) async => null;
+
+  /// Gives a book your own stars on the server, or takes them away with
+  /// null. False when the server would not save it.
+  Future<bool> setPersonalRating(String itemId, double? stars) async => false;
+
   /// The metadata providers the server has turned on, as {key, label}, when
   /// it can say. Null means the app's own list applies.
   Future<List<Map<String, String>>?> bookMatchProviders() async => null;
@@ -566,6 +582,9 @@ class ApiService {
   /// id for accounts allowed to use it. Its items are dock files, not books:
   /// they can be edited, filed into a real library or removed, not played.
   static const bookDockLibraryId = 'book-dock';
+
+  /// The podcasts an Absorb companion keeps for a BookOrbit server.
+  static const companionPodcastLibraryId = 'companion-podcasts';
   static bool isBookDockItem(String itemId) => itemId.startsWith('dock-');
 
   /// The library folders a dock file can be filed into; empty when this
@@ -1585,6 +1604,15 @@ class ApiService {
     final data = await getLibraryItems(libraryId, filter: 'issues', limit: 1);
     return data?['total'] as int? ?? 0;
   }
+
+  /// An episode's own picture, when the server keeps one apart from its
+  /// show's cover.
+  String? episodeCoverUrl(String showId, String episodeId) => null;
+
+  /// The episode's own picture when it has one, else its show's cover.
+  String coverForEpisode(String showId, String? episodeId, {int? width = 400}) =>
+      (episodeId == null || episodeId.isEmpty ? null : episodeCoverUrl(showId, episodeId)) ??
+      getCoverUrl(showId, width: width);
 
   /// Build a cover image URL for a library item.
   /// [coverSlot] picks BookOrbit's 'audio' (square) or 'ebook' (portrait)

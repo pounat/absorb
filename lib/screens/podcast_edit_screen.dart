@@ -159,7 +159,10 @@ class _PodcastEditScreenState extends State<PodcastEditScreen> {
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
     final auth = context.read<AuthProvider>();
-    final serverCover = '${auth.serverUrl}/api/items/${widget.itemId}/cover';
+    final serverCover = auth.apiService?.getCoverUrl(widget.itemId, width: null) ?? '';
+    // A BookOrbit show is kept by the companion, which takes a cover only
+    // from a web address.
+    final canPickFile = auth.apiService?.isBookOrbit != true;
     final isDesktop = isDesktopWorkspace(context);
 
     return Scaffold(
@@ -197,7 +200,7 @@ class _PodcastEditScreenState extends State<PodcastEditScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Row(children: [
+          if (canPickFile) Row(children: [
             Expanded(child: OutlinedButton.icon(
               onPressed: _pickCover,
               icon: const Icon(Icons.image_rounded, size: 18),
@@ -322,7 +325,7 @@ class _PodcastEditScreenState extends State<PodcastEditScreen> {
         placeholder: (_, __) => _coverPlaceholder(cs), errorWidget: (_, __, ___) => _coverPlaceholder(cs));
     }
     return CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
-      imageUrl: '$serverCover?v=$_coverVersion',
+      imageUrl: '$serverCover${serverCover.contains('?') ? '&' : '?'}v=$_coverVersion',
       httpHeaders: headers,
       fit: BoxFit.cover,
       placeholder: (_, __) => _coverPlaceholder(cs),

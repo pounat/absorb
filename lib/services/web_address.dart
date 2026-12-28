@@ -16,6 +16,10 @@ class WebLocation {
   static const tabs = ['home', 'library', 'absorbing', 'stats', 'settings'];
   static const _popupKinds = ['book', 'read', 'admin', 'series-scan', 'page'];
 
+  /// Pages opened from Settings that have an address of their own, such as
+  /// `#/settings/reading-now`.
+  static const settingsPages = ['companion', 'announcements', 'recommendations', 'reading-now', 'ratings'];
+
   final String tab;
   final String? section;
 
@@ -59,7 +63,10 @@ class WebLocation {
     if (parts.isEmpty || !tabs.contains(parts.first)) return null;
     final tab = parts.removeAt(0);
     String? section;
-    if (tab == 'settings' && parts.isNotEmpty && !_popupKinds.contains(parts.first)) {
+    if (tab == 'settings' &&
+        parts.isNotEmpty &&
+        !_popupKinds.contains(parts.first) &&
+        !settingsPages.contains(parts.first)) {
       section = slug(parts.removeAt(0));
       // General is what the settings tab opens on, so it has no part of
       // its own.
@@ -69,6 +76,8 @@ class WebLocation {
     if (parts.length == 2 && (parts.first == 'book' || parts.first == 'read' || parts.first == 'page')) {
       popup = '${parts.first}/${parts[1]}';
     } else if (parts.length == 1 && (parts.first == adminPopup || parts.first == seriesScanPopup)) {
+      popup = parts.first;
+    } else if (parts.length == 1 && tab == 'settings' && settingsPages.contains(parts.first)) {
       popup = parts.first;
     }
     return WebLocation(tab, section: section, popup: popup);

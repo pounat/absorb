@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
 import '../services/api_service.dart';
+import '../services/companion_series.dart';
 import '../services/book_search_index.dart';
 import '../services/socket_service.dart';
 import '../services/download_service.dart';
@@ -600,6 +601,9 @@ class LibraryScreenState extends State<LibraryScreen>
   // Tracks the offline state so the grid reloads when it flips (offline shows
   // only downloads; back online shows the full library again).
   bool _wasOffline = false;
+  // In a browser the Scan Series page has something to show only when the
+  // server's companion does the scanning.
+  bool _serverScansSeries = false;
   int _page = 0;
   int _totalItems = 0;
   int? _randomSeed;
@@ -785,6 +789,11 @@ class LibraryScreenState extends State<LibraryScreen>
     NativeTabBar.shownPage.addListener(_syncGlassPill);
     NativeTabBar.onPillSelect = _onGlassPillTapped;
     _wasOffline = context.read<LibraryProvider>().isOffline;
+    if (kIsWeb) {
+      CompanionSeries.session(context.read<AuthProvider>()).then((s) {
+        if (mounted && s != null) setState(() => _serverScansSeries = true);
+      });
+    }
     // Reveal driver is fed by NotificationListener at the screen level —
     // works across multiple per-tab scroll controllers in the IndexedStack
     // without needing to re-attach on every tab switch.
@@ -2965,7 +2974,7 @@ class LibraryScreenState extends State<LibraryScreen>
         // Browsers block Audible's catalog API (no CORS), so the series scan
         // can't work on web - hide the entry there. The workspace has its
         // own button for it beside Sort.
-        onUpcomingReleases: tab == LibraryTab.series && !kIsWeb && !isDesktopWorkspace(context)
+        onUpcomingReleases: tab == LibraryTab.series && (!kIsWeb || _serverScansSeries) && !isDesktopWorkspace(context)
             ? () {
                 Navigator.pop(ctx);
                 _openUpcomingReleases();
@@ -3308,7 +3317,7 @@ class LibraryScreenState extends State<LibraryScreen>
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               _buildPodcastViewPill(cs),
-                              if (context.read<AuthProvider>().isAdmin) ...[
+                              if (context.read<AuthProvider>().canManagePodcasts) ...[
                                 const SizedBox(width: 8),
                                 _buildFloatingManageButton(cs),
                               ],
@@ -3652,7 +3661,7 @@ class LibraryScreenState extends State<LibraryScreen>
                           if (showsPodcastPill) ...[
                             const SizedBox(width: 12),
                             _buildPodcastViewPill(cs, floating: false),
-                            if (context.read<AuthProvider>().isAdmin) ...[
+                            if (context.read<AuthProvider>().canManagePodcasts) ...[
                               const SizedBox(width: 8),
                               _buildFloatingManageButton(cs),
                             ],
@@ -3905,7 +3914,9 @@ class LibraryScreenState extends State<LibraryScreen>
 
   Future<void> _openUpcomingReleases() async {
     final saved = await PlayerSettings.getAudibleRegion();
-    if (saved.isEmpty) {
+    // In a browser the page only shows the server's scan, which has a store
+    // of its own.
+    if (saved.isEmpty && !kIsWeb) {
       if (!mounted) return;
       final chosen = await showAudibleRegionPicker(context, currentRegion: '');
       if (chosen == null || !mounted) return;
@@ -4813,7 +4824,7 @@ class LibraryScreenState extends State<LibraryScreen>
     final auth = context.read<AuthProvider>();
     final libProv = context.read<LibraryProvider>();
     final isPodcast = libProv.isPodcastLibrary;
-    final showPodcastLookup = isPodcast && auth.isAdmin;
+    final showPodcastLookup = isPodcast && auth.canManagePodcasts;
     if (_searchBookResults.isEmpty &&
         _searchSeriesResults.isEmpty &&
         _searchAuthorResults.isEmpty &&

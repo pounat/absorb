@@ -150,6 +150,10 @@ class AuthProvider extends ChangeNotifier {
   /// Audiobookshelf, whose admins use [isAdmin].
   BookOrbitAdminAccess? get bookOrbitAdmin => isBookOrbit ? BookOrbitAdminAccess.fromUser(_userJson) : null;
 
+  /// Who may add, change and remove podcast shows. On BookOrbit the Absorb
+  /// companion keeps them, and it takes changes from superusers only.
+  bool get canManagePodcasts => isBookOrbit ? bookOrbitAdmin?.isSuperuser == true : isAdmin;
+
   bool get canAccessExplicitContent {
     final perms = _userJson?['permissions'] as Map<String, dynamic>?;
     return perms?['accessExplicitContent'] == true;
@@ -336,6 +340,7 @@ class AuthProvider extends ChangeNotifier {
     return ApiService.forSession(
       backend: _backend,
       baseUrl: baseUrl,
+      mainServerUrl: sessionServer,
       token: token,
       refreshToken: refreshToken,
       isLegacyToken: isLegacyToken,
