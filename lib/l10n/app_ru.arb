@@ -1626,7 +1626,6 @@
   "trustAllCertificatesOnSubtitle": "Вкл - принимать все сертификаты",
   "trustAllCertificatesOffSubtitle": "Выкл - только доверенные сертификаты",
   "supportTheDev": "Поддержать разработчика",
-  "buyMeACoffee": "Поддержать проект",
   "appVersionFormat": "Absorb v{version}",
   "@appVersionFormat": {
     "placeholders": {
