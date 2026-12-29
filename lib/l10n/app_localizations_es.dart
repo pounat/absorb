@@ -4250,7 +4250,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get supportTheDev => 'Support the Dev';
 
   @override
-  String get buyMeACoffee => 'Buy me a coffee';
+  String get buyMeACoffee => 'Buy me a book';
 
   @override
   String appVersionFormat(String version) {

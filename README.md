@@ -1,6 +1,6 @@
 # Absorb
 
-[![Buy Me A Coffee](https://img.shields.io/badge/Buy_Me_A_Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/BarnabasApps)
+<a href="https://www.buymeacoffee.com/BarnabasApps"><img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20book&emoji=%F0%9F%93%96&slug=BarnabasApps&button_colour=40DCA5&font_colour=ffffff&font_family=Bree&outline_colour=000000&coffee_colour=FFDD00" alt="Buy me a book" /></a>
 
 An audiobook and ebook app for [Audiobookshelf](https://www.audiobookshelf.org/) and [BookOrbit](https://bookorbit.app) servers. Listen, read, or do both at once with read along.
 

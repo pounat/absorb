@@ -2137,7 +2137,7 @@
   "trustAllCertificatesOnSubtitle": "On - accepting all certificates",
   "trustAllCertificatesOffSubtitle": "Off - only trusted certificates accepted",
   "supportTheDev": "Support the Dev",
-  "buyMeACoffee": "Buy me a coffee",
+  "buyMeACoffee": "Buy me a book",
   "appVersionFormat": "Absorb v{version}",
   "@appVersionFormat": {
     "placeholders": {

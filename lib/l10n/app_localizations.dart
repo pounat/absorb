@@ -7389,7 +7389,7 @@ abstract class AppLocalizations {
   /// No description provided for @buyMeACoffee.
   ///
   /// In en, this message translates to:
-  /// **'Buy me a coffee'**
+  /// **'Buy me a book'**
   String get buyMeACoffee;
 
   /// No description provided for @appVersionFormat.

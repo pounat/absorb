@@ -2992,7 +2992,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                             borderRadius: BorderRadius.circular(14)),
                         clipBehavior: Clip.antiAlias,
                         child: ListTile(
-                          leading: Icon(Icons.coffee_rounded,
+                          leading: Icon(Icons.menu_book_rounded,
                               color: Colors.amber.shade600),
                           title: Text(l.supportTheDev),
                           titleTextStyle: settingsRowTitleStyle(context),
@@ -3350,7 +3350,7 @@ class SettingsScreenState extends State<SettingsScreen> {
               MaterialPageRoute(builder: (_) => const RatingsScreen())),
         ),
       _SettingsSideRow(
-        icon: Icons.coffee_rounded,
+        icon: Icons.menu_book_rounded,
         label: l.supportTheDev,
         onTap: () => launchUrl(
             Uri.parse('https://www.buymeacoffee.com/BarnabasApps'),
