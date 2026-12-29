@@ -1798,7 +1798,6 @@
   "trustAllCertificatesOnSubtitle": "オン - すべての証明書を受け入れます",
   "trustAllCertificatesOffSubtitle": "オフ - 信頼された証明書のみ受け入れます",
   "supportTheDev": "開発者を支援",
-  "buyMeACoffee": "コーヒーをおごる",
   "betaLabel": "ベータ{number}",
   "@betaLabel": {
     "description": "Shown after the version on beta builds, e.g. 1.9.3+240 (Beta 6)",
