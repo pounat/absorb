@@ -1812,7 +1812,6 @@
   "trustAllCertificatesOnSubtitle": "An - alle Zertifikate werden akzeptiert",
   "trustAllCertificatesOffSubtitle": "Aus - nur vertrauenswürdige Zertifikate akzeptiert",
   "supportTheDev": "Den Entwickler unterstützen",
-  "buyMeACoffee": "Spendier mir einen Kaffee",
   "appVersionFormat": "Absorb v{version}",
   "@appVersionFormat": {
     "placeholders": {
