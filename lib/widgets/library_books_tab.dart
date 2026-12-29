@@ -4,10 +4,12 @@ import '../l10n/app_localizations.dart';
 import '../screens/library_screen.dart';
 import '../utils/desktop_workspace.dart';
 import 'books_sheet_shared.dart';
+import 'alphabet_jump_bar.dart';
+import 'library_book_row.dart';
 import 'library_grid_tiles.dart';
 import 'library_list_row.dart';
 
-class LibraryBooksTab extends StatelessWidget {
+class LibraryBooksTab extends StatefulWidget {
   final List<Map<String, dynamic>> items;
   final bool isLoadingPage;
   final bool hasMore;
@@ -53,9 +55,16 @@ class LibraryBooksTab extends StatelessWidget {
   /// Rows in place of cover tiles.
   final bool listView;
 
+  /// The letter each item is filed under while the books are sorted by a
+  /// name. Non-null puts the A to Z strip down the edge.
+  final String Function(Map<String, dynamic> item)? alphabetKey;
+  final bool alphabetDescending;
+
   const LibraryBooksTab({
     super.key,
     this.listView = false,
+    this.alphabetKey,
+    this.alphabetDescending = false,
     required this.items,
     required this.isLoadingPage,
     required this.hasMore,
@@ -79,12 +88,26 @@ class LibraryBooksTab extends StatelessWidget {
   });
 
   @override
+  State<LibraryBooksTab> createState() => _LibraryBooksTabState();
+}
+
+class _LibraryBooksTabState extends State<LibraryBooksTab> {
+  final _listKey = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
+    final LibraryBooksTab(
+      :items, :isLoadingPage, :hasMore, :loadFailed, :filter, :genreFilter,
+      :tagFilter, :isPodcastLibrary, :rectangleCovers, :showSubtitles,
+      :coverAspectRatio, :desktopMaxCrossAxisExtent, :selectionMode,
+      :selectedItemIds, :onSelectionToggle, :onRefresh, :onClearFilter,
+      :headerSliver, :onLoadMore, :scrollController, :listView, :alphabetKey,
+    ) = widget;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
 
-    final headers = <Widget>[if (headerSliver != null) headerSliver!];
+    final headers = <Widget>[if (headerSliver != null) headerSliver];
 
     Widget body;
     if (items.isEmpty && isLoadingPage) {
@@ -212,7 +235,7 @@ class LibraryBooksTab extends StatelessWidget {
       // the loader cell itself gets built on a tall viewport a page can't
       // fill - so this covers both the scroll case and the iPad fill case.
       final cols = responsiveGridCount(context);
-      final loadAheadAt = items.length - (listView ? 24 : cols * _loadAheadRows);
+      final loadAheadAt = items.length - (listView ? 24 : cols * LibraryBooksTab._loadAheadRows);
       // Not while a sheet is open on top: on a slow server every grid page
       // is seconds of work, queued ahead of whatever the sheet is asking for.
       final route = ModalRoute.of(context);
@@ -264,25 +287,35 @@ class LibraryBooksTab extends StatelessWidget {
                     selected: itemId != null && selectedItemIds.contains(itemId),
                     onSelectionToggle: itemId == null || onSelectionToggle == null
                         ? null
-                        : () => onSelectionToggle!(item, index),
+                        : () => onSelectionToggle(item, index),
                   );
                 }
 
       final tileCount = items.length + (hasMore ? 1 : 0);
+      final phoneRows = listView && !isDesktopWorkspace(context);
+      final rowExtent = phoneRows
+          ? libraryBookRowHeight(context)
+          : libraryListRowExtent(context);
+      final alphabet = alphabetKey != null;
       body = CustomScrollView(
         controller: scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           ...headers,
           SliverPadding(
+            key: _listKey,
             padding: EdgeInsets.fromLTRB(
               16,
               8,
-              16,
+              alphabet ? AlphabetJumpBar.width + 4 : 16,
               libraryGridBottomPadding(context),
             ),
             sliver: listView
-                ? LibraryListSliver(count: tileCount, itemBuilder: tile)
+                ? LibraryListSliver(
+                    count: tileCount,
+                    itemBuilder: tile,
+                    itemExtent: rowExtent,
+                  )
                 : SliverGrid(
               gridDelegate: isDesktopWorkspace(context)
                   ? CoverTileGridDelegate(
@@ -311,6 +344,20 @@ class LibraryBooksTab extends StatelessWidget {
           ),
         ],
       );
+      if (alphabet && items.isNotEmpty) {
+        body = AlphabetJumpBar(
+          enabled: true,
+          controller: scrollController,
+          sliverKey: _listKey,
+          letters: [for (final item in items) alphabetLetterOf(alphabetKey(item))],
+          descending: widget.alphabetDescending,
+          hasMore: hasMore && !loadFailed,
+          onLoadMore: onLoadMore,
+          top: libraryAlphabetBarTop(context),
+          bottom: libraryAlphabetBarBottom(context),
+          child: body,
+        );
+      }
     }
 
       // Paging is index-driven (maybeLoadAhead above); only the pull to

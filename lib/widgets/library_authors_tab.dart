@@ -3,10 +3,11 @@ import 'expressive.dart';
 import '../l10n/app_localizations.dart';
 import '../screens/library_screen.dart';
 import '../utils/desktop_workspace.dart';
+import 'alphabet_jump_bar.dart';
 import 'library_grid_tiles.dart';
 import 'library_list_row.dart';
 
-class LibraryAuthorsTab extends StatelessWidget {
+class LibraryAuthorsTab extends StatefulWidget {
   final List<Map<String, dynamic>> authors;
   final bool isLoadingAuthors;
   final bool authorsLoaded;
@@ -28,9 +29,15 @@ class LibraryAuthorsTab extends StatelessWidget {
   /// Rows in place of cover tiles.
   final bool listView;
 
+  /// The A to Z strip down the edge, while sorted by name.
+  final bool alphabetBar;
+  final bool alphabetDescending;
+
   const LibraryAuthorsTab({
     super.key,
     this.listView = false,
+    this.alphabetBar = false,
+    this.alphabetDescending = false,
     required this.authors,
     required this.isLoadingAuthors,
     required this.authorsLoaded,
@@ -47,12 +54,25 @@ class LibraryAuthorsTab extends StatelessWidget {
   });
 
   @override
+  State<LibraryAuthorsTab> createState() => _LibraryAuthorsTabState();
+}
+
+class _LibraryAuthorsTabState extends State<LibraryAuthorsTab> {
+  final _listKey = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
+    final LibraryAuthorsTab(
+      :authors, :isLoadingAuthors, :authorsLoaded, :desktopMaxCrossAxisExtent,
+      :hasMore, :onLoadMore, :onRefresh, :headerSliver, :scrollController,
+      :selectionMode, :selectedAuthorIds, :matchingAuthorId, :onSelectionToggle,
+      :listView,
+    ) = widget;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
 
-    final headers = <Widget>[if (headerSliver != null) headerSliver!];
+    final headers = <Widget>[if (headerSliver != null) headerSliver];
 
     Widget body;
     if (isLoadingAuthors && authors.isEmpty) {
@@ -132,21 +152,23 @@ class LibraryAuthorsTab extends StatelessWidget {
                     isMatching: matchingAuthorId == authorId,
                     onSelectionToggle: onSelectionToggle == null
                         ? null
-                        : () => onSelectionToggle!(author, index),
+                        : () => onSelectionToggle(author, index),
                   );
                 }
 
       final tileCount = authors.length + (hasMore ? 1 : 0);
+      final alphabet = widget.alphabetBar;
       body = CustomScrollView(
         controller: scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           ...headers,
           SliverPadding(
+            key: _listKey,
             padding: EdgeInsets.fromLTRB(
               16,
               8,
-              16,
+              alphabet ? AlphabetJumpBar.width + 4 : 16,
               libraryGridBottomPadding(context),
             ),
             sliver: listView
@@ -163,6 +185,20 @@ class LibraryAuthorsTab extends StatelessWidget {
           ),
         ],
       );
+      if (alphabet) {
+        body = AlphabetJumpBar(
+          enabled: true,
+          controller: scrollController,
+          sliverKey: _listKey,
+          letters: [for (final a in authors) alphabetLetterOf(a['name'] as String?)],
+          descending: widget.alphabetDescending,
+          hasMore: hasMore,
+          onLoadMore: onLoadMore,
+          top: libraryAlphabetBarTop(context),
+          bottom: libraryAlphabetBarBottom(context),
+          child: body,
+        );
+      }
     }
 
     return isDesktopWorkspace(context)

@@ -3,10 +3,15 @@ import 'expressive.dart';
 import '../l10n/app_localizations.dart';
 import '../screens/library_screen.dart';
 import '../utils/desktop_workspace.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
+import 'alphabet_jump_bar.dart';
 import 'library_grid_tiles.dart';
 import 'library_list_row.dart';
+import 'library_shelf_row.dart';
+import 'series_books_sheet.dart';
 
-class LibrarySeriesTab extends StatelessWidget {
+class LibrarySeriesTab extends StatefulWidget {
   final List<Map<String, dynamic>> seriesItems;
   final bool isLoadingSeriesPage;
   final bool hasMoreSeries;
@@ -21,9 +26,20 @@ class LibrarySeriesTab extends StatelessWidget {
   /// Rows in place of cover tiles.
   final bool listView;
 
+  /// Each series as a row of its covers side by side. The workspace list
+  /// view ([listView]) wins over it.
+  final bool shelfRows;
+
+  /// The A to Z strip down the edge, while sorted by name.
+  final bool alphabetBar;
+  final bool alphabetDescending;
+
   const LibrarySeriesTab({
     super.key,
     this.listView = false,
+    this.shelfRows = false,
+    this.alphabetBar = false,
+    this.alphabetDescending = false,
     required this.seriesItems,
     required this.isLoadingSeriesPage,
     required this.hasMoreSeries,
@@ -37,12 +53,88 @@ class LibrarySeriesTab extends StatelessWidget {
   });
 
   @override
+  State<LibrarySeriesTab> createState() => _LibrarySeriesTabState();
+}
+
+/// A book's number in [seriesId], from whichever shape the server sent.
+String? _sequenceIn(Map<String, dynamic> book, String seriesId, String seriesName) {
+  final direct = book['sequence'];
+  if (direct != null && direct.toString().isNotEmpty) return direct.toString();
+  final media = book['media'];
+  final metadata = media is Map ? media['metadata'] : null;
+  if (metadata is! Map) return null;
+  final series = metadata['series'];
+  if (series is Map && series['sequence'] != null) return series['sequence'].toString();
+  if (series is List) {
+    for (final s in series) {
+      if (s is Map && (s['id'] == seriesId || s['name'] == seriesName)) {
+        final seq = s['sequence']?.toString() ?? '';
+        return seq.isEmpty ? null : seq;
+      }
+    }
+  }
+  final fallback = metadata['seriesSequence'];
+  if (fallback != null && fallback.toString().isNotEmpty) return fallback.toString();
+  final joined = metadata['seriesName'] as String? ?? '';
+  for (final entry in joined.split(',')) {
+    final m = RegExp(r'^(.+?)\s*#\s*([\d.]+)$').firstMatch(entry.trim());
+    if (m != null && m.group(1)!.toLowerCase() == seriesName.toLowerCase()) return m.group(2);
+  }
+  return null;
+}
+
+class _LibrarySeriesTabState extends State<LibrarySeriesTab> {
+  final _listKey = GlobalKey();
+
+  Widget _shelf(BuildContext context, Map<String, dynamic> series) {
+    final l = AppLocalizations.of(context)!;
+    final auth = context.read<AuthProvider>();
+    final name = series['name'] as String? ?? l.libraryGridTilesUnknownSeries;
+    final seriesId = series['id'] as String? ?? '';
+    final books = (series['books'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+    final ids = books.isNotEmpty
+        ? [for (final b in books) b['id'] as String? ?? '']
+        : [for (final id in (series['libraryItemIds'] as List<dynamic>? ?? const [])) id.toString()];
+    final shown = books.isNotEmpty ? books : [for (final id in ids) <String, dynamic>{'id': id}];
+    final rawNumBooks = series['numBooks'] as int? ?? 0;
+    final numBooks = books.isNotEmpty ? books.length : (rawNumBooks > 0 ? rawNumBooks : ids.length);
+    final firstMeta = books.isEmpty ? null : (books.first['media'] as Map?)?['metadata'];
+    final author = firstMeta is Map ? firstMeta['authorName'] as String? ?? '' : '';
+    final years = shelfYearRange(books);
+    return LibraryShelfRow(
+      kicker: author,
+      title: name,
+      info: [l.seriesBooksBookCount(numBooks), if (years.isNotEmpty) years].join(' · '),
+      books: shown,
+      badgeOf: (b) => _sequenceIn(b, seriesId, name),
+      coverAspectRatio: widget.coverAspectRatio,
+      onTap: () => showSeriesBooksSheet(
+        context,
+        seriesName: name,
+        seriesId: seriesId.isEmpty ? null : seriesId,
+        books: seriesId.isEmpty ? books : const [],
+        itemIds: ids,
+        serverUrl: auth.serverUrl,
+        token: auth.token,
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final LibrarySeriesTab(
+      :seriesItems, :isLoadingSeriesPage, :hasMoreSeries, :rectangleCovers,
+      :coverAspectRatio, :desktopMaxCrossAxisExtent, :onRefresh, :onLoadMore,
+      :headerSliver, :scrollController, :listView,
+    ) = widget;
+    final shelves = widget.shelfRows && !listView;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
 
-    final headers = <Widget>[if (headerSliver != null) headerSliver!];
+    final headers = <Widget>[if (headerSliver != null) headerSliver];
 
     Widget body;
     if (seriesItems.isEmpty && isLoadingSeriesPage) {
@@ -95,6 +187,7 @@ class LibrarySeriesTab extends StatelessWidget {
                     ),
                   );
                 }
+                if (shelves) return _shelf(context, seriesItems[index]);
                 return GridSeriesTileDirect(
                   row: listView,
                   series: seriesItems[index],
@@ -103,19 +196,27 @@ class LibrarySeriesTab extends StatelessWidget {
               }
 
       final tileCount = seriesItems.length + (hasMoreSeries ? 1 : 0);
+      final alphabet = widget.alphabetBar;
       body = CustomScrollView(
         controller: scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           ...headers,
           SliverPadding(
+            key: _listKey,
             padding: EdgeInsets.fromLTRB(
               16,
               8,
-              16,
+              alphabet ? AlphabetJumpBar.width + 4 : 16,
               libraryGridBottomPadding(context),
             ),
-            sliver: listView
+            sliver: shelves
+                ? LibraryListSliver(
+                    count: tileCount,
+                    itemBuilder: tile,
+                    itemExtent: libraryShelfRowHeight(context),
+                  )
+                : listView
                 ? LibraryListSliver(count: tileCount, itemBuilder: tile)
                 : SliverGrid(
               gridDelegate: isDesktopWorkspace(context)
@@ -135,6 +236,23 @@ class LibrarySeriesTab extends StatelessWidget {
           ),
         ],
       );
+      if (alphabet) {
+        body = AlphabetJumpBar(
+          enabled: true,
+          controller: scrollController,
+          sliverKey: _listKey,
+          letters: [
+            for (final s in seriesItems)
+              alphabetLetterOf(s['nameIgnorePrefix'] as String? ?? s['name'] as String?),
+          ],
+          descending: widget.alphabetDescending,
+          hasMore: hasMoreSeries,
+          onLoadMore: onLoadMore,
+          top: libraryAlphabetBarTop(context),
+          bottom: libraryAlphabetBarBottom(context),
+          child: body,
+        );
+      }
     }
 
     // Tablets: a page of results can land entirely within the current screen,

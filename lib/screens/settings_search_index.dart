@@ -188,6 +188,10 @@ List<SettingSearchEntry> settingsSearchEntries(
     // ── Library ──
     SettingSearchEntry('Library', l.sectionLibrary, l.settingsPodcastTab, [l.settingsPodcastTabDesc]),
     SettingSearchEntry('Library', l.sectionLibrary, l.settingsPodcastTabLibrary, const []),
+    if (!desktop)
+      SettingSearchEntry('Library', l.sectionLibrary, l.libraryRowsSetting, [l.libraryRowsSettingOnSubtitle, l.libraryRowsSettingOffSubtitle]),
+    SettingSearchEntry('Library', l.sectionLibrary, l.libraryShelfRowsSetting, [l.libraryShelfRowsSettingOnSubtitle, l.libraryShelfRowsSettingOffSubtitle]),
+    SettingSearchEntry('Library', l.sectionLibrary, l.libraryAlphabetBarSetting, [l.libraryAlphabetBarSettingOnSubtitle, l.libraryAlphabetBarSettingOffSubtitle]),
     SettingSearchEntry('Library', l.sectionLibrary, l.hideEbookOnlyTitles, [l.hideEbookOnlyOnSubtitle, l.hideEbookOnlyOffSubtitle]),
     if (titleOrder)
       SettingSearchEntry('Library', l.sectionLibrary, l.titleOrderTitle, [l.titleOrderSkipArticles, l.titleOrderAsWritten]),
