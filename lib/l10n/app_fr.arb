@@ -1139,7 +1139,6 @@
   "trustAllCertificatesOnSubtitle": "Activé - accepter tous les certificats",
   "trustAllCertificatesOffSubtitle": "Désactivé - seuls les certificats de confiance sont acceptés",
   "supportTheDev": "Soutenir le développeur",
-  "buyMeACoffee": "Offrez moi un café",
   "appVersionFormat": "Absorb v{version}",
   "@appVersionFormat": {
     "placeholders": {
