@@ -7,6 +7,7 @@ import '../services/player_settings.dart';
 import 'book_details_card.dart';
 
 import 'expressive.dart';
+import 'tonal_book_theme.dart';
 
 /// One action in an [ActionPillGrid]: a centered icon over a short label.
 class ActionPillData {
@@ -318,7 +319,8 @@ class _ActionTileRowsState extends State<ActionTileRows> with TickerProviderStat
     required double shown,
     required bool gone,
   }) {
-    final color = item.tint ?? cs.onSurfaceVariant;
+    final tint = item.tint;
+    final color = tint == null ? cs.onSurfaceVariant : inkOnCard(context, tint);
     final fill = item.fill;
     // Its icon and words come up once there is room for them.
     final look = ((shown - 0.45) / 0.55).clamp(0.0, 1.0);

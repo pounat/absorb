@@ -13,11 +13,11 @@ import '../services/narrated_books.dart';
 import '../services/narration_service.dart';
 import '../widgets/ebook_router.dart';
 import 'tv_cover_tile.dart';
+import 'tv_playback.dart';
 import 'tv_browse.dart';
 import 'tv_focusable.dart';
 import 'tv_now_playing_bar.dart';
 import 'tv_home_screen.dart' show TvPlayRequest, tvPlayerRequest;
-import 'tv_playback.dart' show tvCoverColor;
 
 void openTvBook(BuildContext context, Map<String, dynamic> item) {
   final id = item['id'] as String?;
@@ -126,9 +126,9 @@ class _TvBookScreenState extends State<TvBookScreen> {
     return file != null && ebookExtFromFile(file) == '.epub';
   }
 
-  bool get _narrated => NarratedBooks.contains(widget.itemId) || _media['narration'] != null;
+  bool get _narrated => tvReadsAlong(context.read<AuthProvider>().apiService, _shown);
 
-  Future<void> _read({bool along = false}) async {
+  Future<void> _read() async {
     var file = _ebookFile;
     file ??= await cachedEbookFileFor(widget.itemId);
     if (!mounted || file == null) return;
@@ -137,7 +137,6 @@ class _TvBookScreenState extends State<TvBookScreen> {
       itemId: widget.itemId,
       title: tvItemNames(_shown).title,
       ebookFile: file,
-      startReadAlong: along,
     );
   }
 
@@ -157,6 +156,12 @@ class _TvBookScreenState extends State<TvBookScreen> {
     final item = _shown;
     Navigator.of(context).popUntil((r) => r.isFirst);
     tvPlayerRequest.value = TvPlayRequest(item, episode: episode, fromStart: fromStart);
+  }
+
+  void _readAlong() {
+    final item = _shown;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    tvPlayerRequest.value = TvPlayRequest(item, words: true);
   }
 
   /// A description as plain text: paragraphs and breaks kept as line
@@ -293,11 +298,11 @@ class _TvBookScreenState extends State<TvBookScreen> {
                                 ),
                               ),
                             ],
-                            if (_epub && _narrated && !_lookingForNarration) ...[
+                            if (_narrated && !_lookingForNarration) ...[
                               TvPillButton(
                                 icon: Icons.auto_stories_rounded,
                                 label: l.readAlong,
-                                onSelect: () => _read(along: true),
+                                onSelect: _readAlong,
                               ),
                             ],
                             if (_epub) ...[

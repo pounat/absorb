@@ -121,6 +121,16 @@ class NowPlayingWidget : AppWidgetProvider() {
             val coverPath = widgetData.getString("widget_cover_path", null)
             val skipBack = widgetData.getInt("widget_skip_back", 10)
             val skipForward = widgetData.getInt("widget_skip_forward", 30)
+            val palette = WidgetPalette.read(context, widgetData)
+            WidgetPalette.paintPlayer(
+                views, palette,
+                listOf(
+                    R.id.widget_author to 0x99FFFFFF.toInt(),
+                    R.id.widget_chapter to 0x77FFFFFF,
+                    R.id.widget_time_elapsed to 0x99FFFFFF.toInt(),
+                    R.id.widget_time_remaining to 0x99FFFFFF.toInt(),
+                ),
+            )
 
             views.setTextViewText(R.id.widget_skip_back_text, skipBack.toString())
             views.setTextViewText(R.id.widget_skip_forward_text, skipForward.toString())
@@ -142,10 +152,7 @@ class NowPlayingWidget : AppWidgetProvider() {
                 val density = context.resources.displayMetrics.density
                 val widthDp = appWidgetManager.getAppWidgetOptions(appWidgetId)
                     .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
-                views.setImageViewBitmap(
-                    R.id.widget_progress,
-                    WidgetClock.drawProgressBar(WidgetClock.bigBarWidthPx(widthDp, density), (12 * density).toInt(), fraction, isPlaying, density)
-                )
+                WidgetClock.bigBar(views, palette, widthDp, fraction, isPlaying, density)
                 if (times != null) {
                     views.setTextViewText(R.id.widget_time_elapsed, WidgetClock.fmtTime(times.elapsedMs))
                     views.setTextViewText(R.id.widget_time_remaining, "-" + WidgetClock.fmtTime(times.remainingMs))

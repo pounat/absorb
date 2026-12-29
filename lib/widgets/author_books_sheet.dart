@@ -14,6 +14,7 @@ import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
 import 'books_sheet_shared.dart';
 import 'edit_author_sheet.dart';
+import 'html_description.dart';
 import 'library_grid_tiles.dart';
 import 'library_search_results.dart';
 import 'series_books_sheet.dart';
@@ -72,7 +73,6 @@ class _AuthorBooksSheetState extends State<AuthorBooksSheet> {
   String? _imageUrl;
   String? _asin;
   late String _displayName;
-  bool _descExpanded = false;
   bool? _descLate;
   bool _gridView = false;
   bool _groupBySeries = true;
@@ -167,13 +167,13 @@ class _AuthorBooksSheetState extends State<AuthorBooksSheet> {
     }
 
     final bottomPad = 24 + MediaQuery.of(context).viewPadding.bottom;
-    final hasDesc = _description != null && _description!.isNotEmpty;
+    final hasDesc = _description != null && htmlToPlainText(_description!).isNotEmpty;
     final sections = _buildSections(l);
 
     // Header + description are always at the top
     final headerWidgets = <Widget>[
       _buildHeader(cs, tt, headers, l, canEdit: canEdit),
-      if (hasDesc) LateArrival(late: _descLate ??= cardOpened(context), child: _buildDescription(cs, tt, l)),
+      if (hasDesc) LateArrival(late: _descLate ??= cardOpened(context), child: _buildDescription(cs, tt)),
       if (_books.isNotEmpty) _buildViewModeBar(cs, l),
     ];
 
@@ -665,32 +665,15 @@ class _AuthorBooksSheetState extends State<AuthorBooksSheet> {
     );
   }
 
-  Widget _buildDescription(ColorScheme cs, TextTheme tt, AppLocalizations l) {
+  Widget _buildDescription(ColorScheme cs, TextTheme tt) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-      child: GestureDetector(
-        onTap: () => setState(() => _descExpanded = !_descExpanded),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _description!,
-              maxLines: _descExpanded ? null : 4,
-              overflow: _descExpanded ? null : TextOverflow.ellipsis,
-              style: tt.bodySmall?.copyWith(
-                color: cs.onSurface.withValues(alpha: 0.7),
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              _descExpanded ? l.showLess : l.readMore,
-              style: tt.labelSmall?.copyWith(
-                color: cs.primary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
+      child: HtmlDescription(
+        html: _description!,
+        maxLines: 4,
+        style: tt.bodySmall?.copyWith(
+          color: cs.onSurface.withValues(alpha: 0.7),
+          height: 1.5,
         ),
       ),
     );

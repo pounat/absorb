@@ -27,6 +27,7 @@ import '../widgets/glass_look.dart';
 import '../services/screen_wake.dart';
 import '../widgets/overlay_toast.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/episode_key.dart';
 import '../utils/local_path.dart';
 import '../widgets/adaptive_modal.dart';
 
@@ -142,9 +143,11 @@ class _CarModeScreenState extends State<CarModeScreen> {
 
   String? _getCoverUrl(BuildContext context) {
     final lib = context.read<LibraryProvider>();
-    final itemId = widget.player.currentItemId ?? widget.itemId;
+    final playing = widget.player.currentItemId;
+    final itemId = playing ?? widget.itemId;
     if (itemId == null) return null;
-    return lib.getCoverUrl(itemId, width: 800);
+    final episodeId = playing != null ? widget.player.currentEpisodeId : widget.episodeId;
+    return lib.getCoverUrl(episodeKeyFor(itemId, episodeId), width: 800);
   }
 
   Future<void> _startPlayback() async {
@@ -366,6 +369,7 @@ class _CarModeScreenState extends State<CarModeScreen> {
       itemId: itemId,
       positionSeconds: pos,
       title: chTitle.isNotEmpty ? chTitle : l.carModeBookmarkDefault,
+      api: player.currentApi ?? context.read<AuthProvider>().apiService,
     );
     showOverlayToast(context, l.carModeBookmarkAdded,
         icon: Icons.bookmark_added_rounded);
@@ -433,12 +437,13 @@ class _CarModeScreenState extends State<CarModeScreen> {
     required Color onFill,
     required VoidCallback? onTap,
   }) {
+    final Widget spinner = SizedBox(
+      width: size * 0.4,
+      height: size * 0.4,
+      child: AdaptiveSpinner(strokeWidth: 3, color: onFill),
+    );
     final Widget inner = loading
-        ? SizedBox(
-            width: size * 0.4,
-            height: size * 0.4,
-            child: AdaptiveSpinner(strokeWidth: 3, color: onFill),
-          )
+        ? spinner
         : Icon(
             playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
             size: size * 0.54,
@@ -448,7 +453,18 @@ class _CarModeScreenState extends State<CarModeScreen> {
       focusCircle: true,
       onTap: onTap,
       child: expressiveNotifier.value
-          ? ExpressivePlayShape(size: size, playing: playing, color: fill, child: inner)
+          ? ExpressivePlayShape(
+              size: size,
+              playing: playing,
+              color: fill,
+              child: PlayPauseGlyph(
+                playing: playing,
+                loading: loading,
+                size: size * 0.54,
+                color: onFill,
+                loader: spinner,
+              ),
+            )
           : Container(
               width: size,
               height: size,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../main.dart' show einkModeNotifier;
 import '../utils/phone_sideways.dart';
 import 'expressive.dart';
+import 'reduce_motion.dart';
 
 /// The tabs on a phone turned on its side, standing at its charger end: the
 /// same bar as on the phone held upright, with only what is on it turned.
@@ -31,7 +32,7 @@ class SideTabs extends StatelessWidget {
     final barTheme = theme.navigationBarTheme;
     final eink = einkModeNotifier.value;
     final count = destinations.length;
-    final chargerOnLeft = PhoneSideways.chargerOnLeft.value;
+    final chargerOnLeft = PhoneSideways.tabsOnLeft;
     final order = [for (var i = 0; i < count; i++) chargerOnLeft ? i : count - 1 - i];
     final pillColor = barTheme.indicatorColor ?? cs.secondaryContainer;
 
@@ -91,7 +92,7 @@ class SideTabs extends StatelessWidget {
                 AnimatedAlign(
                   duration: eink || MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero
-                      : const Duration(milliseconds: 260),
+                      : paced(const Duration(milliseconds: 260)),
                   curve: Curves.easeOutCubic,
                   alignment: Alignment(0, count < 2 ? 0 : order.indexOf(selectedIndex) * 2 / (count - 1) - 1),
                   child: FractionallySizedBox(

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import '../utils/memory_files.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -89,12 +90,15 @@ class ReaderFont {
   final String url;
   /// The files of a family the server hands out, empty for every other font.
   final List<ReaderFontFile> files;
+  /// The id of the font that took this one's place, for one no longer offered.
+  final String? replacedBy;
   const ReaderFont({
     required this.id,
     required this.label,
     required this.family,
     this.url = '',
     this.files = const [],
+    this.replacedBy,
   });
   bool get fromServer => files.isNotEmpty;
   bool get downloadable => url.isNotEmpty || fromServer;
@@ -111,16 +115,36 @@ const kBuiltinReaderFonts = [
 const _fs = 'https://cdn.jsdelivr.net/fontsource/fonts';
 
 const kDownloadableReaderFonts = [
+  ReaderFont(id: 'literata', label: 'Literata', family: 'Literata', url: '$_fs/literata@latest/latin-400-normal.woff2'),
+  ReaderFont(id: 'charis-sil', label: 'Charis SIL', family: 'Charis SIL', url: '$_fs/charis-sil@latest/latin-400-normal.woff2'),
   ReaderFont(id: 'lora', label: 'Lora', family: 'Lora', url: '$_fs/lora@latest/latin-400-normal.woff2'),
   ReaderFont(id: 'merriweather', label: 'Merriweather', family: 'Merriweather', url: '$_fs/merriweather@latest/latin-400-normal.woff2'),
-  ReaderFont(id: 'literata', label: 'Literata', family: 'Literata', url: '$_fs/literata@latest/latin-400-normal.woff2'),
+  ReaderFont(id: 'source-serif-4', label: 'Source Serif', family: 'Source Serif 4', url: '$_fs/source-serif-4@latest/latin-400-normal.woff2'),
+  ReaderFont(id: 'crimson-pro', label: 'Crimson Pro', family: 'Crimson Pro', url: '$_fs/crimson-pro@latest/latin-400-normal.woff2'),
   ReaderFont(id: 'eb-garamond', label: 'EB Garamond', family: 'EB Garamond', url: '$_fs/eb-garamond@latest/latin-400-normal.woff2'),
+  ReaderFont(id: 'newsreader', label: 'Newsreader', family: 'Newsreader', url: '$_fs/newsreader@latest/latin-400-normal.woff2'),
+  ReaderFont(id: 'alegreya', label: 'Alegreya', family: 'Alegreya', url: '$_fs/alegreya@latest/latin-400-normal.woff2'),
+  ReaderFont(id: 'vollkorn', label: 'Vollkorn', family: 'Vollkorn', url: '$_fs/vollkorn@latest/latin-400-normal.woff2'),
+  ReaderFont(id: 'gentium-book-plus', label: 'Gentium Book Plus', family: 'Gentium Book Plus', url: '$_fs/gentium-book-plus@latest/latin-400-normal.woff2'),
   ReaderFont(id: 'bitter', label: 'Bitter', family: 'Bitter', url: '$_fs/bitter@latest/latin-400-normal.woff2'),
   ReaderFont(id: 'pt-serif', label: 'PT Serif', family: 'PT Serif', url: '$_fs/pt-serif@latest/latin-400-normal.woff2'),
   ReaderFont(id: 'source-sans-3', label: 'Source Sans', family: 'Source Sans 3', url: '$_fs/source-sans-3@latest/latin-400-normal.woff2'),
   ReaderFont(id: 'inter', label: 'Inter', family: 'Inter', url: '$_fs/inter@latest/latin-400-normal.woff2'),
-  ReaderFont(id: 'atkinson-hyperlegible', label: 'Atkinson Hyperlegible', family: 'Atkinson Hyperlegible', url: '$_fs/atkinson-hyperlegible@latest/latin-400-normal.woff2'),
+  ReaderFont(id: 'atkinson-hyperlegible-next', label: 'Atkinson Hyperlegible Next', family: 'Atkinson Hyperlegible Next', url: '$_fs/atkinson-hyperlegible-next@latest/latin-400-normal.woff2'),
+  ReaderFont(id: 'lexend', label: 'Lexend', family: 'Lexend', url: '$_fs/lexend@latest/latin-400-normal.woff2'),
+  ReaderFont(id: 'andika', label: 'Andika', family: 'Andika', url: '$_fs/andika@latest/latin-400-normal.woff2'),
   ReaderFont(id: 'opendyslexic', label: 'OpenDyslexic', family: 'OpenDyslexic', url: '$_fs/opendyslexic@latest/latin-400-normal.woff2'),
+];
+
+/// Fonts no longer offered for download. One already downloaded keeps
+/// working, and the picker points to the font that replaced it.
+const kRetiredReaderFonts = [
+  ReaderFont(
+      id: 'atkinson-hyperlegible',
+      label: 'Atkinson Hyperlegible',
+      family: 'Atkinson Hyperlegible',
+      url: '$_fs/atkinson-hyperlegible@latest/latin-400-normal.woff2',
+      replacedBy: 'atkinson-hyperlegible-next'),
 ];
 
 ReaderFont? readerFontById(String id) {
@@ -128,6 +152,9 @@ ReaderFont? readerFontById(String id) {
     if (f.id == id) return f;
   }
   for (final f in kDownloadableReaderFonts) {
+    if (f.id == id) return f;
+  }
+  for (final f in kRetiredReaderFonts) {
     if (f.id == id) return f;
   }
   for (final f in ReaderFontService().serverFonts) {
@@ -358,6 +385,78 @@ class ReaderFontService extends ChangeNotifier {
     _installed.remove(id);
     await _persist();
     notifyListeners();
+  }
+
+  // Flutter can't draw woff2, so the picker shows each font from a small
+  // TrueType copy of it, fetched once and kept.
+  final Map<String, String> _previewFamilies = {};
+  final Set<String> _previewLoading = {};
+
+  /// The family that draws [font]'s name in its own face in the picker,
+  /// null until its copy is loaded.
+  String? previewFamily(ReaderFont font) => _previewFamilies[font.id];
+
+  /// Loads the face of each of [fonts] that can be shown: every catalog font,
+  /// and a server font once it is downloaded with a TrueType or OpenType file.
+  Future<void> loadPreviews(Iterable<ReaderFont> fonts) async {
+    final todo = [
+      for (final f in fonts)
+        if (f.downloadable &&
+            !_previewFamilies.containsKey(f.id) &&
+            !_previewLoading.contains(f.id) &&
+            (!f.fromServer || _serverInstalled.contains(f.id)))
+          f,
+    ];
+    if (todo.isEmpty) return;
+    _previewLoading.addAll(todo.map((f) => f.id));
+    var next = 0;
+    Future<void> worker() async {
+      while (next < todo.length) {
+        final f = todo[next++];
+        try {
+          final bytes = await _previewBytes(f);
+          if (bytes == null) continue;
+          final name = 'absorb-preview-${f.id}';
+          await (FontLoader(name)..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+          _previewFamilies[f.id] = name;
+          notifyListeners();
+        } catch (e) {
+          debugPrint('[ReaderFont] no preview for ${f.id}: $e');
+        } finally {
+          _previewLoading.remove(f.id);
+        }
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < 4; i++) worker()]);
+  }
+
+  static bool _isTrueTypeOrOpenType(Uint8List b) =>
+      b.length > 4 &&
+      ((b[0] == 0 && b[1] == 1 && b[2] == 0 && b[3] == 0) ||
+          String.fromCharCodes(b.sublist(0, 4)) == 'OTTO' ||
+          String.fromCharCodes(b.sublist(0, 4)) == 'true');
+
+  Future<Uint8List?> _previewBytes(ReaderFont font) async {
+    final d = await _dir();
+    if (font.fromServer) {
+      final usable = font.files.where((f) => (f.format == 'ttf' || f.format == 'otf') && !f.italic).toList()
+        ..sort((a, b) => (a.weight - 400).abs().compareTo((b.weight - 400).abs()));
+      if (usable.isEmpty) return null;
+      final file = File('${d.path}/${_serverFileName(usable.first)}');
+      return await file.exists() ? await file.readAsBytes() : null;
+    }
+    final folder = Directory('${d.path}/previews');
+    if (!await folder.exists()) await folder.create(recursive: true);
+    final file = File('${folder.path}/${font.id}.ttf');
+    if (await file.exists()) return await file.readAsBytes();
+    if (!font.url.endsWith('.woff2')) return null;
+    final resp = await http
+        .get(Uri.parse('${font.url.substring(0, font.url.length - 6)}.ttf'))
+        .timeout(const Duration(seconds: 20));
+    if (resp.statusCode != 200 || !_isTrueTypeOrOpenType(resp.bodyBytes)) return null;
+    await file.writeAsBytes(resp.bodyBytes);
+    return resp.bodyBytes;
   }
 
   /// base64 of the cached woff2 for @font-face data-URI injection, or null.

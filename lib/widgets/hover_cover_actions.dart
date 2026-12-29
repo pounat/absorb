@@ -156,7 +156,7 @@ class _HoverCoverActionsState extends State<HoverCoverActions> {
                     icon: widget.selected
                         ? Icons.check_circle_rounded
                         : Icons.radio_button_unchecked_rounded,
-                    tooltip: widget.selected ? 'Deselect' : 'Select',
+                    tooltip: widget.selected ? l.workspaceDeselect : l.downloadsSelect,
                     onTap: widget.onSelectionToggle!,
                   ),
                 ),

@@ -29,6 +29,7 @@ import '../widgets/review_span_picker.dart';
 import '../widgets/settings_tiles.dart';
 import '../widgets/year_review_card.dart';
 import '../utils/haptics.dart';
+import '../widgets/reduce_motion.dart';
 
 /// A week, month or year of listening and reading as a picture to share, with
 /// the reader's pick of layout, shape, color and what counts.
@@ -223,9 +224,12 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
     final order = review == null ? YearBookOrder.time : _orderFor(review);
 
     Widget body;
+    final String shown;
     if (_loading && source == null) {
+      shown = 'loading';
       body = const Center(child: AdaptiveSpinner(strokeWidth: 2));
     } else if (source == null || api == null) {
+      shown = 'failed';
       body = Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(l.yirLoadFailedHere, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
@@ -234,6 +238,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
         ]),
       );
     } else {
+      shown = 'ready';
       final card = review == null || review.isEmpty
           ? null
           : ClipRRect(
@@ -351,7 +356,16 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
               child: ReviewSpanPicker(span: _span, weekStart: _weekStart, onChanged: _pick),
             ),
           ),
-          Expanded(child: body),
+          // The picture and its options fade in once they are loaded.
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: _still ? Duration.zero : paced(const Duration(milliseconds: 220)),
+              switchInCurve: Curves.easeOutCubic,
+              layoutBuilder: (current, previous) =>
+                  Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
+              child: KeyedSubtree(key: ValueKey(shown), child: body),
+            ),
+          ),
         ]),
       ),
     );
@@ -375,12 +389,18 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
           ? YearBookOrder.time
           : _options.order;
 
+  bool get _still => PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context);
+
   /// Options that come and go with the layout slide in and out.
-  Widget _when(bool shown, Widget Function() child) => AnimatedSize(
-        duration: const Duration(milliseconds: 260),
+  Widget _when(bool shown, Widget Function() child) =>
+      _grows(shown ? child() : const SizedBox(width: double.infinity));
+
+  /// A group grows and shrinks as rows in it come and go.
+  Widget _grows(Widget child) => AnimatedSize(
+        duration: _still ? Duration.zero : paced(const Duration(milliseconds: 260)),
         curve: Curves.easeOutCubic,
         alignment: Alignment.topCenter,
-        child: shown ? child() : const SizedBox(width: double.infinity),
+        child: child,
       );
 
   bool get _custom => _options.layout == YearCardLayout.custom;
@@ -570,8 +590,9 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
     final cs = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
     final o = _options;
+    final counts = (source.hasReading, source.hasPodcasts, source.span.period == ReviewPeriod.year);
     return [
-      SettingsGroup(children: [
+      _grows(SettingsGroup(children: [
         _heading(context, l.yirLayout),
         _choices<YearCardLayout>([
           (YearCardLayout.highlights, l.yirLayoutHighlights),
@@ -588,7 +609,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
             (YearCardShape.tall, l.yirShapeTall),
           ], o.shape, (v) => _set(o.copyWith(shape: v))),
         ],
-      ]),
+      ])),
       _when(
         _custom,
         () => SettingsGroup(children: [
@@ -604,7 +625,9 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
         ]),
       ),
       _bookOrder(context, api, review, order),
-      SettingsGroup(children: [
+      // Rows in the middle come and go here, so each set of rows is its own
+      // group: it is laid out anew and the size change is the only thing moving.
+      _grows(SettingsGroup(key: ValueKey(o.layout != YearCardLayout.covers), children: [
         _heading(context, l.yirColor),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
@@ -673,8 +696,8 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
           value: o.light,
           onChanged: (v) => _set(o.copyWith(light: v)),
         ),
-      ]),
-      SettingsGroup(label: l.yirShow, children: [
+      ])),
+      _grows(SettingsGroup(label: l.yirShow, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: TextField(
@@ -704,9 +727,10 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
           value: o.showMark,
           onChanged: (v) => _set(o.copyWith(showMark: v)),
         ),
-      ]),
-      if (source.hasReading || source.hasPodcasts || source.span.period == ReviewPeriod.year)
-      SettingsGroup(children: [
+      ])),
+      _when(
+        counts.$1 || counts.$2 || counts.$3,
+        () => SettingsGroup(key: ValueKey(counts), children: [
         if (source.hasReading) ...[
           _heading(context, l.yirCount),
           _choices<YearReviewCount>([
@@ -736,6 +760,7 @@ class _YearReviewScreenState extends State<YearReviewScreen> {
         ], o.minBookMinutes, (v) => _set(o.copyWith(minBookMinutes: v))),
         ],
       ]),
+      ),
     ];
   }
 }

@@ -17,6 +17,7 @@ import 'episode_detail_sheet.dart';
 import 'absorb_placement.dart';
 import 'swipe_action.dart';
 import 'stackable_sheet.dart';
+import '../utils/episode_key.dart';
 import '../utils/local_path.dart';
 import 'book_details_card.dart';
 
@@ -154,7 +155,7 @@ class _SectionDetailSheetState extends State<SectionDetailSheet> {
         final author = episode != null
             ? (metadata['title'] as String? ?? '')
             : (metadata['authorName'] as String? ?? '');
-        final coverUrl = lib.getCoverUrl(itemId);
+        final coverUrl = lib.getCoverUrl(episodeKeyFor(itemId, episodeId));
         final isExplicit = PlayerSettings.showExplicitBadge &&
             metadata['explicit'] == true;
         final progress = episodeId != null
@@ -273,7 +274,7 @@ class _SectionDetailSheetState extends State<SectionDetailSheet> {
         final author = episode != null
             ? (metadata['title'] as String? ?? '')
             : (metadata['authorName'] as String? ?? '');
-        final coverUrl = lib.getCoverUrl(itemId);
+        final coverUrl = lib.getCoverUrl(episodeKeyFor(itemId, episodeId));
         final isExplicit = PlayerSettings.showExplicitBadge &&
             metadata['explicit'] == true;
         final progress = episodeId != null

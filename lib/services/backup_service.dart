@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../utils/episode_key.dart';
+import '../widgets/reduce_motion.dart';
 import '../widgets/nav_hold_options.dart'
     show navHoldTabs, navHoldPrefKey, navHoldMenuPrefKey;
 import 'audio_player_service.dart';
@@ -60,7 +61,7 @@ class BackupService {
       'loggingEnabled': await PlayerSettings.getLoggingEnabled(),
       'fullScreenPlayer': await PlayerSettings.getFullScreenPlayer(),
       'themeMode': await PlayerSettings.getThemeMode(),
-      'cardButtonOrder': await PlayerSettings.getCardButtonOrder(),
+      'cardButtonOrder': await PlayerSettings.getCardButtonOrderForBackup(),
       'rollingDownloadCount': await PlayerSettings.getRollingDownloadCount(),
       'rollingDownloadDeleteFinished': await PlayerSettings.getRollingDownloadDeleteFinished(),
       'deleteFinishedElsewhere': await PlayerSettings.getDeleteFinishedElsewhere(),
@@ -80,7 +81,8 @@ class BackupService {
       'gradientIntensity': await PlayerSettings.getGradientIntensity(),
       'useColorEverywhere': await PlayerSettings.getUseColorEverywhere(),
       'trueCoverColors': await PlayerSettings.getTrueCoverColors(),
-      'snappyTransitions': await PlayerSettings.getSnappyTransitions(),
+      'motionLevel': (await PlayerSettings.getMotionLevel()).name,
+      'snappyTransitions': await PlayerSettings.getMotionLevel() == MotionLevel.off,
       'haptics': await PlayerSettings.getHaptics(),
       'bookmarkSort': await PlayerSettings.getBookmarkSort(),
       'autoDownloadOnStream': await PlayerSettings.getAutoDownloadOnStream(),
@@ -141,11 +143,13 @@ class BackupService {
       'coverSeedColor': await PlayerSettings.getCoverSeedColor(),
       'speedPresets': await PlayerSettings.getSpeedPresets(),
       'cardBackground': await PlayerSettings.getCardBackgroundRaw(),
+      'cardMotion': await PlayerSettings.getCardMotionRaw(),
       'lockSeekBar': await PlayerSettings.getLockSeekBar(),
       'mediaControlsSpeedBookmark': await PlayerSettings.getMediaControlsSpeedBookmark(),
       'progressTextScale': await PlayerSettings.getProgressTextScale(),
       'lockPortrait': await PlayerSettings.getLockPortrait(),
       'autoSeriesDownloadDefault': await PlayerSettings.getAutoSeriesDownloadDefault(),
+      'autoShowDownloadDefault': await PlayerSettings.getAutoShowDownloadDefault(),
       'statsGoalDailyMinutes': await PlayerSettings.getStatsGoalMinutesFor('daily'),
       'statsGoalWeeklyMinutes': await PlayerSettings.getStatsGoalMinutesFor('weekly'),
       'statsGoalMonthlyMinutes': await PlayerSettings.getStatsGoalMinutesFor('monthly'),
@@ -157,7 +161,6 @@ class BackupService {
       'statsHiddenSections': await PlayerSettings.getStatsHiddenSections(),
       'materialExpressive': await PlayerSettings.getMaterialExpressive(),
       'liquidGlassNav': await PlayerSettings.getLiquidGlassNav(),
-      'einkMode': await PlayerSettings.getEinkMode(),
       'cardSwipeStyle': await PlayerSettings.getCardSwipeStyle(),
       'bookshelfCoverSize': await PlayerSettings.getBookshelfCoverSize(),
       'showAudibleRating': await PlayerSettings.getShowAudibleRating(),
@@ -182,6 +185,7 @@ class BackupService {
       'readAlongColor': await PlayerSettings.getReadAlongColor(),
       'readAlongMode': await PlayerSettings.getReadAlongMode(),
       'readAlongStyle': await PlayerSettings.getReadAlongStyle(),
+      'widgetColors': await PlayerSettings.getWidgetColors(),
       'readAlongAsReading': await PlayerSettings.getReadAlongAsReading(),
       'lyricsFontSize': await PlayerSettings.getLyricsFontSize(),
       'readAlongInReader': await PlayerSettings.getReadAlongInReader(),
@@ -238,8 +242,9 @@ class BackupService {
     for (final key in prefs.getKeys()) {
       if (key.startsWith(speedPrefix)) {
         final itemId = key.substring(speedPrefix.length);
-        final speed = prefs.getDouble(key);
-        if (speed != null) bookSpeeds[itemId] = speed;
+        // Read loosely: the browser store hands a whole number back as an int.
+        final speed = prefs.get(key);
+        if (speed is num) bookSpeeds[itemId] = speed.toDouble();
       }
     }
 
@@ -456,6 +461,9 @@ class BackupService {
       'username': await ScopedPrefs.getString('settingsSyncUser'),
       'headers': await ScopedPrefs.getString('settingsSyncHeaders'),
       'enabled': await ScopedPrefs.getBool('settingsSyncEnabled'),
+      // Where the settings are kept: a WebDAV folder, or the Absorb companion
+      // on the server's own address.
+      'target': await ScopedPrefs.getString('settingsSyncTarget'),
       'includeRmab': await ScopedPrefs.getBool('settingsSyncIncludeRmab'),
       if (includeAccounts)
         'password': await ScopedPrefs.getString('settingsSyncPass'),
@@ -525,6 +533,9 @@ class BackupService {
       'customDownloadPath': customDownloadPath,
       if (settingsSync.isNotEmpty) 'settingsSync': settingsSync,
       'accounts': accounts,
+      // Which of them everything above belongs to. It is not always the
+      // first: switching accounts leaves the list in sign-in order.
+      if (accounts != null && scope.isNotEmpty) 'activeAccount': scope,
       'customHeaders': customHeaders,
     };
   }
@@ -572,15 +583,24 @@ class BackupService {
     // when we write settings below. saveAccount() sets the active scope key.
     final accounts = data['accounts'] as List<dynamic>?;
     if (accounts != null) {
-      // saveAccount inserts at the front. Restore in reverse so the backup's
-      // first (active) account stays first and owns the scoped settings below.
-      for (final a in accounts.reversed) {
-        final map = a as Map<String, dynamic>;
-        await UserAccountService().saveAccount(SavedAccount.fromJson(
-          map,
-          legacyCustomHeaders: restoredCustomHeaders,
-        ));
+      // saveAccount inserts at the front and makes the account active.
+      // Restore in reverse so the list keeps its order, with the account the
+      // backup was made on last: it ends up first and active, and owns the
+      // scoped settings below. Older backups do not say which one that was,
+      // and their first account is taken.
+      final madeOn = data['activeAccount'] as String?;
+      final restored = [
+        for (final a in accounts.reversed)
+          SavedAccount.fromJson(a as Map<String, dynamic>, legacyCustomHeaders: restoredCustomHeaders),
+      ];
+      final owner = restored.where((a) => a.scopeKey == madeOn).firstOrNull;
+      for (final account in restored) {
+        if (!identical(account, owner)) await UserAccountService().saveAccount(account);
       }
+      if (owner != null) await UserAccountService().saveAccount(owner);
+      // Restored while signed in, the settings belong to the account that is
+      // signed in, which need not be the backup's first one.
+      await UserAccountService().alignScopeWithSession();
     }
 
     // Custom headers (restore early, before any API calls)
@@ -678,7 +698,11 @@ class BackupService {
     if (s['gradientIntensity'] != null) PlayerSettings.setGradientIntensity((s['gradientIntensity'] as num).toDouble());
     if (s['useColorEverywhere'] != null) PlayerSettings.setUseColorEverywhere(s['useColorEverywhere'] as bool);
     if (s['trueCoverColors'] is bool) PlayerSettings.setTrueCoverColors(s['trueCoverColors'] as bool);
-    if (s['snappyTransitions'] != null) PlayerSettings.setSnappyTransitions(s['snappyTransitions'] as bool);
+    if (s['motionLevel'] is String) {
+      await PlayerSettings.setMotionLevel(MotionLevel.fromName(s['motionLevel'] as String));
+    } else if (s['snappyTransitions'] is bool) {
+      await PlayerSettings.setMotionLevel(s['snappyTransitions'] as bool ? MotionLevel.off : MotionLevel.normal);
+    }
     if (s['haptics'] is bool) PlayerSettings.setHaptics(s['haptics'] as bool);
     if (s['bookmarkSort'] != null) PlayerSettings.setBookmarkSort(s['bookmarkSort'] as String);
     if (s['autoDownloadOnStream'] != null) PlayerSettings.setAutoDownloadOnStream(s['autoDownloadOnStream'] as bool);
@@ -743,13 +767,13 @@ class BackupService {
       await PlayerSettings.setSpeedPresets((s['speedPresets'] as List).map((e) => (e as num).toDouble()).toList());
     }
     if (s['cardBackground'] != null) await PlayerSettings.setCardBackground(s['cardBackground'] as String);
+    if (s['cardMotion'] is String) await PlayerSettings.setCardMotion(s['cardMotion'] as String);
     if (s['lockSeekBar'] != null) await PlayerSettings.setLockSeekBar(s['lockSeekBar'] as bool);
     if (s['mediaControlsSpeedBookmark'] != null) await PlayerSettings.setMediaControlsSpeedBookmark(s['mediaControlsSpeedBookmark'] as bool);
     if (s['progressTextScale'] != null) await PlayerSettings.setProgressTextScale((s['progressTextScale'] as num).toDouble());
     if (s['lockPortrait'] != null) await PlayerSettings.setLockPortrait(s['lockPortrait'] as bool);
     if (s['materialExpressive'] is bool) await PlayerSettings.setMaterialExpressive(s['materialExpressive'] as bool);
     if (s['liquidGlassNav'] is bool) await PlayerSettings.setLiquidGlassNav(s['liquidGlassNav'] as bool);
-    if (s['einkMode'] is bool) await PlayerSettings.setEinkMode(s['einkMode'] as bool);
     if (s['cardSwipeStyle'] is String) await PlayerSettings.setCardSwipeStyle(s['cardSwipeStyle'] as String);
     if (s['bookshelfCoverSize'] is int) await PlayerSettings.setBookshelfCoverSize(s['bookshelfCoverSize'] as int);
     if (s['showAudibleRating'] is bool) await PlayerSettings.setShowAudibleRating(s['showAudibleRating'] as bool);
@@ -774,6 +798,7 @@ class BackupService {
     if (s['readAlongColor'] is int) await PlayerSettings.setReadAlongColor(s['readAlongColor'] as int);
     if (s['readAlongMode'] is String) await PlayerSettings.setReadAlongMode(s['readAlongMode'] as String);
     if (s['readAlongStyle'] is String) await PlayerSettings.setReadAlongStyle(s['readAlongStyle'] as String);
+    if (s['widgetColors'] is String) await PlayerSettings.setWidgetColors(s['widgetColors'] as String);
     if (s['readAlongAsReading'] is bool) await PlayerSettings.setReadAlongAsReading(s['readAlongAsReading'] as bool);
     if (s['lyricsFontSize'] is num) await PlayerSettings.setLyricsFontSize((s['lyricsFontSize'] as num).toDouble());
     if (s['readAlongInReader'] is bool) await PlayerSettings.setReadAlongInReader(s['readAlongInReader'] as bool);
@@ -789,6 +814,7 @@ class BackupService {
     }
     if (s['statsTimeSavedSince'] is int) await ScopedPrefs.setInt('stats_time_saved_since', s['statsTimeSavedSince'] as int);
     if (s['autoSeriesDownloadDefault'] != null) await PlayerSettings.setAutoSeriesDownloadDefault(s['autoSeriesDownloadDefault'] as bool);
+    if (s['autoShowDownloadDefault'] is bool) await PlayerSettings.setAutoShowDownloadDefault(s['autoShowDownloadDefault'] as bool);
     for (final p in PlayerSettings.statsGoalPeriods) {
       final key = 'statsGoal${p[0].toUpperCase()}${p.substring(1)}Minutes';
       if (s[key] != null) await PlayerSettings.setStatsGoalMinutesFor(p, s[key] as int);
@@ -931,10 +957,17 @@ class BackupService {
           settingsSync['includeRmab'] as bool,
         );
       }
+      final target = settingsSync['target'];
+      final onCompanion = target == 'companion';
+      if (target == 'companion' || target == 'webdav') {
+        await ScopedPrefs.setString('settingsSyncTarget', target as String);
+      }
+      // The companion goes by the server sign-in, so it has no password of
+      // its own to be missing.
       final wantEnabled = settingsSync['enabled'] == true;
       await ScopedPrefs.setBool(
         'settingsSyncEnabled',
-        wantEnabled && password != null && password.isNotEmpty,
+        wantEnabled && (onCompanion || (password != null && password.isNotEmpty)),
       );
       // This device has just taken on another's settings wholesale, so clear
       // the sync bookkeeping: leaving the donor's "last seen" timestamp behind
@@ -986,7 +1019,15 @@ class BackupService {
     }
     final absorbingOrder = data['absorbingOrder'] as List<dynamic>?;
     if (absorbingOrder != null && absorbingOrder.isNotEmpty) {
-      await ScopedPrefs.setStringList('absorbing_seen_ids', absorbingOrder.cast<String>());
+      final order = absorbingOrder.cast<String>();
+      await ScopedPrefs.setStringList('absorbing_seen_ids', order);
+      // The Absorbing page keeps the card last played on this device in
+      // front of the saved order. An order that arrives with another card in
+      // front was set somewhere else since, and shows as it is.
+      final playedHere = await ScopedPrefs.getString('absorbing_last_finished');
+      if (playedHere != null && playedHere != order.first) {
+        await ScopedPrefs.remove('absorbing_last_finished');
+      }
     }
     final yearHiddenIds = data['yearHiddenIds'] as List<dynamic>?;
     if (yearHiddenIds != null) {

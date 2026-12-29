@@ -51,7 +51,9 @@ import '../services/native_tab_bar.dart';
 import '../utils/app_platform.dart';
 import '../utils/media_card_gesture_policy.dart';
 import '../widgets/cover_glow.dart';
+import '../widgets/refresh_spin_icon.dart';
 import '../widgets/tints.dart';
+import '../utils/episode_key.dart';
 import '../utils/local_path.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -70,6 +72,7 @@ class HomeScreenState extends State<HomeScreen>
   bool _showSubtitles = false;
   bool _cardsOpenDetails = false;
   bool _selectionMode = false;
+  bool _refreshing = false;
   bool _batchActionBusy = false;
   String? _bookMatchProgress;
   final Set<String> _selectedItemIds = {};
@@ -684,10 +687,17 @@ class HomeScreenState extends State<HomeScreen>
                           Tooltip(
                             message: l.refreshTooltip,
                             child: GestureDetector(
-                              onTap: () {
-                                _clearSelection();
-                                lib.refresh();
-                              },
+                              onTap: _refreshing
+                                  ? null
+                                  : () async {
+                                      _clearSelection();
+                                      setState(() => _refreshing = true);
+                                      try {
+                                        await lib.refresh();
+                                      } finally {
+                                        if (mounted) setState(() => _refreshing = false);
+                                      }
+                                    },
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
@@ -702,8 +712,8 @@ class HomeScreenState extends State<HomeScreen>
                                 ),
                                 child: SizedBox(
                                   height: 20,
-                                  child: Icon(
-                                    Icons.refresh_rounded,
+                                  child: RefreshSpinIcon(
+                                    busy: _refreshing,
                                     size: 18,
                                     color: cs.onSurfaceVariant,
                                   ),
@@ -1221,7 +1231,8 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
         ? (metadata['title'] as String? ?? '')
         : (metadata['authorName'] as String? ?? '');
 
-    final coverUrl = lib.getCoverUrl(itemId);
+    final coverUrl = lib.getCoverUrl(
+        itemId.isEmpty ? itemId : episodeKeyFor(itemId, recentEpisode?['id'] as String?));
     _deriveScheme(coverUrl);
 
     final episodeId = recentEpisode?['id'] as String?;
@@ -1849,7 +1860,7 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
       final metadata = media['metadata'] as Map<String, dynamic>? ?? {};
       final showTitle = metadata['title'] as String? ?? '';
       final epDuration = (recentEpisode['duration'] as num?)?.toDouble() ?? 0;
-      final coverUrl = widget.lib.getCoverUrl(itemId);
+      final coverUrl = widget.lib.getCoverUrl(episodeKeyFor(itemId, episodeId));
 
       final error = await widget.player.playItem(
         api: api,

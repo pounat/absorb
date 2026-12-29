@@ -12,6 +12,7 @@ import '../services/carplay_service.dart';
 import '../services/audio_player_service.dart';
 import '../services/equalizer_service.dart';
 import '../services/session_cache.dart';
+import '../services/settings_sync_service.dart';
 import '../services/socket_service.dart';
 import '../services/server_backend.dart';
 import '../services/signed_out_playback.dart';
@@ -87,6 +88,12 @@ class AuthProvider extends ChangeNotifier {
 
   /// Current access token (or legacy token for old servers).
   String? get token => _accessToken;
+
+  /// The sign-in is one token that is never traded for a new one: an API
+  /// key, or an older server's own. Another device can use the same one
+  /// without either being signed out.
+  bool get signedInWithFixedToken =>
+      _isLegacyToken && (_refreshToken == null || _refreshToken!.isEmpty) && (_accessToken?.isNotEmpty ?? false);
   String? get serverUrl => _serverUrl;
   String? get activeServerUrl => (_useLocalServer && _localServerUrl.isNotEmpty)
       ? _localServerUrl
@@ -142,6 +149,10 @@ class AuthProvider extends ChangeNotifier {
   /// What a BookOrbit user may administer on the server. Null on
   /// Audiobookshelf, whose admins use [isAdmin].
   BookOrbitAdminAccess? get bookOrbitAdmin => isBookOrbit ? BookOrbitAdminAccess.fromUser(_userJson) : null;
+
+  /// Who may add, change and remove podcast shows. On BookOrbit the Absorb
+  /// companion keeps them, and it takes changes from superusers only.
+  bool get canManagePodcasts => isBookOrbit ? bookOrbitAdmin?.isSuperuser == true : isAdmin;
 
   bool get canAccessExplicitContent {
     final perms = _userJson?['permissions'] as Map<String, dynamic>?;
@@ -329,6 +340,7 @@ class AuthProvider extends ChangeNotifier {
     return ApiService.forSession(
       backend: _backend,
       baseUrl: baseUrl,
+      mainServerUrl: sessionServer,
       token: token,
       refreshToken: refreshToken,
       isLegacyToken: isLegacyToken,
@@ -844,10 +856,20 @@ class AuthProvider extends ChangeNotifier {
           'Password sign-in is turned off on this server. Sign in with a magic link or single sign-on.';
       return false;
     }
+    if (result?['bookOrbitMagicLinkBrowserOnly'] == true) {
+      _errorMessage = l?.authBookOrbitMagicLinkBrowserOnly ??
+          'This server only accepts magic links in a browser. Sign in with your password or an API key instead.';
+      return false;
+    }
     if (result?['bookOrbitDefaultPassword'] == true) {
       _needsNewBookOrbitPassword = true;
       _errorMessage = l?.authBookOrbitDefaultPassword ??
           'This account still has its default password. Change it in BookOrbit, then sign in again.';
+      return false;
+    }
+    if (result == null && statusCode == 429) {
+      _errorMessage = l?.authTooManyTries ??
+          'Too many sign-in tries. Wait a few minutes and try again.';
       return false;
     }
     if (result == null) {
@@ -969,6 +991,7 @@ class AuthProvider extends ChangeNotifier {
       _pushSessionToWear();
     }
     _startOnAbsorbingAfterAccountChange = true;
+    unawaited(SettingsSyncService().onAccountChanged());
     _isLoading = false;
     notifyListeners();
     return true;
@@ -1105,6 +1128,7 @@ class AuthProvider extends ChangeNotifier {
       _pushSessionToWear();
     }
     _startOnAbsorbingAfterAccountChange = true;
+    unawaited(SettingsSyncService().onAccountChanged());
     _isLoading = false;
     notifyListeners();
     return true;
@@ -1228,6 +1252,7 @@ class AuthProvider extends ChangeNotifier {
       _pushSessionToWear();
     }
     _startOnAbsorbingAfterAccountChange = true;
+    unawaited(SettingsSyncService().onAccountChanged());
     _isLoading = false;
     notifyListeners();
     return true;
@@ -1235,7 +1260,8 @@ class AuthProvider extends ChangeNotifier {
 
   /// Load local server settings from PlayerSettings.
   Future<void> _loadLocalServerSettings() async {
-    if (AppPlatform.lacksPhonePlugins) {
+    // In a browser the page's own address is the server.
+    if (AppPlatform.isWeb) {
       _localServerEnabled = false;
       _localServerUrl = '';
       _useLocalServer = false;
@@ -1269,7 +1295,11 @@ class AuthProvider extends ChangeNotifier {
     _useLocalServer = false;
     if (_localServerEnabled && _localServerUrl.isNotEmpty) {
       final connectivity = await Connectivity().checkConnectivity();
-      if (connectivity.contains(ConnectivityResult.wifi)) {
+      // A computer is as likely wired or on a VPN as on WiFi.
+      if (AppPlatform.isDesktop ||
+          connectivity.contains(ConnectivityResult.wifi) ||
+          connectivity.contains(ConnectivityResult.ethernet) ||
+          connectivity.contains(ConnectivityResult.vpn)) {
         final localReachable = await ApiService.pingServer(
           _localServerUrl,
           customHeaders: _customHeaders,
@@ -1366,7 +1396,7 @@ class AuthProvider extends ChangeNotifier {
   /// Check if the configured local server is reachable.
   /// Called on WiFi connectivity changes by LibraryProvider.
   Future<void> checkLocalServer() async {
-    if (AppPlatform.lacksPhonePlugins) return;
+    if (AppPlatform.isWeb) return;
     if (!_localServerEnabled || _localServerUrl.isEmpty || _serverUrl == null)
       return;
     final wasLocal = _useLocalServer;
@@ -1425,7 +1455,7 @@ class AuthProvider extends ChangeNotifier {
     required bool enabled,
     required String url,
   }) async {
-    if (AppPlatform.lacksPhonePlugins) return;
+    if (AppPlatform.isWeb) return;
     final normalizedUrl = normalizeServerUrl(url);
     _localServerEnabled = enabled;
     _localServerUrl = normalizedUrl;
@@ -1726,6 +1756,7 @@ class AuthProvider extends ChangeNotifier {
       debugPrint('[Auth] Media proxy did not start: $e');
     }
     _pushSessionToWear();
+    unawaited(SettingsSyncService().onAccountChanged());
     notifyListeners();
     return true;
   }

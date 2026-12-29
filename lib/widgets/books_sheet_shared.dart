@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
+import '../utils/desktop_workspace.dart';
 import 'adaptive_modal.dart';
 
 /// Helpers shared by the book-list sheets (author, narrator, series).
@@ -110,6 +111,15 @@ double coverGridSubtitleHeight(BuildContext context) =>
 int coverGridDecodeWidth(BuildContext context) =>
     (coverGridTileWidth(context) * MediaQuery.devicePixelRatioOf(context))
         .round();
+
+/// Decode width for a cover in a tile [tileWidth] wide. The workspace layout
+/// decodes at twice the tile: shrinking a cover to exactly its size leaves it
+/// soft there, and memory is not as tight as on a phone.
+int coverTileDecodeWidth(BuildContext context, double tileWidth) {
+  if (!tileWidth.isFinite || tileWidth <= 0) return coverGridDecodeWidth(context);
+  final pixels = tileWidth * MediaQuery.devicePixelRatioOf(context);
+  return (isDesktopWorkspace(context) ? pixels * 2 : pixels).round();
+}
 
 /// Standard grid delegate for book grids inside sheets. Same spacing as the
 /// library grid, so a cover size setting lands on the same tiles everywhere.

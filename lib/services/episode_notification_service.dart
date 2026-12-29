@@ -372,7 +372,7 @@ Future<void> _checkAndNotify({bool inApp = false}) async {
             itemId: '$showId-$epId',
             title: ep['title'] as String? ?? 'Episode',
             author: showTitle,
-            coverUrl: api.getCoverUrl(showId),
+            coverUrl: api.coverForEpisode(showId, epId),
             episodeId: epId,
             libraryId: item['libraryId'] as String?,
           );
@@ -437,9 +437,11 @@ Future<void> _checkServerNotifications(ApiService api, FlutterLocalNotifications
       ),
       iOS: DarwinNotificationDetails(threadIdentifier: 'bookorbit_notifications'),
     );
+    // Both halves of an ebook and audiobook request say the same thing.
+    final distinct = withoutRepeatedArrivals(fresh);
     // At most five on their own; the rest fold into one line.
-    final shown = fresh.length > 5 ? fresh.sublist(fresh.length - 4) : fresh;
-    final folded = fresh.length - shown.length;
+    final shown = distinct.length > 5 ? distinct.sublist(distinct.length - 4) : distinct;
+    final folded = distinct.length - shown.length;
     for (final n in shown) {
       final body = n.message ?? '';
       await plugin.show(
@@ -615,6 +617,7 @@ Future<ApiService?> _buildApiService() async {
   return ApiService.forSession(
     backend: ServerBackend.loadActive(prefs),
     baseUrl: baseUrl,
+    mainServerUrl: remoteUrl,
     token: token,
     refreshToken: refreshToken,
     isLegacyToken: refreshToken == null,

@@ -329,6 +329,26 @@
   "fullScreenLeave": "Leave full screen",
   "miniPlayerBack": "Back to Absorb",
   "desktopAbsorbingQueueHint": "Use Add to Absorbing on a book or episode to put it here. Items play in this order.",
+  "desktopUnknownAuthor": "Unknown author",
+  "desktopMute": "Mute",
+  "desktopUnmute": "Unmute",
+  "desktopVolumePercent": "Volume {percent} percent",
+  "@desktopVolumePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "desktopReplaceCovers": "Replace covers",
+  "desktopReplaceDetails": "Replace details",
+  "workspaceAccount": "Account",
+  "workspaceDeselect": "Deselect",
+  "workspaceSmallerCovers": "Smaller covers",
+  "workspaceBiggerCovers": "Bigger covers",
+  "workspaceKeepSidebarOpen": "Keep sidebar expanded",
+  "workspaceUnpinSidebar": "Unpin sidebar",
+  "workspaceSmartScope": "Smart Scope",
   "absorbingDone": "Done",
   "absorbingNoDownloadedEpisodes": "No downloaded episodes",
   "absorbingNoDownloadedBooks": "No downloaded books",
@@ -628,6 +648,26 @@
   },
   "statsBookChallengeTitle": "Reading challenge",
   "statsBookChallengeDesc": "Books to finish this year",
+  "statsBookChallengeOnServer": "Saved on your server",
+  "statsServerBookGoalRange": "Enter a number from 1 to {max}",
+  "@statsServerBookGoalRange": {
+    "placeholders": { "max": { "type": "int" } }
+  },
+  "statsServerBookGoalLoadFailed": "Couldn't load the goal",
+  "statsServerBookGoalOffline": "Couldn't reach the server, so the goal wasn't saved",
+  "statsServerBookGoalTimeout": "The server took too long, so the goal wasn't saved",
+  "statsServerBookGoalServerError": "The server had a problem, so the goal wasn't saved",
+  "statsServerBookGoalNotSaved": "The goal wasn't saved",
+  "titleOrderTitle": "Title order",
+  "titleOrderSkipArticles": "Skip A, An and The",
+  "titleOrderAsWritten": "As written",
+  "titleOrderLoadFailed": "Couldn't load the title order",
+  "titleOrderOffline": "Couldn't reach the server, so the title order wasn't saved",
+  "titleOrderNotSaved": "The title order wasn't saved",
+  "statsServerBookGoalRefused": "The goal wasn't saved: {reason}",
+  "@statsServerBookGoalRefused": {
+    "placeholders": { "reason": { "type": "String" } }
+  },
   "statsDailyGoal": "Daily goal",
   "statsWeeklyGoal": "Weekly goal",
   "statsMonthlyGoal": "Monthly goal",
@@ -640,6 +680,20 @@
     "placeholders": { "done": { "type": "int" }, "target": { "type": "int" } }
   },
   "statsGoalReached": "Goal reached",
+  "widgetTimeLeft": "{time} left",
+  "@widgetTimeLeft": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "widgetChapterTimeLeft": "{time} left in chapter",
+  "@widgetChapterTimeLeft": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "widgetNothingToContinue": "Nothing to continue",
+  "widgetDayStreak": "Day streak",
+  "widgetChangeOnLastWeek": "{percent} on last week",
+  "@widgetChangeOnLastWeek": {
+    "placeholders": { "percent": { "type": "String" } }
+  },
   "statsChartTitle": "Listening chart",
   "statsChartBar": "Bar",
   "statsChartLine": "Line",
@@ -672,6 +726,8 @@
   "statsRecentSessions": "Recent Sessions",
   "appShellHomeTab": "Home",
   "appShellLibraryTab": "Library",
+  "appShellDockTab": "Dock",
+  "lpFinishedOnAnotherDevice": "Finished on another device",
   "appShellAbsorbingTab": "Absorbing",
   "appShellStatsTab": "Stats",
   "appShellSettingsTab": "Settings",
@@ -781,9 +837,13 @@
   "startScreenLibrary": "Library",
   "startScreenAbsorb": "Absorb",
   "startScreenStats": "Stats",
-  "disablePageFade": "Disable page slide",
-  "disablePageFadeOnSubtitle": "Pages switch instantly",
-  "disablePageFadeOffSubtitle": "Pages slide over when switching tabs",
+  "animationsLabel": "Animations",
+  "animationsDefault": "Default",
+  "animationsFaster": "Faster",
+  "animationsOff": "Off",
+  "animationsDefaultSubtitle": "Pages slide and cards grow and flip",
+  "animationsFasterSubtitle": "The same moves in about half the time",
+  "animationsOffSubtitle": "Everything opens and switches instantly",
   "hapticFeedback": "Haptic feedback",
   "hapticFeedbackOnSubtitle": "A light tap back when you press or drag",
   "hapticFeedbackOffSubtitle": "No vibration when you press or drag",
@@ -1046,6 +1106,77 @@
     }
   },
   "bookDockAddToLibrary": "Add to library",
+  "bookDockBulkFiled": "{count, plural, =1{Added 1 file to {library}} other{Added {count} files to {library}}}",
+  "@bookDockBulkFiled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "library": {
+        "type": "String"
+      }
+    }
+  },
+  "bookDockBulkFiledSome": "Added {added} of {total} to {library}",
+  "@bookDockBulkFiledSome": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "library": {
+        "type": "String"
+      }
+    }
+  },
+  "bookDockBulkUsedFound": "Used the found details on {used} of {total}",
+  "@bookDockBulkUsedFound": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bookDockBulkLookingUp": "{count, plural, =1{Looking up details for 1 file} other{Looking up details for {count} files}}",
+  "@bookDockBulkLookingUp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookDockBulkRemoveBody": "{count, plural, =1{This deletes 1 file from the server.} other{This deletes {count} files from the server.}}",
+  "@bookDockBulkRemoveBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookDockBulkRemoved": "{count, plural, =1{Removed 1 file from Book Dock} other{Removed {count} files from Book Dock}}",
+  "@bookDockBulkRemoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookDockBulkRemovedSome": "Removed {removed} of {total} from Book Dock",
+  "@bookDockBulkRemovedSome": {
+    "placeholders": {
+      "removed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "bookDockUseFound": "Use found details",
   "bookDockRemoveTitle": "Remove from Book Dock?",
   "bookDockRemoveFailed": "Couldn't remove this file",
@@ -1327,6 +1458,9 @@
   "yirListened": "Listened",
   "yirTopAuthors": "Top authors",
   "yirTopBook": "Top book",
+  "yirBooksListened": "Books listened",
+  "yirTopNarrator": "Top narrator",
+  "yirLongestFinished": "Longest finished",
   "yirShare": "Share",
   "yirSavePicture": "Save picture",
   "yirSaved": "Saved to Downloads",
@@ -1852,6 +1986,14 @@
       }
     }
   },
+  "chaptersShortCount": "{count} ch",
+  "@chaptersShortCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "sectionDownloadsAndStorage": "Downloads & Storage",
   "downloadOverWifiOnly": "Download network",
   "downloadOverWifiOnSubtitle": "Wi-Fi only",
@@ -1967,6 +2109,14 @@
   "logsCleared": "Logs cleared",
   "clearLogsQuestion": "Clear logs?",
   "clearLogsContent": "This can't be undone. Send them first if you might want them.",
+  "appLogsView": "View log",
+  "appLogsViewSubtitle": "Watch what the app is doing as it happens",
+  "appLogsTitle": "App log",
+  "appLogsOffNote": "Lines are only kept while the app is open. Turn on logging to also save them to a file.",
+  "appLogsEmpty": "Nothing logged yet",
+  "appLogsSave": "Save to file",
+  "logsNoMatch": "No lines match",
+  "logsBackToNewest": "Back to newest",
   "sectionAdvanced": "Advanced",
   "localServer": "Local server",
   "localServerInfoTitle": "Local Server",
@@ -2408,6 +2558,7 @@
   "absorbAudioNotDownloadedEbookOnly": "Audio not downloaded, ebook only",
   "fullyAbsorbed": "Fully Absorbed",
   "fullyAbsorbAction": "Fully Absorb",
+  "fullyAbsorbAllAction": "Fully Absorb All",
   "removeFromAbsorbing": "Remove from Absorbing",
   "addToAbsorbing": "Add to Absorbing",
   "absorbNext": "Absorb Next",
@@ -2852,9 +3003,16 @@
   "cardBackgroundBlurred": "Blurred",
   "cardBackgroundGradient": "Gradient",
   "cardBackgroundSolid": "Solid",
+  "cardMotionTitle": "While playing",
+  "cardMotionSubtitle": "On the card of the book that is playing",
+  "cardMotionGlow": "Glow",
+  "cardMotionFireflies": "Fireflies",
   "cardBackgroundTonal": "Tonal",
   "watchVersionMismatchTitle": "Watch and phone don't match",
   "keyboardShortcuts": "Keyboard shortcuts",
+  "startWithWindowsLabel": "Start with Windows",
+  "startWithWindowsSubtitle": "Open the app when you sign in to this computer",
+  "startWithWindowsFailed": "Could not change this in Windows",
   "shortcutPlayPause": "Play or pause",
   "shortcutSkip": "Skip back or forward",
   "shortcutChapter": "Previous or next chapter",
@@ -3213,6 +3371,25 @@
   "cardIconsOnlyChip": "Icons only",
   "cardMoreInGridChip": "\"More\" in grid",
   "cardLayoutHidden": "Hidden",
+  "roundNameWake": "Screen on",
+  "roundNameFind": "Find",
+  "roundNameTranscript": "Transcript",
+  "cardLayoutLimit": "Up to {count} buttons on the card",
+  "@cardLayoutLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cardLayoutLimitBar": "Up to {count} buttons in the bar, counting More",
+  "@cardLayoutLimitBar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "speed": "Speed",
   "details": "Details",
   "episodeDetailsLabel": "Episode Details",
@@ -4216,6 +4393,18 @@
   },
   "upcomingReleasesLoadingSeries": "Loading series...",
   "upcomingReleasesScannedToday": "(scanned today)",
+  "upcomingReleasesServerScan": "Server scan",
+  "upcomingReleasesServerInfoTitle": "Scanned by the server",
+  "upcomingReleasesServerInfoBody": "An admin set this scan up to run on the server, so it stays up to date for everyone. You can still check one book or one series again from its menu.",
+  "upcomingReleasesServerNeedsKey": "Add a server key in Absorb companion first",
+  "upcomingReleasesServerNotStarted": "Could not start the scan",
+  "upcomingReleasesServerNotSaved": "Could not save that to the server",
+  "upcomingReleasesServerSettings": "Server scan settings",
+  "upcomingReleasesServerSettingsDesc": "Schedule and Audible store",
+  "upcomingReleasesServerScanNote": "This scan runs on the server and covers every library, for everyone.",
+  "upcomingReleasesServerScanning": "The server is starting a scan",
+  "upcomingReleasesServerNoScanYet": "The server has not scanned yet",
+  "upcomingReleasesServerNoScanAdmin": "Tap Scan series to start the first one.",
   "upcomingReleasesScannedYesterday": "(scanned yesterday)",
   "upcomingReleasesScannedDaysAgo": "(scanned {days} days ago)",
   "@upcomingReleasesScannedDaysAgo": {
@@ -4993,7 +5182,7 @@
   "tipsSheetQuickBookmarksTitle": "Quick Bookmarks",
   "tipsSheetQuickBookmarksDesc": "Long-press the bookmark button on any card to instantly drop a bookmark at your current position without opening the bookmark sheet.",
   "tipsSheetCoverPlayPauseTitle": "Cover Play/Pause",
-  "tipsSheetCoverPlayPauseDesc": "Turn on Cover play/pause in Settings under Absorbing Cards, then tap the cover on any card to play or pause. The controls below lose their play button to make room.",
+  "tipsSheetCoverPlayPauseDesc": "Turn on Cover play/pause in Settings under Playback, then tap the cover on any card to play or pause. The controls below lose their play button to make room.",
   "tipsSheetFullScreenPlayerTitle": "Full Screen Player",
   "tipsSheetFullScreenPlayerDesc": "Swipe up on any absorbing card to open the full screen player. Swipe down to dismiss it.",
   "tipsSheetQuickAddAbsorbingTitle": "Quick Add to Absorbing",
@@ -5067,7 +5256,7 @@
   "tipsSheetEditLayoutTitle": "Arrange the Card's Buttons",
   "tipsSheetEditLayoutDesc": "Open More on a card and tap the pencil to pick which buttons show on the card and in what order.",
   "tipsSheetAppLookTitle": "Color From the Cover",
-  "tipsSheetAppLookDesc": "In Settings under Appearance, let the app take its color from the book you're playing. The Tonal style carries that color through every page.",
+  "tipsSheetAppLookDesc": "In Settings under Appearance, let the app take its color from the book you're playing. The Tonal background carries that color through every page.",
   "tipsSectionListening": "Listening",
   "tipsSectionReading": "Reading",
   "tipsSectionFinding": "Finding books",
@@ -5197,6 +5386,7 @@
     }
   },
   "authInvalidUsernameOrPassword": "Invalid username or password",
+  "authTooManyTries": "Too many sign-in tries. Wait a few minutes and try again.",
   "authInvalidApiKey": "Invalid API key",
   "authLoginFailedDetail": "Login failed - check your server address and credentials",
   "authUnexpectedServerResponse": "Unexpected server response",
@@ -6002,6 +6192,7 @@
   "readerCouldNotOpen": "This ebook couldn't be opened. The file may be damaged.",
   "moreActions": "More",
   "readerChapters": "Chapters",
+  "readerAudioChapters": "Audio chapters",
   "readerSettings": "Reader Settings",
   "readerFontSize": "Font Size",
   "readerLineSpacing": "Line Spacing",
@@ -6155,6 +6346,13 @@
   "readerMoreFonts": "Download more fonts",
   "readerFontRemove": "Remove download",
   "readerServerFonts": "From your server",
+  "readerFontNewerVersion": "A newer version is out: {name}",
+  "@readerFontNewerVersion": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "readerFontGetNewer": "Get the newer version",
   "readerFontTooLarge": "Too large to use in the reader",
   "readerFontDownloadFailed": "Couldn't download {font}",
   "@readerFontDownloadFailed": {
@@ -6214,6 +6412,235 @@
   "syncSettingsIncludeRmab": "ReadMeABook settings",
   "syncSettingsIncludeRmabSub": "Puts your ReadMeABook API token in the synced file",
   "syncSettingsSubtitle": "Keep your settings in step through your own WebDAV server",
+  "syncSettingsSubtitleCompanion": "Keep your settings in step through this server's Absorb companion or your own WebDAV server",
+  "syncSettingsKeptOn": "Keep them on",
+  "syncSettingsOnCompanion": "Absorb companion",
+  "syncSettingsOnWebdav": "WebDAV",
+  "syncSettingsCompanionDescription": "Kept on your server, under your account. Nothing to set up.",
+  "syncSettingsNoCompanion": "No Absorb companion answered on this server",
+  "syncSettingsCompanionAuthFailed": "The server did not accept your sign-in",
+  "companionAdmin": "Absorb companion",
+  "companionAdminSubtitle": "Choose what the companion offers everyone on this server",
+  "companionAdminIntro": "The companion runs beside your server and keeps things the server has no place for. Whatever is switched on here is there for every account.",
+  "companionGroupPersonal": "Personal",
+  "companionGroupShared": "Shared",
+  "companionGroupCompanion": "Companion",
+  "companionFeatureSync": "Settings sync",
+  "companionFeatureSyncSubtitle": "Each person can keep their Absorb settings in step between their devices",
+  "companionFeatureLocked": "Left out in the container's own settings",
+  "companionAdminLoadFailed": "Could not read the companion's settings",
+  "companionAdminSaveFailed": "Could not save that",
+  "companionVersion": "Version {version}",
+  "@companionVersion": {
+    "placeholders": { "version": { "type": "String" } }
+  },
+  "companionLogs": "Logs",
+  "companionLogsSubtitle": "What the companion has been doing",
+  "companionLogsEmpty": "Nothing logged yet",
+  "companionLogsFailed": "Could not load the log",
+  "companionLogsTooOld": "Update the companion to see its log here",
+  "companionLogsNotAdmin": "Only an admin of the server can read this",
+  "companionLogsSignIn": "The server did not accept this sign-in",
+  "companionLogsUnreachable": "Could not reach the companion",
+  "companionLogsAnswered": "The companion answered {status}",
+  "@companionLogsAnswered": {
+    "placeholders": { "status": { "type": "int" } }
+  },
+  "companionLogsSave": "Save to file",
+  "companionFeatureSeries": "Series scan",
+  "companionFeatureSeriesSubtitle": "The companion checks every series for upcoming and missing books, so nobody's phone has to. Needs a server key",
+  "companionFeaturePodcasts": "Podcasts",
+  "companionFeaturePodcastsSubtitle": "A Podcasts library for BookOrbit. Episodes download to the companion's data folder",
+  "companionPodcastsWho": "Who sees podcasts",
+  "companionPodcastsOnlyAdmins": "Only admins",
+  "companionPodcastsPickHint": "Admins always see podcasts. People show up here once they have opened Absorb on this server.",
+  "seriesScanSchedule": "How often",
+  "seriesScanOff": "Off",
+  "seriesScanDaily": "Daily",
+  "seriesScanWeekly": "Weekly",
+  "seriesScanMonthly": "Monthly",
+  "seriesScanDayOfMonth": "Day of the month",
+  "seriesScanShortMonths": "Shorter months use their last day",
+  "seriesScanStartsAt": "Scheduled scans start around {time}",
+  "@seriesScanStartsAt": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "seriesScanScheduleDeep": "Deep scan on the schedule",
+  "seriesScanScheduleDeepDesc": "Checks every series, even finished ones, and finds missing books. Takes longer.",
+  "seriesScanStore": "Audible store",
+  "seriesScanNow": "Scan now",
+  "seriesScanStop": "Stop",
+  "seriesScanNeedsKey": "Add a server key below first",
+  "seriesScanStarting": "Starting the scan",
+  "seriesScanChecking": "Checking {name} ({done} of {total})",
+  "@seriesScanChecking": {
+    "placeholders": { "name": { "type": "String" }, "done": { "type": "int" }, "total": { "type": "int" } }
+  },
+  "seriesScanLast": "Last scan {date}: {upcoming} upcoming, {recent} new, {missing} missing",
+  "@seriesScanLast": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "upcoming": { "type": "int" },
+      "recent": { "type": "int" },
+      "missing": { "type": "int" }
+    }
+  },
+  "seriesScanNever": "No scan yet",
+  "seriesScanDidNotFinish": "The last scan did not finish",
+  "companionKeyTitle": "Server key",
+  "companionKeyIntro": "With an API key, the companion can do work on the server by itself, with nobody's app open. It reads shared listening progress on Audiobookshelf and runs the series scan.",
+  "companionKeyCreate": "Create a key",
+  "companionKeyPaste": "Paste a key",
+  "companionKeyCreateConfirmTitle": "Create a server key?",
+  "companionKeyCreateConfirmBody": "This makes an API key named Absorb companion on the server, with your admin access, and hands it to the companion. The companion keeps it in its data folder and never shows it again.",
+  "companionKeyPasteHint": "An API key with admin access",
+  "companionKeyAddedBy": "Added by {name} on {date}",
+  "@companionKeyAddedBy": {
+    "placeholders": { "name": { "type": "String" }, "date": { "type": "String" } }
+  },
+  "companionKeyAddedOn": "Added on {date}",
+  "@companionKeyAddedOn": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "companionKeyWorking": "The server accepts it",
+  "companionKeyNotWorking": "The server no longer accepts this key",
+  "companionKeyUnchecked": "Could not check it with the server just now",
+  "companionKeyRemove": "Remove",
+  "companionKeyRemoveConfirmTitle": "Remove the server key?",
+  "companionKeyRemoveConfirmBody": "The companion forgets the key. The key stays on the server until you delete it there.",
+  "companionKeyRemoveConfirmBodyBoth": "The companion forgets the key, and the key is deleted from the server.",
+  "companionKeyCreateFailed": "The server did not make a key",
+  "companionKeyNotAKey": "That is not an API key of this server",
+  "companionKeyRefused": "The server did not accept that key",
+  "companionKeyNotAdmin": "That key does not have admin access",
+  "companionKeyAddFailed": "Could not hand the key to the companion",
+  "companionKeyReadOnly": "That key can only read. Use an API key that can make changes",
+  "companionKeyUnconfirmed": "Could not check what that key can do. Sign in with your password, not an API key, and try again",
+  "companionSignInKeyReadOnly": "Your API key can only read, so the companion cannot save your changes. Sign in with a key that can make changes, or with your password",
+  "companionSignInKeyUnchecked": "The companion could not check your API key. Try again later",
+  "companionKeyRemoveFailed": "Could not remove the key",
+  "companionKeyStillOnServer": "Removed here, but the key is still on the server. Delete it there.",
+  "companionFeatureRatings": "Ratings",
+  "companionFeatureRatingsSubtitle": "People can rate books and see what others on this server gave them",
+  "companionFeatureRatingNames": "Show names on ratings",
+  "companionFeatureRatingNamesSubtitle": "When off, people see the average and their own rating only",
+  "companionFeatureAnnouncements": "Announcements",
+  "companionFeatureAnnouncementsSubtitle": "Send a short note to everyone on this server, or only to the people you pick",
+  "ratingsTitle": "Ratings",
+  "ratingsSubtitle": "What people on this server rated",
+  "ratingsYours": "Your rating",
+  "ratingsTapOrDrag": "Tap or drag the stars",
+  "ratingsClear": "Clear",
+  "ratingsEveryone": "Everyone on this server",
+  "ratingsOnServer": "on this server",
+  "ratingsWriteReview": "Write a review",
+  "ratingsYourReview": "Your review",
+  "ratingsReviewHint": "What did you think?",
+  "ratingsRemoveReview": "Remove review",
+  "ratingsRemoveReviewConfirm": "Remove this review? The stars stay.",
+  "ratingsRemoveReviewFailed": "Could not remove that",
+  "companionFeatureRecommendations": "Recommendations",
+  "companionFeatureRecommendationsSubtitle": "People can recommend a book to others on this server, and see who else uses Absorb here",
+  "companionFeatureNotes": "Private notes",
+  "companionFeatureNotesSubtitle": "Each person can keep their own note on a book",
+  "companionFeatureReading": "Reading now",
+  "companionFeatureReadingSubtitle": "People who choose to can share what they are reading and how far along they are",
+  "readingNowTitle": "Reading now",
+  "readingNowSubtitle": "What people on this server are reading",
+  "readingShareMine": "Share what I'm reading",
+  "readingShareMineSubtitle": "People on this server see the books you are part way through and how far along you are. Turning this off removes them.",
+  "readingShareFailed": "Could not change that",
+  "readingNobody": "Nobody is sharing yet",
+  "readingLoadFailed": "Couldn't load this",
+  "readingAlsoOnBook": "Also on this book",
+  "readingPin": "Pin to the top",
+  "readingUnpin": "Unpin",
+  "readingListenFromHere": "Listen from here",
+  "readingListenConfirmTitle": "Listen from {name}'s spot?",
+  "@readingListenConfirmTitle": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "readingListenConfirmBody": "Starts at {spot}. Your own place in this book moves there.",
+  "@readingListenConfirmBody": {
+    "placeholders": { "spot": { "type": "String" } }
+  },
+  "readingListen": "Listen",
+  "readingListenFailed": "Couldn't start that book",
+  "recommendBook": "Recommend",
+  "recommendTo": "Recommend to",
+  "recommendNoteHint": "Add a note (optional)",
+  "recommendSend": "Send",
+  "recommendSent": "Recommendation sent",
+  "recommendFailed": "Could not send that",
+  "recommendNoPeople": "Nobody else has opened Absorb on this server yet.",
+  "recommendationsTitle": "Recommendations",
+  "recommendationsSubtitle": "Books people here picked for you",
+  "recommendationsForYou": "For you",
+  "recommendationsFromYou": "From you",
+  "recommendationsPopupTitle": "Recommended for you",
+  "seriesArrivalsPopupTitle": "New in your series",
+  "seriesArrivalsTurnOff": "Turn these off",
+  "seriesArrivalsOffToast": "Turned off. You can turn it back on in Scan Series settings.",
+  "seriesArrivalsSetting": "New books in my series",
+  "seriesArrivalsSettingDesc": "Show a note when a book is added to a series I finished",
+  "recommendationFrom": "From {name}",
+  "@recommendationFrom": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "recommendationTo": "To {names}",
+  "@recommendationTo": {
+    "placeholders": { "names": { "type": "String" } }
+  },
+  "recommendationOpen": "Open book",
+  "recommendationsNoneForYou": "Nothing recommended to you yet",
+  "recommendationsNoneFromYou": "You have not recommended anything yet",
+  "recommendationsLoadFailed": "Couldn't load recommendations",
+  "recommendationRemoveFailed": "Could not remove that",
+  "ratingsNone": "No one has rated this yet",
+  "ratingsYou": "You",
+  "ratingsSeeAll": "All ratings",
+  "ratingsSaveFailed": "Could not save your rating",
+  "ratingsLoadFailed": "Could not load ratings",
+  "ratingsTabMine": "Mine",
+  "ratingsTabEveryone": "Everyone",
+  "ratingsSortRating": "Highest rated",
+  "ratingsSortCount": "Most rated",
+  "ratingsSortRecent": "Most recent",
+  "ratingsEmptyMine": "You have not rated anything yet",
+  "ratingsEmptyEveryone": "Nothing has been rated on this server yet",
+  "ratingsYouGave": "You gave it {value}",
+  "@ratingsYouGave": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "announcementsTitle": "Announcements",
+  "announcementTitle": "Announcement",
+  "announcementFrom": "From {name}",
+  "@announcementFrom": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "announcementHint": "Write a short note",
+  "announcementPost": "Post",
+  "announcementPostFailed": "Could not post that",
+  "announcementDeleteFailed": "Could not delete that",
+  "announcementDeleteConfirm": "Delete this announcement?",
+  "announcementNone": "Nothing posted",
+  "announcementTo": "To",
+  "announcementEveryone": "Everyone",
+  "announcementForNames": "For {names}",
+  "@announcementForNames": {
+    "placeholders": { "names": { "type": "String" } }
+  },
+  "announcementPeopleCount": "{count, plural, =1{1 person} other{{count} people}}",
+  "@announcementPeopleCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "announcementPickTitle": "Who is this for",
+  "announcementPickHint": "People show up here once they have opened Absorb on this server.",
+  "announcementsSubtitle": "Notes from this server's admins",
+  "announcementsLoadFailed": "Couldn't load announcements",
+  "announcementNew": "New",
   "syncSettingsEnable": "Sync settings",
   "syncSettingsServerUrl": "WebDAV folder URL",
   "syncSettingsServerUrlHint": "https://cloud.example.com/remote.php/dav/files/you/Absorb",
@@ -6481,6 +6908,23 @@
   "readingLogDeleteTitle": "Delete this session?",
   "readingLogDeleteBody": "It comes off the book's reading log and your stats on BookOrbit.",
   "readingLogDeleteFailed": "Couldn't delete the session",
+  "readingLogMergeAttempt": "Merge with the attempt before",
+  "readingLogMergeTitle": "Merge attempt {later} with attempt {earlier}?",
+  "@readingLogMergeTitle": {
+    "placeholders": {
+      "later": {"type": "int"},
+      "earlier": {"type": "int"}
+    }
+  },
+  "readingLogMergeBody": "They become one attempt with the sessions of both. It starts when attempt {earlier} did and ends the way attempt {later} did. This can't be undone.",
+  "@readingLogMergeBody": {
+    "placeholders": {
+      "later": {"type": "int"},
+      "earlier": {"type": "int"}
+    }
+  },
+  "readingLogMerge": "Merge",
+  "readingLogMergeFailed": "Couldn't merge the attempts. Check the list and try again.",
   "readingLogLoadFailed": "Couldn't load the reading log",
   "navHoldServerScan": "Server scan",
   "navHoldScanAll": "Scan all libraries",
@@ -6510,6 +6954,22 @@
   "syncSettingsDownloadWarnTitle": "Replace this device's settings?",
   "syncSettingsDownloadWarnBody": "The synced copy will overwrite the settings on this device.",
   "syncSettingsDownloadWarnConfirm": "Replace",
+  "syncFirstTitle": "Your server already has settings",
+  "syncFirstBody": "Another device has synced settings for this account. Download them to this device, or replace them with the settings on this device? Replacing changes them on every synced device.",
+  "syncFirstDownload": "Download",
+  "syncFirstUseDevice": "Use this device",
+  "syncHistoryTitle": "Earlier settings",
+  "syncHistoryBody": "This device keeps its settings from before a sync changed them, so you can go back. Lists, notes and highlights are not included.",
+  "syncHistoryKeep": "Copies to keep",
+  "syncHistoryEmpty": "Nothing kept yet",
+  "syncHistoryBeforeSync": "Before a sync",
+  "syncHistoryBeforeDownload": "Before a download",
+  "syncHistoryBeforeGoBack": "Before going back",
+  "syncHistoryGoBack": "Go back",
+  "syncHistoryGoBackTitle": "Go back to these settings?",
+  "syncHistoryGoBackBody": "This device goes back to its settings from {when}. Your other devices get them on their next sync.",
+  "@syncHistoryGoBackBody": {"placeholders": {"when": {"type": "String"}}},
+  "syncHistoryRestored": "Settings restored",
   "readerCopied": "Copied to clipboard",
   "dictionaryNotFound": "No definition found for this word.",
   "dictionaryError": "Couldn't reach the dictionary. Check your connection.",
@@ -6687,6 +7147,7 @@
   "loginServerType": "Server type",
   "authBookOrbitDefaultPassword": "This account still has its default password. Change it in BookOrbit, then sign in again.",
   "authBookOrbitPasswordOff": "Password sign-in is turned off on this server. Sign in with a magic link or single sign-on.",
+  "authBookOrbitMagicLinkBrowserOnly": "This server only accepts magic links in a browser. Sign in with your password or an API key instead.",
   "authServerIsBookOrbit": "This is a BookOrbit server. Choose BookOrbit above the server address.",
   "authServerIsAudiobookshelf": "This is an Audiobookshelf server. Choose Audiobookshelf above the server address.",
   "castNotAvailableBookOrbit": "Casting is not available with BookOrbit servers",
@@ -6750,6 +7211,10 @@
   "comicBookmarkRemoveFailed": "Couldn't remove the bookmark from the server. Try again when you're online.",
   "comicLeftToRight": "Left to right",
   "comicRightToLeft": "Right to left (manga)",
+  "readerDirection": "Direction",
+  "@readerDirection": {
+    "description": "Short name under the reading direction button in the comic reader's bottom panel"
+  },
   "comicNeedsConnection": "This comic opens page by page from your server, so it needs a connection.",
   "comicNoPages": "No pages found in this comic.",
   "boAdminTitle": "Server admin",
@@ -6795,6 +7260,31 @@
   "boUserPresetEverything": "Everything",
   "boUserLibraries": "Libraries",
   "boUserLibrariesHint": "The libraries this person can see.",
+  "boUserRestrictions": "Restrictions",
+  "boUserLimitBooks": "Limit which books they see",
+  "boUserLimitBooksSubtitle": "Show or hide books by tag or genre",
+  "boUserLimitOff": "They can see every book in their libraries.",
+  "boUserLimitAdmin": "Administrators see every book, so book limits don't apply to them.",
+  "boUserLimitAfterCreate": "Book limits can be set once the user is created.",
+  "boUserLimitLoadFailed": "Couldn't load this user's book limits.",
+  "boUserLimitOnlyTags": "Only show books with these tags",
+  "boUserLimitHideTags": "Hide books with these tags",
+  "boUserLimitOnlyGenres": "Only show books with these genres",
+  "boUserLimitHideGenres": "Hide books with these genres",
+  "boUserLimitHowTo": "Type in a box to search this server's tags or genres, then tap one to add it. Add as many as you need.",
+  "boPickerNoMatch": "Nothing on the server matches that.",
+  "boPickerAllAdded": "Every match is already added.",
+  "boPickerSearchFailed": "Couldn't search. Check the connection and try again.",
+  "boUserLimitSearchTags": "Search tags",
+  "boUserLimitSearchGenres": "Search genres",
+  "boUserLimitSeeRequested": "Let them see books they asked for",
+  "boUserLimitSeeRequestedSubtitle": "A book added from their own request shows up even if these limits would hide it.",
+  "boUserLimitsPartlySaved": "Your other changes saved, but the book limits didn't. {reason}",
+  "@boUserLimitsPartlySaved": {"placeholders": {"reason": {"type": "String"}}},
+  "boUserDemo": "Demo account",
+  "boUserDemoSubtitle": "Keeps this account to BookOrbit's limited demo mode",
+  "boUserBadgeLimited": "Limited books",
+  "boUserBadgeDemo": "Demo",
   "boUserPasswordLink": "Send password link",
   "boUserPasswordLinkSubtitle": "A link to set a new password",
   "boUserExternal": "Signs in through single sign-on, so the password is managed there.",
@@ -7967,6 +8457,8 @@
   "loginBoKeyOrLinkDescription": "Sign in with an API key from BookOrbit, a magic link, or paste a password link to set your password.",
   "boPermLibraryMergeBooks": "Merge and link books",
   "boPermLibraryGenerateReadAloud": "Generate read-aloud books",
+  "boPermLibraryGenerateStoryGuide": "Build story guides",
+  "boPermDiscoverExternal": "Discover books beyond the library",
   "boPermApiKeys": "Create API keys",
   "boAdminApiKeysSubtitle": "Allow keys on this server and cap how long they last",
   "boAccountApiKeysSubtitle": "Keys that sign in without your password",
@@ -8108,6 +8600,7 @@
   "signInTvTitle": "Sign in your TV",
   "signInTvKeyNote": "The TV gets its own API key named Absorb TV. You can remove it later under API Keys.",
   "signInTvPasswordNote": "Type your password to sign the TV in. It goes straight to the TV and isn't kept on this phone.",
+  "signInTvSameKeyNote": "The TV signs in with the same key as this phone.",
   "signInTvButton": "Sign in TV",
   "signInTvDone": "Your TV is signed in",
   "signInTvNotSignedIn": "Sign in on this phone first, then scan the code on the TV again.",
@@ -8148,6 +8641,7 @@
   "tvAccounts": "Accounts",
   "tvLayoutHint": "Hold OK to pick a button up, move it with up and down, then press OK to put it down",
   "tvRead": "Read",
+  "tvOpenInReader": "Open in reader",
   "tvRefreshed": "Up to date with the server",
   "tvStop": "Stop",
   "tvSignOutQuestion": "Sign {name} out on this TV?",
@@ -8220,13 +8714,26 @@
   "settingsGroupGlow": "Glow",
   "settingsGroupStyle": "Backgrounds",
   "settingsGroupPlayerCard": "Player card",
-  "lookLabel": "Look",
-  "lookClassic": "Classic",
-  "lookExpressive": "Expressive",
-  "lookFlat": "Flat",
-  "lookEink": "E-ink",
-  "lookClassicDescription": "Gray pages with a soft glow of color at the top, and the card background you pick",
-  "lookExpressiveDescription": "Rounder shapes that squish when pressed, with pages and cards in the color of the book or the app",
+  "settingsClassicWording": "Classic wording",
+  "settingsClassicWordingOnSubtitle": "Using \"Play\", \"Now Playing\", \"Finished\"",
+  "settingsClassicWordingOffSubtitle": "Using \"Absorb\", \"Absorbing\", \"Fully Absorbed\"",
+  "settingsLockRotation": "Lock rotation",
+  "settingsLockRotationOnSubtitle": "Screen stays in portrait",
+  "settingsLockRotationOffSubtitle": "Screen can rotate with the device",
+  "settingsDuckInterruptions": "Duck brief interruptions",
+  "settingsDuckInterruptionsOnSubtitle": "Notifications and prompts lower the volume instead of pausing",
+  "settingsDuckInterruptionsOffSubtitle": "Notifications and prompts pause playback",
+  "settingsAutoDownloadSeries": "Auto-download series",
+  "settingsAutoDownloadSeriesOnSubtitle": "Starting a book in a series keeps the next books downloaded",
+  "settingsAutoDownloadSeriesOffSubtitle": "Turn on series downloads yourself from the series menu",
+  "settingsAutoDownloadShows": "Auto-download podcasts",
+  "settingsAutoDownloadShowsOnSubtitle": "Starting an episode keeps that podcast's next episodes downloaded",
+  "settingsAutoDownloadShowsOffSubtitle": "Turn on downloads yourself from each podcast's episode list",
+  "backgroundLabel": "Background",
+  "expressiveShapesLabel": "Expressive shapes",
+  "expressiveShapesOnSubtitle": "Rounder shapes that squish when pressed",
+  "expressiveShapesOffSubtitle": "Standard buttons and shapes",
+  "backgroundPlain": "Plain",
   "glowStrengthLabel": "Glow strength",
   "appColorLabel": "App color",
   "appColorSoftCover": "Soft cover",
@@ -8383,8 +8890,46 @@
       }
     }
   },
+  "settingsPodcastListening": "Count podcast listening",
+  "settingsPodcastListeningDesc": "Add your podcast time to your stats",
+  "podcastListeningIntroTitle": "Count podcast listening?",
+  "podcastListeningIntroBody": "Your podcast listening will be kept on the Absorb companion and added to your stats in Absorb next to your books: total time, days, recent sessions and each episode's history.\n\nBookOrbit's own website won't show it, because BookOrbit only keeps listening for books in its library. Only listening from now on is counted.",
+  "podcastListeningIntroConfirm": "Turn on",
+  "podcastListeningChangeFailed": "Couldn't change that, try again in a moment",
   "deleteFinishedElsewhere": "Also when finished elsewhere",
   "deleteFinishedElsewhereSubtitle": "Delete a download when it was finished on the web or another device",
   "lpDeletedFinishedElsewhere": "{count, plural, =1{Deleted 1 download finished elsewhere} other{Deleted {count} downloads finished elsewhere}}",
-  "@lpDeletedFinishedElsewhere": {"placeholders": {"count": {"type": "int"}}}
+  "@lpDeletedFinishedElsewhere": {"placeholders": {"count": {"type": "int"}}},
+  "homeScreenWidgets": "Home screen widgets",
+  "homeScreenWidgetsSubtitle": "Choose what each widget shows",
+  "homeScreenWidgetsNone": "No Continue or Stats widget on your home screen yet. Long-press an empty spot on the home screen, tap Widgets and find Absorb.",
+  "widgetSettingsContinueTitle": "Continue widget",
+  "widgetSettingsStatsTitle": "Stats widget",
+  "widgetSettingsBook": "Book",
+  "widgetSettingsMostRecent": "Most recent",
+  "widgetSettingsMostRecentSubtitle": "The book you played last",
+  "widgetSettingsBookNote": "A picked book stays in front while you are still on it.",
+  "widgetSettingsNoBooks": "Books you are listening to show up here.",
+  "widgetSettingsShow": "Show",
+  "widgetSettingsChapterLeft": "Time left in chapter",
+  "widgetSettingsLayout": "Layout",
+  "widgetLayoutAuto": "Automatic",
+  "widgetLayoutAutoSubtitle": "Picks one for the widget's size",
+  "widgetLayoutSingle": "One book",
+  "widgetLayoutFeatured": "One book and a list",
+  "widgetLayoutList": "List",
+  "widgetLayoutRow": "Row",
+  "widgetContinueListening": "Continue listening",
+  "widgetSettingsPlayButton": "Play button",
+  "widgetSettingsTopLeft": "Top left",
+  "widgetSettingsTopRight": "Top right",
+  "widgetSettingsBottomLeft": "Bottom left",
+  "widgetSettingsBottomRight": "Bottom right",
+  "widgetSettingsSmallShows": "Small size shows",
+  "widgetSettingsSmallNote": "Larger sizes show your week and your goals.",
+  "widgetSettingsGone": "This widget is no longer on your home screen",
+  "widgetColorsLabel": "Colors",
+  "widgetColorsBlack": "Black",
+  "widgetColorsSystem": "System colors",
+  "widgetColorsNote": "For the Now playing, Adjustable cover and Stats widgets. The Player card widget follows your player card, and Continue uses the book's cover."
 }

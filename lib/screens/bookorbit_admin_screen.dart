@@ -172,16 +172,17 @@ BookOrbitApiService? boAdminApi(BuildContext context) {
 /// Shows why an admin request failed, in BookOrbit's words when it gave any.
 void showBoAdminError(BuildContext context, Object error) {
   if (!context.mounted) return;
-  final l = AppLocalizations.of(context)!;
-  final message = error is BookOrbitAdminError
-      ? (error.status == 0
-          ? l.boAdminOffline
-          : error.code == 'API_KEY_ROUTE_FORBIDDEN'
-              ? l.boPasswordSessionNeeded
-              : (error.message ?? l.boAdminFailed))
-      : l.boAdminFailed;
-  showOverlayToast(context, message, icon: Icons.error_outline_rounded);
+  showOverlayToast(context, boAdminErrorMessage(AppLocalizations.of(context)!, error),
+      icon: Icons.error_outline_rounded);
 }
+
+String boAdminErrorMessage(AppLocalizations l, Object error) => error is BookOrbitAdminError
+    ? (error.status == 0
+        ? l.boAdminOffline
+        : error.code == 'API_KEY_ROUTE_FORBIDDEN'
+            ? l.boPasswordSessionNeeded
+            : (error.message ?? l.boAdminFailed))
+    : l.boAdminFailed;
 
 String boPermissionGroupLabel(AppLocalizations l, String key) => switch (key) {
       'library' => l.boPermGroupLibrary,
@@ -201,6 +202,8 @@ String boPermissionLabel(AppLocalizations l, String permission) => switch (permi
       'library_delete_books' => l.boPermLibraryDeleteBooks,
       'library_merge_books' => l.boPermLibraryMergeBooks,
       'library_generate_read_aloud' => l.boPermLibraryGenerateReadAloud,
+      'library_generate_story_guide' => l.boPermLibraryGenerateStoryGuide,
+      'discover_external' => l.boPermDiscoverExternal,
       'api_keys' => l.boPermApiKeys,
       'book_request_access' => l.boPermBookRequestAccess,
       'book_request_auto_approve' => l.boPermBookRequestAutoApprove,

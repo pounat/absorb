@@ -8,19 +8,19 @@ import 'package:flutter/material.dart';
 
 import '../main.dart' show manualSeedNotifier;
 import '../services/player_settings.dart';
+import '../utils/app_platform.dart';
 import '../utils/cover_accent.dart';
 import '../utils/local_path.dart';
 import 'cover_pattern.dart';
-import 'expressive.dart' show expressiveNotifier;
 import 'glass_look.dart';
 import 'tonal_book_theme.dart';
 
 /// The card background a details card wears: the player card's own, so a
 /// card turning from one into the other stays the same card. E-ink keeps
-/// the plain one, and the Expressive look is always Tonal.
+/// the plain one, and the Tonal background and a TV are always Tonal.
 String detailsCardBackground() => PlayerSettings.einkMode
     ? 'off'
-    : expressiveNotifier.value
+    : tonalLook || AppPlatform.isTv
         ? 'tonal'
         : PlayerSettings.cardBackgroundNow;
 

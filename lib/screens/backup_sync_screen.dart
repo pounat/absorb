@@ -1,6 +1,8 @@
 import '../utils/app_platform.dart';
 import '../utils/wallpaper_color.dart';
 import '../widgets/expressive.dart';
+import '../widgets/reduce_motion.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -11,6 +13,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../main.dart';
+import '../services/player_settings.dart';
 import '../providers/library_provider.dart';
 import '../services/backup_service.dart';
 import '../services/settings_sync_service.dart';
@@ -34,18 +37,47 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
   bool _loading = true;
   bool _busy = false;
   bool _syncRmab = false;
+  bool _companion = false;
+  String _target = 'webdav';
   bool _syncLook = true;
   DateTime? _lastSynced;
   String _connectionSummary = '';
+  List<SyncSnapshot> _history = const [];
+  int _historyKeep = 3;
 
   /// Set when the last sync attempt from this screen failed, so the status
   /// banner can say so instead of showing a stale success time.
   String? _lastProblem;
 
+  Timer? _ageTick;
+
   @override
   void initState() {
     super.initState();
     _load();
+    SettingsSyncService.lastSyncChanged.addListener(_onSynced);
+    SettingsSyncService.historyChanged.addListener(_loadHistory);
+    // "2m ago" has to keep counting while the page sits open.
+    _ageTick = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && _lastSynced != null) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    SettingsSyncService.lastSyncChanged.removeListener(_onSynced);
+    SettingsSyncService.historyChanged.removeListener(_loadHistory);
+    _ageTick?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _onSynced() async {
+    final last = await _sync.getLastSyncTime();
+    if (!mounted || _busy) return;
+    setState(() {
+      _lastSynced = last;
+      _lastProblem = null;
+    });
   }
 
   Future<void> _load() async {
@@ -55,15 +87,132 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
     final rmab = await _sync.getSyncRmab();
     final look = await _sync.getSyncLook();
     final last = await _sync.getLastSyncTime();
+    final history = await _sync.history();
+    final keep = await _sync.getHistoryKeep();
+    final target = await _sync.getTarget();
+    final companion = await _sync.findCompanion() != null;
     if (!mounted) return;
     setState(() {
+      _history = history;
+      _historyKeep = keep;
       _enabled = enabled;
+      _target = target;
+      _companion = companion;
       _syncRmab = rmab;
       _syncLook = look;
       _lastSynced = last;
       _connectionSummary = _summarise(url, user);
       _loading = false;
     });
+  }
+
+  Future<void> _loadHistory() async {
+    final history = await _sync.history();
+    if (!mounted) return;
+    setState(() => _history = history);
+  }
+
+  Future<void> _setHistoryKeep(int count) async {
+    setState(() => _historyKeep = count);
+    await _sync.setHistoryKeep(count);
+  }
+
+  /// Turning sync on, or pointing it somewhere new, on a device that has
+  /// never synced: when a copy is already there the user picks which one
+  /// stays. Says nothing when there was no question to ask.
+  Future<void> _firstSync() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final result = await _sync.resolveFirstSync(byUser: true);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    const quiet = {'not needed', 'waiting', 'busy'};
+    if (result.status == SyncStatus.notConfigured || quiet.contains(result.message)) return;
+    await _run(() async => result);
+  }
+
+  String _historyWhen(SyncSnapshot snapshot) {
+    final at = DateTime.fromMillisecondsSinceEpoch(snapshot.at);
+    final loc = MaterialLocalizations.of(context);
+    return '${loc.formatMediumDate(at)}, ${loc.formatTimeOfDay(TimeOfDay.fromDateTime(at))}';
+  }
+
+  Future<void> _goBack(SyncSnapshot snapshot) async {
+    final l = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.history_rounded),
+        title: Text(l.syncHistoryGoBackTitle),
+        content: Text(l.syncHistoryGoBackBody(_historyWhen(snapshot))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.syncHistoryGoBack),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _run(() => _sync.restoreFromHistory(snapshot));
+  }
+
+  List<Widget> _historySection(AppLocalizations l, ColorScheme cs, TextTheme tt) {
+    String why(SyncSnapshot s) => switch (s.why) {
+          SyncSnapshot.beforeDownload => l.syncHistoryBeforeDownload,
+          SyncSnapshot.beforeGoingBack => l.syncHistoryBeforeGoBack,
+          _ => l.syncHistoryBeforeSync,
+        };
+    return [
+      Text(l.syncHistoryTitle, style: tt.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 4),
+      Text(l.syncHistoryBody, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: Text(l.syncHistoryKeep, style: tt.bodyMedium)),
+        SegmentedButton<int>(
+          showSelectedIcon: false,
+          segments: [
+            for (final count in const [2, 3, 4, 5]) ButtonSegment(value: count, label: Text('$count')),
+          ],
+          selected: {_historyKeep},
+          onSelectionChanged: _busy ? null : (picked) => _setHistoryKeep(picked.first),
+          style: const ButtonStyle(visualDensity: VisualDensity.compact),
+        ),
+      ]),
+      const SizedBox(height: 4),
+      AnimatedSize(
+        duration: paced(const Duration(milliseconds: 220)),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: Column(children: [
+          if (_history.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(l.syncHistoryEmpty, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+              ),
+            ),
+          for (final snapshot in _history)
+            ListTile(
+              key: ValueKey(snapshot.at),
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.history_rounded, color: cs.onSurfaceVariant),
+              title: Text(_historyWhen(snapshot)),
+              subtitle: Text(why(snapshot), style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+              trailing: TextButton(
+                onPressed: _busy ? null : () => _goBack(snapshot),
+                child: Text(l.syncHistoryGoBack),
+              ),
+            ),
+        ]),
+      ),
+    ];
   }
 
   static String _summarise(String? url, String? user) {
@@ -83,6 +232,7 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
   String _describe(AppLocalizations l, SyncResult r) {
     switch (r.status) {
       case SyncStatus.ok:
+        if (r.message == 'restored') return l.syncHistoryRestored;
         return r.message == 'applied'
             ? l.syncSettingsApplied
             : r.message == 'up to date'
@@ -91,9 +241,9 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
       case SyncStatus.noRemote:
         return l.syncSettingsNoRemote;
       case SyncStatus.authFailed:
-        return l.syncSettingsAuthFailed;
+        return r.viaCompanion ? l.syncSettingsCompanionAuthFailed : l.syncSettingsAuthFailed;
       case SyncStatus.notConfigured:
-        return l.syncSettingsNotConfigured;
+        return r.viaCompanion ? l.syncSettingsNoCompanion : l.syncSettingsNotConfigured;
       case SyncStatus.tooLarge:
         return l.syncSettingsTooLarge;
       case SyncStatus.network:
@@ -148,6 +298,32 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
           ? Icons.check_circle_outline_rounded
           : Icons.error_outline_rounded,
     );
+  }
+
+  /// A first switch-on picks the companion when the server has one and no
+  /// WebDAV folder was ever filled in, so sync works with nothing to type.
+  Future<void> _setEnabled(bool v) async {
+    if (v && _companion && !await _sync.hasTarget()) {
+      final url = await _sync.getUrl();
+      if (url == null || url.trim().isEmpty) {
+        await _sync.setTarget('companion');
+        _target = 'companion';
+      }
+    }
+    await _sync.setEnabled(v);
+    if (!mounted) return;
+    setState(() => _enabled = v);
+    if (v) await _firstSync();
+  }
+
+  Future<void> _setTarget(String v) async {
+    await _sync.setTarget(v);
+    if (!mounted) return;
+    setState(() {
+      _target = v;
+      _lastProblem = null;
+    });
+    await _firstSync();
   }
 
   Future<void> _downloadNow() async {
@@ -353,6 +529,10 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
       if (settings?['gradientIntensity'] is num) applyGradientIntensity((settings!['gradientIntensity'] as num).toDouble());
       if (settings?['useColorEverywhere'] is bool) applyUseColorEverywhere(settings!['useColorEverywhere'] as bool);
       if (settings?['trueCoverColors'] is bool) applyTrueCoverColors(settings!['trueCoverColors'] as bool);
+      if (settings?['materialExpressive'] is bool) {
+        setExpressiveLook(AppPlatform.isTv || settings!['materialExpressive'] as bool);
+      }
+      motionLevelNotifier.value = await PlayerSettings.getMotionLevel();
       await applyOrientationLock();
 
       // The provider caches these lists in memory at account load, so without
@@ -515,21 +695,42 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
                       style: tt.titleSmall
                           ?.copyWith(fontWeight: FontWeight.w600)),
                   subtitle: Text(
-                    l.syncSettingsSubtitle,
+                    _companion ? l.syncSettingsSubtitleCompanion : l.syncSettingsSubtitle,
                     style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                   ),
                   value: _enabled,
-                  onChanged: _busy
-                      ? null
-                      : (v) async {
-                          await _sync.setEnabled(v);
-                          if (!mounted) return;
-                          setState(() => _enabled = v);
-                        },
+                  onChanged: _busy ? null : _setEnabled,
                 ),
+
+                if (_enabled && (_companion || _target == 'companion')) ...[
+                  const SizedBox(height: 12),
+                  Text(l.syncSettingsKeptOn, style: tt.titleSmall),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(value: 'companion', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.syncSettingsOnCompanion, maxLines: 1))),
+                        ButtonSegment(value: 'webdav', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.syncSettingsOnWebdav, maxLines: 1))),
+                      ],
+                      selected: {_target},
+                      onSelectionChanged: _busy ? null : (picked) => _setTarget(picked.first),
+                      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                    ),
+                  ),
+                  if (_target == 'companion') ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _companion ? l.syncSettingsCompanionDescription : l.syncSettingsNoCompanion,
+                      style: tt.bodySmall?.copyWith(color: _companion ? cs.onSurfaceVariant : cs.error),
+                    ),
+                  ],
+                ],
 
                 if (_enabled) ...[
                   const SizedBox(height: 12),
+                  if (_target != 'companion')
                   Card(
                     elevation: 0,
                     color: cs.surfaceContainerHigh,
@@ -556,6 +757,7 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
                               builder: (_) => const SyncConnectionScreen()),
                         );
                         await _load();
+                        await _firstSync();
                       },
                     ),
                   ),
@@ -609,6 +811,8 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
                       ),
                     ),
                   ]),
+                  const SizedBox(height: 26),
+                  ..._historySection(l, cs, tt),
                   const SizedBox(height: 20),
                   Text(
                     l.syncSettingsWhatTravels,

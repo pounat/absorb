@@ -310,6 +310,8 @@ class YearReview {
   /// days.
   final List<YearBook> books;
   final List<YearAuthor> topAuthors;
+
+  /// Books with time in these days. A podcast is not a book.
   final int booksOpened;
 
   const YearReview({
@@ -460,6 +462,10 @@ YearReview buildYearReview(YearReviewSource source, YearReviewFilter filter) {
     for (final e in bookSeconds.entries)
       if (kept.contains(e.key)) e,
   ]..sort((a, b) => b.value.compareTo(a.value));
+  final shows = {
+    for (final s in inSpan)
+      if (s.podcast) s.bookId,
+  };
   final books = [
     for (final e in opened)
       YearBook(
@@ -506,7 +512,7 @@ YearReview buildYearReview(YearReviewSource source, YearReviewFilter filter) {
     topBooks: books.take(10).toList(),
     books: [...books, ...untimed],
     topAuthors: topAuthors.take(5).toList(),
-    booksOpened: opened.length,
+    booksOpened: opened.where((e) => !shows.contains(e.key)).length,
   );
 }
 

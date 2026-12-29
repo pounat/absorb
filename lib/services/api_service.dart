@@ -14,6 +14,7 @@ import 'bookorbit_api_keys.dart';
 import 'bookorbit_email.dart';
 import 'bookorbit_match.dart';
 import 'bookorbit_mapper.dart';
+import 'companion_service.dart';
 import 'media_overlay.dart';
 import 'narration_service.dart';
 import 'narrated_books.dart';
@@ -38,6 +39,7 @@ import '../utils/percent_escapes.dart';
 import 'year_review.dart';
 
 part 'bookorbit_api_service.dart';
+part 'bookorbit_podcast_api.dart';
 part 'bookorbit_admin_api.dart';
 part 'bookorbit_api_key_api.dart';
 part 'bookorbit_email_api.dart';
@@ -162,6 +164,60 @@ class PasswordChangeResult {
   final String? message;
 
   const PasswordChangeResult(this.status, {this.message});
+}
+
+enum YearBookGoalStatus { ok, unsupported, invalid, offline, timeout, refused, serverError }
+
+/// The account's books-a-year goal as the server holds it.
+class YearBookGoalResult {
+  /// The range BookOrbit's own goal editor accepts.
+  static const min = 1;
+  static const max = 999;
+
+  static bool isValid(int books) => books >= min && books <= max;
+
+  static final _saved = StreamController<int?>.broadcast();
+
+  /// The goal each time a change is saved on the server, null when cleared,
+  /// so stats already on screen follow without fetching again.
+  static Stream<int?> get saved => _saved.stream;
+
+  final YearBookGoalStatus status;
+
+  /// The goal the server holds after the call, null when none is set.
+  /// Only meaningful when [ok].
+  final int? books;
+
+  /// The server's own reason for turning a change down, when it gave one.
+  final String? message;
+
+  const YearBookGoalResult(this.status, {this.books, this.message});
+
+  bool get ok => status == YearBookGoalStatus.ok;
+}
+
+/// How the server files titles and series names: [library] skips a leading
+/// article, [original] takes them as written.
+enum TitleOrderMode { library, original }
+
+enum TitleOrderStatus { ok, unsupported, offline, timeout, refused, serverError }
+
+/// The account's title order as the server holds it.
+class TitleOrderResult {
+  static final _saved = StreamController<TitleOrderMode>.broadcast();
+
+  /// The order each time a change is saved, so lists sorted by title reload.
+  static Stream<TitleOrderMode> get saved => _saved.stream;
+
+  final TitleOrderStatus status;
+
+  /// Only meaningful when [ok].
+  final TitleOrderMode? mode;
+  final String? message;
+
+  const TitleOrderResult(this.status, {this.mode, this.message});
+
+  bool get ok => status == TitleOrderStatus.ok;
 }
 
 class ApiService {
@@ -355,10 +411,12 @@ class ApiService {
     Future<AuthTokens?> Function()? loadPersistedTokens,
     VoidCallback? onAuthExpired,
     ServerBackend? backend,
+    String? mainServerUrl,
   }) {
     if ((backend ?? ServerBackend.active).isBookOrbit) {
       return BookOrbitApiService(
         baseUrl: baseUrl,
+        mainServerUrl: mainServerUrl,
         token: token,
         refreshToken: refreshToken,
         isLegacyToken: isLegacyToken,
@@ -465,6 +523,18 @@ class ApiService {
   /// A private note on a book, or null to remove it. Only BookOrbit has this.
   Future<bool> setPersonalNote(String itemId, String? note) async => false;
 
+  /// Whether the server keeps your own stars for [itemId].
+  bool keepsPersonalRating(String itemId) => false;
+
+  /// Your own stars for a book, kept by the server itself, with the book's
+  /// title and author. Null when it could not be read or the server keeps
+  /// none (only BookOrbit does, in half stars).
+  Future<({double? stars, String title, String author})?> personalRating(String itemId) async => null;
+
+  /// Gives a book your own stars on the server, or takes them away with
+  /// null. False when the server would not save it.
+  Future<bool> setPersonalRating(String itemId, double? stars) async => false;
+
   /// The metadata providers the server has turned on, as {key, label}, when
   /// it can say. Null means the app's own list applies.
   Future<List<Map<String, String>>?> bookMatchProviders() async => null;
@@ -512,6 +582,9 @@ class ApiService {
   /// id for accounts allowed to use it. Its items are dock files, not books:
   /// they can be edited, filed into a real library or removed, not played.
   static const bookDockLibraryId = 'book-dock';
+
+  /// The podcasts an Absorb companion keeps for a BookOrbit server.
+  static const companionPodcastLibraryId = 'companion-podcasts';
   static bool isBookDockItem(String itemId) => itemId.startsWith('dock-');
 
   /// The library folders a dock file can be filed into; empty when this
@@ -577,6 +650,19 @@ class ApiService {
   /// BookOrbit's own account switch, so it reads the same everywhere.
   Future<bool?> achievementsEnabled() async => null;
   Future<bool> setAchievementsEnabled(bool enabled) async => false;
+
+  /// The account's books-a-year goal. Only BookOrbit keeps one.
+  Future<YearBookGoalResult> yearBookGoal() async => const YearBookGoalResult(YearBookGoalStatus.unsupported);
+
+  /// Sets the books-a-year goal, or clears it when [books] is null.
+  Future<YearBookGoalResult> setYearBookGoal(int? books) async =>
+      const YearBookGoalResult(YearBookGoalStatus.unsupported);
+
+  /// Whether the server keeps a title order for the account. Only BookOrbit does.
+  Future<bool> titleOrderOffered() async => false;
+  Future<TitleOrderResult> titleOrder() async => const TitleOrderResult(TitleOrderStatus.unsupported);
+  Future<TitleOrderResult> setTitleOrder(TitleOrderMode mode) async =>
+      const TitleOrderResult(TitleOrderStatus.unsupported);
 
   /// The account's achievements. Only BookOrbit has them.
   Future<AchievementCatalogue?> achievements({bool fresh = false}) async => null;
@@ -1380,6 +1466,15 @@ class ApiService {
     return serverVersionAtLeast(_serverVersions[origin], 2, 22);
   }
 
+  /// Whether this is an Audiobookshelf server with the batch episode delete
+  /// route (added in v2.39.0). False while the version is unknown.
+  bool get hasBatchEpisodeDelete {
+    if (isBookOrbit) return false;
+    final origin = _originOf(_cleanBaseUrl);
+    if (origin == null) return false;
+    return serverVersionAtLeast(_serverVersions[origin], 2, 39);
+  }
+
   /// Get all libraries.
   Future<List<dynamic>> getLibraries() async {
     try {
@@ -1509,6 +1604,15 @@ class ApiService {
     final data = await getLibraryItems(libraryId, filter: 'issues', limit: 1);
     return data?['total'] as int? ?? 0;
   }
+
+  /// An episode's own picture, when the server keeps one apart from its
+  /// show's cover.
+  String? episodeCoverUrl(String showId, String episodeId) => null;
+
+  /// The episode's own picture when it has one, else its show's cover.
+  String coverForEpisode(String showId, String? episodeId, {int? width = 400}) =>
+      (episodeId == null || episodeId.isEmpty ? null : episodeCoverUrl(showId, episodeId)) ??
+      getCoverUrl(showId, width: width);
 
   /// Build a cover image URL for a library item.
   /// [coverSlot] picks BookOrbit's 'audio' (square) or 'ebook' (portrait)
@@ -2909,6 +3013,14 @@ class ApiService {
   /// re-reading status of its own. False when it has none or did not take it.
   Future<bool> startReread(String itemId) async => false;
 
+  /// Whether a read can be merged with the one before it, on a server that
+  /// keeps a book's reads apart.
+  Future<bool> canMergeReads() async => false;
+
+  /// Makes a read and the one before it a single read. False when the server
+  /// has no such thing or did not take it.
+  Future<bool> mergeReadWithPrevious(String itemId, int attemptId, int previousAttemptId) async => false;
+
   /// Update media progress directly (for offline sync).
   /// PATCH /api/me/progress/:id
   /// [isFinished] null = leave the finished flag out of the body. The server
@@ -2964,12 +3076,18 @@ class ApiService {
   /// answer. A 404 means the server has no such book, so retrying is pointless.
   int? lastEbookProgressStatus;
 
+  /// True when the last [updateEbookProgress] was refused for good: no such
+  /// book (404), or this account can't open it (403 with the server's own
+  /// no-access text, so a 403 from a proxy in front still gets retried).
+  bool lastEbookProgressRefused = false;
+
   Future<bool> updateEbookProgress(
     String itemId, {
     required String ebookLocation,
     required double ebookProgress,
   }) async {
     lastEbookProgressStatus = null;
+    lastEbookProgressRefused = false;
     try {
       final body = jsonEncode({
         'ebookLocation': ebookLocation,
@@ -2991,6 +3109,8 @@ class ApiService {
       ).timeout(const Duration(seconds: 10));
       debugPrint('[API] updateEbookProgress response: ${resp.statusCode} ${resp.body}');
       lastEbookProgressStatus = resp.statusCode;
+      lastEbookProgressRefused = resp.statusCode == 404 ||
+          (resp.statusCode == 403 && resp.body.contains('does not have access'));
       return resp.statusCode >= 200 && resp.statusCode < 300;
     } catch (e) {
       debugPrint('[API] updateEbookProgress error: $e');
@@ -5126,6 +5246,34 @@ class ApiService {
       return r.statusCode;
     } catch (e) { debugPrint('deletePodcastEpisode error: $e'); }
     return 0;
+  }
+
+  /// Delete several episodes of one podcast in a single request. Only call
+  /// when [hasBatchEpisodeDelete]. [status] follows [deletePodcastEpisode];
+  /// 404 means none of the episodes were found (or the route is missing).
+  /// [removed] is the server's count on a 200, else 0.
+  Future<({int status, int removed})> deletePodcastEpisodes(
+    String podcastId,
+    List<String> episodeIds, {
+    bool hard = false,
+  }) async {
+    if (isBookOrbit || episodeIds.isEmpty) return (status: 0, removed: 0);
+    try {
+      final r = await _authPost(
+        Uri.parse('$_cleanBaseUrl/api/podcasts/episodes/batch/delete?hard=${hard ? 1 : 0}'),
+        body: jsonEncode({
+          'episodes': [
+            for (final id in episodeIds.toSet()) {'libraryItemId': podcastId, 'episodeId': id},
+          ],
+        }),
+        timeout: const Duration(seconds: 60),
+      );
+      if (r.statusCode != 200) return (status: r.statusCode, removed: 0);
+      final data = jsonDecode(r.body);
+      final removed = data is Map ? (data['removed'] as num?)?.toInt() ?? 0 : 0;
+      return (status: 200, removed: removed);
+    } catch (e) { debugPrint('deletePodcastEpisodes error: $e'); }
+    return (status: 0, removed: 0);
   }
 
   /// Delete a library item (e.g. remove a podcast show). See [deletePodcastEpisode] for status semantics.

@@ -14,7 +14,8 @@ import 'bookorbit_admin_screen.dart' show boAdminApi;
 
 /// Opened from the TV's QR code: gives the TV a sign-in of its own to this
 /// account. An API key made for it when the account can make one, or else
-/// the password, which goes to the TV and nowhere else.
+/// the password, which goes to the TV and nowhere else. A phone that is
+/// itself signed in with a key hands the TV that key.
 class SignInTvScreen extends StatefulWidget {
   final TvPairLink link;
 
@@ -36,11 +37,15 @@ class _SignInTvScreenState extends State<SignInTvScreen> {
     super.dispose();
   }
 
+  /// The key this phone is signed in with, which the TV can use as it is.
+  /// A key can't make another key on BookOrbit, and there may be no password
+  /// to type either.
+  String? _ownKey(AuthProvider auth) =>
+      auth.bookOrbitSignedInWithKey || (!auth.isBookOrbit && auth.signedInWithFixedToken) ? auth.token : null;
+
   /// Audiobookshelf admins make keys for themselves; BookOrbit lets anyone
-  /// with the permission, but not from a session that is itself a key.
-  bool _usesKey(AuthProvider auth) => auth.isBookOrbit
-      ? auth.bookOrbitCanMakeApiKeys && !auth.bookOrbitSignedInWithKey
-      : auth.isAdmin;
+  /// with the permission.
+  bool _usesKey(AuthProvider auth) => auth.isBookOrbit ? auth.bookOrbitCanMakeApiKeys : auth.isAdmin;
 
   /// A key for the TV and a way to take it back if the TV never gets it.
   Future<({String token, Future<void> Function() revoke})?> _makeKey(AuthProvider auth, AppLocalizations l) async {
@@ -95,8 +100,9 @@ class _SignInTvScreenState extends State<SignInTvScreen> {
     final auth = context.read<AuthProvider>();
     final serverUrl = auth.serverUrl;
     if (serverUrl == null) return;
-    final withKey = _usesKey(auth);
-    if (!withKey && _password.text.isEmpty) return;
+    final ownKey = _ownKey(auth);
+    final withKey = ownKey == null && _usesKey(auth);
+    if (ownKey == null && !withKey && _password.text.isEmpty) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -134,9 +140,9 @@ class _SignInTvScreenState extends State<SignInTvScreen> {
       TvSignIn(
         serverUrl: serverUrl,
         backend: auth.backend.key,
-        apiKey: key?.token,
-        username: key == null ? auth.username : null,
-        password: key == null ? _password.text : null,
+        apiKey: ownKey ?? key?.token,
+        username: ownKey == null && key == null ? auth.username : null,
+        password: ownKey == null && key == null ? _password.text : null,
         customHeaders: auth.customHeaders,
         localServerUrl: auth.localServerEnabled && auth.localServerUrl.isNotEmpty ? auth.localServerUrl : null,
         alternates: await _byNumber(serverUrl),
@@ -173,7 +179,8 @@ class _SignInTvScreenState extends State<SignInTvScreen> {
     final tt = Theme.of(context).textTheme;
     final auth = context.watch<AuthProvider>();
     final server = Uri.tryParse(auth.serverUrl ?? '')?.host ?? auth.serverUrl ?? '';
-    final withKey = _usesKey(auth);
+    final sameKey = _ownKey(auth) != null;
+    final withKey = !sameKey && _usesKey(auth);
 
     return Scaffold(
       appBar: AppBar(title: Text(l.signInTvTitle)),
@@ -191,12 +198,16 @@ class _SignInTvScreenState extends State<SignInTvScreen> {
             const SizedBox(height: 12),
             if (!_done) ...[
               Text(
-                withKey ? l.signInTvKeyNote : l.signInTvPasswordNote,
+                sameKey
+                    ? l.signInTvSameKeyNote
+                    : withKey
+                        ? l.signInTvKeyNote
+                        : l.signInTvPasswordNote,
                 textAlign: TextAlign.center,
                 style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
               ),
               const SizedBox(height: 24),
-              if (!withKey) ...[
+              if (!withKey && !sameKey) ...[
                 TextField(
                   controller: _password,
                   obscureText: true,
@@ -213,7 +224,7 @@ class _SignInTvScreenState extends State<SignInTvScreen> {
                 const SizedBox(height: 16),
               ],
               FilledButton(
-                onPressed: _busy || (!withKey && _password.text.isEmpty) ? null : _send,
+                onPressed: _busy || (!withKey && !sameKey && _password.text.isEmpty) ? null : _send,
                 child: _busy
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                     : Text(l.signInTvButton),

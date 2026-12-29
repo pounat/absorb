@@ -6,6 +6,7 @@ import '../services/window_backdrop.dart';
 import '../utils/desktop_workspace.dart';
 import 'desktop_wheel_scroll_region.dart';
 import 'glass_look.dart';
+import 'reduce_motion.dart';
 import 'tonal_book_theme.dart';
 
 /// Opens a bottom sheet. It is [showModalBottomSheet] with the same options,
@@ -43,10 +44,13 @@ Future<T?> showAppSheet<T>({
   AnimationStyle? sheetAnimationStyle,
   bool glass = false,
 }) {
-  final motion = sheetAnimationStyle ??
-      (glassLook && transitionAnimationController == null && !MediaQuery.disableAnimationsOf(context)
-          ? glassSheetMotion
-          : null);
+  final motion = MediaQuery.disableAnimationsOf(context)
+      ? AnimationStyle.noAnimation
+      : pacedStyle(
+          sheetAnimationStyle ?? (glassLook && transitionAnimationController == null ? glassSheetMotion : null),
+          enter: const Duration(milliseconds: 250),
+          exit: const Duration(milliseconds: 200),
+        );
   final solid = backgroundColor == null || backgroundColor.a > 0;
   // Opened from a player card under the Tonal background, the sheet wears
   // that card's book color, which is not always the playing book's.
@@ -582,6 +586,7 @@ Future<T?> showDesktopModalDialog<T>({
       context: context,
       useRootNavigator: true,
       barrierDismissible: isDismissible,
+      animationStyle: MediaQuery.disableAnimationsOf(context) ? AnimationStyle.noAnimation : null,
       barrierColor: Colors.transparent,
       builder: (dialogContext) => PopupCover.wrap(cover, DesktopWheelScrollRegion(
         child: Stack(
@@ -613,6 +618,7 @@ Future<T?> showDesktopModalDialog<T>({
     context: context,
     useRootNavigator: true,
     barrierDismissible: isDismissible,
+    animationStyle: MediaQuery.disableAnimationsOf(context) ? AnimationStyle.noAnimation : null,
     barrierColor: frosted ? Colors.black.withValues(alpha: 0.3) : null,
     builder: (dialogContext) => PopupCover.wrap(cover, DesktopWheelScrollRegion(
       child: Stack(
@@ -744,6 +750,7 @@ class _DesktopDialogBodyState extends State<_DesktopDialogBody> {
       child: IconButton(
         key: const ValueKey('desktop-dialog-close-button'),
         visualDensity: VisualDensity.compact,
+        tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
         icon: Icon(
           Icons.close_rounded,
           size: 20,

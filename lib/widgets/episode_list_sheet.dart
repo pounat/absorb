@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'expressive.dart';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'overlay_toast.dart';
 import 'book_details_card.dart';
@@ -8,9 +7,6 @@ import 'absorb_placement.dart';
 import 'swipe_action.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
-    show ImageRenderMethodForWeb;
 import '../l10n/app_localizations.dart';
 import '../services/wording.dart';
 import '../providers/library_provider.dart';
@@ -27,10 +23,13 @@ import 'html_description.dart';
 import 'stackable_sheet.dart';
 import 'episode_row.dart';
 import 'action_pill.dart';
+import 'grow_in.dart';
 import 'book_detail_sheet.dart' show showItemFullCover;
 import '../utils/phone_sideways.dart';
 import 'adaptive_modal.dart';
 import 'tints.dart';
+import 'podcast_sheet_look.dart';
+import 'tonal_book_theme.dart';
 export 'episode_detail_sheet.dart';
 
 /// Bottom sheet that shows a podcast's episode list.
@@ -70,11 +69,13 @@ class EpisodeListSheet extends StatefulWidget {
       useSafeArea: true,
       initialChildSize: 0.85,
       maxChildSize: 0.95,
-      builder: (_, scrollController) => EpisodeListSheet._(
-        podcastItem: podcastItem,
-        scrollController: scrollController,
-        sourcePlaylistId: sourcePlaylistId,
-        sourcePlaylistEpisodeId: sourcePlaylistEpisodeId,
+      builder: (_, scrollController) => TonalBookTheme(
+        child: EpisodeListSheet._(
+          podcastItem: podcastItem,
+          scrollController: scrollController,
+          sourcePlaylistId: sourcePlaylistId,
+          sourcePlaylistEpisodeId: sourcePlaylistEpisodeId,
+        ),
       ),
     );
   }
@@ -135,6 +136,16 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
     _loadAutoDownloadState();
     _loadNewEpisodePosition();
     SocketService().addItemUpdatedListener(_onSocketItemUpdated);
+  }
+
+  bool _tinted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_tinted) return;
+    _tinted = true;
+    tintPodcastSheet(context, _coverUrl, context.read<LibraryProvider>().mediaHeaders);
   }
 
   @override
@@ -427,7 +438,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 8),
+            if (!ModalSurface.isDesktopOf(ctx)) Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 8),
               decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)))),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -559,7 +570,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
     final episodeId = episode['id'] as String? ?? '';
     final episodeTitle = episode['title'] as String? ?? l.episodeListEpisodeFallback;
     final duration = (episode['duration'] as num?)?.toDouble() ?? 0;
-    final coverUrl = api.getCoverUrl(_itemId);
+    final coverUrl = api.coverForEpisode(_itemId, episodeId);
 
     final chapters = episode['chapters'] as List<dynamic>? ?? [];
 
@@ -622,7 +633,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
     final l = AppLocalizations.of(context)!;
     final episodeId = episode['id'] as String? ?? '';
     final episodeTitle = episode['title'] as String? ?? l.episodeListEpisodeFallback;
-    final coverUrl = api.getCoverUrl(_itemId);
+    final coverUrl = api.coverForEpisode(_itemId, episodeId);
 
     final error = await DownloadService().downloadItem(
       api: api,
@@ -683,7 +694,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
         itemId: key,
         title: ep['title'] as String? ?? episodeFallback,
         author: _title,
-        coverUrl: api.getCoverUrl(_itemId),
+        coverUrl: api.coverForEpisode(_itemId, episodeId),
         episodeId: episodeId,
         libraryId: context.read<LibraryProvider>().selectedLibraryId,
       );
@@ -722,7 +733,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
 
   void _showPodcastMoreSheet(ColorScheme cs, bool allDownloaded, int downloaded) {
     final l = AppLocalizations.of(context)!;
-    final isAdmin = context.read<AuthProvider>().isAdmin;
+    final isAdmin = context.read<AuthProvider>().canManagePodcasts;
     showAdaptiveActionMenu(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
@@ -734,7 +745,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
+              if (!ModalSurface.isDesktopOf(ctx)) Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)))),
               ActionPillGrid(items: [
                 if (!AppPlatform.lacksDownloads && !allDownloaded)
@@ -796,7 +807,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 8),
+            if (!ModalSurface.isDesktopOf(ctx)) Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 8),
               decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2)))),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -857,30 +868,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
         borderRadius: sheetCorners(context),
       ),
       child: Stack(children: [
-        // Blurred cover background
-        if (coverUrl != null)
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: CachedNetworkImage(imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet, 
-                imageUrl: coverUrl, fit: BoxFit.cover,
-                httpHeaders: lib.mediaHeaders,
-                imageBuilder: (_, p) => ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 50, sigmaY: 50, tileMode: TileMode.decal),
-                  child: Image(image: p, fit: BoxFit.cover)),
-                placeholder: (_, __) => const SizedBox(),
-                errorWidget: (_, __, ___) => const SizedBox(),
-              ),
-            ),
-          ),
-        // Gradient overlay
-        Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
-          begin: Alignment.topCenter, end: Alignment.bottomCenter,
-          colors: [
-            sheetFill(context, Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.6), keep: 0.4),
-            sheetFill(context, Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.85), keep: 0.4),
-            sheetFill(context, Theme.of(context).scaffoldBackgroundColor, keep: 0.4),
-          ],
-        )))),
+        ...podcastSheetBackground(context, coverUrl, lib.mediaHeaders),
         // Content
         Column(children: [
           SheetHandle(child: Center(child: Container(width: 40, height: 4,
@@ -1146,8 +1134,9 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
           ])),
 
           // ── Batch action bar ──
-          if (_selectMode && _selectedEpisodeIds.isNotEmpty)
-            Container(
+          GrowIn(
+            show: _selectMode && _selectedEpisodeIds.isNotEmpty,
+            child: Container(
               padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + MediaQuery.of(context).viewPadding.bottom),
               decoration: BoxDecoration(
                 color: cs.surfaceContainer,
@@ -1160,7 +1149,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
                       Expanded(child: FilledButton.tonalIcon(
                         onPressed: () => _batchMarkFinished(true),
                         icon: const Icon(Icons.check_circle_rounded, size: 18),
-                        label: Text(l.markFinished),
+                        label: Text(Wording.of(context).fullyAbsorbAction),
                         style: FilledButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                         ),
@@ -1176,6 +1165,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
                       )),
                     ]),
             ),
+          ),
         ]),
       ]),
     );

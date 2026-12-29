@@ -17,6 +17,7 @@ import '../services/api_service.dart';
 import '../services/download_service.dart';
 import '../services/ebook_cache.dart';
 import '../services/image_epub.dart';
+import '../services/player_settings.dart';
 import '../services/progress_sync_service.dart';
 import '../services/scoped_prefs.dart';
 import '../services/ebook_annotation_service.dart';
@@ -24,6 +25,7 @@ import '../services/volume_key_service.dart';
 import 'ebook_router.dart' show ebookExt;
 import 'overlay_toast.dart';
 import 'adaptive_modal.dart';
+import 'reader_dock.dart';
 import '../utils/app_platform.dart';
 import '../services/narration_service.dart';
 
@@ -154,8 +156,9 @@ class _ComicReaderViewState extends State<ComicReaderView> with WidgetsBindingOb
 
   int _page = 1;
   bool _rtl = false;
-  bool _showControls = true;
+  bool _showControls = AppPlatform.isTv;
   double? _scrubPage;
+  bool _opening = false;
 
   DateTime _lastSync = DateTime.fromMillisecondsSinceEpoch(0);
   int _lastSyncedPage = -1;
@@ -174,8 +177,16 @@ class _ComicReaderViewState extends State<ComicReaderView> with WidgetsBindingOb
     ScopedPrefs.getBool(_directionKey).then((v) {
       if (mounted && v != null) setState(() => _rtl = v);
     });
-    _open();
     _volumeNav.attach();
+  }
+
+  // Opening reads the app's words, which initState is too early for.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_opening) return;
+    _opening = true;
+    _open();
   }
 
   @override
@@ -569,6 +580,7 @@ class _ComicReaderViewState extends State<ComicReaderView> with WidgetsBindingOb
     if (c == null || pages == null) return;
     final target = (_page - 1 + delta).clamp(0, pages.count - 1);
     if (target == _page - 1) return;
+    if (PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context)) return c.jumpToPage(target);
     c.animateToPage(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
   }
 
@@ -649,6 +661,12 @@ class _ComicReaderViewState extends State<ComicReaderView> with WidgetsBindingOb
             onTap: _onPageTap,
           ),
         ),
+        if (!AppPlatform.isTv) ...[
+          Positioned(top: 0, left: 0, right: 0, child: _topBar(l, pages.count, shownPage)),
+          Positioned(left: 0, right: 0, bottom: 0, child: _controls(l, pages.count, controller)),
+        ],
+        // On a TV the controls stay bars along the edges for the remote.
+        if (AppPlatform.isTv)
         Positioned(
           top: 0,
           left: 0,
@@ -688,6 +706,7 @@ class _ComicReaderViewState extends State<ComicReaderView> with WidgetsBindingOb
             ]),
           ),
         ),
+        if (AppPlatform.isTv)
         Positioned(
           left: 0,
           right: 0,
@@ -696,55 +715,92 @@ class _ComicReaderViewState extends State<ComicReaderView> with WidgetsBindingOb
             top: false,
             child: Row(children: [
               Text('$shownPage / ${pages.count}', style: tt.bodySmall?.copyWith(color: Colors.white70)),
-              Expanded(
-                child: pages.count > 1
-                    ? Directionality(
-                        textDirection: _rtl ? TextDirection.rtl : TextDirection.ltr,
-                        child: Slider(
-                          min: 1,
-                          max: pages.count.toDouble(),
-                          divisions: pages.count - 1,
-                          value: (_scrubPage ?? _page.toDouble()).clamp(1, pages.count.toDouble()),
-                          onChanged: (v) => setState(() => _scrubPage = v),
-                          onChangeEnd: (v) {
-                            setState(() => _scrubPage = null);
-                            controller.jumpToPage(v.round() - 1);
-                          },
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
+              Expanded(child: _slider(pages.count, controller) ?? const SizedBox.shrink()),
             ]),
           ),
         ),
       ]);
     }
-    return Scaffold(backgroundColor: Colors.black, body: body);
+    final page = Scaffold(backgroundColor: Colors.black, body: body);
+    return AppPlatform.isTv ? page : ReaderEscapeCloses(child: page);
   }
 
-  Widget _bar({required bool top, required Widget child}) => AnimatedOpacity(
-        opacity: _showControls ? 1 : 0,
-        duration: const Duration(milliseconds: 200),
-        child: IgnorePointer(
-          ignoring: !_showControls,
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: top ? Alignment.topCenter : Alignment.bottomCenter,
-                end: top ? Alignment.bottomCenter : Alignment.topCenter,
-                colors: [Colors.black.withValues(alpha: 0.85), Colors.black.withValues(alpha: 0)],
-              ),
-            ),
-            child: SafeArea(
-              top: top,
-              bottom: !top,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: top ? 4 : 16, vertical: top ? 4 : 8),
-                child: child,
-              ),
-            ),
-          ),
+  // The E-ink accent is black, lost on these dark bars.
+  Color get _accent => PlayerSettings.einkMode ? Colors.white : Theme.of(context).colorScheme.primary;
+
+  Widget? _slider(int count, PageController controller) {
+    if (count <= 1) return null;
+    return Directionality(
+      textDirection: _rtl ? TextDirection.rtl : TextDirection.ltr,
+      child: Slider(
+        activeColor: PlayerSettings.einkMode ? Colors.white : null,
+        inactiveColor: PlayerSettings.einkMode ? Colors.white54 : null,
+        min: 1,
+        max: count.toDouble(),
+        divisions: count - 1,
+        value: (_scrubPage ?? _page.toDouble()).clamp(1, count.toDouble()),
+        onChanged: (v) => setState(() => _scrubPage = v),
+        onChangeEnd: (v) {
+          setState(() => _scrubPage = null);
+          controller.jumpToPage(v.round() - 1);
+        },
+      ),
+    );
+  }
+
+  Widget _topBar(AppLocalizations l, int count, int shownPage) {
+    final marked = _bookmarksOn(_page).isNotEmpty;
+    return ReaderTopBar(
+      shown: _showControls,
+      bg: Colors.black,
+      fg: Colors.white,
+      accent: _accent,
+      title: widget.title,
+      onClose: () => Navigator.pop(context),
+      progress: shownPage / count,
+      place: '$shownPage / $count',
+      actions: [
+        ReaderTopBar.button(
+          icon: marked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+          tooltip: l.addBookmark,
+          onPressed: _toggleBookmark,
+          color: marked ? _accent : Colors.white,
         ),
+      ],
+    );
+  }
+
+  Widget _controls(AppLocalizations l, int count, PageController controller) => ReaderControls(
+        shown: _showControls,
+        bg: Colors.black,
+        fg: Colors.white,
+        onHide: () => setState(() => _showControls = false),
+        top: _slider(count, controller),
+        tools: [
+          ReaderPanelTool(
+            icon: Icons.bookmarks_outlined,
+            label: l.bookmarks,
+            onTap: _showBookmarks,
+            fg: Colors.white,
+            accent: _accent,
+          ),
+          ReaderPanelTool(
+            icon: _rtl ? Icons.format_textdirection_r_to_l_rounded : Icons.format_textdirection_l_to_r_rounded,
+            label: l.readerDirection,
+            onTap: _showSettings,
+            fg: Colors.white,
+            accent: _accent,
+          ),
+        ],
+      );
+
+  Widget _bar({required bool top, required Widget child}) => ReaderEdgeBar(
+        top: top,
+        shown: _showControls,
+        bg: Colors.black.withValues(alpha: 0.85),
+        fg: Colors.white,
+        padding: EdgeInsets.symmetric(horizontal: top ? 4 : 16, vertical: top ? 4 : 8),
+        child: child,
       );
 }
 

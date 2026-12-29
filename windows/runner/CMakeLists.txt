@@ -13,6 +13,7 @@ add_executable(${BINARY_NAME} WIN32
   "media_controls_channel.cpp"
   "full_screen_channel.cpp"
   "mini_window_channel.cpp"
+  "startup_channel.cpp"
   "utils.cpp"
   "win32_window.cpp"
   "window_backdrop_channel.cpp"
@@ -32,6 +33,16 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_MAJOR=${FLUTT
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_MINOR=${FLUTTER_VERSION_MINOR}")
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_PATCH=${FLUTTER_VERSION_PATCH}")
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_BUILD=${FLUTTER_VERSION_BUILD}")
+
+# A dev build (--dart-define=DEV_BUILD=true) is its own app, "Absorb Dev",
+# with its own icon, settings and window position, so it installs beside the
+# released one. The Flutter tool hands the defines over base64 encoded; this
+# is DEV_BUILD=true.
+file(READ "${FLUTTER_MANAGED_DIR}/ephemeral/generated_config.cmake" ABSORB_FLUTTER_CONFIG)
+string(FIND "${ABSORB_FLUTTER_CONFIG}" "REVWX0JVSUxEPXRydWU=" ABSORB_DEV_AT)
+if(NOT ABSORB_DEV_AT EQUAL -1)
+  target_compile_definitions(${BINARY_NAME} PRIVATE "ABSORB_DEV")
+endif()
 
 # Disable Windows macros that collide with C++ standard library functions.
 target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")

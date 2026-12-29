@@ -3,7 +3,8 @@ name: Android Release
 # Mirrors the `android-release` workflow in codemagic.yaml. Triggered manually
 # via `gh workflow run android-release.yml` or the Actions UI. Builds the
 # github-flavor APK and the playstore-flavor AAB, renames them with the pubspec
-# version, and uploads both to the GitHub draft release for that version.
+# version, and uploads the APK to the GitHub draft release for that version.
+# The AAB stays with the run.
 #
 # Signing: GitHub Actions can't use Codemagic's managed keystore, so the upload
 # keystore is stored as a base64 secret (ANDROID_KEYSTORE_BASE64) and decoded
@@ -111,7 +112,17 @@ jobs:
           AAB_SRC=$(ls build/app/outputs/bundle/playstoreRelease/*.aab | head -1)
           mv "$AAB_SRC" "build/app/outputs/bundle/playstoreRelease/${FNAME}.aab"
 
-      - name: Upload APK + AAB to GitHub draft release
+      # Nobody can install a Play bundle, so it stays off the release page.
+      # It is kept with this run for 30 days, to upload to Play by hand.
+      - name: Keep the Play bundle with this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-play-bundle
+          path: build/app/outputs/bundle/playstoreRelease/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload APK to GitHub draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION_TAG: ${{ steps.version.outputs.tag }}
@@ -120,7 +131,6 @@ jobs:
           shopt -s nullglob
           UNIVERSAL=(build/app/outputs/apk/github/release/*-universal*.apk)
           ALL_APKS=(build/app/outputs/apk/github/release/*.apk)
-          AAB=(build/app/outputs/bundle/playstoreRelease/*.aab)
           [ "${#UNIVERSAL[@]}" -eq 1 ] || { echo "Universal APK missing"; exit 1; }
           if gh release view "$VERSION_TAG" &>/dev/null; then
             gh release upload "$VERSION_TAG" "${UNIVERSAL[0]}" --clobber
@@ -132,9 +142,6 @@ jobs:
           for apk in "${ALL_APKS[@]}"; do
             [ "$apk" = "${UNIVERSAL[0]}" ] && continue
             gh release upload "$VERSION_TAG" "$apk" --clobber
-          done
-          for aab in "${AAB[@]}"; do
-            gh release upload "$VERSION_TAG" "$aab" --clobber
           done
 
       - name: Notify Discord (build finished)

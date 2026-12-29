@@ -2,12 +2,17 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/player_settings.dart';
+import '../utils/desktop_workspace.dart';
+import '../utils/phone_sideways.dart';
 import '../utils/reader_frame_stub.dart' if (dart.library.js_interop) '../utils/reader_frame_web.dart';
 import '../utils/haptics.dart';
+import 'tints.dart';
+import 'reduce_motion.dart';
 
 /// A panel floating over the book, in the page's own colors a step off the
 /// page, like the app's floating tabs. E-ink gets a plain outlined box.
@@ -144,7 +149,7 @@ class _ReaderDockState extends State<ReaderDock> {
   @override
   Widget build(BuildContext context) {
     final still = PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context);
-    final time = still ? Duration.zero : const Duration(milliseconds: 280);
+    final time = still ? Duration.zero : paced(const Duration(milliseconds: 280));
     final hidden = widget.mode == ReaderDockMode.hidden;
     final sideways = _shown == ReaderDockMode.pill;
     // The panel gives a little under the finger without going along with it.
@@ -181,7 +186,7 @@ class _ReaderDockState extends State<ReaderDock> {
             excluding: hidden,
             child: AnimatedOpacity(
               opacity: hidden ? 0 : 1,
-              duration: still ? Duration.zero : const Duration(milliseconds: 200),
+              duration: still ? Duration.zero : paced(const Duration(milliseconds: 200)),
               child: AnimatedAlign(
                 duration: time,
                 curve: Curves.easeOutCubic,
@@ -286,7 +291,7 @@ class ReaderPill extends StatelessWidget {
     final backWidth = maxWidth - playWidth - _edge * 2 - 4;
     return TweenAnimationBuilder<double>(
       tween: Tween(end: away ? 1 : 0),
-      duration: still ? Duration.zero : const Duration(milliseconds: 420),
+      duration: still ? Duration.zero : paced(const Duration(milliseconds: 420)),
       curve: Curves.easeInOutCubic,
       builder: (context, t, _) {
         // The old buttons are out of the way before the new one shows.
@@ -478,19 +483,439 @@ class _ReaderSwipeHintState extends State<ReaderSwipeHint> with TickerProviderSt
 class ReaderPopIn extends StatelessWidget {
   final Widget? child;
 
-  const ReaderPopIn({super.key, required this.child});
+  /// The point it grows out of.
+  final Alignment alignment;
+
+  const ReaderPopIn({super.key, required this.child, this.alignment = Alignment.center});
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
         duration: PlayerSettings.einkMode || MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
-            : const Duration(milliseconds: 220),
+            : paced(const Duration(milliseconds: 220)),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
         transitionBuilder: (w, animation) => FadeTransition(
           opacity: animation,
-          child: ScaleTransition(scale: Tween(begin: 0.85, end: 1.0).animate(animation), child: w),
+          child: ScaleTransition(
+              scale: Tween(begin: 0.85, end: 1.0).animate(animation), alignment: alignment, child: w),
         ),
+        child: child,
+      );
+}
+
+/// A bar along the top or bottom edge of a reader that has no panels of its
+/// own: it comes and goes with the controls and fades into the page. E-ink
+/// gets a solid bar closed off by a line, there and gone at once.
+class ReaderEdgeBar extends StatelessWidget {
+  final bool top;
+  final bool shown;
+
+  /// The bar at the edge of the screen, and what is drawn on it.
+  final Color bg;
+  final Color fg;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+
+  const ReaderEdgeBar({
+    super.key,
+    required this.top,
+    required this.shown,
+    required this.bg,
+    required this.fg,
+    required this.padding,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final eink = PlayerSettings.einkMode;
+    final line = BorderSide(color: fg.withValues(alpha: 0.8));
+    return AnimatedOpacity(
+      opacity: shown ? 1 : 0,
+      duration: eink || MediaQuery.disableAnimationsOf(context) ? Duration.zero : paced(const Duration(milliseconds: 200)),
+      child: IgnorePointer(
+        ignoring: !shown,
+        child: DecoratedBox(
+          decoration: eink
+              ? BoxDecoration(
+                  color: bg.withValues(alpha: 1),
+                  border: top ? Border(bottom: line) : Border(top: line),
+                )
+              : BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: top ? Alignment.topCenter : Alignment.bottomCenter,
+                    end: top ? Alignment.bottomCenter : Alignment.topCenter,
+                    colors: [bg, bg.withValues(alpha: 0)],
+                  ),
+                ),
+          child: SafeArea(top: top, bottom: !top, child: Padding(padding: padding, child: child)),
+        ),
+      ),
+    );
+  }
+}
+
+/// The top of a reader with no narration, in the same panel as the EPUB
+/// reader's: the book, the buttons that belong up there, and how far in.
+/// It comes and goes with the controls.
+class ReaderTopBar extends StatelessWidget {
+  final bool shown;
+  final Color bg;
+  final Color fg;
+  final Color accent;
+  final String title;
+  final VoidCallback onClose;
+
+  /// Built with [ReaderTopBar.button].
+  final List<Widget> actions;
+  final double progress;
+
+  /// Under the line: where you are, the part you are in, and the percent.
+  final String? place;
+  final String? section;
+  final String? percent;
+
+  const ReaderTopBar({
+    super.key,
+    required this.shown,
+    required this.bg,
+    required this.fg,
+    required this.accent,
+    required this.title,
+    required this.onClose,
+    required this.progress,
+    this.actions = const [],
+    this.place,
+    this.section,
+    this.percent,
+  });
+
+  static Widget button({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+    required Color color,
+  }) =>
+      SizedBox(
+        width: 40,
+        height: 36,
+        child: IconButton(
+          padding: EdgeInsets.zero,
+          iconSize: 22,
+          tooltip: tooltip,
+          icon: Icon(icon, color: color),
+          onPressed: onPressed,
+        ),
+      );
+
+  Widget _details({required bool end}) {
+    final style = TextStyle(color: fg.withValues(alpha: 0.87), fontSize: 14, fontWeight: FontWeight.w500);
+    final middle = Padding(
+      padding: EdgeInsets.symmetric(horizontal: end ? 14 : 8),
+      child: Text(section ?? '', textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+    );
+    return Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+      if (place != null) Text(place!, style: style),
+      end ? Flexible(child: middle) : Expanded(child: middle),
+      if (percent != null) Text(percent!, style: style),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // A wide window keeps the page in view around the panel.
+    final wide = isDesktopWorkspace(context);
+    final eink = PlayerSettings.einkMode;
+    // Turned sideways the place in the book goes up beside the title.
+    final oneLine = PhoneSideways.of(context);
+    final content = Padding(
+      padding: EdgeInsets.fromLTRB(8, oneLine ? 2 : 4, 8, oneLine ? 6 : 8),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          button(
+            icon: Icons.arrow_back_rounded,
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: onClose,
+            color: fg,
+          ),
+          if (oneLine) const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: oneLine ? TextAlign.start : TextAlign.center,
+              style: TextStyle(color: fg, fontWeight: FontWeight.w600, fontSize: 16),
+            ),
+          ),
+          if (oneLine) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: _details(end: true))),
+          ...actions,
+          // Keeps the title in the middle.
+          if (!oneLine && actions.isEmpty) const SizedBox(width: 40),
+        ]),
+        SizedBox(height: oneLine ? 4 : 6),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Column(children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: LinearProgressIndicator(
+                value: progress.clamp(0.0, 1.0),
+                minHeight: 3,
+                backgroundColor: fg.withValues(alpha: 0.1),
+                valueColor: AlwaysStoppedAnimation(accent),
+              ),
+            ),
+            if (!oneLine) ...[const SizedBox(height: 4), _details(end: false)],
+          ]),
+        ),
+      ]),
+    );
+    return AnimatedOpacity(
+      opacity: shown ? 1 : 0,
+      duration: eink || MediaQuery.disableAnimationsOf(context) ? Duration.zero : paced(const Duration(milliseconds: 200)),
+      child: IgnorePointer(
+        ignoring: !shown,
+        child: ExcludeFocus(
+          excluding: !shown,
+          child: ExcludeSemantics(
+            excluding: !shown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  color: wide ? null : bg,
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+                      child: Center(
+                        heightFactor: 1,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: oneLine ? ReaderControls.sidewaysWidth : 720),
+                          child: ReaderPanel(
+                            bg: bg,
+                            fg: fg,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                              child: content,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (!eink && !wide)
+                  IgnorePointer(
+                    child: Container(
+                      height: 14,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [bg, bg.withValues(alpha: 0)],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The bottom panel of a reader with no narration: away while reading, and
+/// every control at once on a tap in the middle of the page. A drag down
+/// puts it away too.
+class ReaderControls extends StatelessWidget {
+  final bool shown;
+  final Color bg;
+  final Color fg;
+  final VoidCallback onHide;
+
+  /// A row above the tools, such as a page slider.
+  final Widget? top;
+
+  /// Built with [ReaderPanelTool].
+  final List<Widget> tools;
+
+  const ReaderControls({
+    super.key,
+    required this.shown,
+    required this.bg,
+    required this.fg,
+    required this.onHide,
+    this.top,
+    this.tools = const [],
+  });
+
+  static const sidewaysWidth = 860.0;
+
+  /// Whether there is anything to show.
+  bool get hasControls => top != null || tools.isNotEmpty;
+
+  Widget _controls(BuildContext context, bool sideways) {
+    final top = this.top;
+    if (sideways && top != null) {
+      // Turned sideways a phone has width to spare and no height.
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Row(children: [
+          Expanded(child: top),
+          for (final t in tools) SizedBox(width: 76, child: t),
+        ]),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ?top,
+        if (tools.isNotEmpty)
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final t in tools) Expanded(child: t),
+          ]),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sideways = PhoneSideways.of(context);
+    final eink = PlayerSettings.einkMode;
+    final open = shown && hasControls;
+    // Solid behind the panel on a phone, so the page does not show around
+    // it. A wide window has room to keep the page in view.
+    final backed = open && !isDesktopWorkspace(context);
+    return Stack(children: [
+      Positioned.fill(
+        child: IgnorePointer(
+          child: AnimatedOpacity(
+            opacity: backed ? 1 : 0,
+            duration: eink || MediaQuery.disableAnimationsOf(context) ? Duration.zero : paced(const Duration(milliseconds: 200)),
+            child: DecoratedBox(
+              decoration: eink
+                  ? BoxDecoration(color: bg)
+                  : BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [bg, bg, bg.withValues(alpha: 0)],
+                        stops: const [0, 0.88, 1],
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ),
+      Padding(
+        padding: EdgeInsets.only(top: open ? (sideways ? 12 : 20) : 0),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: ReaderDock.gap),
+            child: ReaderDock(
+              mode: open ? ReaderDockMode.full : ReaderDockMode.hidden,
+              bg: bg,
+              fg: fg,
+              wave: (_) => const SizedBox.shrink(),
+              pill: (_, _) => const SizedBox.shrink(),
+              full: (context) => _controls(context, sideways),
+              fullWidth: sideways ? sidewaysWidth : 520,
+              onWaveTap: () {},
+              onResize: (up) {
+                if (!up) onHide();
+              },
+              onSkip: (_) {},
+            ),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+/// One of a reader's tools in its bottom panel: the icon in a rounded box
+/// with its name under it, tinted while it is on.
+class ReaderPanelTool extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color fg;
+  final Color accent;
+  final bool on;
+
+  const ReaderPanelTool({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    required this.fg,
+    required this.accent,
+    this.on = false,
+  });
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: on,
+        label: label,
+        excludeSemantics: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                width: 52,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: on ? accent.withValues(alpha: Tints.strong) : null,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(icon, size: 22, color: on ? accent : fg),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: on ? fg : fg.withValues(alpha: 0.62),
+                  fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Esc closes the reader from anywhere in it that does not use the key
+/// itself.
+class ReaderEscapeCloses extends StatelessWidget {
+  final Widget child;
+
+  const ReaderEscapeCloses({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Focus(
+        autofocus: true,
+        onKeyEvent: (_, event) {
+          if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.escape) {
+            return KeyEventResult.ignored;
+          }
+          unawaited(Navigator.maybePop(context));
+          return KeyEventResult.handled;
+        },
         child: child,
       );
 }

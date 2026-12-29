@@ -299,6 +299,7 @@
         <!-- Now Playing homescreen widget (4x2) -->
         <receiver
             android:name=".NowPlayingWidget"
+            android:label="@string/widget_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -311,6 +312,7 @@
         <!-- Now Playing compact widget (4x1) -->
         <receiver
             android:name=".NowPlayingWidgetCompact"
+            android:label="@string/widget_compact_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -323,6 +325,7 @@
         <!-- Now Playing tiny cover widget (1x1) -->
         <receiver
             android:name=".NowPlayingWidgetTiny"
+            android:label="@string/widget_tiny_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -332,9 +335,36 @@
                 android:resource="@xml/now_playing_widget_tiny_info" />
         </receiver>
 
+        <!-- Now playing in the player card's look, resizable -->
+        <receiver
+            android:name=".CardPlayerWidget"
+            android:label="@string/widget_card_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_card_player_info" />
+        </receiver>
+
+        <!-- The book to pick up again, resizable -->
+        <receiver
+            android:name=".ContinueWidget"
+            android:label="@string/widget_continue_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_continue_info" />
+        </receiver>
+
         <!-- Listening stats homescreen widget (4x2) -->
         <receiver
             android:name=".StatsWidget"
+            android:label="@string/widget_stats_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -343,6 +373,20 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/stats_widget_info" />
         </receiver>
+
+        <!-- The edit button on a placed Continue or Stats widget; opens the
+             options page in the app -->
+        <activity
+            android:name=".WidgetConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <!-- An app update kills playback but the widgets redraw from the
              stashed state, which still says playing - reset it on install. -->

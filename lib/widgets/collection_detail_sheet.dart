@@ -27,6 +27,7 @@ import 'swipe_action.dart';
 import '../screens/app_shell.dart';
 import '../screens/smart_scope_editor_screen.dart';
 import '../utils/local_path.dart';
+import '../utils/app_platform.dart';
 import '../utils/haptics.dart';
 import 'book_details_card.dart';
 
@@ -514,6 +515,7 @@ class _CollectionDetailSheetState extends State<CollectionDetailSheet> {
   Widget _buildEditList(ColorScheme cs, TextTheme tt, LibraryProvider lib, AppLocalizations l) {
     final items = _editItems!;
     return ReorderableListView.builder(
+      buildDefaultDragHandles: AppPlatform.reorderByHold,
       padding: const EdgeInsets.only(top: 8, bottom: 8),
       onReorderStart: (_) => Haptics.medium(),
       onReorder: (oldIndex, newIndex) {

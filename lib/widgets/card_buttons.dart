@@ -378,6 +378,26 @@ class _RingBoxPainter extends BoxPainter {
       ..strokeWidth = _width
       ..strokeCap = StrokeCap.round
       ..color = ring.color;
+    // A button wider than tall, as in the bar, has the ring around its whole
+    // pill, still starting at the top.
+    if (size.width > size.height + 0.5) {
+      final box = (offset & size).deflate(_width / 2);
+      final r = box.height / 2;
+      final pill = Path()
+        ..moveTo(box.center.dx, box.top)
+        ..lineTo(box.right - r, box.top)
+        ..arcTo(Rect.fromLTRB(box.right - 2 * r, box.top, box.right, box.bottom), -math.pi / 2, math.pi, false)
+        ..lineTo(box.left + r, box.bottom)
+        ..arcTo(Rect.fromLTRB(box.left, box.top, box.left + 2 * r, box.bottom), math.pi / 2, math.pi, false)
+        ..close();
+      if (ring.progress >= 1) {
+        canvas.drawPath(pill, paint);
+      } else {
+        final whole = pill.computeMetrics().first;
+        canvas.drawPath(whole.extractPath(0, whole.length * ring.progress), paint);
+      }
+      return;
+    }
     final rect = Rect.fromCircle(
       center: offset + size.center(Offset.zero),
       radius: math.min(size.width, size.height) / 2 - _width / 2,
@@ -523,6 +543,17 @@ class MoreMenuItem extends StatelessWidget {
   }
 }
 
+/// What a running sleep timer shows: the time left, or the chapters left.
+String sleepTimerRunningLabel(AppLocalizations l, SleepTimerService sleep) {
+  if (sleep.mode == SleepTimerMode.time) {
+    final r = sleep.timeRemaining;
+    return '${r.inMinutes.toString().padLeft(2, '0')}:${(r.inSeconds % 60).toString().padLeft(2, '0')}';
+  }
+  return l.chaptersLeftCount(sleep.chaptersRemaining);
+}
+
+const sleepTimerIcon = Icons.nightlight_round_outlined;
+
 /// Sleep button as wide card with countdown and fill bar
 class CardSleepButtonInline extends StatelessWidget {
   final Color accent;
@@ -543,22 +574,12 @@ class CardSleepButtonInline extends StatelessWidget {
         final active = isActive && sleep.isActive;
         final isTime = sleep.mode == SleepTimerMode.time;
 
-        String label;
-        if (active && isTime) {
-          final r = sleep.timeRemaining;
-          final m = r.inMinutes;
-          final s = r.inSeconds % 60;
-          label = '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-        } else if (active) {
-          label = l.chaptersLeftCount(sleep.chaptersRemaining);
-        } else {
-          label = l.timer;
-        }
+        final label = active ? sleepTimerRunningLabel(l, sleep) : l.timer;
 
         // Same height as the other buttons: icon, padding and border.
         final h = compact ? 31.0 : (large ? 50.0 : 38.0);
         final iconSz = compact ? 13.0 : (large ? 20.0 : 16.0);
-        final fontSize = compact ? 10.0 : (large ? (active && isTime ? 15.0 : 14.0) : (active && isTime ? 13.0 : 12.0));
+        final fontSize = compact ? 10.0 : (large ? (active && isTime ? 15.0 : 13.0) : (active && isTime ? 13.0 : 11.0));
         final radius = compact ? 10.0 : (large ? 14.0 : 12.0);
         // Grown into a pill by its row, there is room for the icon as well.
         final pill = ExpressiveGroupSlot.maybeOf(context)?.pill ?? false;
@@ -607,7 +628,8 @@ class CardSleepButtonInline extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: round != null ? 5 : 0),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(label, maxLines: 1, style: TextStyle(
+                        // A round button has no room for "left" at a size that reads.
+                        child: Text(round != null && !isTime ? l.chaptersShortCount(sleep.chaptersRemaining) : label, maxLines: 1, style: TextStyle(
                           color: _inkAccent(accent),
                           fontSize: round != null ? roundFont : fontSize,
                           fontWeight: FontWeight.w700,
@@ -620,7 +642,7 @@ class CardSleepButtonInline extends StatelessWidget {
                     children: [
                       Icon(Icons.nightlight_round_outlined, size: iconSz,
                         color: active ? _inkAccent(accent) : (isActive ? cs.onSurfaceVariant : cs.onSurface.withValues(alpha: _inkAlpha(0.24, 0.85)))),
-                      SizedBox(width: compact ? 4 : 8),
+                      SizedBox(width: compact ? 4 : 6),
                       Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(
                         color: active ? _inkAccent(accent) : (isActive ? cs.onSurfaceVariant : cs.onSurface.withValues(alpha: _inkAlpha(0.24, 0.85))),
                         fontSize: fontSize,
@@ -687,7 +709,7 @@ class CardDownloadButtonInline extends StatelessWidget {
         // Same height as the other buttons: icon, padding and border.
         final h = compact ? 31.0 : (large ? 50.0 : 38.0);
         final iconSz = compact ? 13.0 : (large ? 20.0 : 16.0);
-        final fontSize = compact ? 10.0 : (large ? 14.0 : 12.0);
+        final fontSize = compact ? 10.0 : (large ? 13.0 : 11.0);
         final radius = compact ? 10.0 : (large ? 14.0 : 12.0);
         // Round, a download fills a ring and a saved book has the whole one.
         final round = RoundButtonSlot.maybeOf(context) != null;
@@ -725,7 +747,7 @@ class CardDownloadButtonInline extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(icon, size: iconSz, color: color),
-                      SizedBox(width: compact ? 4 : 8),
+                      SizedBox(width: compact ? 4 : 6),
                       Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(
                         color: color, fontSize: fontSize,
                         fontWeight: downloaded || downloading ? FontWeight.w700 : FontWeight.w500,
@@ -797,11 +819,11 @@ class _CardBookmarkButtonInlineState extends State<CardBookmarkButtonInline> {
     _loadCount();
     // Then sync with server and update. The player's api is null when no book
     // is loaded (browsing a not-playing book), so fall back to the signed-in
-    // one - server bookmarks should appear either way. Episode bookmarks never
-    // go to the server, so there is nothing to wait for.
-    if (widget.episodeId != null) return;
+    // one - server bookmarks should appear either way. Episode bookmarks only
+    // reach a server on BookOrbit, where the companion keeps them.
     final api = AudioPlayerService().currentApi ??
         (mounted ? context.read<AuthProvider>().apiService : null);
+    if (widget.episodeId != null && api?.isBookOrbit != true) return;
     if (api != null) {
       await BookmarkService().syncBookmarks(widget._key, api);
       _loadCount();
@@ -819,8 +841,8 @@ class _CardBookmarkButtonInlineState extends State<CardBookmarkButtonInline> {
     final cp = widget.compact;
     final lg = widget.large;
     final active = widget.isActive || _isCasting;
-    final iconSz = cp ? 13.0 : (lg ? 22.0 : 18.0);
-    final fontSize = cp ? 10.0 : (lg ? 14.0 : 12.0);
+    final iconSz = cp ? 13.0 : (lg ? 20.0 : 16.0);
+    final fontSize = cp ? 10.0 : (lg ? 13.0 : 11.0);
     // Same height as the other buttons: it came out a little shorter when it
     // sized itself from its own icon and padding.
     final h = cp ? 31.0 : (lg ? 50.0 : 38.0);
@@ -844,7 +866,7 @@ class _CardBookmarkButtonInlineState extends State<CardBookmarkButtonInline> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(Icons.bookmark_outline_rounded, size: iconSz, color: cs.onSurfaceVariant),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(
                   color: cs.onSurfaceVariant, fontSize: fontSize, fontWeight: FontWeight.w500))),
               ],
@@ -872,7 +894,7 @@ class _CardBookmarkButtonInlineState extends State<CardBookmarkButtonInline> {
       final e = (m['end'] as num?)?.toDouble() ?? 0;
       if (pos >= s && pos < e) { chTitle = m['title'] as String?; break; }
     }
-    await BookmarkService().addBookmark(itemId: widget._key, positionSeconds: pos, title: chTitle ?? l.bookmark, api: AudioPlayerService().currentApi);
+    await BookmarkService().addBookmark(itemId: widget._key, positionSeconds: pos, title: chTitle ?? l.bookmark, api: AudioPlayerService().currentApi ?? (mounted ? context.read<AuthProvider>().apiService : null));
     _loadCount();
     if (ctx.mounted) {
       showOverlayToast(ctx, l.bookmarkAdded,
@@ -1204,9 +1226,10 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
     // background and refresh with whatever it pulled in. The player's api is
     // null when this book isn't loaded - fall back to the signed-in one.
     await _load();
-    if (widget.episodeId != null) return; // episode bookmarks stay local
     final api = AudioPlayerService().currentApi ??
         (mounted ? context.read<AuthProvider>().apiService : null);
+    // Episode bookmarks only reach a server on BookOrbit's companion.
+    if (widget.episodeId != null && api?.isBookOrbit != true) return;
     if (api != null) {
       try {
         await BookmarkService()
@@ -1592,7 +1615,7 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
     ));
     if (result != null && result['title']!.isNotEmpty) {
       final note = result['note']?.isNotEmpty == true ? result['note'] : null;
-      await BookmarkService().addBookmark(itemId: widget._key, positionSeconds: pos, title: result['title']!, note: note, api: AudioPlayerService().currentApi);
+      await BookmarkService().addBookmark(itemId: widget._key, positionSeconds: pos, title: result['title']!, note: note, api: AudioPlayerService().currentApi ?? (mounted ? context.read<AuthProvider>().apiService : null));
       _load();
     }
   }
@@ -1638,8 +1661,11 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
 // ─── MORE MENU SHEET (with edit/reorder mode) ────────────────
 
 class MoreMenuSheet extends StatefulWidget {
-  /// How many buttons the card can show: five in the bar, nine otherwise.
+  /// How many buttons the card can show: seven in the bar with More, nine
+  /// otherwise.
   final int limit;
+  // Opened from the bar, which always ends with More.
+  final bool bar;
   final List<String> overflowIds;
   final List<String> allIds;
   final int visibleCount;
@@ -1651,7 +1677,7 @@ class MoreMenuSheet extends StatefulWidget {
   // Opened from the desktop player, whose row always has icons with names
   // under them and More in it.
   final bool desktopRow;
-  const MoreMenuSheet({super.key, required this.overflowIds, required this.allIds, this.visibleCount = 4, required this.accent, required this.buildItem, required this.onReorder, this.readAlongLabel = false, this.desktopRow = false, this.limit = 9});
+  const MoreMenuSheet({super.key, required this.overflowIds, required this.allIds, this.visibleCount = 4, required this.accent, required this.buildItem, required this.onReorder, this.readAlongLabel = false, this.desktopRow = false, this.limit = 9, this.bar = false});
   @override State<MoreMenuSheet> createState() => _MoreMenuSheetState();
 }
 
@@ -1665,6 +1691,8 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
   late int _visibleCount;
   bool _iconsOnly = false;
   bool _moreInline = false;
+  // The saved setting; the bar has More whatever it says.
+  bool _moreSaved = false;
 
   @override
   void initState() {
@@ -1676,15 +1704,30 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
 
   void _loadToggles() async {
     final io = await PlayerSettings.getCardIconsOnly();
-    final mi = widget.desktopRow || await PlayerSettings.getCardMoreInline();
+    final saved = await PlayerSettings.getCardMoreInline();
+    final mi = widget.desktopRow || widget.bar || saved;
     if (mounted) setState(() {
-      _iconsOnly = io; _moreInline = mi;
-      if (mi && !_order.contains('_more')) {
+      _iconsOnly = io; _moreInline = mi; _moreSaved = saved;
+      if (widget.bar) {
+        _moreLastShown();
+      } else if (mi && !_order.contains('_more')) {
         final insertAt = (_visibleCount >= widget.limit ? widget.limit - 1 : _visibleCount).clamp(0, _order.length);
         _order.insert(insertAt, '_more');
         _visibleCount = (_visibleCount < widget.limit ? _visibleCount + 1 : widget.limit);
       }
     });
+  }
+
+  /// The bar always ends with More, so it is the last one shown here too.
+  void _moreLastShown() {
+    final at = _order.indexOf('_more');
+    if (at >= 0) {
+      _order.removeAt(at);
+      if (at < _visibleCount) _visibleCount--;
+    }
+    _visibleCount = _visibleCount.clamp(1, math.min(widget.limit - 1, _order.length));
+    _order.insert(_visibleCount, '_more');
+    _visibleCount++;
   }
 
   @override
@@ -1717,14 +1760,14 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                     child: RemoteTap(
                       onTap: () => setState(() => _editing = true),
                       child: Padding(
-                        padding: const EdgeInsets.all(8),
+                        padding: const EdgeInsets.all(12),
                         child: Icon(Icons.edit_rounded, size: 18, color: cs.onSurface.withValues(alpha: 0.5)),
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 6),
               // Overflow actions as a responsive pill grid (matches the book
               // menu): 3 across normally, 2 on a narrow screen or large font
               // scale, with cell height that tracks the text scale.
@@ -1789,17 +1832,36 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                       _order.insert(insertAt, '_more');
                     }
                     if (widget.desktopRow) PlayerSettings.setCardMoreInline(true);
-                    widget.onReorder(List.from(_order), _visibleCount);
+                    final order = List<String>.from(_order);
+                    var shown = _visibleCount;
+                    // The bar's More is its own: the other shapes keep theirs
+                    // switched off.
+                    final barMore = widget.bar && !_moreSaved ? order.indexOf('_more') : -1;
+                    if (barMore >= 0) {
+                      order.removeAt(barMore);
+                      if (barMore < shown) shown--;
+                    }
+                    widget.onReorder(order, shown);
                     Navigator.pop(context);
                   },
                 ),
               ]),
             ),
             Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  widget.bar ? l.cardLayoutLimitBar(widget.limit) : l.cardLayoutLimit(widget.limit),
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
+              ),
+            ),
+            Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
               child: Wrap(spacing: 8, runSpacing: 4, children: [
                 // The bar is icons only already.
-                if (widget.limit > 5)
+                if (!widget.bar)
                 FilterChip(
                   label: Text(l.cardIconsOnlyChip, style: const TextStyle(fontSize: 12)),
                   selected: _iconsOnly,
@@ -1809,7 +1871,7 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                   visualDensity: VisualDensity.compact,
                 ),
                 // The bar always has More in it.
-                if (!widget.desktopRow && widget.limit > 5)
+                if (!widget.desktopRow && !widget.bar)
                 FilterChip(
                   label: Text(l.cardMoreInGridChip, style: const TextStyle(fontSize: 12)),
                   selected: _moreInline,
@@ -1925,7 +1987,7 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
 
                     // At least one shown, More among the shown ones, and no more than fit.
                     int newVisible = newDivIdx;
-                    if (newVisible < 1) return;
+                    if (newVisible < (widget.bar ? 2 : 1)) return;
                     if (newVisible > widget.limit) return;
                     if (newVisible > combined.length) newVisible = combined.length;
                     final moreIdx = combined.indexOf('_more');
@@ -1935,6 +1997,10 @@ class _MoreMenuSheetState extends State<MoreMenuSheet> {
                       ..clear()
                       ..addAll(combined);
                     _visibleCount = newVisible;
+                    if (widget.bar) {
+                      _order.remove('_more');
+                      _order.insert(_visibleCount - 1, '_more');
+                    }
                   });
   }
 
@@ -2262,6 +2328,12 @@ class CardActionDelegate {
 
   int get visibleButtonCount => visibleCount;
 
+  /// Whether [id] is one of the buttons on the card, not one in More.
+  bool showsOnCard(String id) {
+    if (allInMore) return false;
+    return barButtons ? _barIds.contains(id) : _shownOrder.take(visibleCount).contains(id);
+  }
+
   /// Toggle the live transcript (lyrics) overlay for whatever is loaded in
   /// the player. Guards mirror the other transcription entry points.
   Future<void> _toggleLyrics() async {
@@ -2346,6 +2418,7 @@ class CardActionDelegate {
     Color accent,
     TextTheme tt, {
     bool showAll = false,
+    double drawnScale = 1,
   }) {
     final count = visibleButtonCount;
     final order = _shownOrder;
@@ -2355,7 +2428,7 @@ class CardActionDelegate {
         .where((id) => !showAll || buttonDefById(id) != null)
         .toList();
     if (!showAll && barButtons) return [buildBarActions(accent, tt)];
-    if (!showAll && roundButtons) return [buildRoundActions(accent, tt)];
+    if (!showAll && roundButtons) return [buildRoundActions(accent, tt, drawnScale: drawnScale)];
     if (desktopRow && !showAll && !ids.contains('_more')) ids.add('_more');
     final n = ids.length;
     if (n == 0) return [];
@@ -2415,6 +2488,14 @@ class CardActionDelegate {
     return rows;
   }
 
+  /// The name under a round button, where the long ones would be cut off.
+  String _roundName(String id, AppLocalizations l) => switch (id) {
+        'wake' => l.roundNameWake,
+        'findinebook' => l.roundNameFind,
+        'lyrics' when !_readAlongInstead => l.roundNameTranscript,
+        _ => _shortLabel(id, l),
+      };
+
   String _shortLabel(String id, AppLocalizations l) => switch (id) {
         'speed' => l.speed,
         'sleep' => l.timer,
@@ -2429,7 +2510,7 @@ class CardActionDelegate {
         'notes' => l.notes,
         'wake' => l.keepScreenOn,
         'download' => l.download,
-        'ebook' => 'Read',
+        'ebook' => l.readEbook,
         'findinebook' => l.findInEbook,
         'lyrics' => _readAlongInstead ? l.readAlong : l.lyricsMode,
         'night' => l.tvNightMode,
@@ -2441,9 +2522,10 @@ class CardActionDelegate {
   /// buttons with their names under them: up to five in a row, the rest on
   /// rows of their own. "Icons only" leaves the names off. More sits where
   /// it was put; the desktop player always has it, at the end if nowhere else.
-  Widget buildRoundActions(Color accent, TextTheme tt) {
+  /// [drawnScale] is how much bigger the full player draws them, which it
+  /// does by handing them that much less width.
+  Widget buildRoundActions(Color accent, TextTheme tt, {double drawnScale = 1}) {
     final l = AppLocalizations.of(context)!;
-    final cs = Theme.of(context).colorScheme;
     final ids = _shownOrder
         .take(visibleButtonCount)
         .where((id) => id == '_more' || buttonDefById(id) != null)
@@ -2451,17 +2533,21 @@ class CardActionDelegate {
     if (desktopRow && !ids.contains('_more')) ids.add('_more');
     if (ids.isEmpty) return const SizedBox.shrink();
     final big = desktopRow || MediaQuery.sizeOf(context).height > 700;
-    final side = big ? 48.0 : 42.0;
-    Widget name(String text, {Color? color}) => Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: big ? 12 : 11,
-            fontWeight: color == null ? FontWeight.w500 : FontWeight.w700,
-            color: color ?? cs.onSurfaceVariant,
-            fontFeatures: color == null ? null : const [FontFeature.tabularFigures()],
+    final fullSide = big ? 48.0 : 42.0;
+    // The gray comes from where the name sits, which is inside the card's
+    // own colors. This builder's context is above them.
+    Widget name(String text, {Color? color}) => Builder(
+          builder: (nameContext) => Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: big ? 12 : 11,
+              fontWeight: color == null ? FontWeight.w500 : FontWeight.w700,
+              color: color ?? Theme.of(nameContext).colorScheme.onSurfaceVariant,
+              fontFeatures: color == null ? null : const [FontFeature.tabularFigures()],
+            ),
           ),
         );
     // The timer's name is its countdown while it runs, and the download's
@@ -2494,7 +2580,7 @@ class CardActionDelegate {
             ),
           _ => name(label),
         };
-    Widget action(String id, Widget button, String label, double width) => SizedBox(
+    Widget action(String id, Widget button, String label, double width, double side) => SizedBox(
           key: ValueKey('card-action-$id'),
           width: width,
           child: Column(
@@ -2520,14 +2606,23 @@ class CardActionDelegate {
         // A phone puts as many in a row as fit, up to six, and spreads them
         // over the card's width, so six buttons are one row and not a block
         // of two short ones in the middle.
+        // Counted on the width they fill once drawn bigger, not the
+        // narrower room they are laid out in: counted on that, growing them
+        // cost a row, the taller block undid the growing, and six buttons
+        // went back and forth between one row and two.
         final room = constraints.maxWidth;
-        final fits = room.isFinite ? (room / (iconsOnly ? side + 6 : 58)).floor() : 5;
+        final fits = room.isFinite
+            ? ((room * drawnScale + 0.01) / (iconsOnly ? fullSide + 6 : 58)).floor()
+            : 5;
         final perRow = desktopRow ? 5 : fits.clamp(3, 6);
         final layout = _balancedRows(ids.length, perRow);
         final widest = layout.reduce(math.max);
         final width = !room.isFinite
             ? 88.0
             : math.min(88.0, room / (desktopRow ? 5 : widest));
+        // A full row drawn bigger has less room for each button than the
+        // button is wide, so it gives a little and stays round.
+        final side = math.min(fullSide, math.max(0.0, width - 4));
         final rows = <Widget>[];
         var at = 0;
         for (final count in layout) {
@@ -2537,13 +2632,14 @@ class CardActionDelegate {
             children: [
               for (final id in ids.sublist(at, at + count))
                 if (id == '_more')
-                  action(id, _buildInlineMoreButton(accent, short: true, icons: true), l.more, width)
+                  action(id, _buildInlineMoreButton(accent, short: true, icons: true, forceLarge: big), l.more, width, side)
                 else
                   action(
                     id,
                     buildCardButton(id, accent, tt, short: true, iconsOnly: true, forceLarge: big),
-                    _shortLabel(id, l),
+                    _roundName(id, l),
                     width,
+                    side,
                   ),
             ],
           ));
@@ -2554,10 +2650,9 @@ class CardActionDelegate {
     );
   }
 
-  static const barLimit = 5;
+  static const barLimit = 7;
 
-  /// The buttons the bar shows: five at most, with More last when it is
-  /// one of them.
+  /// The buttons the bar shows: seven at most, More always the last of them.
   List<String> get _barIds {
     final chosen = _shownOrder
         .take(visibleButtonCount)
@@ -2586,7 +2681,9 @@ class CardActionDelegate {
       child: LayoutBuilder(builder: (context, constraints) {
         final room = constraints.maxWidth.isFinite ? constraints.maxWidth - 2 * (gap + 4) : double.infinity;
         final width = math.min(big ? 46.0 : 42.0, room / ids.length - 2 * gap).clamp(height, 46.0);
-        return Container(
+        return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Container(
         key: const ValueKey('card-action-bar'),
         padding: EdgeInsets.symmetric(horizontal: gap + 4, vertical: 4),
         decoration: ShapeDecoration(color: cardBarFill(context, accent), shape: const StadiumBorder()),
@@ -2613,7 +2710,7 @@ class CardActionDelegate {
                           last: true,
                           outer: height / 2,
                           child: id == '_more'
-                              ? _buildInlineMoreButton(accent, short: true, icons: true)
+                              ? _buildInlineMoreButton(accent, short: true, icons: true, forceLarge: big)
                               : buildCardButton(id, accent, tt, short: true, iconsOnly: true, forceLarge: big),
                         ),
                       ),
@@ -2624,16 +2721,16 @@ class CardActionDelegate {
             ],
           ),
         ),
+      ),
       );
       }),
     );
   }
 
-  Widget _buildInlineMoreButton(Color accent, {bool compact = false, bool short = false, bool? icons}) {
+  Widget _buildInlineMoreButton(Color accent, {bool compact = false, bool short = false, bool? icons, bool? forceLarge}) {
     final iconsOnly = icons ?? this.iconsOnly;
-    final cs = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
-    final large = MediaQuery.sizeOf(context).height > 700;
+    final large = forceLarge ?? MediaQuery.sizeOf(context).height > 700;
     // Same height as the other buttons: icon, padding and border.
     final h = compact ? 31.0 : (large ? 50.0 : 38.0);
     final iconSz = compact ? 13.0 : (large ? 20.0 : 16.0);
@@ -2642,11 +2739,12 @@ class CardActionDelegate {
     final radius = compact ? 10.0 : (large ? 14.0 : 12.0);
     return ListenableBuilder(
       listenable: ChromecastService(),
-      // This builder's own context sits in the row's slot; the card's context
-      // doesn't, so More came out with every corner rounded.
+      // This builder's own context sits in the row's slot and inside the
+      // card's own colors; the card's context doesn't, so More came out with
+      // every corner rounded and in the playing book's color.
       builder: (slotContext, __) {
-        final castActive = ChromecastService().isCasting &&
-            !_shownOrder.take(visibleCount).contains('cast');
+        final cs = Theme.of(slotContext).colorScheme;
+        final castActive = ChromecastService().isCasting && !showsOnCard('cast');
         final iconColor = castActive ? accent : cs.onSurfaceVariant;
         final moreIcon = castActive ? Icons.cast_connected_rounded : Icons.more_horiz_rounded;
         return Pressable(
@@ -2769,6 +2867,7 @@ class CardActionDelegate {
             return CardWideButton(
               icon: cast.isConnected ? Icons.cast_connected_rounded : Icons.cast_rounded,
               label: castLabel, accent: accent, isActive: true, alwaysEnabled: true, large: large, compact: compact, iconsOnly: iconsOnly,
+              highlighted: cast.isCasting && cast.castingItemId == itemId,
               onTap: () => handleCastTap(context, accent),
             );
           },
@@ -2833,7 +2932,7 @@ class CardActionDelegate {
       case 'ebook':
         return CardWideButton(
           icon: isEbookPdf ? Icons.picture_as_pdf_rounded : Icons.menu_book_rounded,
-          label: 'Read',
+          label: l.readEbook,
           accent: accent, isActive: true, alwaysEnabled: true, large: large, compact: compact, iconsOnly: iconsOnly,
           // The card handles the no-ebook case itself (it retries the item
           // fetch before toasting).
@@ -2894,18 +2993,28 @@ class CardActionDelegate {
           },
         );
       case 'sleep':
-        return MoreMenuItem(
-          icon: Icons.nightlight_round_outlined, label: l.timer, accent: accent,
-          enabled: true,
-          onTap: () {
-            Navigator.pop(ctx);
-            showSleepTimerSheet(context, accent);
+        return ListenableBuilder(
+          listenable: SleepTimerService(),
+          builder: (_, __) {
+            final sleep = SleepTimerService();
+            final running = isPlaybackActive && sleep.isActive;
+            return MoreMenuItem(
+              icon: sleepTimerIcon,
+              label: running ? sleepTimerRunningLabel(l, sleep) : l.timer,
+              accent: accent,
+              enabled: isPlaybackActive,
+              active: running,
+              onTap: () {
+                Navigator.pop(ctx);
+                showSleepTimerSheet(context, accent);
+              },
+            );
           },
         );
       case 'bookmarks':
         return MoreMenuItem(
           icon: Icons.bookmark_outline_rounded, label: l.bookmarks, accent: accent,
-          enabled: isPlaybackActive,
+          enabled: true,
           onTap: () {
             Navigator.pop(ctx);
             showAdaptiveSheetDialog(context: context, widthClass: DialogWidthClass.action, backgroundColor: Colors.transparent, useSafeArea: true,
@@ -2922,9 +3031,16 @@ class CardActionDelegate {
           onTap: () { Navigator.pop(ctx); _openDetails(); },
         );
       case 'equalizer':
-        return MoreMenuItem(
-          icon: Icons.equalizer_rounded, label: l.equalizerLabel, accent: accent,
-          onTap: () { Navigator.pop(ctx); showEqualizerSheet(context, accent, itemId: itemId, itemTitle: title); },
+        return ListenableBuilder(
+          listenable: EqualizerService(),
+          builder: (_, __) => FutureBuilder<bool>(
+            future: _resolveEqHighlight(EqualizerService(), itemId),
+            builder: (_, snap) => MoreMenuItem(
+              icon: Icons.equalizer_rounded, label: l.equalizerLabel, accent: accent,
+              active: snap.data ?? false,
+              onTap: () { Navigator.pop(ctx); showEqualizerSheet(context, accent, itemId: itemId, itemTitle: title); },
+            ),
+          ),
         );
       case 'cast':
         return ListenableBuilder(
@@ -2942,6 +3058,7 @@ class CardActionDelegate {
             return MoreMenuItem(
               icon: cast.isConnected ? Icons.cast_connected_rounded : Icons.cast_rounded,
               label: castLabel, accent: accent,
+              active: cast.isCasting && cast.castingItemId == itemId,
               onTap: () { Navigator.pop(ctx); handleCastTap(context, accent); },
             );
           },
@@ -3045,7 +3162,7 @@ class CardActionDelegate {
       case 'ebook':
         return MoreMenuItem(
           icon: isEbookPdf ? Icons.picture_as_pdf_rounded : Icons.menu_book_rounded,
-          label: 'Read', accent: accent,
+          label: l.readEbook, accent: accent,
           onTap: () {
             Navigator.pop(ctx);
             onEbookTap?.call();
@@ -3065,6 +3182,7 @@ class CardActionDelegate {
           return MoreMenuItem(
             icon: Icons.auto_stories_rounded,
             label: l.readAlong, accent: accent,
+            active: _wordsShowing,
             onTap: () {
               Navigator.pop(ctx);
               _tapReadAlong();
@@ -3074,6 +3192,7 @@ class CardActionDelegate {
         return MoreMenuItem(
           icon: Icons.subtitles_rounded,
           label: l.lyricsMode, accent: accent,
+          active: _wordsShowing,
           onTap: () {
             Navigator.pop(ctx);
             _followOrTranscribe();
@@ -3110,6 +3229,7 @@ class CardActionDelegate {
         allIds: showChaptersAction ? buttonOrder : buttonOrder.where((id) => id != 'chapters').toList(),
         visibleCount: count,
         limit: barButtons ? barLimit : 9,
+        bar: barButtons,
         accent: accent,
         buildItem: (id) => buildMoreMenuItem(id, popupAccent(ctx, accent), tt, ctx),
         onReorder: (order, newCount) => onReorder(_withHiddenChapters(order), newCount),

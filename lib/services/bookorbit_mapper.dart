@@ -781,6 +781,18 @@ class BookOrbitMapper {
     return s == 'read' || s == 'skimmed';
   }
 
+  /// The server keeps only the day a book was finished. The moment its
+  /// status last changed is the finish itself when it falls on that day,
+  /// whichever time zone the day was taken in.
+  static int? _finishMoment(Map<String, dynamic>? readStatus) {
+    final changed = ms(readStatus?['updatedAt']);
+    if (changed == null) return null;
+    final day = ms(readStatus?['finishedAt']);
+    if (day == null) return changed;
+    const hour = 3600000;
+    return changed > day - 14 * hour && changed < day + 38 * hour ? changed : null;
+  }
+
   /// Audiobookshelf media progress for a book. [state] is the audiobook
   /// playback state (may be null), [readStatus] the book's UserBookStatus.
   static Map<String, dynamic> progress({
@@ -816,6 +828,11 @@ class BookOrbitMapper {
       'lastUpdate': lastUpdate,
       'startedAt': ms(readStatus?['startedAt']) ?? stateUpdated,
       'finishedAt': finished ? ms(readStatus?['finishedAt']) : null,
+      'finishedMoment': !finished
+          ? null
+          : _finishedStatus(readStatus)
+              ? _finishMoment(readStatus)
+              : (stateUpdated > 0 ? stateUpdated : null),
       'bookOrbitRevision': state?['revision'],
     };
   }
@@ -843,6 +860,7 @@ class BookOrbitMapper {
       'lastUpdate': ms(readStatus?['updatedAt']) ?? 0,
       'startedAt': ms(readStatus?['startedAt']),
       'finishedAt': finished ? ms(readStatus?['finishedAt']) : null,
+      'finishedMoment': finished ? _finishMoment(readStatus) : null,
       'positionUnknown': true,
     };
   }

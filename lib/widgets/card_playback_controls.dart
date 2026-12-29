@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../services/audio_player_service.dart';
 import '../services/chromecast_service.dart';
+import '../services/home_widget_service.dart';
 import '../services/jump_undo.dart';
 import '../utils/haptics.dart';
 import 'card_buttons.dart';
 import 'expressive.dart';
+import 'reduce_motion.dart';
 
 /// A previous or next chapter button for the end of the chapter bar: as tall
 /// as the bar, round on the outside and tight on the side facing it, so the
@@ -217,13 +219,10 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
     );
   }
 
-  Widget _playPause(ColorScheme cs, {required bool playing, required bool loading, required VoidCallback? onTap}) {
-    final s = _fit(widget.playButtonSize, 56.0);
-    final iconSize = s * 0.49;
-    final spinnerSize = s * 0.4;
-    // The same soft cover color as the played part of the chapter bar,
-    // made solid, with the icon in whichever of black or white reads on it.
-    // On the Tonal card it is the cover's main color with its own ink.
+  // The same soft cover color as the played part of the chapter bar, made
+  // solid, with the icon in whichever of black or white reads on it. On the
+  // Tonal card it is the cover's main color with its own ink.
+  ({Color fill, Color onFill}) _playColors(ColorScheme cs) {
     final tonal = CardTones.tonalOf(context);
     final fill = tonal ? cs.primary : Color.alphaBlend(widget.accent.withValues(alpha: 0.38), cs.surface);
     final onFill = tonal
@@ -231,6 +230,25 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
         : ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
             ? Colors.white
             : Colors.black;
+    return (fill: fill, onFill: onFill);
+  }
+
+  // The home screen widget draws its buttons in the playing card's colors.
+  void _reportWidgetColors(ColorScheme cs) {
+    final play = _playColors(cs);
+    HomeWidgetService().reportControlColors(
+      playFill: play.fill,
+      playInk: play.onFill,
+      skipFill: Color.alphaBlend(CardTones.fillOf(context) ?? cs.onSurface.withValues(alpha: 0.08), cs.surface),
+      skipInk: cs.onSurface,
+    );
+  }
+
+  Widget _playPause(ColorScheme cs, {required bool playing, required bool loading, required VoidCallback? onTap}) {
+    final s = _fit(widget.playButtonSize, 56.0);
+    final iconSize = s * 0.49;
+    final spinnerSize = s * 0.4;
+    final (:fill, :onFill) = _playColors(cs);
     if (expressiveNotifier.value) {
       return Pressable(focusCircle: true, 
         onTap: onTap,
@@ -239,9 +257,13 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
           size: s,
           playing: playing,
           color: fill,
-          child: loading
-              ? SizedBox(width: spinnerSize, height: spinnerSize, child: AdaptiveSpinner(strokeWidth: 2, color: onFill))
-              : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: iconSize, color: onFill),
+          child: PlayPauseGlyph(
+            playing: playing,
+            loading: loading,
+            size: iconSize,
+            color: onFill,
+            loader: SizedBox(width: spinnerSize, height: spinnerSize, child: AdaptiveSpinner(strokeWidth: 2, color: onFill)),
+          ),
         ),
       );
     }
@@ -357,6 +379,7 @@ class _CardPlaybackControlsState extends State<CardPlaybackControls> {
   /// Original local player controls
   Widget _buildLocalControls() {
     final cs = Theme.of(context).colorScheme;
+    if (widget.isActive) _reportWidgetColors(cs);
     final loading = widget.isStarting || (widget.isActive && widget.player.isLoadingOrBuffering && !widget.player.isPlaying);
     final chIcon = _fit(34.0, 30.0);
     final chBox = _fit(52.0, 46.0);
@@ -466,13 +489,13 @@ class _StackingSkipState extends State<_StackingSkip> {
           child: IgnorePointer(
             child: AnimatedOpacity(
               opacity: shown ? 1 : 0,
-              duration: Duration(milliseconds: still ? 0 : (shown ? 140 : 260)),
+              duration: paced(Duration(milliseconds: still ? 0 : (shown ? 140 : 260))),
               onEnd: () {
                 if (mounted && !shown) setState(() => _bubble = false);
               },
               child: AnimatedSlide(
                 offset: Offset(0, shown ? 0 : 0.3),
-                duration: Duration(milliseconds: still ? 0 : 200),
+                duration: paced(Duration(milliseconds: still ? 0 : 200)),
                 curve: Curves.easeOutCubic,
                 child: Container(
                   key: const ValueKey('stacked-skip'),
@@ -482,7 +505,7 @@ class _StackingSkipState extends State<_StackingSkip> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: AnimatedSwitcher(
-                    duration: Duration(milliseconds: still ? 0 : 160),
+                    duration: paced(Duration(milliseconds: still ? 0 : 160)),
                     transitionBuilder: (child, a) => FadeTransition(
                       opacity: a,
                       child: SlideTransition(

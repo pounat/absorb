@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -29,14 +31,37 @@ class LogService {
   int _webLogSizeBytes = 0;
   bool _enabled = false;
   DebugPrintCallback? _originalDebugPrint;
+  bool _intercepting = false;
   int _writeCount = 0;
+
+  /// How many of the newest lines are kept in memory for the log screen.
+  static const memoryLines = 1000;
+  final _memory = ListQueue<_MemoryLine>();
+  final _memoryChanges = _BatchedChanges();
 
   bool get enabled => _enabled;
 
-  /// Call once at startup. If [loggingEnabled] is true, sets up the log file
-  /// and overrides [debugPrint] to capture all output.
+  /// Fires at most every 250 ms after lines were added or cleared.
+  Listenable get changes => _memoryChanges;
+
+  /// The newest lines, oldest first, as they read in the log file.
+  List<String> get recentLines => [for (final m in _memory) m.line];
+
+  void _remember(DateTime at, String raw, {String? clean}) {
+    _memory.addLast(_MemoryLine(at, raw, clean));
+    if (_memory.length > memoryLines) _memory.removeFirst();
+    _memoryChanges.mark();
+  }
+
+  /// Call once at startup. Always keeps the newest lines in memory. If
+  /// [loggingEnabled] is true, also sets up the log file.
   Future<void> init(bool loggingEnabled) async {
     _enabled = loggingEnabled;
+    if (!_intercepting) {
+      _intercepting = true;
+      _originalDebugPrint = debugPrint;
+      debugPrint = _interceptedDebugPrint;
+    }
     if (!_enabled) return;
 
     if (kIsWeb) {
@@ -45,13 +70,15 @@ class LogService {
       _appendWebLog(
         '\n=== Session started $now (App Version: ${ApiService.appVersionFull}) ===\n',
       );
-      _originalDebugPrint = debugPrint;
-      debugPrint = _interceptedDebugPrint;
       return;
     }
 
     final dir = await getApplicationDocumentsDirectory();
-    _logFile = File('${dir.path}/absorb_logs.txt');
+    // On Windows this is the user's own Documents folder, shared with the
+    // released app when a dev build is installed beside it.
+    _logFile = File(_isDevBuild && AppPlatform.isWindows
+        ? '${dir.path}/absorb_dev_logs.txt'
+        : '${dir.path}/absorb_logs.txt');
 
     // Auto-clear if log is older than 24 hours.
     // Track creation time via a sidecar file since lastModified updates
@@ -99,34 +126,32 @@ class LogService {
       '\n=== Session started $now (App Version: ${versionWithBeta(ApiService.appVersionFull)}) ===\n',
       mode: FileMode.append,
     );
-
-    // Override debugPrint globally
-    _originalDebugPrint = debugPrint;
-    debugPrint = _interceptedDebugPrint;
   }
 
   void _interceptedDebugPrint(String? message, {int? wrapWidth}) {
     _originalDebugPrint?.call(message, wrapWidth: wrapWidth);
     if (message == null) return;
-    final ts = DateTime.now().toIso8601String();
-    final sanitized = _sanitize(message);
-    final entry = '[$ts] $sanitized\n';
-    if (kIsWeb) {
-      _appendWebLog(entry);
-    } else if (_logFile != null) {
-      _logFile!.writeAsStringSync(entry, mode: FileMode.append);
-      _maybeRotate();
-    }
+    _write(message);
   }
 
   /// Write a log entry directly (for error handlers that bypass debugPrint).
-  void log(String message) {
-    final ts = DateTime.now().toIso8601String();
+  void log(String message) => _write(message);
+
+  void _write(String message) {
+    final at = DateTime.now();
+    final toWeb = kIsWeb && _enabled;
+    final toFile = !kIsWeb && _logFile != null;
+    if (!toWeb && !toFile) {
+      // Cleaned only when the screen reads it, so this stays cheap.
+      _remember(at, message);
+      return;
+    }
     final sanitized = _sanitize(message);
-    final entry = '[$ts] $sanitized\n';
-    if (kIsWeb) {
-      if (_enabled) _appendWebLog(entry);
-    } else if (_logFile != null) {
+    _remember(at, message, clean: sanitized);
+    final entry = '[${at.toIso8601String()}] $sanitized\n';
+    if (toWeb) {
+      _appendWebLog(entry);
+    } else {
       _logFile!.writeAsStringSync(entry, mode: FileMode.append);
       _maybeRotate();
     }
@@ -210,6 +235,8 @@ class LogService {
   }
 
   Future<void> clearLogs() async {
+    _memory.clear();
+    _memoryChanges.mark();
     if (kIsWeb) {
       _resetWebLogs();
       return;
@@ -353,7 +380,7 @@ class LogService {
       final logs = _webLogEntries.join();
       final content = logs.isNotEmpty
           ? '${_sanitizeUrls(logs)}\n=== Report Info ===\n$info'
-          : '=== Absorb Log Report ===\n$info\n(No log data found — is logging enabled?)\n';
+          : '=== Absorb Log Report ===\n$info\n(No log data found - is logging enabled?)\n';
       await downloadTextFile(fileName: 'absorb_logs.txt', content: content);
       return;
     }
@@ -391,7 +418,7 @@ class LogService {
       );
     } else {
       await Share.share(
-        'Send to: $supportEmail\n\n$info\n(No log file found — is logging enabled?)',
+        'Send to: $supportEmail\n\n$info\n(No log file found - is logging enabled?)',
         subject: 'Absorb Log Report',
         sharePositionOrigin: sharePositionOrigin,
       );
@@ -441,5 +468,37 @@ class LogService {
     return params.entries
         .map((e) => '${e.key}=${Uri.encodeComponent(e.value)}')
         .join('&');
+  }
+}
+
+class _MemoryLine {
+  final DateTime at;
+  String? _raw;
+  String? _line;
+
+  _MemoryLine(this.at, String raw, String? clean)
+      : _raw = clean == null ? raw : null,
+        _line = clean == null ? null : '[${at.toIso8601String()}] $clean';
+
+  String get line {
+    final done = _line;
+    if (done != null) return done;
+    final made = '[${at.toIso8601String()}] ${LogService._sanitize(_raw ?? '')}';
+    _raw = null;
+    return _line = made;
+  }
+}
+
+/// Tells listeners about new lines, but at most every 250 ms, so a burst of
+/// lines does not rebuild a screen hundreds of times.
+class _BatchedChanges extends ChangeNotifier {
+  Timer? _pending;
+
+  void mark() {
+    if (_pending != null || !hasListeners) return;
+    _pending = Timer(const Duration(milliseconds: 250), () {
+      _pending = null;
+      notifyListeners();
+    });
   }
 }

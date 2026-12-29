@@ -99,6 +99,7 @@ mixin _StateMixin on ChangeNotifier {
   Timer? _serverPingTimer;
   Timer? _healthCheckTimer;
   Timer? _bookOrbitPollTimer;
+  String? _bookOrbitPollSeen;
   Timer? _localProbeTimer;
   int _localProbeFailures = 0;
   DateTime? _localLastReachableAt;
@@ -115,6 +116,10 @@ mixin _StateMixin on ChangeNotifier {
   Map<String, Map<String, dynamic>> _progressMap = {};
   final Map<String, double> _localProgressOverrides = {};
   final Set<String> _resetItems = {};
+
+  /// Marked finished on this device since the app started, by reaching the
+  /// end or by hand.
+  final Set<String> _finishedHere = {};
 
   Set<String> _manualAbsorbAdds = {};
   Set<String> _finishedManualAbsorbAdds = {};
@@ -185,6 +190,10 @@ mixin _StateMixin on ChangeNotifier {
       return null;
     }
   }
+
+  /// Whether this account can see any podcast library at all.
+  bool get hasPodcastLibrary => _libraries.any((l) =>
+      l is Map && (l['mediaType'] as String? ?? 'book') == 'podcast');
 
   bool get isPodcastLibrary {
     final lib = selectedLibrary;
@@ -313,13 +322,19 @@ mixin _StateMixin on ChangeNotifier {
     _seriesTabCache[key] = {'items': items, 'total': total};
   }
 
+  void clearSeriesTabCache() => _seriesTabCache.clear();
+
   // Monotonic: only ever advances. A slow/stale personalized load that carries
   // a pre-change snapshot must not write an older timestamp over a newer one, or
   // it would mask a server change (e.g. an ebook file just added) from widgets
   // watching the tick.
   void registerUpdatedAt(String id, int ts) {
     final cur = _itemUpdatedAt[id];
-    if (cur == null || ts > cur) _itemUpdatedAt[id] = ts;
+    if (cur == null || ts > cur) {
+      _itemUpdatedAt[id] = ts;
+      // The home screen widget shows the playing book's cover.
+      if (cur != null && AudioPlayerService().currentItemId == id) HomeWidgetService().republishToWatch();
+    }
     if (DownloadService().isDownloaded(id)) unawaited(_refreshSavedCover(id, ts));
   }
 
@@ -332,6 +347,7 @@ mixin _StateMixin on ChangeNotifier {
     if (!await DownloadService().refreshCoverIfStale(api, id, ts)) return;
     AndroidAutoService.notifyItemUpdated(id, DateTime.now().millisecondsSinceEpoch);
     AudioPlayerService().refreshArtwork(id);
+    HomeWidgetService().republishToWatch();
   }
   /// Per-item "last changed on the server" tick, bumped on every socket
   /// item_updated. Widgets watch this to re-fetch when an item changes (e.g. an
@@ -445,6 +461,11 @@ mixin _StateMixin on ChangeNotifier {
         online ? overrides.coverUrlFor(itemId) : overrides.coverFileFor(itemId);
     if (overrideCover != null) return overrideCover;
 
+    if (online && itemId.length > 37) {
+      final own = _api!.episodeCoverUrl(apiItemId, itemId.substring(37));
+      if (own != null) return own;
+    }
+
     if (_itemsWithoutCover.contains(apiItemId)) return null;
 
     if (online) {
@@ -459,12 +480,16 @@ mixin _StateMixin on ChangeNotifier {
     final kept = DownloadService().keptEbook(itemId);
     if (kept?.localCoverPath != null) return kept!.localCoverPath;
 
-    if (dl.status == DownloadStatus.none) {
-      final match = DownloadService()
+    if (dl.status == DownloadStatus.none || isCompositeKey) {
+      final saved = DownloadService()
           .downloadedItems
           .where((d) =>
-              d.itemId.startsWith('$itemId-') && d.localCoverPath != null)
-          .firstOrNull;
+              d.itemId.startsWith('$apiItemId-') && d.localCoverPath != null);
+      // An episode saved with a picture of its own does not stand in for the show.
+      final match = saved
+              .where((d) => _api?.episodeCoverUrl(apiItemId, d.itemId.substring(apiItemId.length + 1)) == null)
+              .firstOrNull ??
+          saved.firstOrNull;
       if (match?.localCoverPath != null) {
         return match!.localCoverPath;
       }

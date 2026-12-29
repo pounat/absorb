@@ -3,10 +3,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/rendering.dart';
 import '../services/player_settings.dart';
+import 'reduce_motion.dart';
 
 /// Material 3 Expressive look (Android): shaped highlights that roll, squash
 /// and morph. Off by default; driven by the setting of the same name.
 final ValueNotifier<bool> expressiveNotifier = ValueNotifier(false);
+
+bool _expressivePicked = false;
+
+/// Whether the Expressive look is the one picked. E-ink lies over the look
+/// and shows none of it, so the notifier stays off while E-ink is on.
+void setExpressiveLook(bool picked) {
+  _expressivePicked = picked;
+  syncExpressiveLook();
+}
+
+void syncExpressiveLook() =>
+    expressiveNotifier.value = _expressivePicked && !PlayerSettings.einkMode;
 
 /// A round shape with soft bumps around its edge, the family the Material
 /// "cookie", "clover" and "sunny" shapes come from. [lobes] is how many bumps
@@ -22,6 +35,7 @@ class WavyShape {
   static const cookie6 = WavyShape(6, 0.1);
   static const sunny = WavyShape(12, 0.05);
   static const softSquare = WavyShape(4, 0.045);
+  static const playCookie = WavyShape(8, 0.055);
 
   /// The shapes the nav highlight cycles through, one per tab change.
   static const rolling = [cookie9, clover, cookie6, sunny];
@@ -114,6 +128,7 @@ class _ExpressiveNavHighlightState extends State<ExpressiveNavHighlight>
     }
     _from = old.selectedIndex;
     _shape = WavyShape.rolling[_shapeAt++ % WavyShape.rolling.length];
+    _controller.duration = paced(const Duration(milliseconds: 640));
     _controller.forward(from: 0);
   }
 
@@ -295,6 +310,129 @@ class _NavHighlightPainter extends CustomPainter {
 
 /// The play button's body: a bumpy cookie while paused that turns and morphs
 /// into a soft square while playing.
+const _playMorphTime = Duration(milliseconds: 520);
+const _playMorphCurve = Curves.easeOutBack;
+
+const _gatherTime = Duration(milliseconds: 340);
+
+/// The play and pause icon as one shape that changes: the two bars turn a
+/// quarter and close into the two halves of the triangle, in step with the
+/// [ExpressivePlayShape] around it. While [loading] it gathers into a small
+/// block that [loader] grows out of, and opens out of it again afterwards.
+class PlayPauseGlyph extends StatelessWidget {
+  final bool playing;
+  final bool loading;
+  final double size;
+  final Color color;
+  final Widget? loader;
+
+  const PlayPauseGlyph({
+    super.key,
+    required this.playing,
+    required this.size,
+    required this.color,
+    this.loading = false,
+    this.loader,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: loading && loader != null ? 1 : 0),
+      duration: still ? Duration.zero : paced(_gatherTime),
+      curve: Curves.easeInOutCubic,
+      child: loader,
+      builder: (context, gather, loader) {
+        final grown = _span(gather, 0.3, 0.9);
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: playing ? 1 : 0),
+              duration: still ? Duration.zero : paced(_playMorphTime),
+              curve: _playMorphCurve,
+              builder: (context, t, _) => CustomPaint(
+                size: Size.square(size),
+                painter: PlayPauseGlyphPainter(t: t, gather: gather, color: color),
+              ),
+            ),
+            if (gather > 0 && loader != null)
+              Opacity(
+                opacity: grown,
+                child: Transform.scale(scale: 0.5 + 0.5 * grown, child: loader),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// [t] is 0 for play and 1 for pause, and may run a little past either end.
+/// [gather] is how far the icon has closed into the block the loader takes
+/// over from, fading out over the second half.
+class PlayPauseGlyphPainter extends CustomPainter {
+  final double t;
+  final double gather;
+  final Color color;
+
+  PlayPauseGlyphPainter({required this.t, required this.color, this.gather = 0});
+
+  // Corners on the 24 unit icon grid, pulled in by the rounding the outline
+  // adds back. The pause bars are listed lying down, and the quarter turn in
+  // [paint] stands them up.
+  static const _playTop = [Offset(9, 6.82), Offset(9, 12), Offset(17.14, 12), Offset(17.14, 12)];
+  static const _playBottom = [Offset(9, 12), Offset(9, 17.18), Offset(17.14, 12), Offset(17.14, 12)];
+  static const _pauseTop = [Offset(7, 8), Offset(7, 8), Offset(17, 8), Offset(17, 8)];
+  static const _pauseBottom = [Offset(7, 16), Offset(7, 16), Offset(17, 16), Offset(17, 16)];
+  static const _blockTop = [Offset(8.75, 9.75), Offset(8.75, 12), Offset(15.25, 12), Offset(15.25, 9.75)];
+  static const _blockBottom = [Offset(8.75, 14.25), Offset(8.75, 12), Offset(15.25, 12), Offset(15.25, 14.25)];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final morph = t.clamp(0.0, 1.0);
+    final closed = gather.clamp(0.0, 1.0);
+    final alpha = color.a * (1 - _span(closed, 0.5, 1));
+    if (alpha <= 0) return;
+    final path = Path();
+    for (final (play, pause, block) in const [
+      (_playTop, _pauseTop, _blockTop),
+      (_playBottom, _pauseBottom, _blockBottom),
+    ]) {
+      for (var i = 0; i < play.length; i++) {
+        final at = Offset.lerp(Offset.lerp(play[i], pause[i], morph), block[i], closed)!;
+        i == 0 ? path.moveTo(at.dx, at.dy) : path.lineTo(at.dx, at.dy);
+      }
+      path.close();
+    }
+    final ink = color.withValues(alpha: 1);
+    final see = alpha < 1;
+    // Fill and outline overlap, so a see-through color goes on in one piece.
+    if (see) canvas.saveLayer(Offset.zero & size, Paint()..color = Colors.white.withValues(alpha: alpha));
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.rotate((closed - t) * math.pi / 2);
+    canvas.scale(size.shortestSide / 24);
+    canvas.translate(-12, -12);
+    canvas.drawPath(path, Paint()..color = ink);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (2 + 2 * morph) * (1 - closed) + 4 * closed
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.restore();
+    if (see) canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(PlayPauseGlyphPainter old) => old.t != t || old.gather != gather || old.color != color;
+}
+
 class ExpressivePlayShape extends StatelessWidget {
   final double size;
   final bool playing;
@@ -314,8 +452,8 @@ class ExpressivePlayShape extends StatelessWidget {
     final still = MediaQuery.disableAnimationsOf(context);
     return TweenAnimationBuilder<double>(
       tween: Tween(end: playing ? 1 : 0),
-      duration: still ? Duration.zero : const Duration(milliseconds: 520),
-      curve: Curves.easeOutBack,
+      duration: still ? Duration.zero : paced(_playMorphTime),
+      curve: _playMorphCurve,
       builder: (context, t, child) => CustomPaint(
         painter: _PlayShapePainter(t: t, color: color),
         child: child,
@@ -337,7 +475,7 @@ class _PlayShapePainter extends CustomPainter {
     // easeOutBack overshoots past 1, which gives the morph its little bounce
     // in size and turn; the outline itself stays between the two shapes.
     final morph = t.clamp(0.0, 1.0);
-    final path = wavyPath(WavyShape.cookie9, WavyShape.softSquare, morph);
+    final path = wavyPath(WavyShape.playCookie, WavyShape.softSquare, morph);
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
     canvas.rotate(t * math.pi / 4);
@@ -383,7 +521,7 @@ class CoverPlayButton extends StatelessWidget {
               size: size,
               playing: playing,
               color: fill,
-              child: icon,
+              child: PlayPauseGlyph(playing: playing, size: iconSize, color: accent),
             )
           : Container(
               width: size,

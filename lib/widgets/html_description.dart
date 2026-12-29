@@ -93,6 +93,9 @@ final _bareUrlRegex = RegExp(
 );
 
 /// Parse HTML string into a list of styled TextSpans.
+// Needs a letter after the bracket so plain text like "3 < 5" is left alone.
+final _leftoverTags = RegExp(r'<!--[\s\S]*?-->|</?[a-zA-Z][^>]*>');
+
 List<InlineSpan> _parseHtml(String html, TextStyle baseStyle, Color linkColor) {
   // Pre-process: convert block elements to newlines. A closing paragraph
   // becomes a blank line, the way a browser spaces <p> blocks - one newline
@@ -126,7 +129,7 @@ List<InlineSpan> _parseHtml(String html, TextStyle baseStyle, Color linkColor) {
   for (final match in tagPattern.allMatches(text)) {
     // Add text before this tag
     if (match.start > pos) {
-      final segment = text.substring(pos, match.start);
+      final segment = text.substring(pos, match.start).replaceAll(_leftoverTags, '');
       spans.addAll(_textWithLinks(
         _decodeEntities(segment),
         _buildStyle(baseStyle, bold, italic, linkUrl != null, linkColor),
@@ -165,7 +168,7 @@ List<InlineSpan> _parseHtml(String html, TextStyle baseStyle, Color linkColor) {
   if (pos < text.length) {
     final segment = text.substring(pos);
     // Strip any remaining unknown tags
-    final cleaned = segment.replaceAll(RegExp(r'<[^>]+>'), '');
+    final cleaned = segment.replaceAll(_leftoverTags, '');
     spans.addAll(_textWithLinks(
       _decodeEntities(cleaned),
       _buildStyle(baseStyle, bold, italic, linkUrl != null, linkColor),
@@ -262,6 +265,21 @@ TextSpan _tappableSpan(String text, TextStyle style, String url) {
     recognizer: TapGestureRecognizer()
       ..onTap = () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
   );
+}
+
+/// Description HTML as plain text for a text box, so an editor sees `&` and
+/// not `&amp;`. Plain text passes through apart from entity decoding.
+String htmlToPlainText(String html) {
+  final text = html
+      .replaceAll('\r\n', '\n')
+      .replaceAll('\r', '\n')
+      .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'</p\s*>', caseSensitive: false), '\n\n')
+      .replaceAll(RegExp(r'</li\s*>', caseSensitive: false), '\n')
+      .replaceAll(_leftoverTags, '');
+  return _decodeEntities(text)
+      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+      .trim();
 }
 
 String _decodeEntities(String text) {

@@ -29,6 +29,7 @@ class Wording {
   String get downloadToAbsorb => classic ? 'Download to Play' : _l.downloadToAbsorb;
   String get fullyAbsorbed => classic ? 'Finished' : _l.fullyAbsorbed;
   String get fullyAbsorbAction => classic ? 'Mark Finished' : _l.fullyAbsorbAction;
+  String get fullyAbsorbAll => classic ? 'Mark All Finished' : _l.fullyAbsorbAllAction;
 
   // ── Now Playing list ──
   String get addToAbsorbing => classic ? 'Add to Now Playing' : _l.addToAbsorbing;

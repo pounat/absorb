@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -14,6 +15,19 @@ abstract final class PhoneSideways {
 
   /// Which side of the screen the charger end is on.
   static final ValueNotifier<bool> chargerOnLeft = ValueNotifier(false);
+
+  /// A browser or a computer, read from the target platform so a test can
+  /// stand in for one.
+  static bool get onComputer =>
+      kIsWeb ||
+      switch (defaultTargetPlatform) {
+        TargetPlatform.windows || TargetPlatform.macOS || TargetPlatform.linux => true,
+        _ => false,
+      };
+
+  /// A computer has no charger end, so its tabs go down the left as the
+  /// workspace sidebar does.
+  static bool get tabsOnLeft => onComputer || chargerOnLeft.value;
 
   static bool _listening = false;
 
@@ -61,7 +75,7 @@ abstract final class PhoneSideways {
   /// that end empty to match the camera's, so the tabs go in there. On
   /// Android anything there is the system's own buttons.
   static double tabStrip(EdgeInsets padding) {
-    final end = chargerOnLeft.value ? padding.left : padding.right;
+    final end = tabsOnLeft ? padding.left : padding.right;
     return AppPlatform.isIOS ? math.max(end, _barWidth + 12) : end + _barWidth + 12;
   }
 
@@ -75,7 +89,7 @@ abstract final class PhoneSideways {
     final height = screen.height - top - 12;
     final from = _tabsFromEdge(padding);
     return Rect.fromLTWH(
-      chargerOnLeft.value ? from : screen.width - from - _barWidth,
+      tabsOnLeft ? from : screen.width - from - _barWidth,
       top,
       _barWidth,
       height,
@@ -83,7 +97,7 @@ abstract final class PhoneSideways {
   }
 
   /// What a page has to keep its words and buttons clear of.
-  static EdgeInsets pagePadding(EdgeInsets padding) => chargerOnLeft.value
+  static EdgeInsets pagePadding(EdgeInsets padding) => tabsOnLeft
       ? padding.copyWith(left: tabStrip(padding))
       : padding.copyWith(right: tabStrip(padding));
 
@@ -91,7 +105,7 @@ abstract final class PhoneSideways {
   /// system's buttons.
   static EdgeInsets covered(EdgeInsets padding) {
     if (!AppPlatform.isIOS) return padding;
-    return chargerOnLeft.value ? padding.copyWith(left: 0) : padding.copyWith(right: 0);
+    return tabsOnLeft ? padding.copyWith(left: 0) : padding.copyWith(right: 0);
   }
 
   static const _cardEdge = 8.0;
@@ -100,9 +114,9 @@ abstract final class PhoneSideways {
   static Rect card(Size screen, EdgeInsets padding) {
     final strip = tabStrip(padding);
     return Rect.fromLTRB(
-      chargerOnLeft.value ? strip : _cardEdge,
+      tabsOnLeft ? strip : _cardEdge,
       padding.top > 0 ? padding.top + 2 : _cardEdge,
-      screen.width - (chargerOnLeft.value ? _cardEdge : strip),
+      screen.width - (tabsOnLeft ? _cardEdge : strip),
       screen.height - (padding.bottom > 0 ? 16 : _cardEdge),
     );
   }

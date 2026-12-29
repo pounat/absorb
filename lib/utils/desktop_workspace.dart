@@ -2,7 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'app_platform.dart';
 
-const double kDesktopWorkspaceBreakpoint = 960;
+// Low enough that a window snapped to half of a 1440 wide screen keeps the
+// workspace layout. Anything narrower is phone shaped.
+const double kDesktopWorkspaceBreakpoint = 700;
+
+/// From here up the workspace layout shows however short the window is.
+/// Narrower than this, a window too short for the sidebar keeps the
+/// sideways layout a turned phone gets, with its tabs down one side.
+const double kWorkspaceAnyHeightBreakpoint = 960;
+const double kShortWindowHeight = 600;
 const double kStandardWorkspaceBreakpoint = 1200;
 const double kWideWorkspaceBreakpoint = 1440;
 
@@ -19,6 +27,13 @@ WorkspaceLayoutTier workspaceLayoutTierForWidth(double width) {
     return WorkspaceLayoutTier.standard;
   }
   return WorkspaceLayoutTier.wide;
+}
+
+WorkspaceLayoutTier workspaceLayoutTierFor(Size window) {
+  if (window.width < kWorkspaceAnyHeightBreakpoint && window.height < kShortWindowHeight) {
+    return WorkspaceLayoutTier.mobile;
+  }
+  return workspaceLayoutTierForWidth(window.width);
 }
 
 bool usesExtendedDesktopSidebar(WorkspaceLayoutTier tier) =>
@@ -110,13 +125,12 @@ NavigatorState contentNavigator(BuildContext context) =>
 /// Whether the app is showing the desktop web workspace (sidebar shell).
 /// Measures the window via the View, not MediaQuery: pages run inside a
 /// MediaQuery whose size is overridden to the content pane, which would
-/// disagree with the shell's own breakpoint between 960 and ~1208px.
+/// disagree with the shell's own breakpoint just above it.
 bool isDesktopWorkspace(BuildContext context) {
   if (!AppPlatform.lacksPhonePlugins) return false;
   if (DesktopWorkspaceScope.isActive(context)) return true;
   // Subscribe to size changes so callers rebuild on window resize.
   MediaQuery.sizeOf(context);
   final view = View.of(context);
-  final width = view.physicalSize.width / view.devicePixelRatio;
-  return workspaceLayoutTierForWidth(width) != WorkspaceLayoutTier.mobile;
+  return workspaceLayoutTierFor(view.physicalSize / view.devicePixelRatio) != WorkspaceLayoutTier.mobile;
 }

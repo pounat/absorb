@@ -8,11 +8,13 @@ import '../main.dart' show colorSourceNotifier, coverSeedNotifier;
 import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
 import '../services/chromecast_service.dart';
+import '../services/lyrics_service.dart';
 import '../utils/absorbing_list.dart';
 import '../utils/cover_accent.dart';
 import 'tv_cover_tile.dart';
 import 'tv_player_panel.dart';
 import 'tv_playback.dart';
+import 'tv_words.dart';
 
 /// Bumped to put the remote on the cover row, as Back from another tab does.
 final tvHomeFocusRow = ValueNotifier<int>(0);
@@ -38,7 +40,10 @@ class TvPlayRequest {
   /// Start it playing. Off when it's only to show the book already playing.
   final bool play;
 
-  const TvPlayRequest(this.item, {this.episode, this.fromStart = false, this.play = true});
+  /// Read along: its words come up where the cover is.
+  final bool words;
+
+  const TvPlayRequest(this.item, {this.episode, this.fromStart = false, this.play = true, this.words = false});
 }
 
 /// The TV's home: the Absorbing books as a row of covers, moved with the
@@ -184,9 +189,11 @@ class _TvHomeScreenState extends State<TvHomeScreen> with SingleTickerProviderSt
     bool play = false,
     Map<String, dynamic>? episode,
     bool fromStart = false,
+    bool words = false,
   }) {
     final shown = tvCardItem(item, episode ?? tvEpisodeOf(item));
     final key = absorbingKeyOf(shown);
+    if (words && !LyricsService.instance.coversArtFor(key)) tvWordsWanted.value = key;
     // Already open on this book: just start it.
     if (_openItem != null && absorbingKeyOf(_openItem!) == key) {
       if (play) startTvPlayback(context, item, episode: episode ?? tvEpisodeOf(item), fromStart: fromStart);
@@ -208,6 +215,7 @@ class _TvHomeScreenState extends State<TvHomeScreen> with SingleTickerProviderSt
   void _closePlayer() {
     final open = _openItem;
     if (open == null || _openAnim.status == AnimationStatus.reverse) return;
+    tvWordsWanted.value = null;
     _from = _coverRect(absorbingKeyOf(open)) ?? _from;
     _openAnim.reverse().whenComplete(() {
       if (!mounted) return;
@@ -233,7 +241,7 @@ class _TvHomeScreenState extends State<TvHomeScreen> with SingleTickerProviderSt
         setState(() => _page = i);
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _openPlayer(request.item, play: request.play, episode: request.episode, fromStart: request.fromStart);
+        if (mounted) _openPlayer(request.item, play: request.play, episode: request.episode, fromStart: request.fromStart, words: request.words);
       });
     });
   }
@@ -481,7 +489,15 @@ class _TvHomeScreenState extends State<TvHomeScreen> with SingleTickerProviderSt
             // scaled on the way there and back.
             AnimatedBuilder(
               animation: _openAnim,
-              child: RepaintBoundary(child: _openCover(open, side)),
+              child: RepaintBoundary(
+                child: TvCoverOrWords(
+                  key: ValueKey(absorbingKeyOf(open)),
+                  forKey: absorbingKeyOf(open),
+                  opening: _openAnim,
+                  surface: Color.lerp(cs.surface, tvCoverColor(context, open['id'] as String?), 0.5)!,
+                  cover: _openCover(open, side),
+                ),
+              ),
               builder: (context, child) {
                 final t = Curves.easeInOutCubic.transform(_openAnim.value);
                 final from = _from ?? Rect.fromCenter(center: target.center, width: side * 0.85, height: side * 0.85);

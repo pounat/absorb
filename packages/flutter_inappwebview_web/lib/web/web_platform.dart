@@ -33,9 +33,14 @@ class InAppWebViewFlutterPlugin {
     final platformUtil = PlatformUtil(messenger: registrar);
     // ignore: unused_local_variable
     final headlessManager = HeadlessInAppWebViewManager(messenger: registrar);
-    flutterInAppWebView?.nativeCommunication = ((String method, JSAny viewId,
-            [JSArray? args]) =>
-        _dartNativeCommunication(method, viewId, args?.toDart).toJS).toJS;
+    flutterInAppWebView?.nativeCommunication =
+        ((String method, JSAny? viewId, [JSArray? args]) {
+      // Values from the page arrive wrapped when the app runs as WebAssembly.
+      final id = viewId.dartify();
+      return _dartNativeCommunication(method, id is num ? id.toInt() : id,
+              args?.toDart.map((e) => e.dartify()).toList())
+          .toJS;
+    }).toJS;
   }
 }
 
@@ -64,8 +69,8 @@ Future<JSAny?> _dartNativeCommunication(String method, dynamic viewId,
         webViewHtmlElement.onUpdateVisitedHistory(url);
         break;
       case 'onScrollChanged':
-        int x = (args![0] as double).toInt();
-        int y = (args[1] as double).toInt();
+        int x = (args![0] as num).toInt();
+        int y = (args[1] as num).toInt();
         webViewHtmlElement.onScrollChanged(x, y);
         break;
       case 'onConsoleMessage':
@@ -74,7 +79,7 @@ Future<JSAny?> _dartNativeCommunication(String method, dynamic viewId,
         webViewHtmlElement.onConsoleMessage(type, message);
         break;
       case 'onCreateWindow':
-        int windowId = args![0];
+        int windowId = (args![0] as num).toInt();
         String url = args[1] ?? 'about:blank';
         String? target = args[2];
         String? windowFeatures = args[3];
@@ -102,8 +107,8 @@ Future<JSAny?> _dartNativeCommunication(String method, dynamic viewId,
         webViewHtmlElement.onTitleChanged(title);
         break;
       case 'onZoomScaleChanged':
-        double oldScale = args![0];
-        double newScale = args[1];
+        double oldScale = (args![0] as num).toDouble();
+        double newScale = (args[1] as num).toDouble();
         webViewHtmlElement.onZoomScaleChanged(oldScale, newScale);
         break;
       case 'onInjectedScriptLoaded':

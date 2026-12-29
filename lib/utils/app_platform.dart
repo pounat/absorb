@@ -17,6 +17,15 @@ abstract final class AppPlatform {
   static String get pathSeparator => kIsWeb ? '/' : Platform.pathSeparator;
   static bool get isMobile => isAndroid || isIOS;
 
+  /// Whether a reorder list lets a row be held and dragged. Elsewhere Flutter
+  /// adds its own grab bar, which doubles the one the rows already have.
+  static bool get reorderByHold => switch (defaultTargetPlatform) {
+    TargetPlatform.android ||
+    TargetPlatform.iOS ||
+    TargetPlatform.fuchsia => true,
+    _ => false,
+  };
+
   /// An Android TV or Google TV, driven by a remote. Set at startup from the
   /// device's features, before the first screen is chosen.
   static bool isTv = false;

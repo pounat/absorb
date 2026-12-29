@@ -10,6 +10,7 @@
 #include "media_controls_channel.h"
 #include "full_screen_channel.h"
 #include "mini_window_channel.h"
+#include "startup_channel.h"
 #include "win32_window.h"
 #include "window_backdrop_channel.h"
 
@@ -40,6 +41,7 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<WindowBackdropChannel> window_backdrop_channel_;
   std::unique_ptr<MiniWindowChannel> mini_window_channel_;
   std::unique_ptr<FullScreenChannel> full_screen_channel_;
+  std::unique_ptr<StartupChannel> startup_channel_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

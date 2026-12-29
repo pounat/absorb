@@ -51,7 +51,7 @@ Future<void> showPodcastAdminSettings(
   required String libraryId,
   required VoidCallback onChanged,
 }) async {
-  if (!context.read<AuthProvider>().isAdmin) return;
+  if (!context.read<AuthProvider>().canManagePodcasts) return;
   final navigator = contentNavigator(context);
   final sourceContext = context;
   final sourceRoute = ModalRoute.of(context);
@@ -233,7 +233,7 @@ class _AdminPodcastsScreenState extends State<AdminPodcastsScreen> {
 
   Widget _coverImg(ColorScheme cs, String itemId) {
     final auth = context.read<AuthProvider>();
-    final url = '${auth.serverUrl}/api/items/$itemId/cover?token=${auth.token}';
+    final url = auth.apiService?.getCoverUrl(itemId, width: 112) ?? '';
     return Image.network(url, width: 56, height: 56, fit: BoxFit.cover,
       headers: auth.apiService?.mediaHeaders ?? {},
       errorBuilder: (_, __, ___) => _coverPlaceholder(cs));
@@ -1296,7 +1296,7 @@ class _PodcastDetailScreenState extends State<_PodcastDetailScreen> with SingleT
     final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
     final auth = context.read<AuthProvider>();
-    final coverUrl = '${auth.serverUrl}/api/items/$_podcastId/cover?token=${auth.token}';
+    final coverUrl = auth.apiService?.getCoverUrl(_podcastId, width: 144) ?? '';
     final author = _metadata['author'] as String? ?? '';
 
     return Scaffold(
@@ -1333,7 +1333,7 @@ class _PodcastDetailScreenState extends State<_PodcastDetailScreen> with SingleT
                   }
                 }),
               ),
-            if (auth.isAdmin)
+            if (auth.canManagePodcasts)
               IconButton(icon: Icon(Icons.delete_outline_rounded, color: Colors.red.shade300, size: 22), tooltip: l.adminPodcastsRemoveShowTooltip, onPressed: _removeShow),
           ])),
 
@@ -1421,10 +1421,21 @@ class _PodcastDetailScreenState extends State<_PodcastDetailScreen> with SingleT
     setState(() => _selectedDownloadedIds.clear());
     int deleted = 0;
     bool forbidden = false;
-    for (final id in ids) {
-      final status = await api.deletePodcastEpisode(_podcastId, id, hard: choice.hardDelete);
-      if (status == 200) deleted++;
-      else if (status == 403) { forbidden = true; break; }
+    final useBatch = api.hasBatchEpisodeDelete;
+    var batchStatus = 0;
+    if (useBatch) {
+      final batch = await api.deletePodcastEpisodes(_podcastId, ids.toList(), hard: choice.hardDelete);
+      batchStatus = batch.status;
+      if (batch.status == 200) deleted = batch.removed;
+      else if (batch.status == 403) forbidden = true;
+    }
+    // A 404 can be an older server under a stale cached version, so try one at a time.
+    if (!useBatch || batchStatus == 404) {
+      for (final id in ids) {
+        final status = await api.deletePodcastEpisode(_podcastId, id, hard: choice.hardDelete);
+        if (status == 200) deleted++;
+        else if (status == 403) { forbidden = true; break; }
+      }
     }
     if (mounted) {
       final l2 = AppLocalizations.of(context)!;
@@ -1913,7 +1924,7 @@ class _PodcastDetailScreenState extends State<_PodcastDetailScreen> with SingleT
       }),
 
       // Edit show info
-      if (context.read<AuthProvider>().isAdmin)
+      if (context.read<AuthProvider>().canManagePodcasts)
         GestureDetector(
           onTap: _openEditInfo,
           child: Container(
@@ -2215,7 +2226,7 @@ class _PodcastDetailScreenState extends State<_PodcastDetailScreen> with SingleT
   }
 
   void _showEpisodeDetail(Map<String, dynamic> ep, bool alreadyDownloaded) {
-    final canDownload = context.read<AuthProvider>().isAdmin;
+    final canDownload = context.read<AuthProvider>().canManagePodcasts;
     showAdaptiveActionMenu(
       context: context,
       isScrollControlled: true,

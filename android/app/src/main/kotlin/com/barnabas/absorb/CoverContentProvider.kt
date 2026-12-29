@@ -106,6 +106,7 @@ class CoverContentProvider : ContentProvider() {
                 "FlutterSharedPreferences", android.content.Context.MODE_PRIVATE
             )
             if (prefs.getString("flutter.server_backend", null) == "bookorbit") {
+                companionShowId(itemId)?.let { return fetchCompanionCover(context, prefs, itemId, it) }
                 return fetchViaBookOrbitProxy(context, prefs, itemId)
             }
             val serverUrl = prefs.getString("flutter.server_url", null)
@@ -141,6 +142,53 @@ class CoverContentProvider : ContentProvider() {
             Log.e(TAG, "Error fetching cover for $itemId", e)
             return null
         }
+    }
+
+    // BookOrbit has no podcasts of its own; the Absorb companion beside it
+    // does, and their ids are UUIDs where BookOrbit's books are numbers. An
+    // episode comes as "<show>-<episode>" and wears its show's cover.
+    private fun companionShowId(itemId: String): String? {
+        val show = itemId.take(36)
+        val uuid = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+        if (!show.matches(uuid)) return null
+        return if (itemId.length == 36 || itemId[36] == '-') show else null
+    }
+
+    // The companion hands show covers out without a sign-in, from its spot on
+    // the server's own address.
+    private fun fetchCompanionCover(
+        context: android.content.Context,
+        prefs: android.content.SharedPreferences,
+        itemId: String,
+        showId: String,
+    ): File? {
+        val serverUrl = prefs.getString("flutter.server_url", null)
+        if (serverUrl.isNullOrEmpty()) return null
+        val cacheDir = File(context.cacheDir, "aa_covers")
+        if (!cacheDir.exists()) cacheDir.mkdirs()
+        val cacheFile = File(cacheDir, "$itemId.jpg")
+        val connection = URL("${serverUrl.trimEnd('/')}/absorb/companion/podcasts/media/cover/$showId")
+            .openConnection() as HttpURLConnection
+        connection.connectTimeout = 5000
+        connection.readTimeout = 10000
+        connection.setRequestProperty("User-Agent", "Absorb Android Auto")
+        readCustomHeaders(prefs).forEach { (key, value) -> connection.setRequestProperty(key, value) }
+        try {
+            if (connection.responseCode != 200) {
+                Log.w(TAG, "Companion cover fetch failed: HTTP ${connection.responseCode} for $itemId")
+                return null
+            }
+            connection.inputStream.use { input ->
+                cacheFile.outputStream().use { output -> input.copyTo(output) }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Companion cover fetch error for $itemId: ${e.message}")
+            cacheFile.delete()
+            return null
+        } finally {
+            connection.disconnect()
+        }
+        return if (cacheFile.length() > 0) cacheFile else null
     }
 
     // BookOrbit covers need a Bearer header and its refresh tokens are single

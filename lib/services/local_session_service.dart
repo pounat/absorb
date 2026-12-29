@@ -146,6 +146,21 @@ class LocalSessionService {
       final local = (payload['duration'] as num?)?.toDouble() ?? 0;
       payload['duration'] =
           await ProgressSyncService().serverTrustedDuration(api, key, local);
+      // Both servers move the book's position to a session's: for a book
+      // started with no known position that would undo a further place the
+      // server holds. The listening time still goes.
+      final ct = (payload['currentTime'] as num?)?.toDouble() ?? 0;
+      final ahead = await ProgressSyncService().serverAheadOfUnknownStart(api, key, ct);
+      final rowAt = (ahead?['lastUpdate'] as num?)?.toInt();
+      if (ahead != null && api.isBookOrbit) {
+        payload.remove('currentTime');
+      } else if (rowAt != null) {
+        final at = (payload['updatedAt'] as num?)?.toInt() ?? 0;
+        if (at >= rowAt) payload['updatedAt'] = rowAt - 1000;
+      }
+      if (ahead != null) {
+        debugPrint('[LocalSession] $key started with no known position - session sent without moving the server\'s ${ahead['currentTime']}s');
+      }
     }
     return payload;
   }

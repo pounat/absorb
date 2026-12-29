@@ -7,7 +7,7 @@ library;
 bool isEpisodeKey(String key) => key.length > 36;
 
 String episodeKeyFor(String itemId, String? episodeId) =>
-    (episodeId != null && episodeId.isNotEmpty) ? '$itemId-$episodeId' : itemId;
+    (itemId.isNotEmpty && episodeId != null && episodeId.isNotEmpty) ? '$itemId-$episodeId' : itemId;
 
 /// Split a storage key back into the item id the server knows and, for a
 /// podcast, the episode inside it.

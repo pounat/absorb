@@ -28,6 +28,15 @@ class PackageReplacedReceiver : BroadcastReceiver() {
             for (id in mgr.getAppWidgetIds(ComponentName(context, NowPlayingWidgetTiny::class.java))) {
                 try { NowPlayingWidgetTiny.updateWidget(context, mgr, id) } catch (_: Exception) {}
             }
+            for (id in mgr.getAppWidgetIds(ComponentName(context, CardPlayerWidget::class.java))) {
+                try { CardPlayerWidget.updateWidget(context, mgr, id) } catch (_: Exception) {}
+            }
+            for (id in mgr.getAppWidgetIds(ComponentName(context, ContinueWidget::class.java))) {
+                try { ContinueWidget.updateWidget(context, mgr, id) } catch (_: Exception) {}
+            }
+            for (id in mgr.getAppWidgetIds(ComponentName(context, StatsWidget::class.java))) {
+                try { StatsWidget.updateWidget(context, mgr, id) } catch (_: Exception) {}
+            }
             WidgetClock.syncTicker(context)
         } catch (e: Exception) {
             android.util.Log.e("PackageReplaced", "widget reset failed", e)

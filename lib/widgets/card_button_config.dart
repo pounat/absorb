@@ -44,7 +44,7 @@ String localizedCardButtonLabel(AppLocalizations l, CardButtonDef def) {
     case 'download':
       return l.download;
     case 'ebook':
-      return 'Read';
+      return l.readEbook;
     case 'findinebook':
       return l.findInEbook;
     case 'lyrics':
@@ -67,9 +67,9 @@ final Set<String> _hiddenButtons = {
   if (AppPlatform.lacksPhonePlugins) ...{
     'car',
     'equalizer',
+    'wake',
   },
   if (AppPlatform.lacksDownloads) 'download',
-  if (AppPlatform.isWeb) 'ebook',
   if (!AppPlatform.isTv) 'night',
   // On a TV: no casting from it, no car, nothing to type or read, nowhere
   // to keep downloads, and night mode stands in for keep screen on.
@@ -104,6 +104,9 @@ const _allCardButtons = [
   CardButtonDef('lyrics', 'Live transcript', Icons.subtitles_rounded),
   CardButtonDef('night', 'Night mode', Icons.bedtime_rounded),
 ];
+
+/// Every button there is, the ones this platform does not show included.
+final Set<String> everyCardButtonId = {for (final b in _allCardButtons) b.id};
 
 /// Card buttons filtered for the current platform.
 final List<CardButtonDef> allCardButtons =

@@ -153,6 +153,11 @@ class NowPlayingWidgetCompact : AppWidgetProvider() {
             val coverPath = widgetData.getString("widget_cover_path", null)
             val skipBack = widgetData.getInt("widget_skip_back", 10)
             val skipForward = widgetData.getInt("widget_skip_forward", 30)
+            WidgetPalette.paintPlayer(
+                views,
+                WidgetPalette.read(context, widgetData),
+                listOf(R.id.widget_author to 0x99FFFFFF.toInt()),
+            )
 
             views.setTextViewText(R.id.widget_skip_back_text, skipBack.toString())
             views.setTextViewText(R.id.widget_skip_forward_text, skipForward.toString())

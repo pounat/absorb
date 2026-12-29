@@ -66,7 +66,12 @@ class InAppWebViewWebElement implements Disposable {
     });
 
     jsWebView = flutterInAppWebView?.createFlutterInAppWebView(
-        _viewId, iframe, iframeContainer);
+        _jsViewId, iframe, iframeContainer);
+  }
+
+  JSAny get _jsViewId {
+    final id = _viewId;
+    return id is num ? id.toJS : id.toString().toJS;
   }
 
   /// Handles method calls over the MethodChannel of this plugin.
@@ -216,7 +221,7 @@ class InAppWebViewWebElement implements Disposable {
           initialFile = webView.initialFile;
 
           jsWebView = flutterInAppWebView?.createFlutterInAppWebView(
-              _viewId, iframe, iframeContainer);
+              _jsViewId, iframe, iframeContainer);
         }
       }
     }
