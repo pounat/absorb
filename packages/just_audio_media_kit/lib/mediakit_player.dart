@@ -2,6 +2,7 @@ library just_audio_media_kit;
 
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
 import 'package:logging/logging.dart';
@@ -47,6 +48,26 @@ class MediaKitPlayer extends AudioPlayerPlatform {
   /// Where a [seek] into another file should start it, read as that file loads.
   ({int index, Duration position})? _jumpTarget;
 
+  /// Longest wait between reconnects, in seconds. Rides out about 25s in all,
+  /// where mpv's own limit of 7 gives up after 11s.
+  static const _reconnectDelayMax = 30;
+
+  static const _endTolerance = Duration(seconds: 5);
+
+  /// Where a stream last ended early. Ending there again means the length was
+  /// wrong, it is only an estimate for some MP3s.
+  ({int index, Duration position})? _lastCut;
+
+  /// The last position played, mpv has moved on by the time a file ends.
+  ({int index, Duration position, Duration duration})? _heard;
+
+  /// The file a [load] or [seek] asked for, until it opens.
+  int? _requestedIndex;
+
+  /// mpv gave up on the stream, its events are ignored until a [load] or [seek].
+  bool _streamLost = false;
+  String _lostReason = '';
+
   Media? get _currentMedia {
     var medias = _player.state.playlist.medias;
     if (medias.isEmpty) return null;
@@ -67,10 +88,13 @@ class MediaKitPlayer extends AudioPlayerPlatform {
     if (JustAudioMediaKit.prefetchPlaylist) {
       setProperty(_player, 'prefetch-playlist', 'yes');
     }
-    addLoadHook(_player, _applyJumpTarget);
+    setProperty(_player, 'stream-lavf-o',
+        'reconnect_delay_max=$_reconnectDelayMax');
+    addLoadHook(_player, _onFileOpening);
 
     _streamSubscriptions = [
       _player.stream.duration.listen((duration) {
+        if (_streamLost) return;
         if (_currentMedia?.extras?['overrideDuration'] != null) return;
 
         if (_setPosition != null && duration.inSeconds > 0) {
@@ -81,6 +105,14 @@ class MediaKitPlayer extends AudioPlayerPlatform {
         _updatePlaybackEvent();
       }),
       _player.stream.position.listen((position) {
+        if (_streamLost) return;
+        if (position > Duration.zero) {
+          _heard = (
+            index: _currentIndex,
+            position: position,
+            duration: _player.state.duration,
+          );
+        }
         _position = position;
         final start = _currentMedia?.start;
         if (start != null) _position -= start;
@@ -88,6 +120,7 @@ class MediaKitPlayer extends AudioPlayerPlatform {
         _updatePlaybackEvent();
       }),
       _player.stream.buffering.listen((isBuffering) {
+        if (_streamLost) return;
         final start = _currentMedia?.start;
         if (!isBuffering && start != null && _bufferedPosition <= start) {
           // Not ready yet, will be triggered by _player.stream.buffer
@@ -114,6 +147,7 @@ class MediaKitPlayer extends AudioPlayerPlatform {
         _updatePlaybackEvent();
       }),
       _player.stream.buffer.listen((buffer) {
+        if (_streamLost) return;
         _bufferedPosition = buffer;
         // Detect ready for clipping audio source
         final start = _currentMedia?.start;
@@ -132,7 +166,13 @@ class MediaKitPlayer extends AudioPlayerPlatform {
         _dataController.add(PlayerDataMessage(volume: volume / 100.0));
       }),
       _player.stream.completed.listen((completed) {
-        _bufferedPosition = _position = Duration.zero;
+        if (_streamLost) return;
+        if (completed && _checkEndedEarly()) {
+          _loseStream('Stream ended early');
+          return;
+        }
+        // False comes before the next file's index, the old one is still shown.
+        if (completed) _bufferedPosition = _position = Duration.zero;
         if (completed &&
             // is at the end of the [Playlist]
             _currentIndex == _player.state.playlist.medias.length - 1 &&
@@ -146,16 +186,30 @@ class MediaKitPlayer extends AudioPlayerPlatform {
         _updatePlaybackEvent();
       }),
       _player.stream.error.listen((error) {
-        final errorUri = RegExp(r'Failed to open (.*)\.').firstMatch(error)?[1];
-        if (errorUri == null || errorUri == _currentMedia?.uri) {
-          _processingState = ProcessingStateMessage.idle;
-          _errorCode = kErrorCode;
-          _errorMessage = error;
-          _updatePlaybackEvent();
-        }
         _logger.severe('ERROR OCCURRED: $error');
+        if (_streamLost) return;
+        final errorUri = RegExp(r'Failed to open (.*)\.').firstMatch(error)?[1];
+        if (errorUri != null && errorUri != _currentMedia?.uri) return;
+        final loaded = _processingState == ProcessingStateMessage.ready ||
+            _processingState == ProcessingStateMessage.buffering;
+        // Absorb patch: mpv carries on after a failed reconnect or a bad packet.
+        // Going idle here dropped the player while the app still showed playing.
+        if (errorUri == null && (loaded || error.startsWith('tcp:'))) return;
+        if (loaded) {
+          _loseStream(error);
+          return;
+        }
+        _processingState = ProcessingStateMessage.idle;
+        _errorCode = kErrorCode;
+        _errorMessage = error;
+        _updatePlaybackEvent();
+        if (_loadCompleter?.isCompleted == false) {
+          _loadCompleter!.completeError(
+              PlatformException(code: '$kErrorCode', message: error));
+        }
       }),
       _player.stream.playlist.listen((playlist) {
+        if (_streamLost || _movedOnEarly(playlist.index)) return;
         if (_currentIndex != playlist.index) {
           if (_currentIndex == _jumpTarget?.index) _jumpTarget = null;
           _bufferedPosition = _position = Duration.zero;
@@ -179,6 +233,63 @@ class MediaKitPlayer extends AudioPlayerPlatform {
         print("MPV: [${event.level}] ${event.prefix}: ${event.text}");
       }),
     ];
+  }
+
+  /// Whether a dropped connection cut the stream off. mpv reports that as a
+  /// normal end, so the length has to tell.
+  bool _checkEndedEarly() {
+    final heard = _heard;
+    if (heard == null || heard.index >= _player.state.playlist.medias.length) {
+      return false;
+    }
+    final media = _player.state.playlist.medias[heard.index];
+    if (!media.uri.startsWith('http') || media.end != null) return false;
+    if (heard.position >= heard.duration - _endTolerance) return false;
+    final last = _lastCut;
+    _lastCut = (index: heard.index, position: heard.position);
+    return last == null ||
+        last.index != heard.index ||
+        (last.position - heard.position).abs() > const Duration(seconds: 2);
+  }
+
+  /// mpv takes a cut off file for a finished one and starts the next.
+  bool _movedOnEarly(int index) {
+    if (index == _requestedIndex || index != (_heard?.index ?? index) + 1) {
+      return false;
+    }
+    if (!_checkEndedEarly()) {
+      _heard = null;
+      return false;
+    }
+    _loseStream('Stream ended early');
+    return true;
+  }
+
+  /// Holds the spot and tells the app, which starts a fresh stream from there.
+  void _loseStream(String reason) {
+    _streamLost = true;
+    _lostReason = reason;
+    final heard = _heard;
+    if (heard != null && heard.index == _currentIndex) {
+      _position = heard.position - (_currentMedia?.start ?? Duration.zero);
+    }
+    _processingState = ProcessingStateMessage.buffering;
+    _updatePlaybackEvent();
+    unawaited(_player.pause());
+    // The app's retry starts playing, so a paused one waits for [play].
+    if (_playing) _reportLostStream();
+  }
+
+  // Worded like Android's error, which is what the app retries on.
+  void _reportLostStream() => _eventController.addError(
+      PlatformException(code: '0', message: 'Source error: $_lostReason'));
+
+  Future<void> _onFileOpening(int index) async {
+    if (!_streamLost && !_movedOnEarly(index)) {
+      _heard = null;
+      if (index == _requestedIndex) _requestedIndex = null;
+    }
+    await _applyJumpTarget(index);
   }
 
   // Kept after use: quick jumps load the same file twice, and the first load
@@ -243,8 +354,12 @@ class MediaKitPlayer extends AudioPlayerPlatform {
     _logger.finest('load(${request.toMap()})');
     _mediaOpened = false;
     _loadCompleter = Completer();
+    _loadCompleter!.future.ignore();
     _jumpTarget = null;
+    _streamLost = false;
+    _heard = null;
     _currentIndex = request.initialIndex ?? 0;
+    _requestedIndex = _currentIndex;
     _bufferedPosition = Duration.zero;
     _position = Duration.zero;
     _duration = null;
@@ -281,7 +396,9 @@ class MediaKitPlayer extends AudioPlayerPlatform {
   @override
   Future<PlayResponse> play(PlayRequest request) async {
     _playing = true;
-    if (_mediaOpened) {
+    if (_streamLost) {
+      _reportLostStream();
+    } else if (_mediaOpened) {
       await _player.play();
     }
     return PlayResponse();
@@ -337,6 +454,8 @@ class MediaKitPlayer extends AudioPlayerPlatform {
     final medias = _player.state.playlist.medias;
     final moving = index != null && index != _player.state.playlist.index;
     final position = request.position;
+    final wasLost = _streamLost;
+    _streamLost = false;
     var nativePosition = position;
     var clipped = false;
     if (position != null) {
@@ -358,6 +477,7 @@ class MediaKitPlayer extends AudioPlayerPlatform {
     if (moving) {
       _setPosition = null;
       _jumpTarget = null;
+      _requestedIndex = index;
       if (nativePosition != null && nativePosition > Duration.zero) {
         if (clipped) {
           _setPosition = nativePosition;
@@ -383,6 +503,8 @@ class MediaKitPlayer extends AudioPlayerPlatform {
     } else {
       _position = Duration.zero;
     }
+
+    if (wasLost && _playing) await _player.play();
 
     // reset position on seek
     _updatePlaybackEvent();
