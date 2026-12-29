@@ -53,6 +53,91 @@
   "continueReading": "Kontynuuj czytanie",
   "continueSeries": "Kontynuuj serię",
   "recentlyAdded": "Ostatnio dodane",
+  "listenAgain": "Słuchaj ponownie",
   "discover": "Odkrywaj",
-  "downloads": "Pobrane"
+  "newEpisodes": "Nowe odcinki",
+  "downloads": "Pobrane",
+  "noDownloadedBooks": "Brak pobranych książek",
+  "yourLibraryIsEmpty": "Twoja biblioteka jest pusta",
+  "downloadBooksWhileOnline": "Pobierz książki w trybie online, aby słuchać w trybie offline",
+  "customizeHome": "Dostosuj stronę główną",
+  "dragToReorderTapEye": "Przeciągnij, aby zmienić kolejność, naciśnij oko, aby pokazać/ukryć",
+  "loginTagline": "Rozpocznij wchłanianie",
+  "loginConnectToServer": "Połącz się z serwerem",
+  "loginServerAddress": "Adres serwera",
+  "loginServerHint": "moj.server.com",
+  "loginServerHelper": "IP:port działa również (np. 192.168.1.5:13378)",
+  "loginCouldNotReachServer": "Nie udało się połączyć z serwerem",
+  "loginAdvanced": "Zaawansowane",
+  "loginCustomHttpHeaders": "Niestandardowe nagłówki HTTP",
+  "loginCustomHeadersDescription": "Dla tuneli Cloudflare lub odwrotnych proxy, które wymagają dodatkowych nagłówków. Dodaj nagłówki przed wprowadzeniem adresu URL serwera.",
+  "loginHeaderName": "Nazwa nagłówka",
+  "loginHeaderValue": "Wartość",
+  "loginAddHeader": "Dodaj nagłówek",
+  "loginSelfSignedCertificates": "Certyfikat z podpisem własnym",
+  "loginTrustAllCertificates": "Zaufaj wszystkim certyfikatom (dla samodzielnie podpisanych / niestandardowych konfiguracji CA)",
+  "loginApiKey": "Klucz API",
+  "loginWaitingForSso": "Oczekiwanie na SSO...",
+  "loginOrSignInManually": "lub zaloguj się ręcznie",
+  "loginUsername": "Nazwa użytkownika",
+  "loginUsernameRequired": "Wprowadź swoją nazwę użytkownika",
+  "loginPassword": "Hasło",
+  "loginSignIn": "Zaloguj się",
+  "loginSignInAs": "Zalogować się jako {username}?",
+  "@loginSignInAs": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "loginSignInToServer": "Zalogować się do tego serwera?",
+  "loginSignedInAs": "Zalogowano jako {username}",
+  "@loginSignedInAs": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "adminSetupFileCreate": "Utwórz link",
+  "adminSetupFileSaveTitle": "Zapisz plik konfiguracyjny",
+  "adminSetupFileKeyError": "Nie można utworzyć klucza API dla tego użytkownika",
+  "adminSetupFileSaved": "Plik konfiguracyjny dla {username} zapisany",
+  "@adminSetupFileSaved": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "setupLinkShare": "Udostępnij link",
+  "setupLinkCopy": "Skopiuj link",
+  "setupLinkCopied": "Link do logowania skopiowany",
+  "setupLinkSaveFile": "Zapisz plik konfiguracyjny",
+  "setupLinkConfirmTitle": "Zalogować się za pomocą tego linku?",
+  "setupLinkConfirmBody": "Zaloguj się do {server} jako {username}? Kontynuuj, tylko jeśli ufasz osobie, która wysłała ten link.",
+  "@setupLinkConfirmBody": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      },
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "setupLinkInvalid": "Ten link logowania jest nieprawidłowy lub niekompletny",
+  "setupLinkSigningIn": "Sprawdzanie linku logowania...",
+  "loginPlayDownloads": "Odtwórz pobrane pliki",
+  "wordsRemoved": "Usunięto \"{word}\"",
+  "@wordsRemoved": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "quoteShareTitle": "Udostępnij cytat",
+  "quoteShareAction": "Udostępnij"
 }
