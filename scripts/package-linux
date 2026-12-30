@@ -50,7 +50,7 @@ cat > "$payload/DEBIAN/control" <<EOF
 Package: absorb
 Version: $version_name-$package_release
 Architecture: $deb_arch
-Maintainer: Absorb contributors <nathan7418@gmail.com>
+Maintainer: Absorb contributors <absorb@barnabashq.com>
 Section: sound
 Priority: optional
 Depends: libc6 (>= 2.34), libstdc++6, libgtk-3-0t64 | libgtk-3-0, libwebkit2gtk-4.1-0, libmpv2 | libmpv1, xdg-utils
