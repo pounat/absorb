@@ -53,6 +53,7 @@ import 'widgets/reduce_motion.dart';
 import 'widgets/tap_spot.dart';
 import 'widgets/mini_player_view.dart';
 import 'widgets/click_cursor_host.dart';
+import 'services/linux_connectivity.dart';
 import 'services/windows_media_controls.dart';
 import 'services/frame_watch.dart';
 import 'services/full_screen.dart';
@@ -327,6 +328,7 @@ void main(List<String> args) async {
   WebAddress.instance.start();
   useMemoryFilesInBrowser();
   unawaited(NarrationStream.instance.startInBrowser());
+  if (AppPlatform.isLinux) await initializeLinuxConnectivity();
   ReadListenSync.instance.start();
   WindowsMediaControls.instance.start();
   unawaited(WindowBackdrop.load());
