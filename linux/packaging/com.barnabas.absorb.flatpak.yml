@@ -46,6 +46,8 @@ modules:
       - -Dauto_features=disabled
       - -Dcplayer=false
       - -Dlibmpv=true
+      # Audio only. Left on, the build stops for want of a display backend.
+      - -Dgl=disabled
       - -Dpulse=enabled
     sources:
       - type: git
