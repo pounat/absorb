@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/server_backend.dart';
 
 /// Shows a one-time welcome dialog explaining the Absorb terminology and a
 /// couple of essential gestures. Kept short on purpose - the previous version
@@ -48,7 +49,7 @@ class _WelcomeDialog extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.welcomeTagline,
+            if (!ServerBackend.active.isAudnext) Text(l.welcomeTagline,
                 style: tt.bodySmall
                     ?.copyWith(color: cs.onSurface.withValues(alpha: 0.6))),
             const SizedBox(height: 18),

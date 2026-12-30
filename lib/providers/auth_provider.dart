@@ -4,6 +4,8 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
+import '../services/audnext/client.dart';
+import '../widgets/audnext_dialogs.dart';
 import '../services/bookorbit_admin.dart';
 import '../services/auth_tokens.dart';
 import '../services/android_auto_service.dart';
@@ -86,14 +88,15 @@ class AuthProvider extends ChangeNotifier {
       _startOnAbsorbingAfterAccountChange;
   bool get serverReachable => _serverReachable;
 
-  /// Current access token (or legacy token for old servers).
-  String? get token => _accessToken;
+  /// An Audnext account reference is only for restoring its native client.
+  /// Never hand it to a view that can embed a token in a public URL.
+  String? get token => isAudnext ? null : _accessToken;
 
   /// The sign-in is one token that is never traded for a new one: an API
   /// key, or an older server's own. Another device can use the same one
   /// without either being signed out.
   bool get signedInWithFixedToken =>
-      _isLegacyToken && (_refreshToken == null || _refreshToken!.isEmpty) && (_accessToken?.isNotEmpty ?? false);
+      !isAudnext && _isLegacyToken && (_refreshToken == null || _refreshToken!.isEmpty) && (_accessToken?.isNotEmpty ?? false);
   String? get serverUrl => _serverUrl;
   String? get activeServerUrl => (_useLocalServer && _localServerUrl.isNotEmpty)
       ? _localServerUrl
@@ -138,6 +141,8 @@ class AuthProvider extends ChangeNotifier {
   String? get serverVersion => _serverVersion;
   Map<String, String> get customHeaders => _customHeaders;
   ServerBackend get backend => _backend;
+  bool get isAudnext => _backend.isAudnext;
+  String? audnextLoginError;
   bool get isBookOrbit => _backend.isBookOrbit;
   bool get isAdmin {
     final t = _userJson?['type'] as String?;
@@ -337,7 +342,8 @@ class AuthProvider extends ChangeNotifier {
   }) {
     final sessionServer = _serverUrl ?? baseUrl;
     final sessionUsername = _username;
-    return ApiService.forSession(
+    final serviceBackend = _backend;
+    final service = ApiService.forSession(
       backend: _backend,
       baseUrl: baseUrl,
       mainServerUrl: sessionServer,
@@ -351,8 +357,21 @@ class AuthProvider extends ChangeNotifier {
       ),
       onTokensRefreshed: (access, refresh) =>
           _onTokensRefreshed(sessionServer, sessionUsername, access, refresh),
-      onAuthExpired: () => _onAuthExpired(sessionServer, sessionUsername),
+      onAuthExpired: () {
+        if (token == _accessToken || (!isAudnext && serviceBackend == _backend)) {
+          _onAuthExpired(sessionServer, sessionUsername);
+        }
+      },
     );
+    if (service is AudnextApiService) {
+      service.onConflict = (conflict) async {
+        final context = rootNavigatorKey.currentContext;
+        if (context == null || _accessToken != token ||
+            WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return null;
+        return showAudnextConflict(context, conflict);
+      };
+    }
+    return service;
   }
 
   bool _isCurrentSession(String serverUrl, String? username) {
@@ -427,6 +446,10 @@ class AuthProvider extends ChangeNotifier {
   /// platforms and when no watch is connected.
   void _pushSessionToWear() {
     if (AppPlatform.lacksPhonePlugins) return;
+    if (isAudnext) {
+      unawaited(WearAuthService.instance.clear());
+      return;
+    }
     final url = _serverUrl;
     final token = _accessToken;
     if (url == null || token == null) return;
@@ -445,6 +468,7 @@ class AuthProvider extends ChangeNotifier {
 
   /// Adopt a token pair rotated by Android Auto or the paired Wear app.
   Future<void> adoptCompanionTokens() async {
+    if (isAudnext) return;
     final server = _serverUrl;
     final username = _username;
     if (server == null || _accessToken == null) return;
@@ -494,6 +518,10 @@ class AuthProvider extends ChangeNotifier {
     }
     if (_accessToken == null || _authExpiryInProgress) return;
     _authExpiryInProgress = true;
+    if (isAudnext) {
+      unawaited(logout(keepServer: true).whenComplete(() => _authExpiryInProgress = false));
+      return;
+    }
     debugPrint(
       '[Auth] Token refresh failed, forcing re-login '
       '(access=${ApiService.tokenFp(_accessToken)} '
@@ -656,7 +684,8 @@ class AuthProvider extends ChangeNotifier {
         // Load local server config
         await _loadLocalServerSettings();
 
-        final reachable = await _pingServers(restoredUrl, sw);
+        final reachable = !(isAudnext && prefs.getBool('manual_offline_mode') == true) &&
+            await _pingServers(restoredUrl, sw);
         _serverReachable = reachable;
         if (AppPlatform.isWeb && !reachable) {
           _accessToken = null;
@@ -728,7 +757,12 @@ class AuthProvider extends ChangeNotifier {
     ApiService.appReady = true;
     if (isAuthenticated) {
       try {
-        await apiService?.ensureMediaReady();
+        final api = apiService;
+        if (api is AudnextApiService && !_serverReachable) {
+          await api.prepareLocal();
+        } else {
+          await api?.ensureMediaReady();
+        }
       } catch (e) {
         debugPrint('[Auth] Media proxy did not start: $e');
       }
@@ -793,6 +827,7 @@ class AuthProvider extends ChangeNotifier {
         }
       }
       if (_userJson != null) {
+        if (isAudnext) _serverReachable = true;
         debugPrint(
           '[Auth] Loaded user info on reconnect (type=${_userJson?['type']})',
         );
@@ -816,16 +851,21 @@ class AuthProvider extends ChangeNotifier {
     Map<String, String> customHeaders = const {},
     ServerBackend backend = ServerBackend.audiobookshelf,
     String? magicLink,
+    String? telegramCode,
+    Map<String, dynamic>? geetest,
     AppLocalizations? l,
   }) async {
     _accountGen++;
     _errorMessage = null;
     _needsNewBookOrbitPassword = false;
+    audnextLoginError = null;
+    if (backend.isAudnext) customHeaders = AudnextClient.customHeaders(customHeaders);
+    final url = backend.isAudnext
+        ? AudnextClient.siteOrigin(serverUrl)
+        : normalizeServerUrl(serverUrl);
 
-    final url = normalizeServerUrl(serverUrl);
-
-    // Check server reachability
-    final reachable = await ApiService.pingServer(
+    // The Audnext sign-in already checks /site before sending credentials.
+    final reachable = backend.isAudnext || await ApiService.pingServer(
       url,
       customHeaders: customHeaders,
       backend: backend,
@@ -849,8 +889,17 @@ class AuthProvider extends ChangeNotifier {
             password: password,
             customHeaders: customHeaders,
             backend: backend,
+            telegramCode: telegramCode,
+            geetest: geetest,
           );
 
+    if (backend.isAudnext && (result == null || result['audnextError'] != null)) {
+      audnextLoginError = result?['audnextError'] as String?;
+      _errorMessage = statusCode == 401
+          ? (l?.authInvalidUsernameOrPassword ?? 'Invalid username or password')
+          : result?['message'] as String? ?? l?.loginFailed;
+      return false;
+    }
     if (result?['bookOrbitPasswordOff'] == true) {
       _errorMessage = l?.authBookOrbitPasswordOff ??
           'Password sign-in is turned off on this server. Sign in with a magic link or single sign-on.';
@@ -889,6 +938,7 @@ class AuthProvider extends ChangeNotifier {
       return false;
     }
 
+    if (isAudnext) await _leaveAudnext();
     BookOrbitApiService.clearCaches();
     _serverUrl = url;
     // The old account's local address must not pair with the new
@@ -903,6 +953,7 @@ class AuthProvider extends ChangeNotifier {
           l?.authUnexpectedServerResponse ?? 'Unexpected server response';
       return false;
     }
+    _signedOut = false;
     _isLegacyToken = tokens.isLegacy;
     _accessToken = tokens.token;
     _refreshToken = tokens.refreshToken;
@@ -916,7 +967,7 @@ class AuthProvider extends ChangeNotifier {
     debugPrint(
       '[Auth] accessToken=${tokens.accessToken != null}, refreshToken=${tokens.refreshToken != null}, legacyToken=${tokens.legacyToken != null}, isLegacy=$_isLegacyToken',
     );
-    debugPrint(
+    if (!isAudnext) debugPrint(
       '[Auth] Token being used: ${_accessToken != null ? '${_accessToken!.substring(0, _accessToken!.length.clamp(0, 20))}... (${_accessToken!.length} chars)' : 'null'}',
     );
     _username = user['username'] as String?;
@@ -949,13 +1000,18 @@ class AuthProvider extends ChangeNotifier {
       // Refresh token first: a crash between the two writes then leaves the old
       // access token beside the NEW refresh token, which recovers itself. The
       // other order is the one that strands a spent refresh token.
-      if (_refreshToken != null)
+      if (_refreshToken != null) {
         await prefs.setString('refresh_token', _refreshToken!);
+      } else {
+        await prefs.remove('refresh_token');
+      }
       if (_accessToken != null) await prefs.setString('token', _accessToken!);
       if (_username != null) await prefs.setString('username', _username!);
       if (_userId != null) await prefs.setString('user_id', _userId!);
       if (_defaultLibraryId != null) {
         await prefs.setString('default_library_id', _defaultLibraryId!);
+      } else {
+        await prefs.remove('default_library_id');
       }
       if (customHeaders.isNotEmpty) {
         await prefs.setString('custom_headers', jsonEncode(customHeaders));
@@ -1072,6 +1128,8 @@ class AuthProvider extends ChangeNotifier {
       return false;
     }
 
+    if (isAudnext) await _leaveAudnext();
+    _signedOut = false;
     _serverUrl = url;
     _useLocalServer = false;
     _backend = backend;
@@ -1158,6 +1216,8 @@ class AuthProvider extends ChangeNotifier {
       return false;
     }
 
+    if (isAudnext) await _leaveAudnext();
+    _signedOut = false;
     BookOrbitApiService.clearCaches();
     _serverUrl = url;
     _useLocalServer = false;
@@ -1258,10 +1318,13 @@ class AuthProvider extends ChangeNotifier {
     return true;
   }
 
+  // Browsers use the page's own address. Audnext sessions are bound to
+  // the HTTPS origin where the site issued their cookies.
+  bool get _canUseLocalServer => !AppPlatform.isWeb && !isAudnext;
+
   /// Load local server settings from PlayerSettings.
   Future<void> _loadLocalServerSettings() async {
-    // In a browser the page's own address is the server.
-    if (AppPlatform.isWeb) {
+    if (!_canUseLocalServer) {
       _localServerEnabled = false;
       _localServerUrl = '';
       _useLocalServer = false;
@@ -1396,7 +1459,7 @@ class AuthProvider extends ChangeNotifier {
   /// Check if the configured local server is reachable.
   /// Called on WiFi connectivity changes by LibraryProvider.
   Future<void> checkLocalServer() async {
-    if (AppPlatform.isWeb) return;
+    if (!_canUseLocalServer) return;
     if (!_localServerEnabled || _localServerUrl.isEmpty || _serverUrl == null)
       return;
     final wasLocal = _useLocalServer;
@@ -1455,7 +1518,7 @@ class AuthProvider extends ChangeNotifier {
     required bool enabled,
     required String url,
   }) async {
-    if (AppPlatform.isWeb) return;
+    if (!_canUseLocalServer) return;
     final normalizedUrl = normalizeServerUrl(url);
     _localServerEnabled = enabled;
     _localServerUrl = normalizedUrl;
@@ -1479,6 +1542,14 @@ class AuthProvider extends ChangeNotifier {
         notifyListeners();
       }
     } catch (_) {}
+  }
+
+  Future<void> _leaveAudnext() async {
+    if (!isAudnext) return;
+    if (AudioPlayerService().hasBook) await AudioPlayerService().stop();
+    AudnextApiService.detach();
+    _sessionApi = null;
+    _sessionApiKey = null;
   }
 
   Future<void> logout({
@@ -1525,7 +1596,7 @@ class AuthProvider extends ChangeNotifier {
     if (revokeServerSession &&
         logoutServer != null &&
         _accessToken != null &&
-        _refreshToken != null) {
+        (_refreshToken != null || isAudnext)) {
       final api = _createSessionApi(
         baseUrl: logoutServer,
         token: _accessToken!,
@@ -1533,6 +1604,12 @@ class AuthProvider extends ChangeNotifier {
         isLegacyToken: _isLegacyToken,
       );
       await api.revokeServerSession(allDevices: allDevices);
+    }
+    if (isAudnext) {
+      if (_accessToken != null && logoutServer != null && !revokeServerSession) {
+        await AudnextClient.forget(logoutServer, _accessToken!);
+      }
+      await _leaveAudnext();
     }
 
     _accessToken = null;
@@ -1606,6 +1683,7 @@ class AuthProvider extends ChangeNotifier {
 
     // Set the new account as active in the account service. It may have been
     // removed since the caller loaded its saved-account row.
+    if (isAudnext) await _leaveAudnext();
     final selected = UserAccountService().switchTo(
       account.serverUrl,
       account.username,
@@ -1647,6 +1725,7 @@ class AuthProvider extends ChangeNotifier {
     }
 
     // Set credentials
+    _signedOut = false;
     _serverUrl = selected.serverUrl;
     _useLocalServer = false;
     _backend = selected.backend;
@@ -1701,7 +1780,9 @@ class AuthProvider extends ChangeNotifier {
     await _loadLocalServerSettings();
     _useLocalServer = false;
     final sw = Stopwatch()..start();
-    _serverReachable = await _pingServers(_serverUrl!, sw);
+    _serverReachable = !(isAudnext &&
+        (await SharedPreferences.getInstance()).getBool('manual_offline_mode') == true) &&
+        await _pingServers(_serverUrl!, sw);
     debugPrint('[Auth] switchToAccount: reachable=$_serverReachable (${sw.elapsedMilliseconds}ms)');
 
     if (_serverReachable) {
@@ -1751,7 +1832,12 @@ class AuthProvider extends ChangeNotifier {
       }
     }
     try {
-      await apiService?.ensureMediaReady();
+      final api = apiService;
+      if (api is AudnextApiService && !_serverReachable) {
+        await api.prepareLocal();
+      } else {
+        await api?.ensureMediaReady();
+      }
     } catch (e) {
       debugPrint('[Auth] Media proxy did not start: $e');
     }
@@ -1781,6 +1867,8 @@ class AuthProvider extends ChangeNotifier {
   ) async {
     final url = normalizeServerUrl(newServerUrl);
     if (url.isEmpty) return false;
+    // The two Audnext cookies and registered device belong to one origin.
+    if (account.backend.isAudnext && url != account.serverUrl) return false;
     final headersUnchanged =
         customHeaders.length == account.customHeaders.length &&
         customHeaders.entries.every(

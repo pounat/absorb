@@ -339,6 +339,8 @@ class _StatsScreenState extends State<StatsScreen>
     return count;
   }
 
+  bool get _audnext => _stats?['audnext'] == true;
+
   void _selectDay(String section, String key, double seconds) {
     setState(() {
       if (_selectedSection == section && _selectedDayKey == key) {
@@ -387,7 +389,7 @@ class _StatsScreenState extends State<StatsScreen>
       child: Row(children: [
         Expanded(
           child: InkWell(
-            onTap: () => _showDaySessions(date),
+            onTap: _audnext ? null : () => _showDaySessions(date),
             borderRadius: BorderRadius.circular(10),
             child: Row(
               children: [
@@ -418,7 +420,7 @@ class _StatsScreenState extends State<StatsScreen>
                               color: cs.onSurface,
                               fontWeight: FontWeight.w600)),
                       const SizedBox(height: 2),
-                      Text(
+                      if (!_audnext) Text(
                         l.statsViewSessions,
                         style: tt.labelSmall?.copyWith(
                           color: cs.onSurfaceVariant,
@@ -427,7 +429,7 @@ class _StatsScreenState extends State<StatsScreen>
                     ],
                   ),
                 ),
-                Icon(
+                if (!_audnext) Icon(
                   Icons.chevron_right_rounded,
                   color: cs.onSurfaceVariant.withValues(alpha: 0.55),
                 ),
@@ -536,6 +538,7 @@ class _StatsScreenState extends State<StatsScreen>
       }
     }
 
+    if (api.isAudnext) return;
     // Phase 2: load heavier sessions list in background and cache.
     final sessionsData =
         await api.getListeningSessions(page: 0, itemsPerPage: _sessionsPerPage);
@@ -654,7 +657,7 @@ class _StatsScreenState extends State<StatsScreen>
     _Split? splitOf(double Function(Map<String, dynamic>) count) =>
         bothKinds ? (listening: count(listenDays), reading: count(readDays)) : null;
 
-    if (!_statsHidden.contains('yearreview') &&
+    if (!_audnext && !_statsHidden.contains('yearreview') &&
         _yirSpan != null &&
         _yirLoadedSpan != _yirSpan &&
         !_yirLoading) {
@@ -699,7 +702,8 @@ class _StatsScreenState extends State<StatsScreen>
           SizedBox(width: _expressive ? connectedGap : 8),
           Expanded(child: _periodCard(tt, cs, l.statsThisWeek, thisWeek, place: 1, split: splitOf(_weekSeconds))),
           SizedBox(width: _expressive ? connectedGap : 8),
-          Expanded(child: _periodCard(tt, cs, l.statsThisMonth, thisMonth, place: 2, split: splitOf(_monthSeconds))),
+          Expanded(child: _periodCard(tt, cs, _audnext ? l.statsLast7Days : l.statsThisMonth,
+              _audnext ? _lastNDays(dailyMap, 7).fold<double>(0, (s, day) => s + day.seconds) : thisMonth, place: 2, split: splitOf(_monthSeconds))),
         ]),
         const SizedBox(height: 24),
       ],
@@ -846,7 +850,9 @@ class _StatsScreenState extends State<StatsScreen>
       'yearreview': _yearReviewSection(cs, tt),
     };
 
-    final order = [
+    // Audnext reports a rolling 30-day summary. Keep the range explicit
+    // and don't present those numbers as lifetime or calendar-year totals.
+    final order = _audnext ? ['hero', 'periods', 'chart', 'top'] : [
       ..._statsOrder.where(sections.containsKey),
       ..._defaultSectionOrder.where((id) => !_statsOrder.contains(id)),
     ];
@@ -888,7 +894,7 @@ class _StatsScreenState extends State<StatsScreen>
                       padding: EdgeInsets.only(top: isWide ? 24 : 12),
                       actions: [
                         if (bo != null && isWide) _mediaPicker(cs, l),
-                        IconButton(
+                        if (!_audnext) IconButton(
                           icon: Icon(Icons.ios_share_rounded, size: 20, color: cs.onSurfaceVariant),
                           tooltip: l.yirShareStats,
                           // With the review hidden there is no length picked
@@ -2010,7 +2016,7 @@ class _StatsScreenState extends State<StatsScreen>
   Widget _heroStat(TextTheme tt, ColorScheme cs, AppLocalizations l, double totalSeconds,
       {bool bookOrbit = false, _Split? split, required List<_Split> recent}) {
     final audioOnly = !bookOrbit || _media == 'listening';
-    final label = !bookOrbit
+    final label = _audnext ? l.statsLast30Days : !bookOrbit
         ? l.statsTotalListeningTime
         : switch (_media) {
             'listening' => l.statsTotalListeningTime,

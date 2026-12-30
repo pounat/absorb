@@ -21,6 +21,7 @@ import '../widgets/tints.dart';
 import '../widgets/reduce_motion.dart';
 import '../widgets/absorb_page_header.dart';
 import '../widgets/library_picker_sheet.dart';
+import '../widgets/audnext_tracks.dart';
 import '../widgets/library_search_results.dart';
 import '../widgets/podcast_episode_feed.dart';
 import '../main.dart' show flatNotifier;
@@ -381,6 +382,9 @@ bool libraryFilterSupportsMediaType(
 /// sort, only one author order, file dates are its date added, and it keeps
 /// no last-listened time to sort progress by.
 LibrarySort librarySortForServer(LibrarySort sort) {
+  if (ServerBackend.active.isAudnext) {
+    return sort == LibrarySort.alphabetical ? sort : LibrarySort.recentlyAdded;
+  }
   if (!ServerBackend.active.isBookOrbit) return sort;
   return switch (sort) {
     LibrarySort.authorFirstLast => LibrarySort.authorName,
@@ -395,6 +399,10 @@ LibrarySort librarySortForServer(LibrarySort sort) {
 /// BookOrbit has no supplementary ebooks, track counts, abridged or explicit
 /// flags, or RSS feeds to filter on. Audiobookshelf has no reading statuses.
 bool libraryFilterSupportedOnServer(LibraryFilter filter) {
+  if (ServerBackend.active.isAudnext) {
+    return const {LibraryFilter.none, LibraryFilter.finished,
+      LibraryFilter.inProgress, LibraryFilter.notStarted}.contains(filter);
+  }
   if (!ServerBackend.active.isBookOrbit) {
     return filter != LibraryFilter.readStatus;
   }
@@ -747,7 +755,7 @@ class LibraryScreenState extends State<LibraryScreen>
       l.libraryTabSeries,
       l.libraryTabAuthors,
       l.libraryTabNarrators,
-      'Lists',
+      ServerBackend.active.isAudnext ? l.audnextFavorites : 'Lists',
     ];
     final tint = cs.primary.toARGB32();
     final dark = cs.brightness == Brightness.dark;
@@ -917,7 +925,11 @@ class LibraryScreenState extends State<LibraryScreen>
     } else if (newTab == 3 && !_narratorsLoaded && !_isLoadingNarrators) {
       _loadNarrators();
     } else if (newTab == 4) {
-      _loadLists();
+      if (ServerBackend.active.isAudnext) {
+        _loadFavorites(reset: true);
+      } else {
+        _loadLists();
+      }
     }
   }
 
@@ -1237,9 +1249,18 @@ class LibraryScreenState extends State<LibraryScreen>
         _sort = _podcastSort;
         _sortAsc = _podcastSortAsc;
       }
+      if (ServerBackend.active.isAudnext) {
+        _sortAsc = _sort == LibrarySort.alphabetical;
+        _seriesSort = _authorSort = LibrarySort.alphabetical;
+        _seriesSortAsc = _authorSortAsc = true;
+        _seriesFilter = SeriesFilter.none;
+      }
       // Restore last active tab (only for book libraries with tabs).
       const maxRestorableTab = 4;
       if (!isPodcast && savedTab > 0 && savedTab <= maxRestorableTab) {
+        if (savedTab == 4 && ServerBackend.active.isAudnext) {
+          scheduleMicrotask(() { if (mounted) _loadFavorites(reset: true); });
+        }
         _currentTab = savedTab;
         _tabController?.animateTo(savedTab);
       }
@@ -1403,6 +1424,7 @@ class LibraryScreenState extends State<LibraryScreen>
 
   @override
   void dispose() {
+    _shelfChanges?.removeListener(_reloadFavorites);
     NativeTabBar.active.removeListener(_onGlassNavChanged);
     NativeTabBar.shownPage.removeListener(_syncGlassPill);
     NativeTabBar.onPillSelect = null;
@@ -1631,7 +1653,7 @@ class LibraryScreenState extends State<LibraryScreen>
         final results = (result['results'] as List<dynamic>?) ?? [];
         final total = (result['total'] as int?) ?? 0;
         setState(() {
-          _totalItems = total;
+          if (result['total'] != null) _totalItems = total;
           for (final r in results) {
             if (r is Map<String, dynamic>) {
               final id = r['id'] as String?;
@@ -1656,7 +1678,7 @@ class LibraryScreenState extends State<LibraryScreen>
           // Compare raw server results to page size, not filtered _items to total.
           // Client-side filters (e.g. hide-ebook-only) reduce _items below total,
           // which would leave _hasMore permanently true and the loader spinning.
-          _hasMore = results.length >= limit;
+          _hasMore = result['hasMore'] as bool? ?? results.length >= limit;
           // Alpha: memory next to the page count, for the dense-grid OOM
           // kills (no [CRASH] line, log just stops). rss is the whole
           // process; imgCache is Flutter's decoded-cover cache (count/MB, and
@@ -1913,14 +1935,14 @@ class LibraryScreenState extends State<LibraryScreen>
           'firstBooks=${(first?['books'] as List?)?.length} '
           'firstKeys=${first?.keys.join(',')}');
       setState(() {
-        _totalSeries = total;
+        if (result['total'] != null) _totalSeries = total;
         for (final r in results) {
           if (r is Map<String, dynamic>) {
             _seriesItems.add(r);
           }
         }
         _seriesPage++;
-        _hasMoreSeries = _seriesItems.length < total;
+        _hasMoreSeries = result['hasMore'] as bool? ?? _seriesItems.length < total;
         _isLoadingSeriesPage = false;
       });
       // Update cache
@@ -2043,13 +2065,13 @@ class LibraryScreenState extends State<LibraryScreen>
       _authors.addAll(fresh);
       _sortAuthors();
       _authorsPage++;
-      _totalAuthors = total ?? _authors.length;
+      _totalAuthors = total ?? max(_totalAuthors, _authors.length);
       // A server that ignores paging answers with everything at once, which
       // shows as a page of the wrong size or nothing new.
       _hasMoreAuthors = result != null &&
           fresh.isNotEmpty &&
           results.length == _authorsPageSize &&
-          (total == null || _authors.length < total);
+          (result['hasMore'] as bool? ?? (total == null || _authors.length < total));
       _isLoadingAuthors = false;
       _authorsLoaded = true;
     });
@@ -2450,7 +2472,7 @@ class LibraryScreenState extends State<LibraryScreen>
     final lib = context.read<LibraryProvider>();
     final api = context.read<AuthProvider>().apiService;
     final libId = lib.selectedLibraryId;
-    if (api == null || libId == null) return Future.value();
+    if (api == null || libId == null || api.isAudnext) return Future.value();
     final key = '${UserAccountService().activeScopeKey}|$libId';
     if (_listsLoadingKey == key && _listsLoadFuture != null)
       return _listsLoadFuture!;
@@ -2610,6 +2632,7 @@ class LibraryScreenState extends State<LibraryScreen>
         }
         _searchSeriesResults = (data['series'] as List<dynamic>?) ?? [];
         _searchAuthorResults = (data['authors'] as List<dynamic>?) ?? [];
+        if (api.isAudnext) _searchNarratorResults = (data['narrators'] as List).cast<String>();
         if (!isPodcast) {
           final q = query.toLowerCase();
           _searchTagResults = _availableTags
@@ -2627,7 +2650,7 @@ class LibraryScreenState extends State<LibraryScreen>
       });
 
       // Client-side narrator filter (ABS search endpoint doesn't return narrators)
-      if (!isPodcast) {
+      if (!isPodcast && !api.isAudnext) {
         _searchNarrators(query, lib.selectedLibraryId!, api);
       }
 
@@ -2647,7 +2670,7 @@ class LibraryScreenState extends State<LibraryScreen>
     // this replaces them once the index is built (instant on later searches).
     // Only override when the index actually built, so a failed fetch keeps the
     // server results instead of blanking them.
-    if (!isPodcast) {
+    if (!isPodcast && !api.isAudnext) {
       await BookSearchIndex().ensureIndex(api, libId);
       if (mounted &&
           gen == _searchGen &&
@@ -2811,6 +2834,15 @@ class LibraryScreenState extends State<LibraryScreen>
     int initialTab = 0,
     int? only,
   }) async {
+    if (ServerBackend.active.isAudnext && _currentTab == 4) {
+      final api = context.read<AuthProvider>().apiService;
+      if (api is AudnextApiService && api.supportsTrackFavorites) {
+        await showAudnextTracks(context, api);
+      } else {
+        await _loadFavorites(reset: true);
+      }
+      return;
+    }
     final LibraryTab tab;
     final LibrarySort currentSort;
     final bool currentSortAsc;
@@ -2876,6 +2908,7 @@ class LibraryScreenState extends State<LibraryScreen>
             : null,
         onSortChanged: (sort) {
           Navigator.pop(ctx);
+          if (ServerBackend.active.isAudnext && sort == currentSort && _currentTab != 3) return;
           _changeSort(sort);
         },
         onSortDirectionToggled: () {
@@ -2971,10 +3004,12 @@ class LibraryScreenState extends State<LibraryScreen>
         isPodcastLibrary: context.read<LibraryProvider>().isPodcastLibrary,
         canAccessExplicitContent:
             context.read<AuthProvider>().canAccessExplicitContent,
-        // Browsers block Audible's catalog API (no CORS), so the series scan
-        // can't work on web - hide the entry there. The workspace has its
-        // own button for it beside Sort.
-        onUpcomingReleases: tab == LibraryTab.series && (!kIsWeb || _serverScansSeries) && !isDesktopWorkspace(context)
+        // Browsers need the companion to scan. The desktop workspace has
+        // its own button beside Sort.
+        onUpcomingReleases: !ServerBackend.active.isAudnext &&
+                tab == LibraryTab.series &&
+                (!kIsWeb || _serverScansSeries) &&
+                !isDesktopWorkspace(context)
             ? () {
                 Navigator.pop(ctx);
                 _openUpcomingReleases();
@@ -2991,7 +3026,7 @@ class LibraryScreenState extends State<LibraryScreen>
                 startNewList(context, playlist: false);
               }
             : null,
-        onNewPlaylist: tab == LibraryTab.lists && !context.read<LibraryProvider>().isOffline && !ServerBackend.active.isBookOrbit
+        onNewPlaylist: !ServerBackend.active.isAudnext && tab == LibraryTab.lists && !context.read<LibraryProvider>().isOffline && !ServerBackend.active.isBookOrbit
             ? () {
                 Navigator.pop(ctx);
                 startNewList(context, playlist: true);
@@ -3004,7 +3039,7 @@ class LibraryScreenState extends State<LibraryScreen>
               }
             : null,
         currentSeriesFilter: _seriesFilter,
-        onSeriesFilterChanged: tab == LibraryTab.series
+        onSeriesFilterChanged: !ServerBackend.active.isAudnext && tab == LibraryTab.series
             ? (sf) {
                 Navigator.pop(ctx);
                 _changeSeriesFilter(sf);
@@ -3382,6 +3417,7 @@ class LibraryScreenState extends State<LibraryScreen>
         context.read<AuthProvider>().canUpdateMetadata &&
         !_matchingAuthors;
     final canSelectItems =
+        !ServerBackend.active.isAudnext &&
         !lib.isOffline &&
         !_isInSearchMode &&
         (canSelectAuthors ||
@@ -3431,7 +3467,14 @@ class LibraryScreenState extends State<LibraryScreen>
         if (dlKey == null || !dl.isDownloaded(dlKey)) player.stop();
       },
     );
+    final api = context.read<AuthProvider>().apiService;
     final actions = <Widget>[
+      if (_currentTab == 4 && api is AudnextApiService && api.supportsTrackFavorites)
+        IconButton(
+          icon: const Icon(Icons.queue_music_rounded),
+          tooltip: l.audnextFavoriteTracks,
+          onPressed: lib.isOffline ? null : () => showAudnextTracks(context, api),
+        ),
       if (hasMultipleLibraries)
         GestureDetector(
           onTap: () => showLibraryPickerSheet(context, lib),
@@ -3531,7 +3574,7 @@ class LibraryScreenState extends State<LibraryScreen>
                 ? 112
                 : 100)
           : _isInSearchMode
-          ? 112
+          ? (ServerBackend.active.isAudnext ? 124 : 112)
           : desktop
           ? 176
           : ((_filter != LibraryFilter.none ||
@@ -3804,7 +3847,7 @@ class LibraryScreenState extends State<LibraryScreen>
       l.libraryTabSeries,
       l.libraryTabAuthors,
       l.libraryTabNarrators,
-      'Lists',
+      ServerBackend.active.isAudnext ? l.audnextFavorites : 'Lists',
     ];
     if (!floating) {
       return Container(
@@ -3964,6 +4007,7 @@ class LibraryScreenState extends State<LibraryScreen>
         countText = l.libraryNarratorsCount(_narrators.length);
         break;
       case 4:
+        if (ServerBackend.active.isAudnext) return l.audnextFavorites;
         final cCount = _collections.length, pCount = _playlists.length;
         countText = cCount > 0 && pCount > 0
             ? '$cCount collections, $pCount playlists'
@@ -4347,7 +4391,58 @@ class LibraryScreenState extends State<LibraryScreen>
     );
   }
 
+  // The native shelf is personal and spans libraries.
+  final _favorites = <Map<String, dynamic>>[];
+  bool _favoritesLoading = false, _favoritesMore = false, _favoritesFailed = false;
+  ValueNotifier<int>? _shelfChanges;
+  int _favoritesRequest = 0;
+
+  void _reloadFavorites() {
+    if (mounted && _currentTab == 4) _loadFavorites(reset: true);
+  }
+
+  Future<void> _loadFavorites({bool reset = false}) async {
+    final api = context.read<AuthProvider>().apiService;
+    if (api is! AudnextApiService || api.client.closed) return;
+    if (_shelfChanges != api.shelfChanges) {
+      _shelfChanges?.removeListener(_reloadFavorites);
+      _shelfChanges = api.shelfChanges..addListener(_reloadFavorites);
+      reset = true;
+    }
+    if (_favoritesLoading && !reset) return;
+    final request = ++_favoritesRequest;
+    setState(() {
+      if (reset) _favorites.clear();
+      _favoritesLoading = true;
+      _favoritesFailed = false;
+    });
+    try {
+      final data = await api.catalog.favorites(_favorites.length, 40);
+      if (!mounted || request != _favoritesRequest || api.client.closed) return;
+      setState(() {
+        _favorites.addAll((data['results'] as List).cast<Map<String, dynamic>>());
+        _favoritesMore = data['hasMore'] == true;
+      });
+    } catch (_) {
+      if (mounted && request == _favoritesRequest) setState(() => _favoritesFailed = true);
+    } finally {
+      if (mounted && request == _favoritesRequest) setState(() => _favoritesLoading = false);
+    }
+  }
+
   Widget _buildListsGrid(Widget headerSliver) {
+    if (ServerBackend.active.isAudnext) {
+      return LibraryBooksTab(
+        items: _favorites, isLoadingPage: _favoritesLoading, hasMore: _favoritesMore,
+        listView: _showsRows,
+        loadFailed: _favoritesFailed, filter: LibraryFilter.none,
+        rectangleCovers: _rectangleCovers, showSubtitles: _showSubtitles,
+        coverAspectRatio: _coverAspectRatio,
+        headerSliver: headerSliver, scrollController: _listsScrollController,
+        onLoadMore: _loadFavorites, onClearFilter: () {},
+        onRefresh: () => _loadFavorites(reset: true),
+      );
+    }
     final entries = _sortedLists();
     final loading = _listsLoadFuture != null;
     return LibraryListsTab(

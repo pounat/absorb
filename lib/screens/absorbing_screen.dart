@@ -2678,7 +2678,7 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
                 ),
               ),
             ),
-          if (_queueMode != 'off')
+          if (_queueMode != 'off' && !context.read<AuthProvider>().isAudnext)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
               child: Column(

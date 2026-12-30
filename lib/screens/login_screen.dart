@@ -10,6 +10,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../services/audnext/client.dart';
+import '../widgets/audnext_dialogs.dart';
 import '../services/bookorbit_api_keys.dart';
 import '../services/backup_service.dart';
 import '../services/oidc_service.dart';
@@ -48,6 +50,8 @@ class _LoginScreenState extends State<LoginScreen>
   final _serverController = TextEditingController();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _telegram = TextEditingController();
+  bool _bindingRequired = false;
   final _apiKeyController = TextEditingController();
   final _usernameFocus = FocusNode();
 
@@ -107,6 +111,7 @@ class _LoginScreenState extends State<LoginScreen>
     );
     _animController.forward();
     _serverController.addListener(_onServerChanged);
+    _usernameController.addListener(_clearBinding);
     _loadVersion();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -132,6 +137,9 @@ class _LoginScreenState extends State<LoginScreen>
       final requestedServer = widget.prefillServerUrl;
       if (requestedServer != null && requestedServer.isNotEmpty) {
         _setInitialHeaders(auth.customHeaders);
+        if (auth.isAudnext && requestedServer == auth.serverUrl) {
+          setState(() => _backend = auth.backend);
+        }
         _prefillLogin(requestedServer, '');
         return;
       }
@@ -216,6 +224,7 @@ class _LoginScreenState extends State<LoginScreen>
     _serverController.dispose();
     _usernameController.dispose();
     _passwordController.dispose();
+    _telegram.dispose();
     _apiKeyController.dispose();
     _usernameFocus.dispose();
     for (final (k, v) in _headerControllers) { k.dispose(); v.dispose(); }
@@ -231,7 +240,8 @@ class _LoginScreenState extends State<LoginScreen>
     }
 
     final serverText = _serverController.text.trim();
-    final cleanUrl = serverText.replaceAll(RegExp(r'^https?://'), '');
+    if (serverText.isEmpty) return '';
+    final cleanUrl = serverText.replaceAll(RegExp(r'^https?://', caseSensitive: false), '');
     return '$_protocol$cleanUrl';
   }
 
@@ -258,7 +268,15 @@ class _LoginScreenState extends State<LoginScreen>
     _debounce = Timer(const Duration(milliseconds: 800), () => _checkServer());
   }
 
+  void _clearBinding() {
+    if (_bindingRequired && mounted) {
+      _telegram.clear();
+      setState(() => _bindingRequired = false);
+    }
+  }
+
   void _onServerChanged() {
+    _clearBinding();
     final text = _serverController.text.trim();
     if (text.isEmpty) {
       setState(() {
@@ -331,7 +349,7 @@ class _LoginScreenState extends State<LoginScreen>
         }
       });
 
-      if (ok && !AppPlatform.lacksPhonePlugins) {
+      if (ok && !backend.isAudnext && !AppPlatform.lacksPhonePlugins) {
         final check = backend.isBookOrbit
             ? OidcService.checkBookOrbitOidc(fullUrl, customHeaders: headers)
             : OidcService.checkOidcEnabled(fullUrl, customHeaders: headers);
@@ -355,7 +373,61 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
+  Future<bool> _loginAudnext(AuthProvider auth, String url, Map<String, String> headers) async {
+    final l = AppLocalizations.of(context)!;
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text;
+    final code = _telegram.text.replaceAll(RegExp(r'[\s-]'), '');
+    if (_bindingRequired && code.length != 12) {
+      _loginError = l.audnextTelegramHint;
+      return false;
+    }
+    Future<bool> attempt([Json? proof]) => auth.login(
+      serverUrl: url, username: username, password: password,
+      customHeaders: headers, backend: ServerBackend.audnext, l: l,
+      telegramCode: _bindingRequired && code.isNotEmpty ? code : null,
+      geetest: proof,
+    );
+    try {
+      if (await attempt()) return true;
+      if (!mounted) return false;
+      if (auth.audnextLoginError == 'GEETEST_REQUIRED') {
+        final challenge = AudnextClient(url, '', headers: headers);
+        try {
+          final options = await challenge.loginChallenge();
+          if (!mounted) return false;
+          final proof = await Navigator.of(context).push<Json>(
+            MaterialPageRoute(builder: (_) => AudnextVerification(options)),
+          );
+          if (!mounted || url != _resolvedServerUrl || username != _usernameController.text.trim()) return false;
+          if (proof == null) {
+            _loginError = l.audnextVerifyError;
+            return false;
+          }
+          if (await attempt(proof)) return true;
+        } finally {
+          challenge.dispose();
+        }
+      }
+      if (auth.audnextLoginError == 'TELEGRAM_BINDING_REQUIRED') _bindingRequired = true;
+      if (auth.audnextLoginError == 'TELEGRAM_ALREADY_BOUND') _clearBinding();
+      _loginError = switch (auth.audnextLoginError) {
+        'DEVICE_REVOKED' => l.audnextRevoked,
+        'DEVICE_LIMIT' => l.audnextDeviceLimit,
+        'GEETEST_FAILED' || 'GEETEST_REQUIRED' => l.audnextVerifyError,
+        'TELEGRAM_BINDING_REQUIRED' => l.audnextTelegramHint,
+        'MEMBERSHIP_EXPIRED' => l.audnextMembershipEnded,
+        _ => null,
+      };
+      return false;
+    } catch (_) {
+      _loginError = l.audnextSiteError;
+      return false;
+    }
+  }
+
   Future<void> _handleLogin() async {
+    if (_isConnecting) return;
     final apiKey = _apiKeyController.text.trim();
 
     if (_backend.isBookOrbit && BookOrbitApiService.passwordLink(apiKey) != null) {
@@ -402,7 +474,9 @@ class _LoginScreenState extends State<LoginScreen>
 
     final headers = _collectHeaders();
 
-    final success = apiKey.isNotEmpty && _backend.isBookOrbit && !boLooksLikeApiKey(apiKey)
+    final success = _backend.isAudnext
+        ? await _loginAudnext(auth, fullUrl, headers)
+        : apiKey.isNotEmpty && _backend.isBookOrbit && !boLooksLikeApiKey(apiKey)
         ? await auth.login(
             serverUrl: fullUrl,
             username: '',
@@ -450,7 +524,7 @@ class _LoginScreenState extends State<LoginScreen>
         }
       } else if (!success) {
         setState(() {
-          _loginError = auth.errorMessage ?? AppLocalizations.of(context)!.loginFailed;
+          _loginError ??= auth.errorMessage ?? AppLocalizations.of(context)!.loginFailed;
         });
       } else {
         TextInput.finishAutofillContext();
@@ -719,7 +793,7 @@ class _LoginScreenState extends State<LoginScreen>
                                     controller: _serverController,
                                     label: l.loginServerAddress,
                                     hint: l.loginServerHint,
-                                    helperText: l.loginServerHelper,
+                                    helperText: _backend.isAudnext ? l.audnextServerHint : l.loginServerHelper,
                                     keyboardType: TextInputType.url,
                                     textInputAction: TextInputAction.next,
                                     onFieldSubmitted: (_) {
@@ -753,7 +827,7 @@ class _LoginScreenState extends State<LoginScreen>
                                               child: Text('http://'),
                                             ),
                                           ],
-                                          onChanged: (v) {
+                                          onChanged: _backend.isAudnext ? null : (v) {
                                             if (v != null) {
                                               setState(() {
                                                 _protocol = v;
@@ -922,6 +996,7 @@ class _LoginScreenState extends State<LoginScreen>
                                         ],
                                       ),
                                     ],
+                                    if (!_backend.isAudnext) ...[
                                     const SizedBox(height: 8),
                                     const Divider(height: 1),
                                     const SizedBox(height: 8),
@@ -955,6 +1030,7 @@ class _LoginScreenState extends State<LoginScreen>
                                         ),
                                       ),
                                     ),
+                                    ],
                                   ],
 
                                   // Credentials — always visible
@@ -1105,7 +1181,8 @@ class _LoginScreenState extends State<LoginScreen>
           ),
           segments: [
             for (final b in ServerBackend.values)
-              ButtonSegment(value: b, label: Text(b.displayName)),
+              if (!b.isAudnext || (AppPlatform.isMobile && !AppPlatform.isTv))
+                ButtonSegment(value: b, label: FittedBox(fit: BoxFit.scaleDown, child: Text(b.displayName))),
           ],
           selected: {_backend},
           onSelectionChanged: _isConnecting || _isOidcLoading
@@ -1113,8 +1190,13 @@ class _LoginScreenState extends State<LoginScreen>
               : (selection) {
                   final picked = selection.first;
                   if (picked == _backend) return;
+                  _clearBinding();
                   setState(() {
                     _backend = picked;
+                    _serverValid = false;
+                    _serverError = null;
+                    _serverErrorDetail = null;
+                    if (picked.isAudnext) _protocol = 'https://';
                     _oidcConfig = null;
                     _loginError = null;
                     _apiKeyController.clear();
@@ -1599,6 +1681,18 @@ class _LoginScreenState extends State<LoginScreen>
             ),
             // No validator — ABS allows passwordless accounts
           ),
+          if (_backend.isAudnext && _bindingRequired) ...[
+            const SizedBox(height: 14),
+            _buildInputField(
+              controller: _telegram,
+              label: l.audnextTelegram,
+              helperText: l.audnextTelegramHint,
+              cs: cs,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => _handleLogin(),
+              prefixIcon: const Icon(Icons.key_rounded, size: 20),
+            ),
+          ],
           if (_canOfferPasswordReset)
             Align(
               alignment: AlignmentDirectional.centerEnd,

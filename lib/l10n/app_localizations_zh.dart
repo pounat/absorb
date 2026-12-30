@@ -12,6 +12,81 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTitle => 'A B S O R B';
 
   @override
+  String get audnextServerHint => '填写 HTTPS 站点地址，无需加 /abs。';
+
+  @override
+  String get audnextTelegram => 'Telegram 绑定码';
+
+  @override
+  String get audnextTelegramHint => '请输入站点机器人私聊提供的 12 位绑定码。';
+
+  @override
+  String get audnextVerify => '站点需要极验验证';
+
+  @override
+  String get audnextVerifyError => '验证已取消或过期，请重试。';
+
+  @override
+  String get audnextConflict => '保存哪个收听位置？';
+
+  @override
+  String get audnextConflictHint => '两边的听时都会保留。选择站点位置后，本次播放结束前只记听时，不再更新站点进度。';
+
+  @override
+  String get audnextThisDevice => '本机位置';
+
+  @override
+  String get audnextServerPosition => '站点位置';
+
+  @override
+  String get audnextFavoriteTracks => '单集收藏';
+
+  @override
+  String get audnextSaveTrack => '收藏单集';
+
+  @override
+  String get audnextRemoveTrack => '取消单集收藏';
+
+  @override
+  String get audnextNoTracks => '还没有收藏单集';
+
+  @override
+  String get audnextOldTrack => '音频版本已更新，请打开专辑重新选择音轨。';
+
+  @override
+  String get audnextFavorites => '专辑收藏';
+
+  @override
+  String get audnextAddFavorite => '收藏专辑';
+
+  @override
+  String get audnextRemoveFavorite => '取消收藏专辑';
+
+  @override
+  String get audnextNoPlayback => '站点或当前账号未开放本书的播放权限。';
+
+  @override
+  String get audnextCompletionHint => '此操作只更改听完状态，会保留原来的收听位置。';
+
+  @override
+  String get audnextInterrupted => '下载中断，点按重试继续下载。';
+
+  @override
+  String get audnextCheckDownload => '离线副本暂不可用，请联网播放以重新检查权限。';
+
+  @override
+  String get audnextDeviceLimit => '设备名额已满，请先在站点移除不再使用的设备。';
+
+  @override
+  String get audnextMembershipEnded => '账号服务期已结束，请前往站点续期。';
+
+  @override
+  String get audnextSiteError => '请检查站点的 HTTPS 地址和证书。';
+
+  @override
+  String get audnextRevoked => '当前设备已撤销，请重新登录以登记设备。';
+
+  @override
   String get online => '在线';
 
   @override

@@ -105,6 +105,9 @@ class CoverContentProvider : ContentProvider() {
             val prefs = context.getSharedPreferences(
                 "FlutterSharedPreferences", android.content.Context.MODE_PRIVATE
             )
+            // Audnext only has an opaque local reference in preferences.
+            // Use already cached artwork and leave the cookies to Flutter.
+            if (prefs.getString("flutter.server_backend", null) == "audnext") return null
             if (prefs.getString("flutter.server_backend", null) == "bookorbit") {
                 companionShowId(itemId)?.let { return fetchCompanionCover(context, prefs, itemId, it) }
                 return fetchViaBookOrbitProxy(context, prefs, itemId)

@@ -10,6 +10,7 @@ import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api_service.dart';
+import 'audnext/sync.dart';
 import 'download_service.dart';
 import 'narrated_books.dart';
 import 'narration_stream.dart';
@@ -1650,6 +1651,10 @@ class AudioPlayerService extends ChangeNotifier {
   ApiService? _api;
   ApiService? get currentApi => _api;
   String? _playbackSessionId;
+  AudnextRecorder? get _audnextRecorder {
+    final api = _api;
+    return api is AudnextApiService ? api.recorder(_playbackSessionId) : null;
+  }
 
   /// The server session this phone is playing on, so its own syncs echoed
   /// back over the socket can be told apart from another device's.
@@ -2142,6 +2147,7 @@ class AudioPlayerService extends ChangeNotifier {
   }
 
   void _maybePreloadNextBook() {
+    if (_api?.isAudnext == true) return; // Each book needs its own active lease.
     if (_nextBookPreloading) return;
     if (_preloadedNextBook != null) return;
     if (_activeConcatSource == null) return;
@@ -2997,6 +3003,13 @@ class AudioPlayerService extends ChangeNotifier {
     String? sessionId,
     int? playMethod,
   }) {
+    // These URLs are capabilities for a process-local server. They cannot
+    // be resumed by the native widget after process death.
+    if (api.isAudnext) {
+      _activeStreamUrls = const [];
+      _activeStreamHeaders = const {};
+      return;
+    }
     final urls = <String>[];
     for (final t in audioTracks) {
       final track = t as Map<String, dynamic>;
@@ -3140,6 +3153,16 @@ class AudioPlayerService extends ChangeNotifier {
   DateTime? _askedForStartAt;
 
   Future<void> _seekAbsolute(double absoluteSeconds) async {
+    final recorder = _isLoadingNewItem ? null : _audnextRecorder;
+    if (recorder != null) await recorder.record(position.inMilliseconds);
+    await _seekPlayer(absoluteSeconds);
+    if (recorder != null && identical(recorder, _audnextRecorder)) {
+      await recorder.record((absoluteSeconds * 1000).round(), action: 'seek');
+      unawaited(recorder.sync.flush(recorder.branch));
+    }
+  }
+
+  Future<void> _seekPlayer(double absoluteSeconds) async {
     if (_player == null) return;
     final swap = _pauseSwap;
     if (swap != null) {
@@ -4114,6 +4137,17 @@ class AudioPlayerService extends ChangeNotifier {
     _beginAdvanceBuffering();
 
     final playbackGeneration = ++_playbackGeneration;
+    final previous = _audnextRecorder;
+    if (previous != null) {
+      _pauseStopTimer?.cancel();
+      final oldApi = _api!;
+      final oldId = _playbackSessionId!;
+      _playbackSessionId = null;
+      await _player?.pause();
+      await previous.record(position.inMilliseconds, action: 'stop');
+      await oldApi.closePlaybackSession(oldId).timeout(const Duration(seconds: 3), onTimeout: () {});
+      if (_startSuperseded(playbackGeneration)) return null;
+    }
 
     // Stop old audio immediately so it doesn't keep playing while the new
     // source is loading (avoids briefly hearing the previous book).
@@ -4184,7 +4218,7 @@ class AudioPlayerService extends ChangeNotifier {
         (localProgressAtStart?['currentTime'] as num?)?.toDouble() ?? 0;
     var localTimestampAtStart =
         (localProgressAtStart?['timestamp'] as num?)?.toInt() ?? 0;
-    if (localPos > 0 && !forceStartTime) {
+    if (!api.isAudnext && localPos > 0 && !forceStartTime) {
       if (startTime == 0 || localPos > startTime + 1.0) {
         debugPrint(
           '[Player] Resuming from local position: ${localPos}s (caller startTime was ${startTime}s)',
@@ -4196,7 +4230,7 @@ class AudioPlayerService extends ChangeNotifier {
     // The widget stash is independent of the scoped SharedPreferences cache.
     // That matters on Android Auto cold starts, where a long-lived headless
     // engine can have an older browse entry and an older preferences snapshot.
-    if (!forceStartTime) {
+    if (!api.isAudnext && !forceStartTime) {
       final stashedPos = await HomeWidgetService().getStashedNowPlayingPosition(
         itemId,
         episodeId,
@@ -4262,7 +4296,7 @@ class AudioPlayerService extends ChangeNotifier {
 
     // Check if downloaded — play locally
     String? result;
-    if (episodeId == null && !api.isBookOrbit && NarratedBooks.contains(itemId) &&
+    if (episodeId == null && !api.isAudnext && !api.isBookOrbit && NarratedBooks.contains(itemId) &&
         !_downloadService.isDownloaded(progressKey)) {
       // An Audiobookshelf EPUB that reads itself aloud: its audio files play
       // straight out of the EPUB on the server, and otherwise like a download.
@@ -4300,7 +4334,7 @@ class AudioPlayerService extends ChangeNotifier {
         playbackGeneration,
         stream,
       );
-    } else if (_downloadService.isDownloaded(progressKey)) {
+    } else if (!api.isAudnext && _downloadService.isDownloaded(progressKey)) {
       result = await _playFromLocal(
         progressKey,
         title,
@@ -4320,7 +4354,7 @@ class AudioPlayerService extends ChangeNotifier {
       if (_startSuperseded(playbackGeneration)) {
         return _abandonStart(null, null, 'before choosing a stream path');
       }
-      if (manualOffline) {
+      if (manualOffline && !(api.isAudnext && _downloadService.isDownloaded(progressKey))) {
         debugPrint(
           '[Player] Manual offline — cannot stream non-downloaded item',
         );
@@ -4329,7 +4363,7 @@ class AudioPlayerService extends ChangeNotifier {
         return 'This item isn\'t downloaded and offline mode is on';
       }
       // Try to play from cached session metadata first (instant start)
-      final cachedSession = await SessionCache.load(
+      final cachedSession = api.isAudnext ? null : await SessionCache.load(
         itemId: itemId,
         episodeId: episodeId,
       );
@@ -5489,10 +5523,14 @@ class AudioPlayerService extends ChangeNotifier {
                 episodeId,
                 forceTranscode: forceTranscode,
               )
-            : await api.startPlaybackSession(
-                itemId,
-                forceTranscode: forceTranscode,
-              ));
+            : api is AudnextApiService
+                ? await api.startPlaybackSession(
+                    itemId,
+                    offline: _knownOffline || (_prefs?.getBool('manual_offline_mode') ?? false),
+                    startOffset: forceStartTime ? startTime : null,
+                    forceTranscode: forceTranscode,
+                  )
+                : await api.startPlaybackSession(itemId, forceTranscode: forceTranscode));
     String? ownSessionId = sessionData?['id'] as String?;
     if (_startSuperseded(gen)) {
       return _abandonStart(api, ownSessionId, 'after the session request');
@@ -5500,9 +5538,13 @@ class AudioPlayerService extends ChangeNotifier {
     if (sessionData == null) {
       debugPrint('[Player] Failed to start playback session');
       _clearState();
+      if (api is AudnextApiService && api.playbackError != null) return api.playbackError;
       return 'Could not connect to server';
     }
 
+    // Audnext's loopback sources perform range and grant checks on each
+    // request. Keep their audio out of the shared Android streaming cache.
+    if (api.isAudnext && AppPlatform.isAndroid) bypassStreamCache = true;
     _playbackSessionId = ownSessionId;
     _captureNowPlayingCredits(sessionData);
     // Sessions know their library; adopt it when the caller couldn't provide
@@ -5522,6 +5564,9 @@ class AudioPlayerService extends ChangeNotifier {
     var audioTracks = sessionData['audioTracks'] as List<dynamic>?;
     var sessionPlayMethod = (sessionData['playMethod'] as num?)?.toInt();
     if (audioTracks == null || audioTracks.isEmpty) {
+      if (api.isAudnext && ownSessionId != null) {
+        unawaited(api.closePlaybackSession(ownSessionId));
+      }
       _clearState();
       return 'No audio files found - this item may be missing on the server';
     }
@@ -5596,7 +5641,7 @@ class AudioPlayerService extends ChangeNotifier {
     }
 
     // Pick up chapters from session (e.g. podcast episodes with embedded chapters)
-    if (chapters.isEmpty) {
+    if (api.isAudnext || chapters.isEmpty) {
       final sessionChapters = sessionData['chapters'] as List<dynamic>? ?? [];
       if (sessionChapters.isNotEmpty) {
         chapters = sessionChapters;
@@ -5610,7 +5655,7 @@ class AudioPlayerService extends ChangeNotifier {
 
     // Update totalDuration from session if it was unknown (e.g. podcast episodes
     // where the embedded recentEpisode didn't include a duration field)
-    if (totalDuration <= 0) {
+    if (api.isAudnext || totalDuration <= 0) {
       final sessionDur = (sessionData['duration'] as num?)?.toDouble() ?? 0;
       if (sessionDur > 0) {
         totalDuration = sessionDur;
@@ -5632,6 +5677,9 @@ class AudioPlayerService extends ChangeNotifier {
       debugPrint(
         '[Player] Forced start time: ${startTime}s — skipping server/local position comparison',
       );
+    } else if (api.isAudnext) {
+      // The session pins a media version and resolves cross-device rewinds.
+      startTime = serverPos;
     } else if (serverPos > startTime + 1.0) {
       debugPrint(
         '[Player] Server position is ahead: server=${serverPos}s vs local=${startTime}s — using server',
@@ -5795,6 +5843,7 @@ class AudioPlayerService extends ChangeNotifier {
       if (_startSuperseded(gen)) {
         return _abandonStart(api, ownSessionId, 'before play');
       }
+      await _audnextRecorder?.record((startTime * 1000).round(), action: 'play', speed: speed);
       _player!.play();
       _scheduleAudioDiagnostics('stream');
       notifyListeners();
@@ -5806,8 +5855,8 @@ class AudioPlayerService extends ChangeNotifier {
       final sleepTimer = SleepTimerService();
       sleepTimer.resetDismiss();
       sleepTimer.checkAutoSleep();
-      // Cache session metadata so next play can start instantly
-      SessionCache.save(
+      // Audnext URLs stop working as soon as their lease is released.
+      if (!api.isAudnext) SessionCache.save(
         itemId: itemId,
         episodeId: episodeId,
         audioTracks: audioTracks,
@@ -5889,6 +5938,9 @@ class AudioPlayerService extends ChangeNotifier {
         );
       }
 
+      if (api.isAudnext && ownSessionId != null) {
+        unawaited(api.closePlaybackSession(ownSessionId));
+      }
       _clearState();
       return 'Playback failed: ${e.toString().split('\n').first}';
     }
@@ -7185,6 +7237,12 @@ class AudioPlayerService extends ChangeNotifier {
     );
     _syncSub = _player?.positionStream.listen(
       (trackRelativePos) async {
+        // A decoder may have buffered past the end of an offline grant.
+        final api = _api;
+        if (api is AudnextApiService && !api.canRead(_playbackSessionId)) {
+          if (_player?.playing == true) await stop();
+          return;
+        }
         // Reset retry counter on successful position updates
         _streamRetryCount = 0;
         // Convert track-relative position to absolute book position
@@ -7774,6 +7832,7 @@ class AudioPlayerService extends ChangeNotifier {
         DateTime.now().difference(droppedAt) > const Duration(seconds: 5)) {
       _noisyPause = false;
     }
+    await _audnextRecorder?.record((_totalDuration * 1000).round(), action: 'stop');
     _logEvent(PlaybackEventType.bookFinished);
     if (_currentEpisodeId == null) {
       unawaited(ReviewService.onBookFinished(isForeground: !_isBackgrounded));
@@ -8010,6 +8069,10 @@ class AudioPlayerService extends ChangeNotifier {
   /// while paused; [play] restarts the clock).
   Future<void> _accrueListening(Duration absolutePos) async {
     if (_currentItemId == null) return;
+    if (_api?.isAudnext == true) {
+      await _audnextRecorder?.record(absolutePos.inMilliseconds);
+      return;
+    }
     final now = DateTime.now();
     final delta = now.difference(_lastAccrual).inSeconds;
     if (delta <= 0) return;
@@ -8069,6 +8132,12 @@ class AudioPlayerService extends ChangeNotifier {
 
   Future<void> _syncToServer(Duration pos, {int? timeListenedOverride}) async {
     if (_api == null || _playbackSessionId == null) return;
+    final recorder = _audnextRecorder;
+    if (recorder != null) {
+      _lastServerSync = DateTime.now();
+      unawaited(recorder.sync.flush(recorder.branch));
+      return;
+    }
     if (_isCachedStartReconcilePending) return;
     final ct = pos.inMilliseconds / 1000.0;
     final totalDuration = _totalDuration;
@@ -8460,6 +8529,18 @@ class AudioPlayerService extends ChangeNotifier {
     }
     // BookOrbit audio streams through the in-app proxy, which a long
     // suspension can take down; a lock screen play doesn't foreground the app.
+    final audnext = _api;
+    if (audnext is AudnextApiService && _currentItemId != null &&
+        (_playbackSessionId == null || !audnext.canRead(_playbackSessionId))) {
+      // A long pause releases the session. A download may need renewal.
+      await playItem(
+        api: _api!, itemId: _currentItemId!, title: _currentTitle ?? '',
+        author: _currentAuthor ?? '', coverUrl: _currentCoverUrl, libraryId: _currentLibraryId,
+        totalDuration: _totalDuration, chapters: _chapters, fromUi: fromUi,
+        forceStartTime: _seekedWhilePaused, startTime: position.inMilliseconds / 1000,
+      );
+      return;
+    }
     if (_api?.isBookOrbit == true) await _api!.ensureMediaReady();
     // A source streaming through a session the server no longer has (closed
     // by the pause timeout, or replaced since) would play from the cache
@@ -8680,6 +8761,7 @@ class AudioPlayerService extends ChangeNotifier {
     _lastAccrualPos = null;
     // Start playback immediately — don't wait for server calls
     _pausedAtS = null;
+    await _audnextRecorder?.record((resumeAt * 1000).round(), action: 'play', speed: speed);
     _player?.play();
     // Any paused seek up to this instant belonged to this resume (a socket
     // adoption can land between the check above and here); the flag is for
@@ -9016,6 +9098,7 @@ class AudioPlayerService extends ChangeNotifier {
     }
     final pos = position;
     _pausedAtS = pos.inMilliseconds / 1000.0;
+    await _audnextRecorder?.record(pos.inMilliseconds, action: 'pause');
     debugPrint(
       '[Player] Saving on pause: ${(pos.inMilliseconds / 1000.0).toStringAsFixed(1)}s',
     );
@@ -9276,6 +9359,7 @@ class AudioPlayerService extends ChangeNotifier {
   Future<void> setSpeed(double s) async {
     if (_player == null) return;
     debugPrint('[Service] setSpeed(${s}x) — before: ${_player!.speed}x');
+    await _audnextRecorder?.record(position.inMilliseconds, speed: s);
     await _player!.setSpeed(s);
     debugPrint('[Service] setSpeed done — after: ${_player!.speed}x');
     _logEvent(
@@ -9326,6 +9410,10 @@ class AudioPlayerService extends ChangeNotifier {
       debugPrint(
         '[Player] Saving on stop: ${(pos.inMilliseconds / 1000.0).toStringAsFixed(1)}s',
       );
+      if (_audnextRecorder != null) {
+        await _player?.pause();
+        await _audnextRecorder?.record(pos.inMilliseconds, action: 'stop');
+      }
       await _saveProgressLocal(pos);
       // Credit the final playing tail before the push/close below. Skipped when
       // stopped from a paused state so the idle span isn't counted.
@@ -9339,7 +9427,7 @@ class AudioPlayerService extends ChangeNotifier {
         ) ??
         false;
 
-    if (!manualOffline) {
+    if (!manualOffline || _api?.isAudnext == true) {
       // Try server sync. If stop() was called while already paused, we were
       // not playing in the interval since the last sync - pass timeListened=0
       // so the wall-clock diff doesn't inflate server listening stats.

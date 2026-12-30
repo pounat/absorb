@@ -275,7 +275,10 @@ class _BookmarksScreenState extends State<BookmarksScreen>
   Future<void> _syncAll() async {
     final api = context.read<AuthProvider>().apiService;
     if (api == null) return;
-    final userBookmarks = await api.getAllBookmarks();
+    // Audnext only lists bookmarks per book. Refresh known books here and
+    // discover the others when their bookmark panel is opened.
+    final userBookmarks = api.isAudnext
+        ? const <Map<String, dynamic>>[] : await api.getAllBookmarks();
     if (userBookmarks == null || !mounted) return;
     final itemIds = <String>{};
     for (final b in userBookmarks) {

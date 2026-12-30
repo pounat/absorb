@@ -14,6 +14,8 @@ import '../l10n/app_localizations.dart';
 import '../main.dart' show rootNavigatorKey;
 import '../widgets/overlay_toast.dart';
 import 'api_service.dart';
+import 'audnext/client.dart' show AudnextError;
+import 'audnext/offline.dart';
 import 'audio_player_service.dart';
 import 'ebook_cache.dart';
 import 'metadata_override_service.dart';
@@ -334,6 +336,7 @@ class DownloadService extends ChangeNotifier {
         _cancelTasksOverride = null,
         _deleteTaskRecordOverride = null {
     UserAccountService.onScopeMoved = _moveOrigins;
+    AudnextDownloads.changes.addListener(notifyListeners);
   }
 
   @visibleForTesting
@@ -358,6 +361,31 @@ class DownloadService extends ChangeNotifier {
   /// foreground service started while the app is in the background almost
   /// immediately ("FGS (dataSync) timed out"), leaving the task stuck at 0%.
   static bool backgroundIsolateMode = false;
+
+  // Audnext grants are per device, account and edition. Never serialize
+  // these records or their paths into the device-wide download directory.
+  AudnextDownloads? get _audnext => AudnextApiService.currentDownloads;
+
+  DownloadInfo _audnextInfo(String id) {
+    final files = _audnext;
+    final copy = files?.books[id];
+    final details = copy ?? files?.partial[id];
+    final progress = files?.active[id];
+    final metadata = details?.book['media']['metadata'];
+    return DownloadInfo(
+      itemId: id,
+      title: metadata?['title'] ?? files?.titles[id],
+      author: metadata?['authorName'],
+      libraryId: details?.book['libraryId'],
+      sessionData: copy?.sessionData,
+      localCoverPath: copy?.coverPath,
+      status: copy != null
+          ? (files!.available(id) ? DownloadStatus.downloaded : DownloadStatus.error)
+          : files?.busy(id) == true ? DownloadStatus.downloading
+          : details != null ? DownloadStatus.error : DownloadStatus.none,
+      progress: progress ?? (copy == null ? 0 : 1),
+    );
+  }
 
   final Map<String, DownloadInfo> _downloads = {};
   // Downloads are shared on the device across accounts. Which account each
@@ -408,6 +436,7 @@ class DownloadService extends ChangeNotifier {
   /// Whether the account signed in now made this download. One with no record
   /// of who made it only counts while there is a single account.
   bool isOwnDownload(String itemId) {
+    if (ServerBackend.active.isAudnext) return isDownloaded(itemId);
     final accounts = UserAccountService();
     final origin = _origins[itemId];
     if (origin == null) return accounts.accounts.length <= 1 && !isFromOtherAccount(itemId);
@@ -699,6 +728,9 @@ class DownloadService extends ChangeNotifier {
     // one threw, which failed the Settings load and left every control there
     // disabled on the web.
     if (AppPlatform.isWeb) return 0;
+    if (ServerBackend.active.isAudnext) {
+      return storedItems.fold<int>(0, (n, info) => n + getItemFileSize(info.itemId));
+    }
     await hydrateEbookCacheDir();
     int total = 0;
     for (final info in _downloads.values) {
@@ -720,6 +752,9 @@ class DownloadService extends ChangeNotifier {
 
   /// Calculate total file size for a single download item.
   int getItemFileSize(String itemId) {
+    if (ServerBackend.active.isAudnext) {
+      return _audnext?.books[itemId]?.size ?? _audnext?.partial[itemId]?.partialBytes ?? 0;
+    }
     final info = _downloads[itemId];
     if (info == null || info.status != DownloadStatus.downloaded) return 0;
     int total = 0;
@@ -805,17 +840,17 @@ class DownloadService extends ChangeNotifier {
     return null;
   }
 
-  DownloadInfo getInfo(String itemId) =>
-      _downloads[itemId] ?? DownloadInfo(itemId: itemId);
+  DownloadInfo getInfo(String itemId) => ServerBackend.active.isAudnext
+      ? _audnextInfo(itemId) : _downloads[itemId] ?? DownloadInfo(itemId: itemId);
 
   // Books whose ebook was opened in the reader. The cached copy stays listed
   // and kept when there is no audio download to carry it. Never a download
   // record: the player must not think the audio is on the phone.
   final Map<String, DownloadInfo> _keptEbooks = {};
 
-  List<DownloadInfo> get keptEbooks => _keptEbooks.values.toList();
+  List<DownloadInfo> get keptEbooks => ServerBackend.active.isAudnext ? [] : _keptEbooks.values.toList();
 
-  DownloadInfo? keptEbook(String itemId) => _keptEbooks[itemId];
+  DownloadInfo? keptEbook(String itemId) => ServerBackend.active.isAudnext ? null : _keptEbooks[itemId];
 
   Future<void> keepEbook({
     required ApiService api,
@@ -869,6 +904,10 @@ class DownloadService extends ChangeNotifier {
   /// is no copy, and whether the audio was taken out of that ebook (a
   /// narrated EPUB, one file on the server and one book to remove).
   Future<({bool audio, int? audioBytes, int? ebookBytes, bool fromEbook})> onPhone(String itemId) async {
+    if (ServerBackend.active.isAudnext) {
+      final copy = _audnext?.books[itemId];
+      return (audio: copy != null, audioBytes: copy?.size, ebookBytes: null, fromEbook: false);
+    }
     final info = _downloads[itemId];
     final audio = info != null && info.localPaths.isNotEmpty;
     var fromEbook = false;
@@ -987,7 +1026,11 @@ class DownloadService extends ChangeNotifier {
   /// A narrated EPUB on Audiobookshelf counts as downloaded only once its
   /// audio is: its ebook alone (kept by the reader in earlier builds) would
   /// otherwise block the narration's download and play from nothing.
+  bool hasSavedCopy(String itemId) => ServerBackend.active.isAudnext
+      ? _audnext?.books.containsKey(itemId) == true : isDownloaded(itemId);
+
   bool isDownloaded(String itemId) {
+    if (ServerBackend.active.isAudnext) return _audnext?.available(itemId) == true;
     final d = _downloads[itemId];
     if (d?.status != DownloadStatus.downloaded) return false;
     return d!.localPaths.isNotEmpty || !NarratedBooks.contains(itemId);
@@ -1176,27 +1219,42 @@ class DownloadService extends ChangeNotifier {
     }
   }
 
-  bool isDownloading(String itemId) =>
-      _downloads[itemId]?.status == DownloadStatus.downloading;
+  bool isDownloading(String itemId) => ServerBackend.active.isAudnext
+      ? _audnext?.busy(itemId) == true : _downloads[itemId]?.status == DownloadStatus.downloading;
 
-  double downloadProgress(String itemId) =>
-      _downloads[itemId]?.progress ?? 0;
+  double downloadProgress(String itemId) => getInfo(itemId).progress;
 
-  /// Get all downloaded items (for home screen display).
-  List<DownloadInfo> get downloadedItems =>
-      _downloads.values
-          .where((d) => d.status == DownloadStatus.downloaded)
-          .toList();
+  /// Include expired copies here so they can still be removed from storage.
+  List<DownloadInfo> get storedItems {
+    if (!ServerBackend.active.isAudnext) {
+      return _downloads.values.where((d) => d.status == DownloadStatus.downloaded).toList();
+    }
+    final files = _audnext;
+    if (files == null) return [];
+    return [
+      for (final id in files.books.keys) _audnextInfo(id),
+      for (final id in files.partial.keys)
+        if (!files.busy(id)) _audnextInfo(id),
+    ];
+  }
+
+  bool interrupted(String id) =>
+      ServerBackend.active.isAudnext && _audnext?.partial.containsKey(id) == true;
+
+  /// Only playable copies belong on the offline shelves.
+  List<DownloadInfo> get downloadedItems => ServerBackend.active.isAudnext
+      ? storedItems.where((d) => d.status == DownloadStatus.downloaded).toList()
+      : storedItems;
 
   /// Get actively downloading items (in progress right now).
-  List<DownloadInfo> get activeDownloads =>
-      _downloads.values
+  List<DownloadInfo> get activeDownloads => ServerBackend.active.isAudnext
+      ? _audnext?.active.keys.map(_audnextInfo).toList() ?? [] : _downloads.values
           .where((d) => d.status == DownloadStatus.downloading && _activeDownloadIds.contains(d.itemId))
           .toList();
 
   /// Get queued items (waiting for a download slot).
-  List<DownloadInfo> get queuedDownloads =>
-      _queue.map((q) => _downloads[q.itemId]).whereType<DownloadInfo>().toList();
+  List<DownloadInfo> get queuedDownloads => ServerBackend.active.isAudnext
+      ? _audnext?.waiting.keys.map(_audnextInfo).toList() ?? [] : _queue.map((q) => _downloads[q.itemId]).whereType<DownloadInfo>().toList();
 
   Future<void> init() {
     if (AppPlatform.lacksDownloads) {
@@ -1786,6 +1844,7 @@ class DownloadService extends ChangeNotifier {
 
   /// Try to fill in missing metadata from the API (for old downloads).
   Future<void> enrichMetadata(ApiService api) async {
+    if (api.isAudnext) return;
     bool changed = false;
     final entries = Map<String, DownloadInfo>.from(_downloads);
     for (final entry in entries.entries) {
@@ -1923,18 +1982,20 @@ class DownloadService extends ChangeNotifier {
   }
 
   List<String>? getLocalPaths(String itemId) {
+    if (ServerBackend.active.isAudnext) return null;
     final info = _downloads[itemId];
     if (info == null || info.status != DownloadStatus.downloaded) return null;
     return info.localPaths;
   }
 
   String? getCachedSessionData(String itemId) {
-    return _downloads[itemId]?.sessionData;
+    return getInfo(itemId).sessionData;
   }
 
   /// Get the local cover file path for a downloaded item.
   /// Checks the persisted path first, then probes internal and download dirs.
   Future<String?> getLocalCoverPath(String itemId) async {
+    if (ServerBackend.active.isAudnext) return _audnext?.books[itemId]?.coverPath;
     final info = _downloads[itemId];
     if (info == null || info.status != DownloadStatus.downloaded) return null;
 
@@ -1975,6 +2036,39 @@ class DownloadService extends ChangeNotifier {
     // that block, since the user asked for it back.
     bool automatic = false,
   }) async {
+    if (api is AudnextApiService) {
+      if (automatic || shouldStart?.call() == false) return null;
+      StreamSubscription<List<ConnectivityResult>>? connection;
+      try {
+        var wifi = true;
+        if (await PlayerSettings.getWifiOnlyDownloads()) {
+          final network = Connectivity();
+          wifi = (await network.checkConnectivity()).contains(ConnectivityResult.wifi);
+          connection = network.onConnectivityChanged.listen((networks) {
+            wifi = networks.contains(ConnectivityResult.wifi);
+          });
+        }
+        await api.downloads.download(
+          itemId,
+          title: title,
+          concurrency: await PlayerSettings.getMaxConcurrentDownloads(),
+          checkNetwork: () {
+            if (!wifi) {
+              throw const AudnextError(0, 'WIFI_ONLY',
+                  'Downloads are set to Wi-Fi only. Connect to Wi-Fi or change this in Settings.');
+            }
+          },
+          excludeFromBackup: _excludeFromBackup,
+        );
+        return null;
+      } on AudnextError catch (e) {
+        return e.message;
+      } catch (_) {
+        return 'Download interrupted. Tap Download again to resume.';
+      } finally {
+        await connection?.cancel();
+      }
+    }
     if (AppPlatform.lacksDownloads) {
       return 'Downloads are not available in the browser.';
     }
@@ -2162,6 +2256,7 @@ class DownloadService extends ChangeNotifier {
   /// (killed mid-transfer, offline at the time). Called when the app comes up
   /// with a working connection; cheap when everything is already cached.
   Future<void> catchUpEbookCaches(ApiService api) async {
+    if (api.isAudnext) return;
     // An ebook opened from a streamed book has a cached file and nothing
     // that lists it. Give those a record once, so they show offline.
     for (final id in await cachedEbookItemIds()) {
@@ -2923,6 +3018,7 @@ class DownloadService extends ChangeNotifier {
   /// ([updatedAtMs] is newer), the cover may have too, so fetch it again into
   /// the same file. True when the file was replaced.
   Future<bool> refreshCoverIfStale(ApiService api, String itemId, int updatedAtMs) async {
+    if (api.isAudnext) return false;
     final path = _downloads[itemId]?.localCoverPath;
     if (path == null || path.isEmpty) return false;
     if (!_coverRefreshTried.add('$itemId@$updatedAtMs')) return false;
@@ -3757,6 +3853,19 @@ class DownloadService extends ChangeNotifier {
     bool skipStopCheck = false,
     bool byUser = false,
   }) async {
+    if (ServerBackend.active.isAudnext) {
+      final files = _audnext;
+      if (files == null) return;
+      if (files.busy(itemId)) {
+        files.cancel(itemId);
+        return;
+      }
+      if (!skipStopCheck && AudioPlayerService().currentItemId == itemId) {
+        await AudioPlayerService().stop();
+      }
+      await files.delete(itemId);
+      return;
+    }
     if (byUser && _autoDownloadBlocked.add(itemId)) {
       debugPrint(
           '[Download] $itemId removed by the user - auto-download leaves it alone from now on');
@@ -3852,6 +3961,10 @@ class DownloadService extends ChangeNotifier {
   }
 
   void cancelDownload(String itemId) {
+    if (ServerBackend.active.isAudnext) {
+      _audnext?.cancel(itemId);
+      return;
+    }
     // Drop it from the waiting queue if it never started.
     _queue.removeWhere((q) => q.itemId == itemId);
 

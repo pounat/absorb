@@ -85,7 +85,7 @@ class LibraryProvider extends ChangeNotifier
     AudioPlayerService.setOnPeekNextItemCallback(peekNextQueueItemForPreBuffer);
     AudioPlayerService.setOnPlayStartedCallback((key, duration) async {
       await _prepareAbsorbingForPlayback(key, duration);
-      if (AppPlatform.lacksDownloads) return;
+      if (AppPlatform.lacksDownloads || _api?.isAudnext == true) return;
       // Auto-download the book/episode you're listening to kicks off quickly so
       // it doesn't feel broken; the short wait still skips it if you stop or
       // switch right away. Rolling/queue look-ahead stays deferred to keep the
@@ -132,13 +132,14 @@ class LibraryProvider extends ChangeNotifier
       _listeningToDownloads = true;
       DownloadService().addListener(_onDownloadsChanged);
     }
-    final wasAuthenticated = _auth?.isAuthenticated ?? false;
     _auth = auth;
 
     if (auth.isAuthenticated) {
-      final isFreshLogin = !wasAuthenticated;
+      // The proxy provider reuses the same mutable AuthProvider. On the
+      // first sign-in it already reports authenticated for both references.
+      final isFreshLogin = _lastAuthKey == null;
 
-      final authKey = '${auth.userId}@${auth.serverUrl}';
+      final authKey = '${auth.backend.key}:${auth.userId}@${auth.serverUrl}';
       final isNewUser = _lastAuthKey != null && authKey != _lastAuthKey;
       final isDuplicate = !isNewUser && !isFreshLogin;
       debugPrint(
@@ -265,7 +266,10 @@ class LibraryProvider extends ChangeNotifier
           // reflects actual server state, not just the initial login result.
           _startHealthCheckTimer();
         }
-        if (auth.serverUrl != null && auth.token != null) {
+        if (auth.isAudnext) {
+          SocketService().disconnect();
+          _stopBookOrbitPoll();
+        } else if (auth.serverUrl != null && auth.token != null) {
           final socket = SocketService();
           socket.onProgressUpdated = _onRemoteProgressUpdated;
           socket.onAuthenticated = _onSocketAuthenticated;
@@ -398,10 +402,13 @@ class LibraryProvider extends ChangeNotifier
     notifyListeners();
 
     try {
-      final fetched = await _api!.getLibraries();
+      final api = _api!;
+      final generation = _accountLoadGeneration;
+      final fetched = await api.getLibraries();
+      if (generation != _accountLoadGeneration) return;
       debugPrint('[Library] loadLibraries: got ${fetched.length} libraries');
 
-      if (fetched.isNotEmpty) {
+      if (fetched.isNotEmpty || api.isAudnext) {
         _libraries = fetched;
         _librariesFromCache = false;
         await LibraryCache.save(fetched);
@@ -427,6 +434,7 @@ class LibraryProvider extends ChangeNotifier
     _isLoading = false;
     notifyListeners();
 
+    if (_api?.isAudnext == true) return;
     _catchUpRollingDownloads();
     unawaited(_catchUpQueueAutoDownloads());
     catchUpSubscribedPodcasts();

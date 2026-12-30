@@ -1,11 +1,12 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Which kind of server an account talks to. Everything above ApiService
-/// speaks Audiobookshelf shapes; a BookOrbit account gets an ApiService that
-/// translates on the way in and out.
+/// speaks Audiobookshelf shapes. The BookOrbit and Audnext adapters
+/// translate those shapes at the service boundary.
 enum ServerBackend {
   audiobookshelf('abs'),
-  bookorbit('bookorbit');
+  bookorbit('bookorbit'),
+  audnext('audnext');
 
   const ServerBackend(this.key);
 
@@ -39,10 +40,12 @@ enum ServerBackend {
     await prefs.setString(prefsKey, backend.key);
   }
 
+  bool get isAudnext => this == ServerBackend.audnext;
   bool get isBookOrbit => this == ServerBackend.bookorbit;
 
   String get displayName => switch (this) {
         ServerBackend.audiobookshelf => 'Audiobookshelf',
         ServerBackend.bookorbit => 'BookOrbit',
+        ServerBackend.audnext => 'Audnext',
       };
 }

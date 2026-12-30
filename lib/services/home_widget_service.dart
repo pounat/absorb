@@ -1367,7 +1367,7 @@ class HomeWidgetService {
       // no token it skips the push, and the app syncs on its next start.
       await HomeWidget.saveWidgetData<String>('np_server_url', api.baseUrl);
       await HomeWidget.saveWidgetData<String>(
-          'np_api_token', api.isBookOrbit ? '' : api.token);
+          'np_api_token', api.backend == ServerBackend.audiobookshelf ? api.token : '');
     }
 
     // EQ-enabled flag in the app group so a cold widget-launch (engine never
@@ -1768,7 +1768,7 @@ class HomeWidgetService {
     String baseUrl = remoteUrl;
     final localEnabled = await PlayerSettings.getLocalServerEnabled();
     final localUrl = await PlayerSettings.getLocalServerUrl();
-    if (localEnabled && localUrl.isNotEmpty) {
+    if (!ServerBackend.loadActive(prefs).isAudnext && localEnabled && localUrl.isNotEmpty) {
       final localReachable = await ApiService.pingServer(
         localUrl,
         customHeaders: headers,

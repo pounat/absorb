@@ -51,8 +51,8 @@ class BookResultTile extends StatelessWidget {
     final isSkimmed = itemId != null && lib.getProgressData(itemId)?['skimmed'] == true;
 
     String? coverUrl;
-    final bookOrbitApi = context.read<AuthProvider>().apiService;
-    if (itemId != null && bookOrbitApi != null && bookOrbitApi.isBookOrbit) {
+    final api = context.read<AuthProvider>().apiService;
+    if (itemId != null && api != null && (api.isBookOrbit || api.isAudnext)) {
       coverUrl = lib.getCoverUrl(itemId, width: 200);
     } else if (itemId != null && serverUrl != null && token != null) {
       final cleanUrl = serverUrl!.endsWith('/')
@@ -414,7 +414,7 @@ class AuthorResultTile extends StatelessWidget {
 
     String? imageUrl;
     final api = context.read<AuthProvider>().apiService;
-    if (api != null && api.isBookOrbit) {
+    if (api != null && (api.isBookOrbit || api.isAudnext)) {
       if (author['imagePath'] != null) imageUrl = api.getAuthorImageUrl(authorId);
     } else if (authorId.isNotEmpty && serverUrl != null && token != null) {
       final cleanUrl = serverUrl!.endsWith('/')

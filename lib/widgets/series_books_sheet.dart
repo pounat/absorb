@@ -1301,7 +1301,8 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
       if (dl.isDownloaded(book['id'] as String? ?? '')) downloaded++;
     }
     // Nothing downloads in a browser, so neither download pill shows there.
-    final allDownloaded = AppPlatform.lacksDownloads || downloaded == _books.length;
+    final audnext = context.read<AuthProvider>().isAudnext;
+    final allDownloaded = audnext || AppPlatform.lacksDownloads || downloaded == _books.length;
     final hasSeriesId = widget.seriesId != null && widget.seriesId!.isNotEmpty;
     return [
                 // Only once the up next book is past the first few rows.
@@ -1311,7 +1312,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
                     id: 'upnext',
                     label: l.seriesJumpToUpNext,
                     onTap: _jumpToUpNext),
-                if (!AppPlatform.lacksDownloads && hasSeriesId)
+                if (!audnext && !AppPlatform.lacksDownloads && hasSeriesId)
                   ActionPillData(
                     icon: _autoDownloadEnabled ? Icons.downloading_rounded : Icons.download_outlined,
                     id: 'autodl',
@@ -1365,7 +1366,8 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
                       if (confirmed == true) _markAllFinished();
                     }
                   }),
-                if (hasSeriesId && _scanCanChange && (_scanServer != null || !AppPlatform.lacksPhonePlugins))
+                if (!audnext && hasSeriesId && _scanCanChange &&
+                    (_scanServer != null || !AppPlatform.lacksPhonePlugins))
                   ActionPillData(
                     icon: _scanExcluded ? Icons.visibility_rounded : Icons.visibility_off_rounded,
                     id: 'scan',

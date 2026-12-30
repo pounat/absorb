@@ -216,7 +216,7 @@ class CompanionService {
   /// straight to the server and past the web container that leads to the
   /// companion, while the main one still reaches it.
   Future<CompanionSession?> session(AuthProvider auth, {bool fresh = false}) async {
-    if (auth.isSignedOut) return null;
+    if (auth.isSignedOut || auth.isAudnext) return null;
     final api = auth.apiService;
     if (api == null) return null;
     final asked = <String>{};

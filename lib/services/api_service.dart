@@ -7,6 +7,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'achievements.dart';
 import 'auth_tokens.dart';
+import 'audnext/bookmarks.dart';
+import 'audnext/catalog.dart';
+import 'audnext/client.dart';
+import 'audnext/mapper.dart';
+import 'audnext/media.dart';
+import 'audnext/offline.dart';
+import 'audnext/offline_source.dart';
+import 'audnext/playback.dart';
+import 'audnext/sync.dart';
+import 'device_time_zone.dart';
 import 'book_dock.dart';
 import 'book_requests.dart';
 import 'bookorbit_admin.dart';
@@ -38,6 +48,7 @@ import '../utils/server_url.dart';
 import '../utils/percent_escapes.dart';
 import 'year_review.dart';
 
+part 'audnext_api_service.dart';
 part 'bookorbit_api_service.dart';
 part 'bookorbit_podcast_api.dart';
 part 'bookorbit_admin_api.dart';
@@ -413,6 +424,9 @@ class ApiService {
     ServerBackend? backend,
     String? mainServerUrl,
   }) {
+    if ((backend ?? ServerBackend.active).isAudnext) {
+      return AudnextApiService.forLogin(baseUrl, token, customHeaders, onAuthExpired);
+    }
     if ((backend ?? ServerBackend.active).isBookOrbit) {
       return BookOrbitApiService(
         baseUrl: baseUrl,
@@ -440,9 +454,10 @@ class ApiService {
 
   ServerBackend get backend => ServerBackend.audiobookshelf;
   bool get isBookOrbit => backend.isBookOrbit;
+  bool get isAudnext => backend.isAudnext;
 
   /// Await before handing media URLs to something that fetches them right
-  /// away. Only BookOrbit has anything to wait for (its media proxy).
+  /// away. BookOrbit and Audnext first start their local media proxies.
   Future<void> ensureMediaReady() async {}
 
   Future<ApiService> withMediaReady() async {
@@ -1222,7 +1237,13 @@ class ApiService {
     required String password,
     Map<String, String> customHeaders = const {},
     ServerBackend backend = ServerBackend.audiobookshelf,
+    String? telegramCode,
+    Map<String, dynamic>? geetest,
   }) async {
+    if (backend.isAudnext) {
+      return AudnextApiService.signIn(serverUrl, username, password, customHeaders,
+          telegramCode: telegramCode, geetest: geetest);
+    }
     if (backend.isBookOrbit) {
       return BookOrbitApiService.signIn(
         serverUrl: serverUrl,
@@ -1271,6 +1292,7 @@ class ApiService {
     Map<String, String> customHeaders = const {},
     ServerBackend backend = ServerBackend.audiobookshelf,
   }) async {
+    if (backend.isAudnext) return (null, 400);
     final base = serverUrl.endsWith('/') ? serverUrl : '$serverUrl/';
     final url = backend.isBookOrbit ? '${base}api/v1/auth/me' : '${base}api/me';
 
@@ -1292,6 +1314,9 @@ class ApiService {
 
   /// Ping the server to check connectivity.
   static Future<bool> pingServer(String serverUrl, {Map<String, String> customHeaders = const {}, ServerBackend? backend}) async {
+    if ((backend ?? ServerBackend.active).isAudnext) {
+      return (await AudnextApiService.probe(serverUrl, customHeaders)).ok;
+    }
     if ((backend ?? ServerBackend.active).isBookOrbit) {
       return (await BookOrbitApiService.probe(serverUrl, customHeaders: customHeaders)).ok;
     }
@@ -1333,6 +1358,9 @@ class ApiService {
     Map<String, String> customHeaders = const {},
     ServerBackend? backend,
   }) async {
+    if ((backend ?? ServerBackend.active).isAudnext) {
+      return AudnextApiService.probe(serverUrl, customHeaders);
+    }
     if ((backend ?? ServerBackend.active).isBookOrbit) {
       return BookOrbitApiService.probe(
         serverUrl,
@@ -1384,7 +1412,7 @@ class ApiService {
   /// Get the server version via the /status endpoint (no auth needed).
   static Future<String?> getServerVersion(String serverUrl, {Map<String, String> customHeaders = const {}, ServerBackend? backend}) async {
     // BookOrbit only tells a signed-in client its version.
-    if ((backend ?? ServerBackend.active).isBookOrbit) return null;
+    if ((backend ?? ServerBackend.active) != ServerBackend.audiobookshelf) return null;
     final url = serverUrl.endsWith('/')
         ? '${serverUrl}status'
         : '$serverUrl/status';

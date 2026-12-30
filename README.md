@@ -4,7 +4,7 @@
 
 An audiobook and ebook app for [Audiobookshelf](https://www.audiobookshelf.org/) and [BookOrbit](https://bookorbit.app) servers. Listen, read, or do both at once with read along.
 
-It runs on Android, iPhone and iPad, Windows, Wear OS, Android TV, in the car, and in a browser.
+It runs on Android, iPhone and iPad, Windows, Wear OS, Android TV, in the car, and in a browser. On Android phones and tablets, iPhone and iPad you can also [listen to Audnext audiobooks](#audnext).
 
 > **A note on AI:** Absorb is developed by a human with AI assistance (mostly Claude Code) helping write, refactor, and review code. It's not "vibe coded" or auto-generated, every change is reviewed, tested, and shipped intentionally. That said, I'm all in on AI as a development tool. It massively speeds up the work and lets a solo developer ship features and fixes at a pace that wouldn't be possible otherwise. I'm sharing this openly so you know what's behind the app.
 
@@ -77,10 +77,10 @@ A few of these are only in the pre-release builds so far.
 - Finds the books you are missing in a series, and ones that are not out yet
 
 **Servers and sign-in**
-- Audiobookshelf and BookOrbit, with more than one account or server at a time
+- Audiobookshelf, BookOrbit and Audnext accounts, with more than one account or server at a time
 - OIDC/SSO, API keys and custom headers for reverse proxy setups
 - Progress and library changes sync live
-- Admin controls for both servers, like users and server settings, plus podcasts on Audiobookshelf and requests on BookOrbit
+- Admin controls for Audiobookshelf and BookOrbit, like users and server settings, plus podcasts on Audiobookshelf and requests on BookOrbit
 - Sign-in links and QR codes an admin can share, so someone is signed in without typing anything
 - Automatic backup and restore of your settings across devices through your own WebDAV server, or a `.absorb` file you keep
 - The [Absorb companion](https://github.com/pounat/absorb-companion), a small extra container you can run beside your server: settings kept in step between devices, ratings and reviews, recommendations, announcements, what others are reading, private notes, a series scan for the whole server, and podcasts on BookOrbit
@@ -114,6 +114,23 @@ A few of these are only in the pre-release builds so far.
 - **Sideloading on iOS**: pre-releases include an `.ipa` if you use AltStore, Sideloadly and the like. TestFlight is easier for most people.
 - **Windows**: download the `windows-setup.exe` from a release and run it.
 - **Wear OS and Android TV**: see their sections below.
+
+## Audnext
+
+Choose **Audnext** above the server address and enter the HTTPS root of your site, for example `https://books.example.org`. Leave off `/abs` and `/api/v1`. Sign in with your site username and password. Some sites also ask you to complete a GeeTest check or enter a Telegram binding code.
+
+Absorb talks directly to Audnext's `/api/v1` API. The Audiobookshelf compatibility plugin can stay off. Use a site that allows playback through its web login. Sites that require a client certificate for audio may still let you browse.
+
+- Browse or search a library, open a series, author or narrator, and tap **Favorites** for the books you saved across libraries.
+- Where the site supports favorite tracks, open **Tracks** on a book to save individual files. Tap the music icon on **Favorites** to play one from its start.
+- Stream, jump to chapters, save bookmarks and mark books finished. When a track needs conversion, the server can prepare an AAC/MP4 file for that track.
+- If **Download** appears on a book, you can save it for offline listening. Keep Absorb open until it finishes. In **Settings → Downloads & Storage → Manage downloads**, you can resume interrupted transfers or remove a copy.
+- The stats page shows the last 30 days. A book's details show your listening sessions.
+- If two devices change your position, choose which position to save. Choosing the server keeps the rest of the current session in your history without moving your saved position. Stop and start the book to resume from the saved spot.
+
+Offline copies belong to the account and device that downloaded them. Your site controls how long they work offline. Reconnect and play the book to renew access. If your download permission changes, you may still be able to stream it.
+
+This integration covers audiobooks on sites that allow web playback. It does not support client certificates, automatic downloads, casting, watch transfers, clip export, transcription, podcasts, ebooks or server administration.
 
 ## Android Auto
 
@@ -226,7 +243,7 @@ Absorb is translated by the community on [Crowdin](https://crowdin.com/project/a
 
 ## Requirements
 
-- An [Audiobookshelf](https://www.audiobookshelf.org/) or [BookOrbit](https://bookorbit.app) server
+- An [Audiobookshelf](https://www.audiobookshelf.org/), [BookOrbit](https://bookorbit.app) or [Audnext](#audnext) server
 - Android 7.0+, iOS 16+, or Windows 10 or 11
 
 ## Help

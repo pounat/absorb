@@ -12,6 +12,92 @@ class AppLocalizationsPl extends AppLocalizations {
   String get appTitle => 'A B S O R B';
 
   @override
+  String get audnextServerHint => 'HTTPS site address without /abs';
+
+  @override
+  String get audnextTelegram => 'Telegram binding code';
+
+  @override
+  String get audnextTelegramHint =>
+      'Enter the 12-character code from your site’s bot.';
+
+  @override
+  String get audnextVerify => 'Your site requires GeeTest verification';
+
+  @override
+  String get audnextVerifyError =>
+      'Verification was cancelled or expired. Please try again.';
+
+  @override
+  String get audnextConflict => 'Which position should be saved?';
+
+  @override
+  String get audnextConflictHint =>
+      'Both histories will be kept. Choosing the server position keeps this session in history only until you stop playback.';
+
+  @override
+  String get audnextThisDevice => 'This device';
+
+  @override
+  String get audnextServerPosition => 'Saved on server';
+
+  @override
+  String get audnextFavoriteTracks => 'Favorite tracks';
+
+  @override
+  String get audnextSaveTrack => 'Save track';
+
+  @override
+  String get audnextRemoveTrack => 'Remove from favorite tracks';
+
+  @override
+  String get audnextNoTracks => 'No favorite tracks yet';
+
+  @override
+  String get audnextOldTrack =>
+      'The audio has changed. Open the book to choose a current track.';
+
+  @override
+  String get audnextFavorites => 'Favorites';
+
+  @override
+  String get audnextAddFavorite => 'Add to favorites';
+
+  @override
+  String get audnextRemoveFavorite => 'Remove from favorites';
+
+  @override
+  String get audnextNoPlayback =>
+      'This site or account does not allow playback of this book.';
+
+  @override
+  String get audnextCompletionHint =>
+      'This changes the finished status without moving your saved position.';
+
+  @override
+  String get audnextInterrupted => 'Download interrupted. Tap Retry to resume.';
+
+  @override
+  String get audnextCheckDownload =>
+      'Offline access unavailable. Play online to check access again.';
+
+  @override
+  String get audnextDeviceLimit =>
+      'Your device limit has been reached. Remove an unused device on your site before signing in.';
+
+  @override
+  String get audnextMembershipEnded =>
+      'Your membership has ended. Visit your site to renew it.';
+
+  @override
+  String get audnextSiteError =>
+      'Check the HTTPS address and your site’s certificate.';
+
+  @override
+  String get audnextRevoked =>
+      'This device was revoked. Sign in again to register it.';
+
+  @override
   String get online => 'Online';
 
   @override

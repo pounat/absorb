@@ -952,6 +952,8 @@ class ChromecastService extends ChangeNotifier {
     String? episodeId,
     String? libraryId,
   }) {
+    // Audnext media URLs are private to the local player.
+    if (api.isAudnext) return Future.value(false);
     final key = '$itemId-${episodeId ?? ''}';
     final running = _castStart;
     if (running != null && _castStartKey == key) {

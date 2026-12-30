@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Audnext cookies and offline grants belong to one registered device. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="audnext" />
+        <exclude domain="sharedpref" path="audnext.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage:audnext.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="audnext" />
+        <exclude domain="sharedpref" path="audnext.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage:audnext.xml" />
+    </device-transfer>
+</data-extraction-rules>

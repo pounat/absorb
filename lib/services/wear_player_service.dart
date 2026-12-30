@@ -6,6 +6,7 @@ import 'audio_player_service.dart';
 import 'watch_update_service.dart';
 import 'bookmark_service.dart';
 import 'download_service.dart';
+import 'server_backend.dart';
 import 'home_widget_service.dart';
 import 'sleep_timer_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -81,7 +82,9 @@ class WearPlayerService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final items = <Map<String, dynamic>>[];
-      for (final d in DownloadService().downloadedItems) {
+      // Audnext downloads are licensed to the phone's registered device.
+      final audnext = ServerBackend.active.isAudnext;
+      for (final d in audnext ? const <DownloadInfo>[] : DownloadService().downloadedItems) {
         // An episode is kept under "<podcast id>-<episode id>".
         final id = d.itemId;
         final episode = id.length > 37 && id[36] == '-' && _uuid.hasMatch(id.substring(0, 36));
@@ -93,7 +96,7 @@ class WearPlayerService {
         });
       }
       items.sort((a, b) => '${a['itemId']}${a['episodeId']}'.compareTo('${b['itemId']}${b['episodeId']}'));
-      final payload = jsonEncode({'serverUrl': prefs.getString('server_url') ?? '', 'items': items});
+      final payload = jsonEncode({'serverUrl': audnext ? '' : prefs.getString('server_url') ?? '', 'items': items});
       if (payload == _downloadsPublished) return;
       _downloadsPublished = payload;
       await _channel.invokeMethod<void>('publishDownloads', {'downloads': payload});

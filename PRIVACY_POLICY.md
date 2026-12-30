@@ -1,33 +1,37 @@
 # Privacy Policy
 
-**Absorb** — Audiobookshelf Client
+**Absorb**
 
-Last updated: May 13, 2026
+Last updated: December 28, 2026
 
 ## Overview
 
-Absorb is a mobile client for Audiobookshelf servers. It connects directly to your self-hosted server and does not route any data through third-party services.
+Absorb connects directly to your Audiobookshelf, BookOrbit or Audnext server. Some features also contact the services listed below.
 
 ## Data Collection
 
-Absorb does not collect, store, or transmit any personal data to the developer or any third party. All data stays between your device and your Audiobookshelf server.
+Absorb does not send your server credentials or listening history to the developer.
 
 ## What the App Stores Locally
 
-The following information is stored on your device only:
+Absorb stores the following information on your device.
 
-- Server URL and authentication token for connecting to your server
+- Server URL and authentication information for connecting to your server
+- For Audnext, session cookies and the registered device ID in platform secure storage, plus bookmarks, pending listening events and changes to a book’s finished status
 - Playback preferences (speed, sleep timer, equalizer settings)
 - Downloaded audiobook files for offline listening
 - Cached cover images and metadata
 
-This data never leaves your device except when communicating directly with your Audiobookshelf server.
+Audnext session cookies are sent only to your configured site. Absorb excludes them from settings backups, widgets and watch sync. The audio player reads media through a temporary local server on your device. Offline copies are stored in the app’s private directory.
+
+Signing out of Audnext removes the session cookies. The device ID, unconfirmed changes and offline files stay on the device for the same account and registered device. To remove a download, use **Manage downloads** before signing out.
 
 ## Network Communication
 
-Absorb communicates only with:
+The services Absorb contacts depend on the features you use.
 
-- Your self-hosted Audiobookshelf server (for library data, playback sync, and streaming)
+- Your self-hosted server (for library data, playback sync, and streaming)
+- GeeTest, when required by your Audnext site for sign-in. The verification view receives the public challenge settings. Your password and any Telegram binding code are submitted directly to your site.
 - Audnexus (for fetching audiobook ratings and metadata)
 - Audible's public catalog API (for series, release dates, and book details; no account or login is involved)
 - GitHub (for checking for app updates; GitHub release builds only)

@@ -94,6 +94,7 @@ dependencies:
 
   #OIDC
   crypto: ^3.0.3
+  uuid: ^4.5.2
   url_launcher: ^6.2.5
   flutter_web_auth_2: ^5.0.1
   # flutter_web_auth_2's sign-in window on Windows and Linux; main hands
@@ -146,6 +147,7 @@ dependencies:
   flutter_inappwebview: ^6.0.0
   flutter_svg: ^2.3.0
   dynamic_color: ^1.8.1
+  flutter_secure_storage: ^10.3.4
 
 dev_dependencies:
   flutter_test:
