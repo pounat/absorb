@@ -287,6 +287,12 @@ class NowPlayingWidgetTiny : AppWidgetProvider() {
             } else {
                 views.setImageViewResource(R.id.widget_cover, R.mipmap.ic_launcher)
             }
+            // Only the plain card behind the app icon follows the colors
+            // setting: a cover hides it, and the panel keeps the cover's look.
+            val palette = WidgetPalette.read(context, widgetData)
+            if (palette.resets) {
+                palette.background(views, R.id.widget_root, "setBackgroundResource", R.drawable.widget_background)
+            }
 
             // The panel's background IS the scrim, so the taller the panel gets
             // the more artwork it fades out - worst on a big widget, which is

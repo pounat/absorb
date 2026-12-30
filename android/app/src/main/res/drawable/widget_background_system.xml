@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The black widgets' card in the phone's own colors (Android 12 and up). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/widget_system_surface" />
+    <corners android:radius="@dimen/card_widget_radius" />
+</shape>

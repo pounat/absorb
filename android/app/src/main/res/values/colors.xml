@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#000000</color>
+    <!-- The phone's own colors live in values-v31; older Android keeps the black widgets black. -->
+    <color name="widget_system_surface">#CC000000</color>
+    <color name="widget_system_on_surface">#FFFFFF</color>
+    <color name="widget_system_on_surface_variant">#99FFFFFF</color>
+    <color name="widget_system_accent">#FFFFFF</color>
+    <color name="widget_system_on_accent">#1A1A1A</color>
+    <color name="widget_system_track">#66FFFFFF</color>
 </resources>

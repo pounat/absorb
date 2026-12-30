@@ -26,11 +26,92 @@ case "${ABSORB_AT_ROOT:-}" in
         ABSORB_ROOT_RULES="$ABSORB_ROOT_RULES
     location = /index.html { $absorb_page }"
       else
+        # A browser only runs the WebAssembly start script when it is labeled as a script.
+        absorb_type=
+        case "$absorb_name" in
+          *.mjs) absorb_type=' types { } default_type application/javascript;' ;;
+        esac
         ABSORB_ROOT_RULES="$ABSORB_ROOT_RULES
-    location = /$absorb_name { $absorb_file }"
+    location = /$absorb_name { $absorb_file$absorb_type }"
       fi
     done
-    unset absorb_dir absorb_file absorb_page absorb_entry absorb_name
+    unset absorb_dir absorb_file absorb_page absorb_entry absorb_name absorb_type
     ;;
 esac
 export ABSORB_ROOT_RULES
+
+# COMPANION_URL is where the Absorb companion runs, in a container of its own,
+# such as http://absorb-companion:8787, and /absorb/companion/ is passed on to
+# it. When it is not set, that address answers 404 so the app knows there is
+# none. It goes into the config, so only http:// or https:// with a host and
+# an optional port is taken. The companion is looked up as requests come in,
+# so this container still starts while it is down. A name from /etc/hosts
+# cannot be looked up that way and is fixed at start.
+ABSORB_COMPANION_RULES='location ^~ /absorb/companion/ { return 404; }'
+absorb_url="${COMPANION_URL:-}"
+absorb_url="${absorb_url%/}"
+absorb_ok=
+case "$absorb_url" in
+  http://*) absorb_where="${absorb_url#http://}"; absorb_ok=1 ;;
+  https://*) absorb_where="${absorb_url#https://}"; absorb_ok=1 ;;
+  *) absorb_where= ;;
+esac
+case "$absorb_where" in
+  *\]) absorb_host="$absorb_where"; absorb_port=1 ;;
+  *:*) absorb_host="${absorb_where%:*}"; absorb_port="${absorb_where##*:}" ;;
+  *) absorb_host="$absorb_where"; absorb_port=1 ;;
+esac
+case "$absorb_host" in
+  \[*\])
+    absorb_inner="${absorb_host#\[}"
+    case "${absorb_inner%\]}" in
+      '' | *[!0-9A-Fa-f:.]*) absorb_ok= ;;
+    esac
+    ;;
+  '' | *[!0-9A-Za-z.-]*) absorb_ok= ;;
+esac
+case "$absorb_port" in
+  '' | *[!0-9]*) absorb_ok= ;;
+esac
+if [ -n "$absorb_ok" ]; then
+  absorb_resolver=
+  if ! { [ -r /etc/hosts ] && awk -v h="$absorb_host" '
+    BEGIN { h = tolower(h) }
+    { sub(/#.*/, ""); for (i = 2; i <= NF; i++) if (tolower($i) == h) found = 1 }
+    END { exit (found ? 0 : 1) }' /etc/hosts; } && [ -r /etc/resolv.conf ]; then
+    absorb_resolver=$(awk '$1 == "nameserver" && $2 ~ /^[0-9A-Fa-f:.]+$/ {
+      printf "%s%s", sep, ($2 ~ /:/ ? "[" $2 "]" : $2); sep = " " }' /etc/resolv.conf) || absorb_resolver=
+  fi
+  if [ -n "$absorb_resolver" ]; then
+    absorb_media="resolver $absorb_resolver valid=30s;
+        set \$absorb_companion $absorb_url;
+        rewrite ^/absorb/companion/(.*)\$ /\$1 break;
+        proxy_pass \$absorb_companion;"
+    absorb_rest="$absorb_media"
+  else
+    absorb_media="proxy_pass $absorb_url/podcasts/media/;"
+    absorb_rest="proxy_pass $absorb_url/;"
+  fi
+  # Podcast episodes and covers go straight through, so a long episode
+  # starts playing at once instead of being held here first.
+  ABSORB_COMPANION_RULES="location ^~ /absorb/companion/podcasts/media/ {
+        proxy_buffering off;
+        $absorb_media
+    }
+    location ^~ /absorb/companion/ {
+        client_max_body_size 8m;
+        proxy_buffering on;
+        $absorb_rest
+    }"
+  unset absorb_resolver absorb_media absorb_rest
+elif [ -n "$absorb_url" ]; then
+  echo 'Absorb companion is off: COMPANION_URL has to look like http://absorb-companion:8787, with nothing after the host and port.' >&2
+else
+  case "${ABSORB_COMPANION:-}" in
+    1 | true | TRUE | True | yes | on)
+      echo 'Absorb companion is off: it runs in a container of its own now. Set COMPANION_URL to where it is.' >&2
+      ;;
+  esac
+fi
+unset absorb_url absorb_ok absorb_where absorb_host absorb_port absorb_inner
+export ABSORB_COMPANION_RULES

@@ -103,10 +103,14 @@ import '../services/update_checker_service.dart';
 import '../services/watch_update_service.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/overlay_toast.dart';
+import '../widgets/announcement_popup.dart';
+import '../services/companion_reading.dart';
+import '../services/companion_service.dart';
 import '../widgets/tints.dart';
 import '../utils/app_platform.dart';
 import '../utils/desktop_right_click.dart';
 import '../utils/desktop_workspace.dart';
+import '../utils/episode_key.dart';
 import '../utils/local_path.dart';
 import '../utils/phone_sideways.dart';
 import '../utils/haptics.dart';
@@ -153,6 +157,9 @@ class AppShell extends StatefulWidget {
     return true;
   }
 
+  /// Whether the shell is up, for a page pushed from a cold start link.
+  static bool get isReady => _AppShellState._instance != null;
+
   /// Open the stats page over whatever is showing. Used by the stats widget.
   /// Returns false when the shell isn't mounted yet so callers can retry
   /// during cold start.
@@ -162,6 +169,19 @@ class AppShell extends StatefulWidget {
     final nav = rootNavigatorKey.currentState;
     if (nav != null && nav.canPop()) nav.popUntil((r) => r.isFirst);
     inst._openStats();
+    return true;
+  }
+
+  /// Show a book the way the app does for the one playing: its card on the
+  /// Absorbing tab, or its details when it has no card there. Used by the
+  /// Continue widget. Returns false when the shell isn't mounted yet so
+  /// callers can retry during cold start.
+  static bool openItemGlobal(String itemId, {String? episodeId}) {
+    final inst = _AppShellState._instance;
+    if (inst == null) return false;
+    final nav = rootNavigatorKey.currentState;
+    if (nav != null && nav.canPop()) nav.popUntil((r) => r.isFirst);
+    unawaited(inst._openItem(itemId, episodeId));
     return true;
   }
 
@@ -301,6 +321,9 @@ class _AppShellState extends State<AppShell>
   int _desktopSidebarPreferenceGeneration = 0;
   ServerTaskTracker? _serverTaskTracker;
   Timer? _serverTaskRefreshTimer;
+  Timer? _announcementTimer;
+  AuthProvider? _announcementAuth;
+  String? _announcementAccount;
   bool _refreshingServerTasks = false;
   Object? _serverTaskPollingApi;
   bool _serverTaskPollingEnabled = false;
@@ -443,6 +466,18 @@ class _AppShellState extends State<AppShell>
     });
   }
 
+  Future<void> _openItem(String itemId, String? episodeId) async {
+    if (!mounted || !await _navigateToAfterPaneReset(2)) return;
+    final key = episodeId == null ? itemId : '$itemId-$episodeId';
+    // The Absorbing page may still be building its cards after the switch.
+    for (var i = 0; i < 4; i++) {
+      await Future.delayed(Duration(milliseconds: i == 0 ? 50 : 300));
+      if (!mounted) return;
+      if (AbsorbingScreen.showCard(key)) return;
+    }
+    if (mounted && episodeId == null) showBookDetailSheet(context, itemId);
+  }
+
   void _navigateTo(int index) => unawaited(_navigateToAfterPaneReset(index));
 
   Future<bool> _preparePaneForNavigation() async {
@@ -557,6 +592,8 @@ class _AppShellState extends State<AppShell>
       unawaited(openReaderForItem(context, readerId));
     } else if (popup == WebLocation.adminPopup) {
       _openAdminInPane();
+    } else if (WebLocation.settingsPages.contains(popup)) {
+      _settingsKey.currentState?.openAddressPage(popup);
     } else if (popup == WebLocation.seriesScanPopup) {
       (_paneNavigatorKey.currentState ?? Navigator.of(context))
           .push(MaterialPageRoute<void>(builder: (_) => const UpcomingReleasesScreen()));
@@ -804,6 +841,39 @@ class _AppShellState extends State<AppShell>
     PlayerSettings.settingsChanged.addListener(_deriveCoverScheme);
     if (!AppPlatform.lacksPhonePlugins) _showLaunchPrompts();
     _checkForUpdate();
+    // After the app has settled, so it does not land on top of a launch
+    // prompt.
+    Future.delayed(const Duration(seconds: 5), () {
+      if (mounted) _companionRound();
+    });
+    // A note posted while the app is open still turns up without leaving it.
+    _announcementTimer = Timer.periodic(const Duration(minutes: 3), (_) {
+      if (mounted && !_lifecycleBackgrounded) _companionRound();
+    });
+    _announcementAuth = context.read<AuthProvider>()..addListener(_onAccountForAnnouncements);
+    _announcementAccount = _announcementKey(_announcementAuth!);
+  }
+
+  static String _announcementKey(AuthProvider auth) => '${auth.serverUrl}|${auth.username}';
+
+  // The companion's regular round: anything new to show, and this person's
+  // books if they share what they read. Each paces itself.
+  void _companionRound() {
+    unawaited(AnnouncementPopup.check(context));
+    unawaited(CompanionReading.sync(context.read<AuthProvider>(), context.read<LibraryProvider>()));
+  }
+
+  // Switching accounts looks for that account's notes right away.
+  void _onAccountForAnnouncements() {
+    final auth = _announcementAuth;
+    if (auth == null || auth.isSignedOut) return;
+    final account = _announcementKey(auth);
+    if (account == _announcementAccount) return;
+    _announcementAccount = account;
+    CompanionService.instance.lookAgain();
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted) _companionRound();
+    });
   }
 
   /// One after another, so they never land on top of each other.
@@ -1099,6 +1169,8 @@ class _AppShellState extends State<AppShell>
     _player.removeListener(_onPlayerChanged);
     _cast.removeListener(_onCastChanged);
     _serverTaskRefreshTimer?.cancel();
+    _announcementTimer?.cancel();
+    _announcementAuth?.removeListener(_onAccountForAnnouncements);
     _serverTaskTracker?.dispose();
     if (AppPlatform.lacksPhonePlugins) {
       _serverUpdateController.removeListener(_onServerUpdateChanged);
@@ -1367,6 +1439,7 @@ class _AppShellState extends State<AppShell>
     // Check auto sleep in case we resumed into the window
     SleepTimerService().checkAutoSleep();
     _checkForUpdate();
+    _companionRound();
   }
 
   void _handleAppBackgrounded() {
@@ -3160,8 +3233,8 @@ class _AppShellState extends State<AppShell>
       return;
     }
     final lib = context.read<LibraryProvider>();
-    final coverUrl = lib.getCoverUrl(itemId);
     final episode = item['recentEpisode'] as Map<String, dynamic>?;
+    final coverUrl = lib.getCoverUrl(episodeKeyFor(itemId, episode?['id'] as String?));
     if (episode != null) {
       final media = item['media'] as Map<String, dynamic>? ?? {};
       final metadata = media['metadata'] as Map<String, dynamic>? ?? {};

@@ -3,5 +3,13 @@
     <string name="widget_description">Shows the currently playing audiobook with playback controls.</string>
     <string name="widget_compact_description">Compact now-playing bar with playback controls.</string>
     <string name="widget_tiny_description">Cover art - tap to play or pause. Resize it larger for a full player.</string>
-    <string name="widget_stats_description">Listening stats: today, this week, streak, and books finished this year.</string>
+    <string name="widget_stats_description">Listening stats: this week by day, your goals, streak and books finished this year.</string>
+    <string name="widget_card_description">Now playing in the look of your player card, with playback controls.</string>
+    <string name="widget_continue_description">Pick up where you left off: how far through, time left and a play button.</string>
+    <string name="widget_label">Now playing</string>
+    <string name="widget_compact_label">Now playing bar</string>
+    <string name="widget_tiny_label">Adjustable cover</string>
+    <string name="widget_card_label">Player card</string>
+    <string name="widget_continue_label">Continue</string>
+    <string name="widget_stats_label">Stats</string>
 </resources>

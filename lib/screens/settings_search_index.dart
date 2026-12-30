@@ -17,7 +17,8 @@ class SettingSearchEntry {
 /// [expressive] is whether Expressive shapes is on, [background] is 'glow',
 /// 'tonal' or 'flat', and [eink] whether E-ink is on. Each has rows the others
 /// don't, and only the ones on the page now are listed. [ownColor] is whether
-/// the app color is one the user picked.
+/// the app color is one the user picked. [titleOrder] is whether the server
+/// keeps a title order for the account.
 List<SettingSearchEntry> settingsSearchEntries(
   BuildContext context, {
   bool expressive = false,
@@ -25,6 +26,7 @@ List<SettingSearchEntry> settingsSearchEntries(
   bool eink = false,
   bool ownColor = false,
   bool podcasts = false,
+  bool titleOrder = false,
 }) {
   final l = AppLocalizations.of(context)!;
   final w = Wording.of(context);
@@ -47,6 +49,8 @@ List<SettingSearchEntry> settingsSearchEntries(
       SettingSearchEntry('Appearance', l.sectionAppearance, l.tonalStrengthLabel, const []),
     if (!desktop && !eink && (!tonal || AppPlatform.isTv))
       SettingSearchEntry('Appearance', l.sectionAppearance, l.bookCardsBackground, [l.bookCardsBackgroundSubtitle, l.cardBackground, l.cardBackgroundBlurred, l.cardBackgroundGradient, l.cardBackgroundHydroDip, l.cardBackgroundSoak, l.cardBackgroundSoakIn, l.cardBackgroundTonal, l.cardBackgroundSolid, l.off]),
+    if (!desktop && !eink && !AppPlatform.isTv)
+      SettingSearchEntry('Appearance', l.sectionAppearance, l.cardMotionTitle, [l.cardMotionSubtitle, l.cardMotionGlow, l.cardMotionFireflies]),
     if (!eink && background == 'glow')
       SettingSearchEntry('Appearance', l.sectionAppearance, l.glowStrengthLabel, const []),
     SettingSearchEntry('Appearance', l.sectionAppearance, l.appColorLabel, [if (tonal) ...[l.appColorCover, l.appColorCoverDescription] else ...[l.appColorSoftCover, l.appColorTrueCover, l.appColorSoftCoverDescription, l.appColorTrueCoverDescription], l.appColorMine, l.appColorMineDescription, l.colorSourceCustom, if (WallpaperColor.known != null) l.colorSourceWallpaper]),
@@ -124,6 +128,8 @@ List<SettingSearchEntry> settingsSearchEntries(
       if (AppPlatform.isAndroid) ...[
         SettingSearchEntry('Media Controls', l.sectionMediaControls, l.settingsDuckInterruptions, [l.settingsDuckInterruptionsOnSubtitle, l.settingsDuckInterruptionsOffSubtitle]),
         SettingSearchEntry('Media Controls', l.sectionMediaControls, l.speedBookmarkInControls, [l.speedBookmarkOnSubtitle, l.speedBookmarkOffSubtitle]),
+        if (!AppPlatform.isTv)
+          SettingSearchEntry('Media Controls', l.sectionMediaControls, l.homeScreenWidgets, [l.homeScreenWidgetsSubtitle, l.widgetSettingsContinueTitle, l.widgetSettingsStatsTitle]),
       ],
     ],
 
@@ -183,6 +189,8 @@ List<SettingSearchEntry> settingsSearchEntries(
     SettingSearchEntry('Library', l.sectionLibrary, l.settingsPodcastTab, [l.settingsPodcastTabDesc]),
     SettingSearchEntry('Library', l.sectionLibrary, l.settingsPodcastTabLibrary, const []),
     SettingSearchEntry('Library', l.sectionLibrary, l.hideEbookOnlyTitles, [l.hideEbookOnlyOnSubtitle, l.hideEbookOnlyOffSubtitle]),
+    if (titleOrder)
+      SettingSearchEntry('Library', l.sectionLibrary, l.titleOrderTitle, [l.titleOrderSkipArticles, l.titleOrderAsWritten]),
     SettingSearchEntry('Library', l.sectionLibrary, l.showGoodreadsButton, [l.showGoodreadsOnSubtitle, l.showGoodreadsOffSubtitle]),
     SettingSearchEntry('Library', l.sectionLibrary, l.showExplicitBadge, [l.showExplicitBadgeOnSubtitle, l.showExplicitBadgeOffSubtitle]),
     SettingSearchEntry('Library', l.sectionLibrary, l.showEbookBadge, [l.showEbookBadgeOnSubtitle, l.showEbookBadgeOffSubtitle]),
@@ -208,6 +216,7 @@ List<SettingSearchEntry> settingsSearchEntries(
     SettingSearchEntry('Issues & Support', l.sectionIssuesAndSupport, l.joinDiscord, [l.joinDiscordSubtitle]),
     SettingSearchEntry('Issues & Support', l.sectionIssuesAndSupport, l.contact, [l.contactSubtitle]),
     SettingSearchEntry('Issues & Support', l.sectionIssuesAndSupport, l.enableLogging, [l.enableLoggingOnSubtitle, l.enableLoggingOffSubtitle]),
+    SettingSearchEntry('Issues & Support', l.sectionIssuesAndSupport, l.appLogsView, [l.appLogsViewSubtitle]),
     SettingSearchEntry('Issues & Support', l.sectionIssuesAndSupport, l.sendLogs, [l.sendLogsSubtitle]),
     SettingSearchEntry('Issues & Support', l.sectionIssuesAndSupport, l.clearLogs, const []),
 

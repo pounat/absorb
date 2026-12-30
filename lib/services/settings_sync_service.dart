@@ -10,11 +10,14 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../main.dart' show rootNavigatorKey, applyAppearanceFromPrefs;
+import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
 import '../widgets/overlay_toast.dart';
 import 'backup_service.dart';
+import 'companion_service.dart';
 import 'player_settings.dart';
 import 'scoped_prefs.dart';
+import 'server_backend.dart';
 import 'user_account_service.dart';
 
 enum SyncStatus {
@@ -65,7 +68,12 @@ class SyncResult {
   /// certificate the app will not trust.
   final String? detail;
 
-  const SyncResult(this.status, [this.message, this.detail]);
+  /// True when this came from syncing through the Absorb companion, which
+  /// has no address or password of its own to get wrong.
+  final bool viaCompanion;
+
+  const SyncResult(this.status, [this.message, this.detail]) : viaCompanion = false;
+  const SyncResult.companion(this.status, [this.message, this.detail]) : viaCompanion = true;
 
   bool get ok => status == SyncStatus.ok;
 }
@@ -256,6 +264,7 @@ class SettingsSyncService {
     'useColorEverywhere',
     'trueCoverColors',
     'cardBackground',
+    'cardMotion',
     'materialExpressive',
     'liquidGlassNav',
   };
@@ -339,6 +348,34 @@ class SettingsSyncService {
     } else {
       stop();
     }
+  }
+
+  /// Where the file is kept: `webdav`, or `companion` for the Absorb
+  /// companion on the server's own address.
+  Future<String> getTarget() async =>
+      await ScopedPrefs.getString('settingsSyncTarget') == 'companion' ? 'companion' : 'webdav';
+
+  /// False until the user, or the first switch-on, has picked a place.
+  Future<bool> hasTarget() async => await ScopedPrefs.getString('settingsSyncTarget') != null;
+
+  Future<void> setTarget(String v) =>
+      ScopedPrefs.setString('settingsSyncTarget', v == 'companion' ? 'companion' : 'webdav');
+
+  Future<CompanionSession?> _companion({bool fresh = false}) async {
+    final context = rootNavigatorKey.currentContext;
+    if (context == null) return null;
+    try {
+      return await CompanionService.instance
+          .session(Provider.of<AuthProvider>(context, listen: false), fresh: fresh);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The companion on the signed-in server, when it is there and syncs.
+  Future<CompanionInfo?> findCompanion({bool fresh = false}) async {
+    final found = await _companion(fresh: fresh);
+    return found != null && found.info.hasSync ? found.info : null;
   }
 
   Future<String?> getUrl() => ScopedPrefs.getString('settingsSyncUrl');
@@ -455,7 +492,8 @@ class SettingsSyncService {
   /// themselves, ABS rotates refresh tokens, so a stale one arriving from the
   /// file could overwrite a freshly rotated one and strand the session.
   Future<Set<String>> _activeKeys() async => {
-        ..._syncedKeys,
+        // On BookOrbit the companion keeps podcast bookmarks itself.
+        ..._syncedKeys.where((k) => k != 'podcastBookmarks' || !ServerBackend.active.isBookOrbit),
         if (await getSyncRmab()) 'rmab',
       };
 
@@ -466,8 +504,14 @@ class SettingsSyncService {
   Future<int> _lastSeen() async =>
       await ScopedPrefs.getInt('settingsSyncLastSeen') ?? 0;
 
-  Future<void> _setLastSeen(int v) =>
-      ScopedPrefs.setInt('settingsSyncLastSeen', v);
+  Future<void> _setLastSeen(int v) async {
+    await ScopedPrefs.setInt('settingsSyncLastSeen', v);
+    lastSyncChanged.value = v;
+  }
+
+  /// Moves whenever a sync finishes, including the automatic ones, so a page
+  /// showing the last sync time can keep up without being reopened.
+  static final ValueNotifier<int> lastSyncChanged = ValueNotifier(0);
 
   /// Fingerprint of the last payload actually written, ignoring its timestamp.
   Future<String?> _lastHash() => ScopedPrefs.getString('settingsSyncLastHash');
@@ -1148,6 +1192,49 @@ class SettingsSyncService {
       settings.addAll(await _sharedLook());
     }
     out['settings'] = settings;
+    if (_serverKeepsHighlights && out.containsKey('ebookAnnotations')) {
+      out['ebookAnnotations'] = _deviceOnlyAnnotations(out['ebookAnnotations']);
+    }
+    return out;
+  }
+
+  /// BookOrbit holds ebook highlights itself, and the bookmarks it files, and
+  /// brings them to every device. Sending them here as well would have two
+  /// things moving the same highlights, so on it only the bookmarks the
+  /// server has no copy of travel.
+  static bool get _serverKeepsHighlights => ServerBackend.active.isBookOrbit;
+
+  static List<dynamic> _annotationList(Object? raw) {
+    if (raw is! String || raw.isEmpty) return const [];
+    try {
+      final list = jsonDecode(raw);
+      return list is List ? list : const [];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static bool _deviceOnly(Object? a) => a is Map && a['type'] == 'bookmark' && a['sid'] == null;
+
+  /// Every book stays in, even with nothing left to send, so removing a
+  /// book's last bookmark still reaches the other device.
+  static Map<String, dynamic> _deviceOnlyAnnotations(Object? bucket) => {
+        if (bucket is Map)
+          for (final e in bucket.entries)
+            '${e.key}': jsonEncode(_annotationList(e.value).where(_deviceOnly).toList()),
+      };
+
+  /// The incoming bookmarks, put back beside the highlights and server-kept
+  /// bookmarks this device already has for each book.
+  static Future<Map<String, dynamic>> _besideLocalHighlights(Map<String, dynamic> incoming) async {
+    final out = <String, dynamic>{};
+    for (final e in incoming.entries) {
+      final here = _annotationList(await ScopedPrefs.getString('ebook_annotations_${e.key}'));
+      out[e.key] = jsonEncode([
+        ...here.where((a) => !_deviceOnly(a)),
+        ..._annotationList(e.value),
+      ]);
+    }
     return out;
   }
 
@@ -1195,8 +1282,8 @@ class SettingsSyncService {
   /// exception type is the useful half - a name that does not resolve, a
   /// refused connection and a rejected certificate all read the same once
   /// they have been flattened to a sentence.
-  static String _err(Object e, Uri uri, String method) => '$method $uri\n${e.runtimeType}: $e'
-      '${kIsWeb ? '\nIn a browser the request goes out from this page, not from the Absorb container. '
+  static String _err(Object e, Uri uri, String method, {bool companion = false}) => '$method $uri\n${e.runtimeType}: $e'
+      '${kIsWeb && !companion ? '\nIn a browser the request goes out from this page, not from the Absorb container. '
           'The browser has to reach that address, and the WebDAV server has to allow requests '
           'from this site (CORS), or the browser blocks them.' : ''}';
 
@@ -1212,6 +1299,32 @@ class SettingsSyncService {
     return {...await getCustomHeaders(), 'authorization': 'Basic $basic'};
   }
 
+  /// The address the file lives at and what to send with it, for whichever
+  /// place is picked. Null while that place is not ready to use.
+  Future<({Uri uri, Map<String, String> headers, bool companion})?> _endpoint() async {
+    if (await getTarget() == 'companion') {
+      final found = await _companion();
+      if (found == null) return null;
+      // The same sign-in the server gets; the companion asks the server who
+      // it belongs to and files the settings under that account.
+      return (uri: found.info.base.resolve('sync/settings'), headers: found.headers, companion: true);
+    }
+    final base = await getUrl();
+    if (base == null || base.isEmpty) return null;
+    final uri = _remoteUri(base);
+    final headers = await _authHeaders();
+    if (uri == null || headers == null) return null;
+    return (uri: uri, headers: headers, companion: false);
+  }
+
+  /// A 404 from the companion itself means nothing is saved yet. A 404 from
+  /// anything else means there is no companion at that address.
+  static bool _noCompanion(http.Response resp, bool companion) =>
+      companion && resp.statusCode == 404 && resp.headers[CompanionService.answerHeader] == null;
+
+  static SyncResult _result(bool companion, SyncStatus status, [String? message, String? detail]) =>
+      companion ? SyncResult.companion(status, message, detail) : SyncResult(status, message, detail);
+
   /// Push local settings up. No-op while another sync is mid-flight.
   Future<SyncResult> push() async {
     if (_busy) {
@@ -1222,17 +1335,14 @@ class SettingsSyncService {
       debugPrint('[SettingsSync] push skipped - sync is off');
       return const SyncResult(SyncStatus.notConfigured);
     }
-    final base = await getUrl();
-    if (base == null || base.isEmpty) {
-      debugPrint('[SettingsSync] push skipped - no folder address set');
-      return const SyncResult(SyncStatus.notConfigured);
-    }
-    final uri = _remoteUri(base);
-    final headers = await _authHeaders();
-    if (uri == null || headers == null) {
+    final at = await _endpoint();
+    if (at == null) {
       debugPrint('[SettingsSync] push skipped - address or sign-in incomplete');
-      return const SyncResult(SyncStatus.notConfigured);
+      return _result(await getTarget() == 'companion', SyncStatus.notConfigured);
     }
+    final uri = at.uri;
+    final headers = at.headers;
+    final companion = at.companion;
 
     _busy = true;
     try {
@@ -1252,7 +1362,10 @@ class SettingsSyncService {
         body,
       ).timeout(const Duration(seconds: 20));
       if (resp.statusCode == 401 || resp.statusCode == 403) {
-        return SyncResult(SyncStatus.authFailed, null, _http(resp, uri, 'PUT'));
+        return _result(companion, SyncStatus.authFailed, null, _http(resp, uri, 'PUT'));
+      }
+      if (_noCompanion(resp, companion)) {
+        return _result(companion, SyncStatus.notConfigured, null, _http(resp, uri, 'PUT'));
       }
       if (resp.statusCode >= 200 && resp.statusCode < 300) {
         _noteReachable();
@@ -1265,11 +1378,11 @@ class SettingsSyncService {
         return const SyncResult(SyncStatus.ok);
       }
       debugPrint('[SettingsSync] push rejected - HTTP ${resp.statusCode}');
-      return SyncResult(SyncStatus.network, null, _http(resp, uri, 'PUT'));
+      return _result(companion, SyncStatus.network, null, _http(resp, uri, 'PUT'));
     } catch (e) {
       debugPrint('[SettingsSync] push failed: ${e.runtimeType} - $e');
       _noteNetworkFailure();
-      return SyncResult(SyncStatus.network, null, _err(e, uri, 'PUT'));
+      return _result(companion, SyncStatus.network, null, _err(e, uri, 'PUT', companion: companion));
     } finally {
       _busy = false;
     }
@@ -1287,22 +1400,23 @@ class SettingsSyncService {
       debugPrint('[SettingsSync] pull skipped - sync is off');
       return const SyncResult(SyncStatus.notConfigured);
     }
-    final base = await getUrl();
-    if (base == null || base.isEmpty) {
-      return const SyncResult(SyncStatus.notConfigured);
+    final at = await _endpoint();
+    if (at == null) {
+      return _result(await getTarget() == 'companion', SyncStatus.notConfigured);
     }
-    final uri = _remoteUri(base);
-    final headers = await _authHeaders();
-    if (uri == null || headers == null) {
-      return const SyncResult(SyncStatus.notConfigured);
-    }
+    final uri = at.uri;
+    final headers = at.headers;
+    final companion = at.companion;
 
     _busy = true;
     try {
       final resp =
           await _getUrl(uri, headers).timeout(const Duration(seconds: 20));
       if (resp.statusCode == 401 || resp.statusCode == 403) {
-        return SyncResult(SyncStatus.authFailed, null, _http(resp, uri, 'GET'));
+        return _result(companion, SyncStatus.authFailed, null, _http(resp, uri, 'GET'));
+      }
+      if (_noCompanion(resp, companion)) {
+        return _result(companion, SyncStatus.notConfigured, null, _http(resp, uri, 'GET'));
       }
       if (resp.statusCode == 404) {
         debugPrint('[SettingsSync] nothing on the server yet (404)');
@@ -1346,6 +1460,9 @@ class SettingsSyncService {
         }
       }
       safe['settings'] = _stripSettings(safe['settings']);
+      if (_serverKeepsHighlights && safe.containsKey('ebookAnnotations')) {
+        safe['ebookAnnotations'] = _deviceOnlyAnnotations(safe['ebookAnnotations']);
+      }
 
       // What this device has changed since it last synced stays as it is;
       // the remote copy is taken for the rest. [force] takes all of it.
@@ -1401,6 +1518,10 @@ class SettingsSyncService {
         incoming: safe,
       );
       _suppressPushUntil = DateTime.now().add(_suppressAfterImport);
+      final bookmarks = safe['ebookAnnotations'];
+      if (_serverKeepsHighlights && bookmarks is Map<String, dynamic>) {
+        safe['ebookAnnotations'] = await _besideLocalHighlights(bookmarks);
+      }
       await BackupService.importSettings(safe);
       await _applyToRunningApp();
       await _setLastSeen(remoteAt);
@@ -1443,7 +1564,7 @@ class SettingsSyncService {
       return const SyncResult(SyncStatus.ok, 'applied');
     } catch (e) {
       debugPrint('[SettingsSync] pull failed: ${e.runtimeType} - $e');
-      return SyncResult(SyncStatus.network, null, _err(e, uri, 'GET'));
+      return _result(companion, SyncStatus.network, null, _err(e, uri, 'GET', companion: companion));
     } finally {
       _busy = false;
     }
@@ -1452,20 +1573,21 @@ class SettingsSyncService {
   /// One-shot check so the settings screen can tell the user whether the
   /// address and credentials work, without touching local settings.
   Future<SyncResult> testConnection() async {
-    final base = await getUrl();
-    if (base == null || base.isEmpty) {
-      return const SyncResult(SyncStatus.notConfigured);
+    final at = await _endpoint();
+    if (at == null) {
+      return _result(await getTarget() == 'companion', SyncStatus.notConfigured);
     }
-    final uri = _remoteUri(base);
-    final headers = await _authHeaders();
-    if (uri == null || headers == null) {
-      return const SyncResult(SyncStatus.notConfigured);
-    }
+    final uri = at.uri;
+    final headers = at.headers;
+    final companion = at.companion;
     try {
       final resp =
           await _getUrl(uri, headers).timeout(const Duration(seconds: 15));
       if (resp.statusCode == 401 || resp.statusCode == 403) {
-        return SyncResult(SyncStatus.authFailed, null, _http(resp, uri, 'GET'));
+        return _result(companion, SyncStatus.authFailed, null, _http(resp, uri, 'GET'));
+      }
+      if (_noCompanion(resp, companion)) {
+        return _result(companion, SyncStatus.notConfigured, null, _http(resp, uri, 'GET'));
       }
       // A 404 only means nothing has been pushed yet, which is a fine outcome
       // for first-time setup - the address and credentials still checked out.
@@ -1477,7 +1599,7 @@ class SettingsSyncService {
       }
       return SyncResult(SyncStatus.network, null, _http(resp, uri, 'GET'));
     } catch (e) {
-      return SyncResult(SyncStatus.network, null, _err(e, uri, 'GET'));
+      return _result(companion, SyncStatus.network, null, _err(e, uri, 'GET', companion: companion));
     }
   }
 }

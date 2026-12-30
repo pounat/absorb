@@ -90,6 +90,7 @@
                     android:background="@android:color/transparent"
                     android:contentDescription="Skip backward">
                     <ImageView
+                        android:id="@+id/widget_skip_back_icon"
                         android:layout_width="32dp"
                         android:layout_height="32dp"
                         android:layout_gravity="center"
@@ -139,6 +140,7 @@
                     android:background="@android:color/transparent"
                     android:contentDescription="Skip forward">
                     <ImageView
+                        android:id="@+id/widget_skip_forward_icon"
                         android:layout_width="32dp"
                         android:layout_height="32dp"
                         android:layout_gravity="center"

@@ -386,7 +386,15 @@ class DownloadService extends ChangeNotifier {
     // book or turns the id down. The address it was downloaded from says
     // nothing, since one server is often saved under several (GH #376).
     if (!bookOrbitId && !ServerBackend.active.isBookOrbit) return false;
-    if (origin == null) return bookOrbitId != ServerBackend.active.isBookOrbit;
+    if (origin == null) {
+      // A podcast the Absorb companion keeps for BookOrbit has an id shaped
+      // like an Audiobookshelf one.
+      if (ServerBackend.active.isBookOrbit &&
+          BookOrbitApiService.isKnownPodcastShow(itemId.length > 36 ? itemId.substring(0, 36) : itemId)) {
+        return false;
+      }
+      return bookOrbitId != ServerBackend.active.isBookOrbit;
+    }
     final me = accounts.accounts.where((a) => a.scopeKey == current).firstOrNull;
     if (me == null) return true;
     // Another user on the same server has the same books under the same
@@ -1225,6 +1233,7 @@ class DownloadService extends ChangeNotifier {
     if (prefs.getString('custom_download_path') != null) {
       await prefs.remove('custom_download_path');
     }
+    await BookOrbitApiService.loadKnownPodcastShows();
     try {
       final origins = jsonDecode(prefs.getString('download_origins') ?? '{}') as Map<String, dynamic>;
       for (final e in origins.entries) {
@@ -1794,6 +1803,7 @@ class DownloadService extends ChangeNotifier {
       final apiItemId = info.itemId.length > 36
           ? info.itemId.substring(0, 36)
           : info.itemId;
+      final episodeId = info.itemId.length > 37 ? info.itemId.substring(37) : null;
 
       // Enrich missing title/author from server
       if (title == null || title.isEmpty) {
@@ -1804,7 +1814,7 @@ class DownloadService extends ChangeNotifier {
             final metadata = media['metadata'] as Map<String, dynamic>? ?? {};
             title = metadata['title'] as String? ?? title;
             author = metadata['authorName'] as String? ?? author;
-            coverUrl = api.getCoverUrl(apiItemId, width: 1200);
+            coverUrl = api.coverForEpisode(apiItemId, episodeId, width: 1200);
             needsUpdate = true;
             debugPrint('[Download] Enriched metadata for ${info.itemId}: $title');
           }
@@ -1830,7 +1840,7 @@ class DownloadService extends ChangeNotifier {
             needsUpdate = true;
           } else {
             // Download from server into internal storage
-            final url = _hiResCoverUrl(coverUrl ?? api.getCoverUrl(apiItemId, width: 1200));
+            final url = _hiResCoverUrl(coverUrl ?? api.coverForEpisode(apiItemId, episodeId, width: 1200));
             try {
               final resp = await http.get(Uri.parse(url), headers: api.mediaHeaders)
                   .timeout(const Duration(seconds: 10));
@@ -1859,7 +1869,7 @@ class DownloadService extends ChangeNotifier {
         // otherwise refetch forever).
         final width = await _imageFileWidth(localCoverPath);
         if (width != null && width < 800) {
-          final url = _hiResCoverUrl(coverUrl ?? api.getCoverUrl(apiItemId, width: 1200));
+          final url = _hiResCoverUrl(coverUrl ?? api.coverForEpisode(apiItemId, episodeId, width: 1200));
           try {
             final resp = await http.get(Uri.parse(url), headers: api.mediaHeaders)
                 .timeout(const Duration(seconds: 10));
@@ -2766,7 +2776,9 @@ class DownloadService extends ChangeNotifier {
         title = metadata['title'] as String?;
         author = metadata['authorName'] as String?;
       }
-      if (tracks.isEmpty || duration == null || duration <= 0) return null;
+      // An episode the companion could not measure (Ogg, Opus) has no length
+      // until it plays, and still downloads from its file.
+      if (tracks.isEmpty || duration == null || (duration <= 0 && episodeId == null)) return null;
       // Throws on a track without a /file/:ino path.
       _resolveDurableFiles(api, apiItemId, tracks);
 
@@ -2944,7 +2956,9 @@ class DownloadService extends ChangeNotifier {
     if (coverUrl == null || coverUrl != MetadataOverrideService().coverUrlFor(itemId)) {
       return coverUrl;
     }
-    return api.getCoverUrl(itemId.length > 36 ? itemId.substring(0, 36) : itemId, width: 800);
+    return api.coverForEpisode(
+        itemId.length > 36 ? itemId.substring(0, 36) : itemId, itemId.length > 37 ? itemId.substring(37) : null,
+        width: 800);
   }
 
   Future<String?> _cacheCover(ApiService api, String itemId, String? coverUrl) async {

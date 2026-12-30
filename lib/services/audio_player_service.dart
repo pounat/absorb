@@ -1511,7 +1511,7 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
     // Always generate a fresh HTTP cover URL for Now Playing — api is
     // available here, so use it directly rather than relying on the cached
     // entry.coverUrl (which may be a content:// URI when offline).
-    final nowPlayingCoverUrl = api.getCoverUrl(apiItemId, width: 400);
+    final nowPlayingCoverUrl = api.coverForEpisode(apiItemId, entry.episodeId, width: 400);
 
     await _service!.playItem(
       api: api,

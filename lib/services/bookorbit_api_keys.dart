@@ -16,7 +16,7 @@ const boApiKeyNameMaxLength = 100;
 /// Permissions a key may be granted out of its owner's: never the one for
 /// making keys, and never a restriction, which a key keeps regardless.
 Set<String> boApiKeyGrantable(Set<String> owner) =>
-    {...owner}..removeAll(const {'api_keys', 'demo_restricted', '*'});
+    {...owner}..removeAll(const {'api_keys', 'library_generate_story_guide', 'demo_restricted', '*'});
 
 bool boLooksLikeApiKey(String text) => text.trim().startsWith(boApiKeyPrefix);
 

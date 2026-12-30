@@ -53,6 +53,7 @@ import '../utils/media_card_gesture_policy.dart';
 import '../widgets/cover_glow.dart';
 import '../widgets/refresh_spin_icon.dart';
 import '../widgets/tints.dart';
+import '../utils/episode_key.dart';
 import '../utils/local_path.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -1230,7 +1231,8 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
         ? (metadata['title'] as String? ?? '')
         : (metadata['authorName'] as String? ?? '');
 
-    final coverUrl = lib.getCoverUrl(itemId);
+    final coverUrl = lib.getCoverUrl(
+        itemId.isEmpty ? itemId : episodeKeyFor(itemId, recentEpisode?['id'] as String?));
     _deriveScheme(coverUrl);
 
     final episodeId = recentEpisode?['id'] as String?;
@@ -1858,7 +1860,7 @@ class _ContinueListeningCardState extends State<_ContinueListeningCard> {
       final metadata = media['metadata'] as Map<String, dynamic>? ?? {};
       final showTitle = metadata['title'] as String? ?? '';
       final epDuration = (recentEpisode['duration'] as num?)?.toDouble() ?? 0;
-      final coverUrl = widget.lib.getCoverUrl(itemId);
+      final coverUrl = widget.lib.getCoverUrl(episodeKeyFor(itemId, episodeId));
 
       final error = await widget.player.playItem(
         api: api,

@@ -10,6 +10,7 @@ import 'package:cached_network_image_platform_interface/cached_network_image_pla
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
+import '../services/api_service.dart';
 import '../services/bookorbit_match.dart';
 import '../services/socket_service.dart';
 import '../screens/chapter_editor_screen.dart';
@@ -2224,8 +2225,19 @@ class _MetadataEditViewState extends State<MetadataEditView>
   Future<void> _loadFilterSuggestions() async {
     final api = context.read<AuthProvider>().apiService;
     final libId = widget.libraryId ?? context.read<LibraryProvider>().selectedLibraryId;
-    if (api == null || libId == null) return;
-    final data = await api.getLibraryFilterData(libId);
+    if (api == null) return;
+    Map<String, dynamic>? loaded;
+    if (widget.isBookDock && api is BookOrbitApiService) {
+      // A Book Dock book is in no library yet, so offer names from all of them.
+      try {
+        loaded = await api.allLibrarySuggestions();
+      } catch (e) {
+        debugPrint('[EditMetadata] suggestions from every library: $e');
+      }
+    } else if (libId != null) {
+      loaded = await api.getLibraryFilterData(libId);
+    }
+    final data = loaded;
     if (data == null || !mounted) return;
     List<String> names(String key) {
       final raw = data[key] as List<dynamic>? ?? [];

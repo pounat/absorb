@@ -1270,6 +1270,56 @@ class AppLocalizationsRu extends AppLocalizations {
   String get statsBookChallengeDesc => 'Книги для завершения в этом году';
 
   @override
+  String get statsBookChallengeOnServer => 'Saved on your server';
+
+  @override
+  String statsServerBookGoalRange(int max) {
+    return 'Enter a number from 1 to $max';
+  }
+
+  @override
+  String get statsServerBookGoalLoadFailed => 'Couldn\'t load the goal';
+
+  @override
+  String get statsServerBookGoalOffline =>
+      'Couldn\'t reach the server, so the goal wasn\'t saved';
+
+  @override
+  String get statsServerBookGoalTimeout =>
+      'The server took too long, so the goal wasn\'t saved';
+
+  @override
+  String get statsServerBookGoalServerError =>
+      'The server had a problem, so the goal wasn\'t saved';
+
+  @override
+  String get statsServerBookGoalNotSaved => 'The goal wasn\'t saved';
+
+  @override
+  String get titleOrderTitle => 'Title order';
+
+  @override
+  String get titleOrderSkipArticles => 'Skip A, An and The';
+
+  @override
+  String get titleOrderAsWritten => 'As written';
+
+  @override
+  String get titleOrderLoadFailed => 'Couldn\'t load the title order';
+
+  @override
+  String get titleOrderOffline =>
+      'Couldn\'t reach the server, so the title order wasn\'t saved';
+
+  @override
+  String get titleOrderNotSaved => 'The title order wasn\'t saved';
+
+  @override
+  String statsServerBookGoalRefused(String reason) {
+    return 'The goal wasn\'t saved: $reason';
+  }
+
+  @override
   String get statsDailyGoal => 'Ежедневная цель';
 
   @override
@@ -1290,6 +1340,27 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get statsGoalReached => 'Цель достигнута';
+
+  @override
+  String widgetTimeLeft(String time) {
+    return '$time left';
+  }
+
+  @override
+  String widgetChapterTimeLeft(String time) {
+    return '$time left in chapter';
+  }
+
+  @override
+  String get widgetNothingToContinue => 'Nothing to continue';
+
+  @override
+  String get widgetDayStreak => 'Day streak';
+
+  @override
+  String widgetChangeOnLastWeek(String percent) {
+    return '$percent on last week';
+  }
 
   @override
   String get statsChartTitle => 'График прослушивания';
@@ -4114,6 +4185,31 @@ class AppLocalizationsRu extends AppLocalizations {
       'Это нельзя отменить. Отправьте их первыми, если они вам могут понадобиться.';
 
   @override
+  String get appLogsView => 'View log';
+
+  @override
+  String get appLogsViewSubtitle => 'Watch what the app is doing as it happens';
+
+  @override
+  String get appLogsTitle => 'App log';
+
+  @override
+  String get appLogsOffNote =>
+      'Lines are only kept while the app is open. Turn on logging to also save them to a file.';
+
+  @override
+  String get appLogsEmpty => 'Nothing logged yet';
+
+  @override
+  String get appLogsSave => 'Save to file';
+
+  @override
+  String get logsNoMatch => 'No lines match';
+
+  @override
+  String get logsBackToNewest => 'Back to newest';
+
+  @override
   String get sectionAdvanced => 'Расширенные';
 
   @override
@@ -5861,6 +5957,16 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String companionUpdateAvailable(String version) {
+    return 'Companion update $version available';
+  }
+
+  @override
+  String webUpdateAvailable(String version) {
+    return 'Web update $version available';
+  }
+
+  @override
   String get justNow => 'Только что';
 
   @override
@@ -5919,6 +6025,18 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get cardBackgroundSolid => 'Сплошной';
+
+  @override
+  String get cardMotionTitle => 'While playing';
+
+  @override
+  String get cardMotionSubtitle => 'On the card of the book that is playing';
+
+  @override
+  String get cardMotionGlow => 'Glow';
+
+  @override
+  String get cardMotionFireflies => 'Fireflies';
 
   @override
   String get cardBackgroundTonal => 'Тональный';
@@ -7960,6 +8078,48 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get upcomingReleasesScannedToday => '(сканировалось сегодня)';
+
+  @override
+  String get upcomingReleasesServerScan => 'Server scan';
+
+  @override
+  String get upcomingReleasesServerInfoTitle => 'Scanned by the server';
+
+  @override
+  String get upcomingReleasesServerInfoBody =>
+      'An admin set this scan up to run on the server, so it stays up to date for everyone. You can still check one book or one series again from its menu.';
+
+  @override
+  String get upcomingReleasesServerNeedsKey =>
+      'Add a server key in Absorb companion first';
+
+  @override
+  String get upcomingReleasesServerNotStarted => 'Could not start the scan';
+
+  @override
+  String get upcomingReleasesServerNotSaved =>
+      'Could not save that to the server';
+
+  @override
+  String get upcomingReleasesServerSettings => 'Server scan settings';
+
+  @override
+  String get upcomingReleasesServerSettingsDesc => 'Schedule and Audible store';
+
+  @override
+  String get upcomingReleasesServerScanNote =>
+      'This scan runs on the server and covers every library, for everyone.';
+
+  @override
+  String get upcomingReleasesServerScanning => 'The server is starting a scan';
+
+  @override
+  String get upcomingReleasesServerNoScanYet =>
+      'The server has not scanned yet';
+
+  @override
+  String get upcomingReleasesServerNoScanAdmin =>
+      'Tap Scan series to start the first one.';
 
   @override
   String get upcomingReleasesScannedYesterday => '(сканировалось вчера)';
@@ -11805,6 +11965,611 @@ class AppLocalizationsRu extends AppLocalizations {
       'Синхронизируйте настройки через ваш собственный сервер WebDAV';
 
   @override
+  String get syncSettingsSubtitleCompanion =>
+      'Keep your settings in step through this server\'s Absorb companion or your own WebDAV server';
+
+  @override
+  String get syncSettingsKeptOn => 'Keep them on';
+
+  @override
+  String get syncSettingsOnCompanion => 'Absorb companion';
+
+  @override
+  String get syncSettingsOnWebdav => 'WebDAV';
+
+  @override
+  String get syncSettingsCompanionDescription =>
+      'Kept on your server, under your account. Nothing to set up.';
+
+  @override
+  String get syncSettingsNoCompanion =>
+      'No Absorb companion answered on this server';
+
+  @override
+  String get syncSettingsCompanionAuthFailed =>
+      'The server did not accept your sign-in';
+
+  @override
+  String get companionAdmin => 'Absorb companion';
+
+  @override
+  String get companionAdminSubtitle =>
+      'Choose what the companion offers everyone on this server';
+
+  @override
+  String get companionAdminIntro =>
+      'The companion runs beside your server and keeps things the server has no place for. Whatever is switched on here is there for every account.';
+
+  @override
+  String get companionGroupPersonal => 'Personal';
+
+  @override
+  String get companionGroupShared => 'Shared';
+
+  @override
+  String get companionGroupCompanion => 'Companion';
+
+  @override
+  String get companionFeatureSync => 'Settings sync';
+
+  @override
+  String get companionFeatureSyncSubtitle =>
+      'Each person can keep their Absorb settings in step between their devices';
+
+  @override
+  String get companionFeatureLocked =>
+      'Left out in the container\'s own settings';
+
+  @override
+  String get companionAdminLoadFailed =>
+      'Could not read the companion\'s settings';
+
+  @override
+  String get companionAdminSaveFailed => 'Could not save that';
+
+  @override
+  String companionVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get companionLogs => 'Logs';
+
+  @override
+  String get companionLogsSubtitle => 'What the companion has been doing';
+
+  @override
+  String get companionLogsEmpty => 'Nothing logged yet';
+
+  @override
+  String get companionLogsFailed => 'Could not load the log';
+
+  @override
+  String get companionLogsTooOld => 'Update the companion to see its log here';
+
+  @override
+  String get companionLogsNotAdmin =>
+      'Only an admin of the server can read this';
+
+  @override
+  String get companionLogsSignIn => 'The server did not accept this sign-in';
+
+  @override
+  String get companionLogsUnreachable => 'Could not reach the companion';
+
+  @override
+  String companionLogsAnswered(int status) {
+    return 'The companion answered $status';
+  }
+
+  @override
+  String get companionLogsSave => 'Save to file';
+
+  @override
+  String get companionFeatureSeries => 'Series scan';
+
+  @override
+  String get companionFeatureSeriesSubtitle =>
+      'The companion checks every series for upcoming and missing books, so nobody\'s phone has to. Needs a server key';
+
+  @override
+  String get companionFeaturePodcasts => 'Podcasts';
+
+  @override
+  String get companionFeaturePodcastsSubtitle =>
+      'A Podcasts library for BookOrbit. Episodes download to the companion\'s data folder';
+
+  @override
+  String get companionPodcastsWho => 'Who sees podcasts';
+
+  @override
+  String get companionPodcastsOnlyAdmins => 'Only admins';
+
+  @override
+  String get companionPodcastsPickHint =>
+      'Admins always see podcasts. People show up here once they have opened Absorb on this server.';
+
+  @override
+  String get seriesScanSchedule => 'How often';
+
+  @override
+  String get seriesScanOff => 'Off';
+
+  @override
+  String get seriesScanDaily => 'Daily';
+
+  @override
+  String get seriesScanWeekly => 'Weekly';
+
+  @override
+  String get seriesScanMonthly => 'Monthly';
+
+  @override
+  String get seriesScanDayOfMonth => 'Day of the month';
+
+  @override
+  String get seriesScanShortMonths => 'Shorter months use their last day';
+
+  @override
+  String seriesScanStartsAt(String time) {
+    return 'Scheduled scans start around $time';
+  }
+
+  @override
+  String get seriesScanScheduleDeep => 'Deep scan on the schedule';
+
+  @override
+  String get seriesScanScheduleDeepDesc =>
+      'Checks every series, even finished ones, and finds missing books. Takes longer.';
+
+  @override
+  String get seriesScanStore => 'Audible store';
+
+  @override
+  String get seriesScanNow => 'Scan now';
+
+  @override
+  String get seriesScanStop => 'Stop';
+
+  @override
+  String get seriesScanNeedsKey => 'Add a server key below first';
+
+  @override
+  String get seriesScanStarting => 'Starting the scan';
+
+  @override
+  String seriesScanChecking(String name, int done, int total) {
+    return 'Checking $name ($done of $total)';
+  }
+
+  @override
+  String seriesScanLast(String date, int upcoming, int recent, int missing) {
+    return 'Last scan $date: $upcoming upcoming, $recent new, $missing missing';
+  }
+
+  @override
+  String get seriesScanNever => 'No scan yet';
+
+  @override
+  String get seriesScanDidNotFinish => 'The last scan did not finish';
+
+  @override
+  String get companionKeyTitle => 'Server key';
+
+  @override
+  String get companionKeyIntro =>
+      'With an API key, the companion can do work on the server by itself, with nobody\'s app open. It reads shared listening progress on Audiobookshelf and runs the series scan.';
+
+  @override
+  String get companionKeyCreate => 'Create a key';
+
+  @override
+  String get companionKeyPaste => 'Paste a key';
+
+  @override
+  String get companionKeyCreateConfirmTitle => 'Create a server key?';
+
+  @override
+  String get companionKeyCreateConfirmBody =>
+      'This makes an API key named Absorb companion on the server, with your admin access, and hands it to the companion. The companion keeps it in its data folder and never shows it again.';
+
+  @override
+  String get companionKeyPasteHint => 'An API key with admin access';
+
+  @override
+  String companionKeyAddedBy(String name, String date) {
+    return 'Added by $name on $date';
+  }
+
+  @override
+  String companionKeyAddedOn(String date) {
+    return 'Added on $date';
+  }
+
+  @override
+  String get companionKeyWorking => 'The server accepts it';
+
+  @override
+  String get companionKeyNotWorking => 'The server no longer accepts this key';
+
+  @override
+  String get companionKeyUnchecked =>
+      'Could not check it with the server just now';
+
+  @override
+  String get companionKeyRemove => 'Remove';
+
+  @override
+  String get companionKeyRemoveConfirmTitle => 'Remove the server key?';
+
+  @override
+  String get companionKeyRemoveConfirmBody =>
+      'The companion forgets the key. The key stays on the server until you delete it there.';
+
+  @override
+  String get companionKeyRemoveConfirmBodyBoth =>
+      'The companion forgets the key, and the key is deleted from the server.';
+
+  @override
+  String get companionKeyCreateFailed => 'The server did not make a key';
+
+  @override
+  String get companionKeyNotAKey => 'That is not an API key of this server';
+
+  @override
+  String get companionKeyRefused => 'The server did not accept that key';
+
+  @override
+  String get companionKeyNotAdmin => 'That key does not have admin access';
+
+  @override
+  String get companionKeyAddFailed => 'Could not hand the key to the companion';
+
+  @override
+  String get companionKeyReadOnly =>
+      'That key can only read. Use an API key that can make changes';
+
+  @override
+  String get companionKeyUnconfirmed =>
+      'Could not check what that key can do. Sign in with your password, not an API key, and try again';
+
+  @override
+  String get companionSignInKeyReadOnly =>
+      'Your API key can only read, so the companion cannot save your changes. Sign in with a key that can make changes, or with your password';
+
+  @override
+  String get companionSignInKeyUnchecked =>
+      'The companion could not check your API key. Try again later';
+
+  @override
+  String get companionKeyRemoveFailed => 'Could not remove the key';
+
+  @override
+  String get companionKeyStillOnServer =>
+      'Removed here, but the key is still on the server. Delete it there.';
+
+  @override
+  String get companionFeatureRatings => 'Ratings';
+
+  @override
+  String get companionFeatureRatingsSubtitle =>
+      'People can rate books and see what others on this server gave them';
+
+  @override
+  String get companionFeatureRatingNames => 'Show names on ratings';
+
+  @override
+  String get companionFeatureRatingNamesSubtitle =>
+      'When off, people see the average and their own rating only';
+
+  @override
+  String get companionFeatureAnnouncements => 'Announcements';
+
+  @override
+  String get companionFeatureAnnouncementsSubtitle =>
+      'Send a short note to everyone on this server, or only to the people you pick';
+
+  @override
+  String get ratingsTitle => 'Ratings';
+
+  @override
+  String get ratingsSubtitle => 'What people on this server rated';
+
+  @override
+  String get ratingsYours => 'Your rating';
+
+  @override
+  String get ratingsTapOrDrag => 'Tap or drag the stars';
+
+  @override
+  String get ratingsClear => 'Clear';
+
+  @override
+  String get ratingsEveryone => 'Everyone on this server';
+
+  @override
+  String get ratingsOnServer => 'on this server';
+
+  @override
+  String get ratingsWriteReview => 'Write a review';
+
+  @override
+  String get ratingsYourReview => 'Your review';
+
+  @override
+  String get ratingsReviewHint => 'What did you think?';
+
+  @override
+  String get ratingsRemoveReview => 'Remove review';
+
+  @override
+  String get ratingsRemoveReviewConfirm =>
+      'Remove this review? The stars stay.';
+
+  @override
+  String get ratingsRemoveReviewFailed => 'Could not remove that';
+
+  @override
+  String get companionFeatureRecommendations => 'Recommendations';
+
+  @override
+  String get companionFeatureRecommendationsSubtitle =>
+      'People can recommend a book to others on this server, and see who else uses Absorb here';
+
+  @override
+  String get companionFeatureNotes => 'Private notes';
+
+  @override
+  String get companionFeatureNotesSubtitle =>
+      'Each person can keep their own note on a book';
+
+  @override
+  String get companionFeatureReading => 'Reading now';
+
+  @override
+  String get companionFeatureReadingSubtitle =>
+      'People who choose to can share what they are reading and how far along they are';
+
+  @override
+  String get readingNowTitle => 'Reading now';
+
+  @override
+  String get readingNowSubtitle => 'What people on this server are reading';
+
+  @override
+  String get readingShareMine => 'Share what I\'m reading';
+
+  @override
+  String get readingShareMineSubtitle =>
+      'People on this server see the books you are part way through and how far along you are. Turning this off removes them.';
+
+  @override
+  String get readingShareFailed => 'Could not change that';
+
+  @override
+  String get readingNobody => 'Nobody is sharing yet';
+
+  @override
+  String get readingLoadFailed => 'Couldn\'t load this';
+
+  @override
+  String get readingAlsoOnBook => 'Also on this book';
+
+  @override
+  String get readingPin => 'Pin to the top';
+
+  @override
+  String get readingUnpin => 'Unpin';
+
+  @override
+  String get readingListenFromHere => 'Listen from here';
+
+  @override
+  String readingListenConfirmTitle(String name) {
+    return 'Listen from $name\'s spot?';
+  }
+
+  @override
+  String readingListenConfirmBody(String spot) {
+    return 'Starts at $spot. Your own place in this book moves there.';
+  }
+
+  @override
+  String get readingListen => 'Listen';
+
+  @override
+  String get readingListenFailed => 'Couldn\'t start that book';
+
+  @override
+  String get recommendBook => 'Recommend';
+
+  @override
+  String get recommendTo => 'Recommend to';
+
+  @override
+  String get recommendNoteHint => 'Add a note (optional)';
+
+  @override
+  String get recommendSend => 'Send';
+
+  @override
+  String get recommendSent => 'Recommendation sent';
+
+  @override
+  String get recommendFailed => 'Could not send that';
+
+  @override
+  String get recommendNoPeople =>
+      'Nobody else has opened Absorb on this server yet.';
+
+  @override
+  String get recommendationsTitle => 'Recommendations';
+
+  @override
+  String get recommendationsSubtitle => 'Books people here picked for you';
+
+  @override
+  String get recommendationsForYou => 'For you';
+
+  @override
+  String get recommendationsFromYou => 'From you';
+
+  @override
+  String get recommendationsPopupTitle => 'Recommended for you';
+
+  @override
+  String get seriesArrivalsPopupTitle => 'New in your series';
+
+  @override
+  String get seriesArrivalsTurnOff => 'Turn these off';
+
+  @override
+  String get seriesArrivalsOffToast =>
+      'Turned off. You can turn it back on in Scan Series settings.';
+
+  @override
+  String get seriesArrivalsSetting => 'New books in my series';
+
+  @override
+  String get seriesArrivalsSettingDesc =>
+      'Show a note when a book is added to a series I finished';
+
+  @override
+  String recommendationFrom(String name) {
+    return 'From $name';
+  }
+
+  @override
+  String recommendationTo(String names) {
+    return 'To $names';
+  }
+
+  @override
+  String get recommendationOpen => 'Open book';
+
+  @override
+  String get recommendationsNoneForYou => 'Nothing recommended to you yet';
+
+  @override
+  String get recommendationsNoneFromYou =>
+      'You have not recommended anything yet';
+
+  @override
+  String get recommendationsLoadFailed => 'Couldn\'t load recommendations';
+
+  @override
+  String get recommendationRemoveFailed => 'Could not remove that';
+
+  @override
+  String get ratingsNone => 'No one has rated this yet';
+
+  @override
+  String get ratingsYou => 'You';
+
+  @override
+  String get ratingsSeeAll => 'All ratings';
+
+  @override
+  String get ratingsSaveFailed => 'Could not save your rating';
+
+  @override
+  String get ratingsLoadFailed => 'Could not load ratings';
+
+  @override
+  String get ratingsTabMine => 'Mine';
+
+  @override
+  String get ratingsTabEveryone => 'Everyone';
+
+  @override
+  String get ratingsSortRating => 'Highest rated';
+
+  @override
+  String get ratingsSortCount => 'Most rated';
+
+  @override
+  String get ratingsSortRecent => 'Most recent';
+
+  @override
+  String get ratingsEmptyMine => 'You have not rated anything yet';
+
+  @override
+  String get ratingsEmptyEveryone =>
+      'Nothing has been rated on this server yet';
+
+  @override
+  String ratingsYouGave(String value) {
+    return 'You gave it $value';
+  }
+
+  @override
+  String get announcementsTitle => 'Announcements';
+
+  @override
+  String get announcementTitle => 'Announcement';
+
+  @override
+  String announcementFrom(String name) {
+    return 'From $name';
+  }
+
+  @override
+  String get announcementHint => 'Write a short note';
+
+  @override
+  String get announcementPost => 'Post';
+
+  @override
+  String get announcementPostFailed => 'Could not post that';
+
+  @override
+  String get announcementDeleteFailed => 'Could not delete that';
+
+  @override
+  String get announcementDeleteConfirm => 'Delete this announcement?';
+
+  @override
+  String get announcementNone => 'Nothing posted';
+
+  @override
+  String get announcementTo => 'To';
+
+  @override
+  String get announcementEveryone => 'Everyone';
+
+  @override
+  String announcementForNames(String names) {
+    return 'For $names';
+  }
+
+  @override
+  String announcementPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get announcementPickTitle => 'Who is this for';
+
+  @override
+  String get announcementPickHint =>
+      'People show up here once they have opened Absorb on this server.';
+
+  @override
+  String get announcementsSubtitle => 'Notes from this server\'s admins';
+
+  @override
+  String get announcementsLoadFailed => 'Couldn\'t load announcements';
+
+  @override
+  String get announcementNew => 'New';
+
+  @override
   String get syncSettingsEnable => 'Синхронизировать настройки';
 
   @override
@@ -12314,6 +13079,26 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get readingLogDeleteFailed => 'Не удалось удалить сессию';
+
+  @override
+  String get readingLogMergeAttempt => 'Merge with the attempt before';
+
+  @override
+  String readingLogMergeTitle(int later, int earlier) {
+    return 'Merge attempt $later with attempt $earlier?';
+  }
+
+  @override
+  String readingLogMergeBody(int later, int earlier) {
+    return 'They become one attempt with the sessions of both. It starts when attempt $earlier did and ends the way attempt $later did. This can\'t be undone.';
+  }
+
+  @override
+  String get readingLogMerge => 'Merge';
+
+  @override
+  String get readingLogMergeFailed =>
+      'Couldn\'t merge the attempts. Check the list and try again.';
 
   @override
   String get readingLogLoadFailed => 'Не удалось загрузить журнал чтения';
@@ -12945,6 +13730,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Вход по паролю на этом сервере отключён. Войдите по волшебной ссылке или через единый вход.';
 
   @override
+  String get authBookOrbitMagicLinkBrowserOnly =>
+      'This server only accepts magic links in a browser. Sign in with your password or an API key instead.';
+
+  @override
   String get authServerIsBookOrbit =>
       'Это сервер BookOrbit. Выберите BookOrbit над адресом сервера.';
 
@@ -13250,6 +14039,87 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get boUserLibrariesHint => 'Библиотеки, которые видит этот человек.';
+
+  @override
+  String get boUserRestrictions => 'Restrictions';
+
+  @override
+  String get boUserLimitBooks => 'Limit which books they see';
+
+  @override
+  String get boUserLimitBooksSubtitle => 'Show or hide books by tag or genre';
+
+  @override
+  String get boUserLimitOff => 'They can see every book in their libraries.';
+
+  @override
+  String get boUserLimitAdmin =>
+      'Administrators see every book, so book limits don\'t apply to them.';
+
+  @override
+  String get boUserLimitAfterCreate =>
+      'Book limits can be set once the user is created.';
+
+  @override
+  String get boUserLimitLoadFailed =>
+      'Couldn\'t load this user\'s book limits.';
+
+  @override
+  String get boUserLimitOnlyTags => 'Only show books with these tags';
+
+  @override
+  String get boUserLimitHideTags => 'Hide books with these tags';
+
+  @override
+  String get boUserLimitOnlyGenres => 'Only show books with these genres';
+
+  @override
+  String get boUserLimitHideGenres => 'Hide books with these genres';
+
+  @override
+  String get boUserLimitHowTo =>
+      'Type in a box to search this server\'s tags or genres, then tap one to add it. Add as many as you need.';
+
+  @override
+  String get boPickerNoMatch => 'Nothing on the server matches that.';
+
+  @override
+  String get boPickerAllAdded => 'Every match is already added.';
+
+  @override
+  String get boPickerSearchFailed =>
+      'Couldn\'t search. Check the connection and try again.';
+
+  @override
+  String get boUserLimitSearchTags => 'Search tags';
+
+  @override
+  String get boUserLimitSearchGenres => 'Search genres';
+
+  @override
+  String get boUserLimitSeeRequested => 'Let them see books they asked for';
+
+  @override
+  String get boUserLimitSeeRequestedSubtitle =>
+      'A book added from their own request shows up even if these limits would hide it.';
+
+  @override
+  String boUserLimitsPartlySaved(String reason) {
+    return 'Your other changes saved, but the book limits didn\'t. $reason';
+  }
+
+  @override
+  String get boUserDemo => 'Demo account';
+
+  @override
+  String get boUserDemoSubtitle =>
+      'Keeps this account to BookOrbit\'s limited demo mode';
+
+  @override
+  String get boUserBadgeLimited => 'Limited books';
+
+  @override
+  String get boUserBadgeDemo => 'Demo';
 
   @override
   String get boUserPasswordLink => 'Отправить ссылку для пароля';
@@ -15825,6 +16695,12 @@ class AppLocalizationsRu extends AppLocalizations {
       'Создавать книги для чтения вместе с аудио';
 
   @override
+  String get boPermLibraryGenerateStoryGuide => 'Build story guides';
+
+  @override
+  String get boPermDiscoverExternal => 'Discover books beyond the library';
+
+  @override
   String get boPermApiKeys => 'Создавать ключи API';
 
   @override
@@ -16978,6 +17854,27 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get settingsPodcastListening => 'Count podcast listening';
+
+  @override
+  String get settingsPodcastListeningDesc =>
+      'Add your podcast time to your stats';
+
+  @override
+  String get podcastListeningIntroTitle => 'Count podcast listening?';
+
+  @override
+  String get podcastListeningIntroBody =>
+      'Your podcast listening will be kept on the Absorb companion and added to your stats in Absorb next to your books: total time, days, recent sessions and each episode\'s history.\n\nBookOrbit\'s own website won\'t show it, because BookOrbit only keeps listening for books in its library. Only listening from now on is counted.';
+
+  @override
+  String get podcastListeningIntroConfirm => 'Turn on';
+
+  @override
+  String get podcastListeningChangeFailed =>
+      'Couldn\'t change that, try again in a moment';
+
+  @override
   String get deleteFinishedElsewhere => 'Также когда завершено в другом месте';
 
   @override
@@ -16996,4 +17893,106 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get homeScreenWidgets => 'Home screen widgets';
+
+  @override
+  String get homeScreenWidgetsSubtitle => 'Choose what each widget shows';
+
+  @override
+  String get homeScreenWidgetsNone =>
+      'No Continue or Stats widget on your home screen yet. Long-press an empty spot on the home screen, tap Widgets and find Absorb.';
+
+  @override
+  String get widgetSettingsContinueTitle => 'Continue widget';
+
+  @override
+  String get widgetSettingsStatsTitle => 'Stats widget';
+
+  @override
+  String get widgetSettingsBook => 'Book';
+
+  @override
+  String get widgetSettingsMostRecent => 'Most recent';
+
+  @override
+  String get widgetSettingsMostRecentSubtitle => 'The book you played last';
+
+  @override
+  String get widgetSettingsBookNote =>
+      'A picked book stays in front while you are still on it.';
+
+  @override
+  String get widgetSettingsNoBooks =>
+      'Books you are listening to show up here.';
+
+  @override
+  String get widgetSettingsShow => 'Show';
+
+  @override
+  String get widgetSettingsChapterLeft => 'Time left in chapter';
+
+  @override
+  String get widgetSettingsLayout => 'Layout';
+
+  @override
+  String get widgetLayoutAuto => 'Automatic';
+
+  @override
+  String get widgetLayoutAutoSubtitle => 'Picks one for the widget\'s size';
+
+  @override
+  String get widgetLayoutSingle => 'One book';
+
+  @override
+  String get widgetLayoutFeatured => 'One book and a list';
+
+  @override
+  String get widgetLayoutList => 'List';
+
+  @override
+  String get widgetLayoutRow => 'Row';
+
+  @override
+  String get widgetContinueListening => 'Continue listening';
+
+  @override
+  String get widgetSettingsPlayButton => 'Play button';
+
+  @override
+  String get widgetSettingsTopLeft => 'Top left';
+
+  @override
+  String get widgetSettingsTopRight => 'Top right';
+
+  @override
+  String get widgetSettingsBottomLeft => 'Bottom left';
+
+  @override
+  String get widgetSettingsBottomRight => 'Bottom right';
+
+  @override
+  String get widgetSettingsSmallShows => 'Small size shows';
+
+  @override
+  String get widgetSettingsSmallNote =>
+      'Larger sizes show your week and your goals.';
+
+  @override
+  String get widgetSettingsGone =>
+      'This widget is no longer on your home screen';
+
+  @override
+  String get widgetColorsLabel => 'Colors';
+
+  @override
+  String get widgetColorsBlack => 'Black';
+
+  @override
+  String get widgetColorsSystem => 'System colors';
+
+  @override
+  String get widgetColorsNote =>
+      'For the Now playing, Adjustable cover and Stats widgets. The Player card widget follows your player card, and Continue uses the book\'s cover.';
 }

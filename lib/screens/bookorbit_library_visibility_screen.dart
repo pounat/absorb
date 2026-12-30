@@ -77,7 +77,11 @@ class _BookOrbitLibraryVisibilityScreenState extends State<BookOrbitLibraryVisib
     final l = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final libraries = context.watch<LibraryProvider>().libraries.whereType<Map>().toList();
+    // The companion's Podcasts library is never on BookOrbit's shelves,
+    // Series or stats, so there is nothing to hide it from.
+    final libraries = context.watch<LibraryProvider>().libraries.whereType<Map>()
+        .where((lib) => lib['id'] != ApiService.companionPodcastLibraryId)
+        .toList();
     final hidden = _hidden;
     return Scaffold(
       appBar: AppBar(title: Text(l.boLibraryVisibilityTitle)),

@@ -84,13 +84,14 @@ ThemeData withCardInk(ThemeData theme, ColorScheme ink) => theme.copyWith(
 
 /// A cover color as the glow and card backgrounds show it: the cover's own
 /// color with True cover colors on, a calmer version of the same hue otherwise.
-Color shownCoverColor(Color raw) {
+/// The settings it follows can be given, for a drawing made apart from the app.
+Color shownCoverColor(Color raw, {bool? tonal, double? tonalStrength, bool? trueColors}) {
   final hsl = HSLColor.fromColor(raw);
   // On the Tonal background Tonal strength says how much of the cover's own
   // color is kept: toned down at the bottom, all of it at the top.
-  final keep = tonalLook
-      ? 0.55 + 0.45 * tonalStrengthNotifier.value
-      : (trueCoverColorsNotifier.value ? 0.8 : 0.55);
+  final keep = (tonal ?? tonalLook)
+      ? 0.55 + 0.45 * (tonalStrength ?? tonalStrengthNotifier.value)
+      : ((trueColors ?? trueCoverColorsNotifier.value) ? 0.8 : 0.55);
   return hsl.withSaturation(hsl.saturation * keep).toColor();
 }
 

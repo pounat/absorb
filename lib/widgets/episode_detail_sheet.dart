@@ -31,6 +31,10 @@ import '../screens/app_shell.dart';
 import 'episode_list_sheet.dart';
 import '../utils/duration_format.dart';
 import '../utils/app_platform.dart';
+import '../utils/share_origin.dart';
+import '../utils/url_file_download.dart';
+import '../services/file_export.dart';
+import '../services/api_service.dart';
 import 'podcast_sheet_look.dart';
 import 'tonal_book_theme.dart';
 
@@ -73,6 +77,8 @@ class EpisodeDetailSheet extends StatefulWidget {
     final episodeKey = episode['id'] ?? identityHashCode(episode);
     final openKey = '$itemKey::$episodeKey';
     if (!_openEpisodeKeys.add(openKey)) return;
+    final showId = podcastItem['id'] as String?;
+    final epId = episode['id'];
 
     showStackableSheet<void>(
       context: context,
@@ -80,7 +86,7 @@ class EpisodeDetailSheet extends StatefulWidget {
       card: true,
       front: front,
       grownFrom: grownFrom,
-      coverOf: podcastItem['id'] as String?,
+      coverOf: showId != null && epId is String && epId.isNotEmpty ? '$showId-$epId' : showId,
       initialChildSize: 0.75,
       maxChildSize: 0.95,
       builder: (_, scrollController) => TonalBookTheme(child: EpisodeDetailSheet._(
@@ -173,6 +179,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
     return mounted ? AppLocalizations.of(context)!.episodeDetailEpisodeFallback : 'Episode';
   }
   String get _episodeId => _episode['id'] as String? ?? '';
+  String get _coverKey => _episodeId.isEmpty ? _itemId : '$_itemId-$_episodeId';
   double get _duration {
     final d = (_episode['duration'] as num?)?.toDouble() ?? 0;
     if (d > 0) return d;
@@ -210,7 +217,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
     if (cast.isConnected) {
       await cast.castItem(
         api: api, itemId: _itemId, title: _episodeTitle, author: _showTitle,
-        coverUrl: api.getCoverUrl(_itemId), totalDuration: _duration, chapters: _chapters,
+        coverUrl: api.coverForEpisode(_itemId, _episodeId), totalDuration: _duration, chapters: _chapters,
         episodeId: _episodeId,
         libraryId: _show['libraryId'] as String?,
       );
@@ -242,7 +249,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
     final t0 = DateTime.now();
     final error = await AudioPlayerService().playItem(
       api: api, itemId: _itemId, title: _episodeTitle, author: _showTitle,
-      coverUrl: api.getCoverUrl(_itemId), totalDuration: _duration, chapters: _chapters,
+      coverUrl: api.coverForEpisode(_itemId, _episodeId), totalDuration: _duration, chapters: _chapters,
       episodeId: _episodeId,
       episodeTitle: _episodeTitle,
       // The show's own library, not the browsing library (wrong with unified
@@ -271,7 +278,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
       itemId: '$_itemId-$_episodeId',
       title: _episodeTitle,
       author: _showTitle,
-      coverUrl: api.getCoverUrl(_itemId),
+      coverUrl: api.coverForEpisode(_itemId, _episodeId),
       episodeId: _episodeId,
       libraryId: _show['libraryId'] as String? ??
           context.read<LibraryProvider>().selectedLibraryId,
@@ -388,7 +395,7 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
 
   String? get _coverUrl {
     final auth = context.read<AuthProvider>();
-    return auth.apiService?.getCoverUrl(_itemId, width: 800);
+    return auth.apiService?.coverForEpisode(_itemId, _episodeId, width: 800);
   }
 
   bool _tinted = false;
@@ -442,10 +449,10 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
 
     final sideways = inCard != null && PhoneSideways.of(context);
     final cover = GestureDetector(
-      onTap: () => showItemFullCover(context, _itemId, _showTitle),
+      onTap: () => showItemFullCover(context, _coverKey, _showTitle),
       child: CardCover(
           height: math.min(200.0, MediaQuery.sizeOf(context).height * 0.26),
-          picture: ItemCover(itemId: _itemId, title: _showTitle)),
+          picture: ItemCover(itemId: _coverKey, title: _showTitle)),
     );
     return _scaffold(context, coverUrl, lib, beside: sideways ? cover : null, [
             if (inCard?.route.front != null)
@@ -838,6 +845,15 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
               episodeId: _episode['id'] as String?,
             );
           }),
+      if (!lib.isOffline && _audioIno != null && _canSave)
+        ActionPillData(
+          icon: Icons.save_alt_rounded,
+          label: l.fileInfoSave,
+          onTap: () {
+            dismiss();
+            _saveEpisodeFile();
+          },
+        ),
       if (!includeOpenDetails && !lib.isOffline)
         ActionPillData(
           icon: Icons.history_rounded,
@@ -894,6 +910,87 @@ class _EpisodeDetailSheetState extends State<EpisodeDetailSheet> {
         );
       },
     );
+  }
+
+  // Who may save a file is the same as for a book's File info.
+  bool get _canSave {
+    final auth = context.read<AuthProvider>();
+    final api = auth.apiService;
+    return api != null && (api.isBookOrbit || auth.canDownload);
+  }
+
+  // A name every system takes: no control or reserved characters, no dots
+  // or spaces at the end, and not too long.
+  static String _safeFileName(String base, String ext) {
+    var name = base.replaceAll(RegExp(r'[\x00-\x1f\\/:*?"<>|]'), '_').trim();
+    if (name.length > 150) name = name.substring(0, 150).trim();
+    name = name.replaceAll(RegExp(r'[. ]+$'), '');
+    if (name.isEmpty || RegExp(r'^(con|prn|aux|nul|com\d|lpt\d)$', caseSensitive: false).hasMatch(name)) {
+      name = 'episode${name.isEmpty ? '' : '-$name'}';
+    }
+    final cleanExt = RegExp(r'^\.[a-z0-9]{1,8}$', caseSensitive: false).hasMatch(ext) ? ext : '';
+    return '$name$cleanExt';
+  }
+
+  String? get _audioIno {
+    final af = widget.episode['audioFile'];
+    final ino = af is Map ? af['ino'] : null;
+    return ino is String && ino.isNotEmpty ? ino : null;
+  }
+
+  /// Saves the episode's audio file to a place picked each time, or on the
+  /// web lets the browser save it, the way File info saves a book's files.
+  Future<void> _saveEpisodeFile() async {
+    final ino = _audioIno;
+    final api = context.read<AuthProvider>().apiService;
+    final job = FileExportJob.instance;
+    if (ino == null || api == null || job.busy) return;
+    final l = AppLocalizations.of(context)!;
+    final af = widget.episode['audioFile'] as Map;
+    final meta = af['metadata'];
+    var ext = meta is Map ? '${meta['ext'] ?? ''}' : '';
+    if (ext.isNotEmpty && !ext.startsWith('.')) ext = '.$ext';
+    final base = _episodeTitle.trim().isEmpty ? ino : _episodeTitle.trim();
+    final name = _safeFileName(base, ext);
+    final size = meta is Map ? (meta['size'] as num?)?.toInt() : null;
+    final origin = shareOriginFor(context);
+
+    if (AppPlatform.isWeb) {
+      var started = false;
+      try {
+        await api.ensureMediaReady();
+        // A browser save sends no sign-in, so the file goes by a link that
+        // carries its own where the server has one.
+        await api.prepareDownload(_itemId);
+        // Without its link the browser would only get a refusal.
+        if (api is! BookOrbitApiService || api.podcastLinkReady(_itemId)) {
+          started = await downloadUrlFile(Uri.parse(api.buildFileUrl(_itemId, ino)), name: name);
+        }
+      } catch (e) {
+        debugPrint('[Episode] Save in the browser failed: $e');
+      }
+      if (!started && mounted) {
+        showOverlayToast(context, l.fileInfoSaveFailed, icon: Icons.error_outline_rounded);
+      }
+      return;
+    }
+
+    unawaited(job.run(
+      key: 'episode-$_itemId-$_episodeId',
+      fileName: name,
+      size: size,
+      dialogTitle: l.fileInfoSave,
+      savedMessage: l.ebookSaved(name),
+      failedMessage: l.fileInfoSaveFailed,
+      shareOrigin: origin,
+      fetch: (out, onProgress, stopped) async {
+        await api.ensureMediaReady();
+        await api.prepareDownload(_itemId);
+        final headers = await api.renewedMediaHeaders();
+        await FileExport.download(api.buildFileUrl(_itemId, ino), headers, out,
+            onProgress: onProgress, cancelled: stopped);
+      },
+    ));
   }
 
   Future<void> _resetProgress(BuildContext context) async {

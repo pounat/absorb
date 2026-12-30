@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api_service.dart';
+import 'companion_series.dart';
+import 'companion_service.dart';
 import 'player_settings.dart';
 import 'scoped_prefs.dart';
 import 'server_backend.dart';
@@ -124,6 +126,9 @@ class IgnoredBook {
   final String from; // 'upcoming' | 'recent' | 'missing'
   final int removedAtMs;
 
+  /// Still to be told to the companion, when it keeps this list.
+  bool unsent;
+
   IgnoredBook({
     required this.book,
     required this.seriesId,
@@ -131,6 +136,7 @@ class IgnoredBook {
     required this.audibleAsin,
     required this.from,
     required this.removedAtMs,
+    this.unsent = false,
   });
 
   String get asin => book['asin'] as String? ?? '';
@@ -142,9 +148,11 @@ class IgnoredBook {
     'audibleAsin': audibleAsin,
     'from': from,
     'removedAtMs': removedAtMs,
+    if (unsent) 'unsent': true,
   };
 
   factory IgnoredBook.fromJson(Map<String, dynamic> json) => IgnoredBook(
+    unsent: json['unsent'] == true,
     book: Map<String, dynamic>.from(json['book'] as Map? ?? {}),
     seriesId: json['seriesId'] as String? ?? '',
     seriesName: json['seriesName'] as String? ?? '',
@@ -292,7 +300,7 @@ class UpcomingReleasesService extends ChangeNotifier {
 
   // Scan report bookkeeping
   ScanReport? _lastReport;
-  ScanReport? get lastReport => _lastReport;
+  ScanReport? get lastReport => _fromServer ? _serverReport : _lastReport;
   int _scanCheckedCount = 0;
   int _scanSkippedCount = 0;
   final Set<String> _scanUnmatchedNames = {};
@@ -385,12 +393,79 @@ class UpcomingReleasesService extends ChangeNotifier {
 
   /// Series skipped as finished: the in-progress list while a scan runs,
   /// otherwise the last completed scan's list.
-  List<SkippedSeries> get skippedSeries =>
-      List.unmodifiable(_isRunning ? _skippedThisScan : _persistedSkipped);
-  int get skippedCount => _isRunning ? _skippedThisScan.length : _persistedSkipped.length;
+  List<SkippedSeries> get skippedSeries => List.unmodifiable(
+      _fromServer ? _serverSkipped : (_isRunning ? _skippedThisScan : _persistedSkipped));
+  int get skippedCount => skippedSeries.length;
 
   /// Library the persisted skipped list was scanned from.
-  String get skippedLibraryId => _scanStateLibraryId;
+  String get skippedLibraryId => _fromServer ? _serverLibraryId : _scanStateLibraryId;
+
+  /// The series the scan always checks and the ones it leaves alone. With a
+  /// server scan these are the admin's choices for everyone.
+  Future<({Set<String> always, Set<String> never})> scanOverrides() async {
+    if (_fromServer) return (always: {..._serverAlways}, never: {..._serverNever});
+    return (
+      always: (await ScopedPrefs.getStringList(alwaysScanPrefKey)).toSet(),
+      never: (await ScopedPrefs.getStringList(neverScanPrefKey)).toSet(),
+    );
+  }
+
+  /// Sets whether the scan always checks these series ('always'), never
+  /// does ('never') or decides for itself ('default'). False when the
+  /// server keeps the choice and did not take it.
+  Future<bool> setScanOverride(Iterable<String> seriesIds, String choice) async {
+    final ids = seriesIds.where((id) => id.isNotEmpty).toList();
+    final server = _server;
+    if (_fromServer && server != null) {
+      var ok = true;
+      for (final id in ids) {
+        final said = await CompanionSeries.setSeries(server, _serverLibraryId, id, scan: choice);
+        if (said == null || said.status != 200 || said.body == null) {
+          ok = false;
+          continue;
+        }
+        _noteServerStatus(said.body!);
+      }
+      notifyListeners();
+      return ok;
+    }
+    final now = await scanOverrides();
+    now.always.removeAll(ids);
+    now.never.removeAll(ids);
+    if (choice == 'always') now.always.addAll(ids);
+    if (choice == 'never') now.never.addAll(ids);
+    await ScopedPrefs.setStringList(alwaysScanPrefKey, now.always.toList());
+    await ScopedPrefs.setStringList(neverScanPrefKey, now.never.toList());
+    return true;
+  }
+
+  /// Whether a series is left out of the scan, and whether this person is
+  /// the one who decides. With a server scan only an admin does.
+  static Future<({bool excluded, bool canChange})> neverScanFor(
+      CompanionSession? server, String? libraryId, String seriesId) async {
+    if (server == null || libraryId == null) {
+      return (excluded: await isNeverScan(seriesId), canChange: true);
+    }
+    final found = await CompanionSeries.found(server, libraryId, brief: true);
+    if (found == null) return (excluded: false, canChange: false);
+    return (
+      excluded: (found['never'] as List<dynamic>? ?? const []).contains(seriesId),
+      canChange: found['admin'] == true,
+    );
+  }
+
+  /// Leaves a series out of the scan or lets it back in, on the server
+  /// when it does the scanning. False when it was not saved.
+  static Future<bool> setNeverScanFor(
+      CompanionSession? server, String? libraryId, String seriesId, bool value) async {
+    if (server == null || libraryId == null) {
+      await setNeverScan(seriesId, value);
+      return true;
+    }
+    final said = await CompanionSeries.setSeries(server, libraryId, seriesId,
+        scan: value ? 'never' : 'default');
+    return said != null && said.status == 200;
+  }
 
   // How long a skipped series stays skipped before it gets re-checked.
   static const _finishedRecheckDays = 30;
@@ -457,7 +532,337 @@ class UpcomingReleasesService extends ChangeNotifier {
 
   /// Load cached results from SharedPreferences.
   /// Returns true if valid cache was loaded (regardless of age).
+  // The companion's scan. While the server has one, the page shows what it
+  // found in place of a scan by this device, and this device only asks for
+  // one series or one book to be checked again.
+  CompanionSession? _server;
+  String _serverLibraryId = '';
+  bool _fromServer = false;
+  int _serverAt = 0;
+  bool _serverAdmin = false;
+  bool _serverRunning = false;
+  bool _serverDeep = false;
+  int _serverDone = 0;
+  int _serverTotal = 0;
+  String _serverChecking = '';
+  String _serverRegion = '';
+  int _serverFinishedAfterYears = 3;
+  Set<String> _serverAlways = {};
+  Set<String> _serverNever = {};
+  List<SkippedSeries> _serverSkipped = [];
+  ScanReport? _serverReport;
+
+  /// Whether the server scans series, so this device does not.
+  bool get fromServer => _fromServer;
+
+  /// Whether the server has finished a scan of this library yet.
+  bool get serverHasScan => _serverAt > 0;
+
+  /// Whether this person is an admin, who can start scans and say how
+  /// each series is scanned.
+  bool get serverAdmin => _serverAdmin;
+  bool get serverRunning => _fromServer && _serverRunning;
+  bool get serverDeep => _serverDeep;
+  int get serverDone => _serverDone;
+  int get serverTotal => _serverTotal;
+  String get serverChecking => _serverChecking;
+
+  /// The Audible store the server's results came from, '' before a scan.
+  String get serverRegion => _serverRegion;
+  int get serverFinishedAfterYears => _serverFinishedAfterYears;
+
+  static const _ignoredOnServerKey = 'upcomingIgnoredOnServer';
+  static const _serverHiddenKey = 'upcomingServerHidden';
+  static const _serverAddedKey = 'upcomingServerAdded';
+
+  /// Goes back to scans by this device, when the server has none.
+  void leaveServer() {
+    _server = null;
+    _fromServer = false;
+    _serverRunning = false;
+  }
+
+  /// Shows the companion's scan of this library in place of one by this
+  /// device. When the companion cannot be reached the copy last kept on
+  /// the device shows. False only while this device is scanning.
+  Future<bool> showServer(CompanionSession session, String libraryId) async {
+    if (_isRunning) return false;
+    final found = await CompanionSeries.found(session, libraryId);
+    _server = session;
+    _serverLibraryId = libraryId;
+    if (found == null) {
+      await loadCache();
+      _fromServer = true;
+      _isComplete = true;
+      notifyListeners();
+      return true;
+    }
+    await _applyServer(found);
+    return true;
+  }
+
+  /// Reads the companion's scan again.
+  Future<void> refreshServer() async {
+    final s = _server;
+    if (s == null || !_fromServer) return;
+    final found = await CompanionSeries.found(s, _serverLibraryId);
+    if (found != null && identical(_server, s)) await _applyServer(found);
+  }
+
+  /// Asks how far a running server scan is, and shows what it found once
+  /// it ends.
+  Future<void> pollServer() async {
+    final s = _server;
+    if (s == null || !_fromServer) return;
+    final found = await CompanionSeries.found(s, _serverLibraryId, brief: true);
+    if (found == null || !identical(_server, s)) return;
+    final was = _serverRunning;
+    _noteServerStatus(found);
+    if (was && !_serverRunning) {
+      await refreshServer();
+    } else {
+      notifyListeners();
+    }
+  }
+
+  /// Starts a scan on the server, for an admin. Null when it started,
+  /// otherwise why not: 'no-key' or 'failed'.
+  Future<String?> startServerScan({required bool deep}) async {
+    final s = _server;
+    if (s == null) return 'failed';
+    final status = await CompanionSeries.status(s);
+    if (status == null) return 'failed';
+    if (!status.hasKey) return 'no-key';
+    final now = await CompanionSeries.scanNow(s, deep: deep);
+    if (now == null) return 'failed';
+    _serverRunning = now.running;
+    _serverDeep = deep;
+    _serverDone = now.done;
+    _serverTotal = now.total;
+    _serverChecking = now.checking;
+    notifyListeners();
+    return null;
+  }
+
+  Future<void> stopServerScan() async {
+    final s = _server;
+    if (s == null) return;
+    await CompanionSeries.stop(s);
+    await pollServer();
+  }
+
+  /// How long after its newest book the server treats a series as
+  /// finished, for an admin. False when it was not saved.
+  Future<bool> setServerFinishedAfterYears(int years) async {
+    final s = _server;
+    if (s == null) return false;
+    final now = await CompanionSeries.set(s, finishedAfterYears: years);
+    if (now == null) return false;
+    _serverFinishedAfterYears = now.finishedAfterYears;
+    notifyListeners();
+    return true;
+  }
+
+  void _noteServerStatus(Map<String, dynamic> found) {
+    final progress = found['progress'] as Map? ?? const {};
+    Set<String> ids(Object? v) => {for (final e in (v as List<dynamic>? ?? const [])) '$e'};
+    _serverAt = (found['at'] as num?)?.toInt() ?? 0;
+    _serverAdmin = found['admin'] == true;
+    _serverRunning = found['running'] == true;
+    _serverDeep = progress['deep'] == true;
+    _serverDone = (progress['done'] as num?)?.toInt() ?? 0;
+    _serverTotal = (progress['total'] as num?)?.toInt() ?? 0;
+    _serverChecking = '${progress['name'] ?? ''}';
+    _serverRegion = '${found['region'] ?? ''}';
+    _serverFinishedAfterYears = (found['finishedAfterYears'] as num?)?.toInt() ?? 3;
+    _serverAlways = ids(found['always']);
+    _serverNever = ids(found['never']);
+    _serverSkipped = [
+      for (final s in (found['skipped'] as List<dynamic>? ?? const []))
+        if (s is Map) SkippedSeries.fromJson(Map<String, dynamic>.from(s)),
+    ];
+    final report = found['report'];
+    _serverReport = report is Map ? ScanReport.fromJson(Map<String, dynamic>.from(report)) : null;
+  }
+
+  /// The books removed for good are the ones the server keeps: an admin's
+  /// for everyone, anyone else's their own. Ones removed on this device
+  /// before the server kept them, or while it could not be reached, are
+  /// sent first.
+  Future<void> _syncRemoved(Object? fromServer) async {
+    final s = _server;
+    if (s == null) return;
+    await _loadIgnored();
+    if (await ScopedPrefs.getBool(_ignoredOnServerKey) != true) {
+      for (final b in _ignoredBooks) {
+        b.unsent = true;
+      }
+      await ScopedPrefs.setBool(_ignoredOnServerKey, true);
+    }
+    final onServer = <String, IgnoredBook>{};
+    for (final e in (fromServer as List<dynamic>? ?? const [])) {
+      if (e is! Map) continue;
+      final b = IgnoredBook.fromJson(Map<String, dynamic>.from(e));
+      if (b.asin.isNotEmpty) onServer[b.asin] = b;
+    }
+    final waiting = <IgnoredBook>[];
+    for (final b in _ignoredBooks) {
+      if (!b.unsent || onServer.containsKey(b.asin)) continue;
+      if (await _sendRemoved(s, b)) {
+        onServer[b.asin] = b;
+      } else {
+        waiting.add(b);
+      }
+    }
+    _ignoredBooks
+      ..clear()
+      ..addAll(onServer.values)
+      ..addAll(waiting);
+    _ignoredAsins
+      ..clear()
+      ..addAll(_ignoredBooks.map((b) => b.asin));
+    await _saveIgnored();
+  }
+
+  Future<bool> _sendRemoved(CompanionSession s, IgnoredBook b) async {
+    final sent = await CompanionSeries.setRemoved(s, _serverLibraryId, b.asin, true,
+        entry: b.toJson()..remove('unsent'));
+    if (sent != null) b.unsent = false;
+    return sent != null;
+  }
+
+  /// Books taken off the page without "for good": they stay off until the
+  /// server's next scan, like one removed between this device's own scans.
+  Future<Set<String>> _hiddenForScan(int at) async {
+    try {
+      final raw = await ScopedPrefs.getString(_serverHiddenKey);
+      if (raw == null || raw.isEmpty) return {};
+      final kept = jsonDecode(raw) as Map<String, dynamic>;
+      if ((kept['at'] as num?)?.toInt() != at) return {};
+      return (kept['asins'] as List<dynamic>? ?? const []).map((a) => '$a').toSet();
+    } catch (e) {
+      debugPrint('[Upcoming] hidden books not read: $e');
+      return {};
+    }
+  }
+
+  Future<void> _hideUntilNextScan(String asin) async {
+    final hidden = await _hiddenForScan(_serverAt)..add(asin);
+    await ScopedPrefs.setString(
+        _serverHiddenKey, jsonEncode({'at': _serverAt, 'asins': hidden.toList()}));
+  }
+
+  Future<List<Map<String, dynamic>>> _addedByHand() async {
+    try {
+      final raw = await ScopedPrefs.getString(_serverAddedKey);
+      if (raw == null || raw.isEmpty) return [];
+      return [
+        for (final e in jsonDecode(raw) as List<dynamic>)
+          if (e is Map && e['book'] is Map) Map<String, dynamic>.from(e),
+      ];
+    } catch (e) {
+      debugPrint('[Upcoming] added books not read: $e');
+      return [];
+    }
+  }
+
+  /// Books this person put on the page by hand go back on top of what the
+  /// server found, until the server finds them itself or they are old.
+  Future<void> _replaceAdded() async {
+    final added = await _addedByHand();
+    if (added.isEmpty) return;
+    final still = [
+      for (final a in added)
+        if (_placeBook(
+          Map<String, dynamic>.from(a['book'] as Map),
+          seriesName: '${a['seriesName'] ?? ''}',
+          audibleAsin: '${a['audibleAsin'] ?? ''}',
+          owned: a['owned'] == true,
+        ))
+          a,
+    ];
+    if (still.length != added.length) {
+      await ScopedPrefs.setString(_serverAddedKey, jsonEncode(still));
+    }
+  }
+
+  Map<String, dynamic>? _bookShown(String asin) {
+    for (final r in _results) {
+      for (final b in [...r.upcomingBooks, ...r.recentBooks]) {
+        if (b['asin'] == asin) return b;
+      }
+    }
+    for (final r in _missingResults) {
+      for (final b in r.missingBooks) {
+        if (b['asin'] == asin) return b;
+      }
+    }
+    return null;
+  }
+
+  SingleScanOutcome _serverOutcome(SeriesAnswer? said) => switch (said?.body?['outcome']) {
+        'found' => SingleScanOutcome.found,
+        'none' => SingleScanOutcome.none,
+        _ => SingleScanOutcome.failed,
+      };
+
+  Future<void> _applyServer(Map<String, dynamic> found) async {
+    _noteServerStatus(found);
+    await _syncRemoved(found['removed']);
+    final hidden = await _hiddenForScan(_serverAt);
+    List<Map<String, dynamic>> kept(Object? books) => [
+          for (final b in (books as List<dynamic>? ?? const []))
+            if (b is Map && !_ignoredAsins.contains(b['asin']) && !hidden.contains(b['asin']))
+              Map<String, dynamic>.from(b),
+        ];
+    final results = <UpcomingSeriesResult>[];
+    final missing = <MissingSeriesResult>[];
+    try {
+      for (final r in (found['results'] as List<dynamic>? ?? const [])) {
+        if (r is! Map) continue;
+        final one = UpcomingSeriesResult.fromJson({
+          ...Map<String, dynamic>.from(r),
+          'upcomingBooks': kept(r['upcomingBooks']),
+          'recentBooks': kept(r['recentBooks']),
+        });
+        if (one.upcomingBooks.isNotEmpty || one.recentBooks.isNotEmpty) results.add(one);
+      }
+      for (final r in (found['missing'] as List<dynamic>? ?? const [])) {
+        if (r is! Map) continue;
+        final one = MissingSeriesResult.fromJson({
+          ...Map<String, dynamic>.from(r),
+          'missingBooks': kept(r['missingBooks']),
+        });
+        if (one.missingBooks.isNotEmpty) missing.add(one);
+      }
+    } catch (e) {
+      debugPrint('[Upcoming] server scan not understood: $e');
+      return;
+    }
+    _results
+      ..clear()
+      ..addAll(results);
+    _missingResults
+      ..clear()
+      ..addAll(missing);
+    _cacheTime = _serverAt > 0 ? DateTime.fromMillisecondsSinceEpoch(_serverAt) : null;
+    _missingCacheTime = _cacheTime;
+    _hasCachedResults = _serverAt > 0;
+    _isComplete = true;
+    _fromServer = true;
+    _error = null;
+    await _replaceAdded();
+    notifyListeners();
+    // Kept on the device as well: the release day notifications read it,
+    // and it is what shows when the companion cannot be reached.
+    if (_serverAt > 0) {
+      await _saveCache();
+      await _saveMissingCache();
+    }
+  }
+
   Future<bool> loadCache() async {
+    _fromServer = false;
     await _loadScanState();
     await _loadMissingCache();
     await _loadIgnored();
@@ -595,7 +1000,8 @@ class UpcomingReleasesService extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       final json = jsonEncode(_results.map((r) => r.toJson()).toList());
       await prefs.setString(_cacheKey, json);
-      await prefs.setInt(_cacheTimeKey, DateTime.now().millisecondsSinceEpoch);
+      await prefs.setInt(
+          _cacheTimeKey, ((_fromServer ? _cacheTime : null) ?? DateTime.now()).millisecondsSinceEpoch);
       await prefs.setString(_cacheRegionKey, _region);
     } catch (e) {
       debugPrint('[Upcoming] saveCache error: $e');
@@ -622,6 +1028,7 @@ class UpcomingReleasesService extends ChangeNotifier {
       _resetScanKnowledge();
     }
     _isDeepScan = deep;
+    _fromServer = false;
     _seriesWithPriorResults = _results.map((r) => r.seriesId).toSet();
     _priorSeenAsins = {
       for (final r in _results) ...[
@@ -1100,12 +1507,24 @@ class UpcomingReleasesService extends ChangeNotifier {
   /// Manually link a series to an Audible series ASIN, for series the
   /// resolver couldn't match (or matched wrongly). Clears the discovery
   /// state so the next check starts fresh with the given ASIN.
-  Future<void> setSeriesAsin({
+  ///
+  /// With a server scan an admin sets it for everyone and the server checks
+  /// the series straight away: the outcome of that comes back. Null means
+  /// it was saved on this device and the series still wants a scan.
+  Future<SingleScanOutcome?> setSeriesAsin({
     required String seriesId,
     required String seriesName,
     required String asin,
   }) async {
-    if (seriesId.isEmpty || asin.isEmpty) return;
+    if (seriesId.isEmpty || asin.isEmpty) return null;
+    final server = _server;
+    if (_fromServer && server != null) {
+      final said = await CompanionSeries.setSeries(server, _serverLibraryId, seriesId,
+          name: seriesName, asin: asin);
+      if (said == null || said.status != 200 || said.body == null) return SingleScanOutcome.failed;
+      await _applyServer(said.body!);
+      return _serverOutcome(said);
+    }
     await _loadScanState();
     final entry = _scanState.putIfAbsent(
         seriesId, () => _SeriesScanEntry(name: seriesName));
@@ -1128,16 +1547,26 @@ class UpcomingReleasesService extends ChangeNotifier {
     }
     await _saveScanState();
     notifyListeners();
+    return null;
   }
 
   /// Rescan one series outside a full scan (from the skipped-series list).
   /// Replaces the series' entry in the results and refreshes its scan state.
+  /// With a server scan the server does the checking, and what it finds
+  /// shows for everyone.
   Future<SingleScanOutcome> scanSingleSeries({
     required ApiService api,
     required String libraryId,
     required String seriesId,
     required String seriesName,
   }) async {
+    final server = _server;
+    if (_fromServer && server != null) {
+      final said = await CompanionSeries.scanSeries(server, libraryId, seriesId, seriesName);
+      if (said == null || said.status != 200 || said.body == null) return SingleScanOutcome.failed;
+      await _applyServer(said.body!);
+      return _serverOutcome(said);
+    }
     if (_isRunning) return SingleScanOutcome.failed;
     _generation++;
     final gen = _generation;
@@ -1186,6 +1615,20 @@ class UpcomingReleasesService extends ChangeNotifier {
     ApiService? api,
     String? libraryId,
   }) async {
+    // A book the server's scan found is checked again by the server, so
+    // the fresh answer shows for everyone. One it does not know (added by
+    // hand here) is checked by this device as before.
+    final server = _server;
+    if (_fromServer && server != null) {
+      final before = _bookShown(asin);
+      final said = await CompanionSeries.scanBook(server, _serverLibraryId, asin);
+      if (said == null) return null;
+      if (said.status == 200 && said.body != null) {
+        await _applyServer(said.body!);
+        return said.body!['outcome'] == 'failed' ? null : (_bookShown(asin) ?? before);
+      }
+      if (said.status != 404) return null;
+    }
     try {
       final details = await ApiService.getAudibleBookDetails(asin, region: _region);
       if (details == null) return null;
@@ -1358,11 +1801,16 @@ class UpcomingReleasesService extends ChangeNotifier {
     }
     _missingResults.removeWhere((r) => r.missingBooks.isEmpty);
 
+    final server = _fromServer ? _server : null;
     if (forever && captured != null && !_ignoredAsins.contains(asin)) {
       await _loadIgnored();
+      captured.unsent = server != null;
       _ignoredBooks.add(captured);
       _ignoredAsins.add(asin);
       await _saveIgnored();
+      if (server != null && await _sendRemoved(server, captured)) await _saveIgnored();
+    } else if (!forever && server != null) {
+      await _hideUntilNextScan(asin);
     }
 
     notifyListeners();
@@ -1373,10 +1821,25 @@ class UpcomingReleasesService extends ChangeNotifier {
   /// Take a book off the ignore list. Returns true when it could be put
   /// straight back on the page; false means it will reappear on a future
   /// scan instead (e.g. a removed upcoming book that has since released).
-  Future<bool> restoreBook(String asin) async {
+  /// Null means the server keeps the list and could not be told.
+  Future<bool?> restoreBook(String asin) async {
     await _loadIgnored();
     final idx = _ignoredBooks.indexWhere((b) => b.asin == asin);
     if (idx < 0) return false;
+    final server = _fromServer ? _server : null;
+    if (server != null) {
+      if (_ignoredBooks[idx].unsent) {
+        _ignoredBooks.removeAt(idx);
+        _ignoredAsins.remove(asin);
+        await _saveIgnored();
+        await refreshServer();
+      } else {
+        final said = await CompanionSeries.setRemoved(server, _serverLibraryId, asin, false);
+        if (said == null) return null;
+        await _applyServer(said);
+      }
+      return _bookShown(asin) != null;
+    }
     final entry = _ignoredBooks.removeAt(idx);
     _ignoredAsins.remove(asin);
     await _saveIgnored();
@@ -1433,9 +1896,14 @@ class UpcomingReleasesService extends ChangeNotifier {
 
     // An explicit add overrides an earlier forever-removal
     await _loadIgnored();
+    final server = _fromServer ? _server : null;
     if (_ignoredAsins.remove(asin)) {
+      final sent = _ignoredBooks.any((b) => b.asin == asin && !b.unsent);
       _ignoredBooks.removeWhere((b) => b.asin == asin);
       await _saveIgnored();
+      if (server != null && sent) {
+        await CompanionSeries.setRemoved(server, _serverLibraryId, asin, false);
+      }
     }
 
     final upcoming = _isUpcoming(book);
@@ -1445,10 +1913,56 @@ class UpcomingReleasesService extends ChangeNotifier {
     // If the upcoming page hasn't been opened this session our in-memory list
     // is empty even though a previous scan sits on disk. Load it first so we
     // append to the existing set instead of clobbering it on the next save.
-    if (_results.isEmpty && !_isRunning) {
+    if (_results.isEmpty && !_isRunning && !_fromServer) {
       _region = region;
       await loadCache();
     }
+
+    if (!_placeBook(book, seriesName: seriesName, audibleAsin: audibleAsin, owned: owned)) {
+      return false;
+    }
+
+    // The server's scan does not know of this book yet, so it is kept here
+    // to go back on the page each time the server's results are read.
+    if (server != null) {
+      final added = await _addedByHand()
+        ..add({'book': book, 'seriesName': seriesName, 'audibleAsin': audibleAsin, 'owned': owned});
+      await ScopedPrefs.setString(_serverAddedKey, jsonEncode(added));
+    }
+
+    // A manually added upcoming book means the series is active again - raise
+    // the remembered newest release so full scans stop skipping it.
+    if (upcoming && audibleAsin.isNotEmpty && server == null) {
+      await _loadScanState();
+      for (final entry in _scanState.values) {
+        if (entry.asin != audibleAsin) continue;
+        final added = DateTime.tryParse(book['releaseDate'] as String? ?? '');
+        final current = DateTime.tryParse(entry.newestRelease);
+        if (added != null && (current == null || added.isAfter(current))) {
+          entry.newestRelease = book['releaseDate'] as String? ?? '';
+          await _saveScanState();
+        }
+        break;
+      }
+    }
+
+    if (!_isRunning) _isComplete = true;
+    notifyListeners();
+    await _saveCache();
+    return true;
+  }
+
+  /// Puts one book on the upcoming page under its series, unless it is
+  /// there already or is neither upcoming nor out in the last 30 days.
+  bool _placeBook(
+    Map<String, dynamic> book, {
+    required String seriesName,
+    required String audibleAsin,
+    required bool owned,
+  }) {
+    final asin = book['asin'] as String? ?? '';
+    final upcoming = _isUpcoming(book);
+    if (asin.isEmpty || (!upcoming && !_isRecentRelease(book))) return false;
 
     // Skip if the book is already on the page anywhere.
     for (final r in _results) {
@@ -1483,26 +1997,6 @@ class UpcomingReleasesService extends ChangeNotifier {
     } else {
       target.recentBooks.add({...book, '_owned': owned});
     }
-
-    // A manually added upcoming book means the series is active again - raise
-    // the remembered newest release so full scans stop skipping it.
-    if (upcoming && audibleAsin.isNotEmpty) {
-      await _loadScanState();
-      for (final entry in _scanState.values) {
-        if (entry.asin != audibleAsin) continue;
-        final added = DateTime.tryParse(book['releaseDate'] as String? ?? '');
-        final current = DateTime.tryParse(entry.newestRelease);
-        if (added != null && (current == null || added.isAfter(current))) {
-          entry.newestRelease = book['releaseDate'] as String? ?? '';
-          await _saveScanState();
-        }
-        break;
-      }
-    }
-
-    if (!_isRunning) _isComplete = true;
-    notifyListeners();
-    await _saveCache();
     return true;
   }
 

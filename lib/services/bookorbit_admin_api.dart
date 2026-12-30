@@ -97,6 +97,29 @@ extension BookOrbitAdminApi on BookOrbitApiService {
         await _boPut('/users/$userId/libraries', {'libraryIds': libraryIds});
       });
 
+  /// Permissions this server is too old to know. All of the newer ones when
+  /// the server can't be asked.
+  Future<Set<String>> adminUnknownPermissions() async => boUnknownPermissions(await _features());
+
+  /// The user's tag and genre limits, with names.
+  Future<BoContentFilters> adminUserContentFilters(int userId) => _admin(() async {
+        final res = await _boGet('/users/$userId/content-filters');
+        return BoContentFilters.fromJson(res is Map<String, dynamic> ? res : const {});
+      });
+
+  /// Replaces every tag and genre limit the user has.
+  Future<void> adminSetUserContentFilters(int userId, BoContentFilters filters) => _admin(() async {
+        await _boPut('/users/$userId/content-filters', filters.toJson());
+      });
+
+  /// Tags ([kind] 'tags') or genres ('genres') whose name matches [query],
+  /// from the books the signed-in user can see. The server caps the list.
+  Future<List<BoNamedItem>> adminSearchTaxonomy(String kind, String query) => _admin(() async {
+        final q = query.trim();
+        if (q.isEmpty) return const <BoNamedItem>[];
+        return BoNamedItem.listFrom(await _boGet('/metadata/$kind', {'q': q}));
+      });
+
   /// A link that lets the user set a new password.
   Future<BoPasswordLink?> adminResetPassword(int userId) => _admin(() async {
         final res = await _boPost('/users/$userId/reset-password') as Map<String, dynamic>?;

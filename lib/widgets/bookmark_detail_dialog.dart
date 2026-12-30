@@ -262,7 +262,7 @@ class _BookmarkDetailSheetState extends State<BookmarkDetailSheet> {
       episodeId: widget.episodeId,
       title: title,
       author: author,
-      coverUrl: api.getCoverUrl(widget.itemId, width: 400),
+      coverUrl: api.coverForEpisode(widget.itemId, widget.episodeId, width: 400),
       libraryId: libraryId,
     );
   }

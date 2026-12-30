@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../utils/after_slide_in.dart';
+import 'card_motion.dart';
 import 'cover_pattern.dart';
 import 'glass_look.dart';
 
@@ -146,7 +147,6 @@ class _CardBackgroundPickerState extends State<CardBackgroundPicker> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context)!;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final choices = <(String, String)>[
@@ -165,48 +165,114 @@ class _CardBackgroundPickerState extends State<CardBackgroundPicker> {
       runSpacing: 12,
       children: [
         for (final (kind, label) in choices)
-          SizedBox(
-            width: _tileWidth,
-            child: Semantics(
-              selected: kind == widget.value,
-              button: true,
-              child: InkWell(
+          _SwatchTile(
+            label: label,
+            selected: kind == widget.value,
+            onTap: onChanged == null ? null : () => onChanged(kind),
+            child: _swatch(kind, cs, dark),
+          ),
+      ],
+    );
+  }
+}
+
+/// One choice in a row of small cards: a swatch with its name under it.
+class _SwatchTile extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  const _SwatchTile({required this.label, required this.selected, required this.onTap, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    return SizedBox(
+      width: _CardBackgroundPickerState._tileWidth,
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: selected ? null : onTap,
+          child: Column(children: [
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                onTap: onChanged == null || kind == widget.value ? null : () => onChanged(kind),
-                child: Column(children: [
-                  Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: kind == widget.value ? cs.primary : Colors.transparent,
-                        width: 2.5,
-                      ),
-                    ),
-                    child: Container(
-                      height: _swatchHeight,
-                      width: double.infinity,
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(11),
-                        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.5)),
-                      ),
-                      child: _swatch(kind, cs, dark),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: tt.labelSmall?.copyWith(
-                      color: kind == widget.value ? cs.onSurface : cs.onSurfaceVariant,
-                      fontWeight: kind == widget.value ? FontWeight.w600 : null,
-                    ),
-                  ),
-                ]),
+                border: Border.all(color: selected ? cs.primary : Colors.transparent, width: 2.5),
+              ),
+              child: Container(
+                height: _CardBackgroundPickerState._swatchHeight,
+                width: double.infinity,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.5)),
+                ),
+                child: child,
               ),
             ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tt.labelSmall?.copyWith(
+                color: selected ? cs.onSurface : cs.onSurfaceVariant,
+                fontWeight: selected ? FontWeight.w600 : null,
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// What moves on the playing book's card, as small cards to pick from, each
+/// showing one moment of it over a calm shade of the theme's color.
+class CardMotionPicker extends StatelessWidget {
+  final String value;
+
+  /// Null while the choice can't be changed yet.
+  final ValueChanged<String>? onChanged;
+
+  const CardMotionPicker({super.key, required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final choices = <(String, String)>[
+      ('off', l.off),
+      ('glow', l.cardMotionGlow),
+      ('fireflies', l.cardMotionFireflies),
+    ];
+    // A saved kind that is no longer offered shows as Off.
+    final shown = cardMotionKinds.contains(value) ? value : 'off';
+    final onChanged = this.onChanged;
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        for (final (kind, label) in choices)
+          _SwatchTile(
+            label: label,
+            selected: kind == shown,
+            onTap: onChanged == null ? null : () => onChanged(kind),
+            child: kind == 'off'
+                ? ColoredBox(
+                    color: cs.surface,
+                    child: Center(child: Icon(Icons.block_rounded, size: 20, color: cs.onSurfaceVariant)),
+                  )
+                : ColoredBox(
+                    color: solidCoverBackground(cs.primary, dark: dark),
+                    child: CardMotionStill(kind: kind, color: cs.primary, dark: dark),
+                  ),
           ),
       ],
     );

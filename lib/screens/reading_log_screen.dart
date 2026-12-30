@@ -39,6 +39,8 @@ class _ReadingLogScreenState extends State<ReadingLogScreen> {
   int _total = 0;
   Map<String, dynamic>? _stats;
   List<Map<String, dynamic>> _attempts = [];
+  bool _canMerge = false;
+  bool _merging = false;
   bool _loading = true;
   bool _loadingMore = false;
   bool _failed = false;
@@ -149,8 +151,14 @@ class _ReadingLogScreenState extends State<ReadingLogScreen> {
     final api = _api;
     if (api == null) return;
     try {
-      final list = await api.readingAttempts(widget.itemId);
-      if (mounted) setState(() => _attempts = list);
+      // Asked with the list, so the merge buttons come in with the card.
+      final (list, canMerge) = await (api.readingAttempts(widget.itemId), api.canMergeReads()).wait;
+      if (mounted) {
+        setState(() {
+          _attempts = list;
+          _canMerge = canMerge;
+        });
+      }
     } catch (e) {
       debugPrint('[ReadingLog] attempts for ${widget.itemId}: $e');
     }
@@ -212,6 +220,42 @@ class _ReadingLogScreenState extends State<ReadingLogScreen> {
     if (!mounted) return;
     final auth = context.read<AuthProvider>();
     BookStatsService.instance.ensureLoaded(widget.itemId, api, isAdmin: auth.isAdmin, force: true);
+  }
+
+  Future<void> _merge(Map<String, dynamic> later, Map<String, dynamic> earlier) async {
+    final l = AppLocalizations.of(context)!;
+    final api = _api;
+    final laterId = (later['id'] as num?)?.toInt();
+    final earlierId = (earlier['id'] as num?)?.toInt();
+    final laterIndex = _attemptOrdinal(later['id']);
+    final earlierIndex = _attemptOrdinal(earlier['id']);
+    if (api == null || _merging || laterId == null || earlierId == null || laterIndex == null || earlierIndex == null) {
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.readingLogMergeTitle(laterIndex, earlierIndex)),
+        content: Text(l.readingLogMergeBody(laterIndex, earlierIndex)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l.readingLogMerge)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _merging = true);
+    final done = await api.mergeReadWithPrevious(widget.itemId, laterId, earlierId);
+    if (!mounted) return;
+    if (!done) showOverlayToast(context, l.readingLogMergeFailed, icon: Icons.error_outline_rounded);
+    // Refreshed either way: a refusal usually means the list changed elsewhere.
+    await _refresh();
+    if (!mounted) return;
+    setState(() => _merging = false);
+    if (done) {
+      final auth = context.read<AuthProvider>();
+      BookStatsService.instance.ensureLoaded(widget.itemId, api, isAdmin: auth.isAdmin, force: true);
+    }
   }
 
   @override
@@ -823,6 +867,15 @@ class _ReadingLogScreenState extends State<ReadingLogScreen> {
                   textAlign: TextAlign.end,
                   style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                 ),
+                if (_canMerge && n < ordered.length - 1)
+                  IconButton(
+                    tooltip: l.readingLogMergeAttempt,
+                    visualDensity: VisualDensity.compact,
+                    iconSize: 18,
+                    color: cs.onSurfaceVariant,
+                    onPressed: _merging ? null : () => _merge(ordered[n], ordered[n + 1]),
+                    icon: const Icon(Icons.merge_type_rounded),
+                  ),
               ]),
             ),
         ]));

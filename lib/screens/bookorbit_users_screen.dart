@@ -15,6 +15,7 @@ import '../widgets/absorb_page_header.dart';
 import '../widgets/adaptive_modal.dart';
 import '../widgets/bookorbit_pickers.dart';
 import '../widgets/overlay_toast.dart';
+import '../widgets/reduce_motion.dart';
 import '../widgets/setup_link_share_sheet.dart';
 import 'bookorbit_admin_screen.dart';
 import 'bookorbit_api_keys_screen.dart';
@@ -255,6 +256,8 @@ class _UserTile extends StatelessWidget {
                     if (!user.active) _Badge(l.boUserBadgeInactive, cs.onSurfaceVariant),
                     if (user.locked) _Badge(l.boUserBadgeLocked, cs.error),
                     if (user.isDefaultPassword) _Badge(l.boUserBadgeNoPassword, cs.tertiary),
+                    if (user.hasContentFilters) _Badge(l.boUserBadgeLimited, cs.onSurfaceVariant),
+                    if (user.demoRestricted) _Badge(l.boUserBadgeDemo, cs.onSurfaceVariant),
                     Text(
                       last == null ? l.boUserNeverSignedIn : l.boUserLastActive(_date(l, last)),
                       style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant.withValues(alpha: 0.7)),
@@ -417,6 +420,21 @@ class _BookOrbitUserScreenState extends State<_BookOrbitUserScreen> {
   bool _changed = false;
   String? _sharingLevel;
 
+  // What the server holds, moved along as each part of a save lands so a
+  // part that failed can be tried again on its own.
+  late String _savedName = _u.name;
+  late String _savedEmail = _u.email ?? '';
+  late bool _savedActive = _u.active;
+  late bool _savedSuperuser = _u.isSuperuser;
+  late Set<String> _savedPermissions = {..._u.permissions}..remove('*');
+
+  Set<String> _unknownPermissions = boPermissionFeatures.keys.toSet();
+
+  _LimitLoad _limitLoad = _LimitLoad.loading;
+  BoContentFilters _filters = const BoContentFilters();
+  BoContentFilters _savedFilters = const BoContentFilters();
+  bool _limitsOn = false;
+
   BoUser get _u => widget.user;
 
   @override
@@ -426,6 +444,7 @@ class _BookOrbitUserScreenState extends State<_BookOrbitUserScreen> {
     _email.addListener(_touch);
     _load();
     _loadSharingLevel();
+    _loadFilters();
   }
 
   @override
@@ -441,6 +460,8 @@ class _BookOrbitUserScreenState extends State<_BookOrbitUserScreen> {
     final api = boAdminApi(context);
     if (api == null) return;
     try {
+      final unknown = await api.adminUnknownPermissions();
+      if (mounted) setState(() => _unknownPermissions = unknown);
       final libs = await api.adminLibraries();
       final mine = _u.isSuperuser ? <int>[] : await api.adminUserLibraries(_u.id);
       if (!mounted) return;
@@ -468,19 +489,61 @@ class _BookOrbitUserScreenState extends State<_BookOrbitUserScreen> {
     }
   }
 
-  bool get _dirty =>
-      _name.text.trim() != _u.name ||
-      _email.text.trim() != (_u.email ?? '') ||
-      _active != _u.active ||
-      _superuser != _u.isSuperuser ||
-      !_samePerms ||
-      !(_libraries.length == _savedLibraries.length && _libraries.containsAll(_savedLibraries));
-
-  bool get _samePerms {
-    final saved = {..._u.permissions}..remove('*');
-    return saved.length == _permissions.length && saved.containsAll(_permissions);
+  /// Read for every account, admins too, so the limits are there if the
+  /// admin role is taken away on this page. Opening the page never shows an
+  /// error for them: a server without them just hides the part.
+  Future<void> _loadFilters() async {
+    final api = boAdminApi(context);
+    if (api == null) return;
+    setState(() => _limitLoad = _LimitLoad.loading);
+    try {
+      final filters = await api.adminUserContentFilters(_u.id);
+      if (!mounted) return;
+      setState(() {
+        _filters = filters;
+        _savedFilters = filters;
+        _limitsOn = filters.hasRules;
+        _limitLoad = _LimitLoad.ready;
+      });
+    } on BookOrbitAdminError catch (e) {
+      debugPrint('[BookOrbit] content filters unavailable: $e');
+      if (mounted) setState(() => _limitLoad = e.status == 404 ? _LimitLoad.unsupported : _LimitLoad.failed);
+    } catch (e) {
+      debugPrint('[BookOrbit] content filters reply not understood: $e');
+      if (mounted) setState(() => _limitLoad = _LimitLoad.failed);
+    }
   }
 
+  /// Book limits never apply to an admin, and the server refuses them.
+  bool get _limitsEditable => _limitLoad == _LimitLoad.ready && !_superuser;
+
+  bool get _filtersChanged => _limitsEditable && !_filters.sameAs(_savedFilters);
+
+  bool get _librariesChanged =>
+      !(_libraries.length == _savedLibraries.length && _libraries.containsAll(_savedLibraries));
+
+  bool get _dirty =>
+      _name.text.trim() != _savedName ||
+      _email.text.trim() != _savedEmail ||
+      _active != _savedActive ||
+      _superuser != _savedSuperuser ||
+      !_samePerms ||
+      _librariesChanged ||
+      _filtersChanged;
+
+  bool get _samePerms => _savedPermissions.length == _permissions.length && _savedPermissions.containsAll(_permissions);
+
+  void _setLimitsOn(bool on) => setState(() {
+        _limitsOn = on;
+        if (!on) _filters = _filters.cleared();
+      });
+
+  void _setDemo(bool on) => setState(() {
+        _permissions = on ? {..._permissions, ...boRestrictionPermissions} : _permissions.difference(boRestrictionPermissions);
+      });
+
+  /// Saves in the web's order: details, admin role, permissions, libraries,
+  /// then book limits.
   Future<void> _save() async {
     final api = boAdminApi(context);
     final l = AppLocalizations.of(context)!;
@@ -491,30 +554,61 @@ class _BookOrbitUserScreenState extends State<_BookOrbitUserScreen> {
       return;
     }
     setState(() => _saving = true);
+    var savedPart = false;
+    var atFilters = false;
     try {
       final name = _name.text.trim();
-      if (name != _u.name || email != (_u.email ?? '') || _active != _u.active) {
+      if (name != _savedName || email != _savedEmail || _active != _savedActive) {
         await api.adminUpdateUser(
           _u.id,
-          name: name != _u.name && name.isNotEmpty ? name : null,
-          email: email != (_u.email ?? '') && email.isNotEmpty ? email : null,
-          active: _active != _u.active ? _active : null,
+          name: name != _savedName && name.isNotEmpty ? name : null,
+          email: email != _savedEmail && email.isNotEmpty ? email : null,
+          active: _active != _savedActive ? _active : null,
         );
+        if (name.isNotEmpty) _savedName = name;
+        if (email.isNotEmpty) _savedEmail = email;
+        _savedActive = _active;
+        savedPart = true;
       }
-      if (_superuser != _u.isSuperuser) await api.adminSetUserSuperuser(_u.id, _superuser);
-      if (!_superuser) {
-        if (!_samePerms || _superuser != _u.isSuperuser) await api.adminSetUserPermissions(_u.id, _permissions);
-        if (!(_libraries.length == _savedLibraries.length && _libraries.containsAll(_savedLibraries)) ||
-            _superuser != _u.isSuperuser) {
-          await api.adminSetUserLibraries(_u.id, _libraries.toList());
-        }
+      final roleChanged = _superuser != _savedSuperuser;
+      if (roleChanged) {
+        await api.adminSetUserSuperuser(_u.id, _superuser);
+        _savedSuperuser = _superuser;
+        savedPart = true;
+      }
+      // An admin's only permission that matters is the demo limit, which
+      // the web still lets you set for them.
+      if (!_samePerms || (roleChanged && !_superuser)) {
+        final perms = {..._permissions};
+        await api.adminSetUserPermissions(_u.id, perms);
+        _savedPermissions = perms;
+        savedPart = true;
+      }
+      if (!_superuser && (_librariesChanged || roleChanged)) {
+        final libs = {..._libraries};
+        await api.adminSetUserLibraries(_u.id, libs.toList());
+        _savedLibraries = libs;
+        savedPart = true;
+      }
+      if (_filtersChanged) {
+        atFilters = true;
+        final filters = _filters;
+        await api.adminSetUserContentFilters(_u.id, filters);
+        _savedFilters = filters;
       }
       _changed = true;
       if (!mounted) return;
       showOverlayToast(context, l.boAdminSaved, icon: Icons.check_circle_outline_rounded);
       Navigator.pop(context, true);
     } catch (e) {
-      if (mounted) showBoAdminError(context, e);
+      if (savedPart) _changed = true;
+      if (!mounted) return;
+      if (atFilters && savedPart) {
+        showOverlayToast(context, l.boUserLimitsPartlySaved(boAdminErrorMessage(l, e)),
+            icon: Icons.error_outline_rounded);
+      } else {
+        showBoAdminError(context, e);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -685,6 +779,7 @@ class _BookOrbitUserScreenState extends State<_BookOrbitUserScreen> {
                     BoSection(title: l.boUserPermissions, children: [
                       BoPermissionPicker(
                         selected: _permissions,
+                        without: _unknownPermissions,
                         enabled: editable && !self,
                         onChanged: (p) => setState(() => _permissions = p),
                       ),
@@ -699,6 +794,25 @@ class _BookOrbitUserScreenState extends State<_BookOrbitUserScreen> {
                         ),
                       ]),
                   ],
+                  _RestrictionsSection(
+                    state: _superuser
+                        ? _LimitView.admin
+                        : switch (_limitLoad) {
+                            _LimitLoad.loading => _LimitView.loading,
+                            _LimitLoad.ready => _LimitView.ready,
+                            _LimitLoad.unsupported => _LimitView.unsupported,
+                            _LimitLoad.failed => _LimitView.failed,
+                          },
+                    limitsOn: _limitsOn,
+                    filters: _filters,
+                    limitsEnabled: editable && _limitsEditable,
+                    demo: _permissions.any(boRestrictionPermissions.contains),
+                    demoEnabled: editable && !self,
+                    onLimitsOn: _setLimitsOn,
+                    onFilters: (f) => setState(() => _filters = f),
+                    onDemo: _setDemo,
+                    onRetry: _loadFilters,
+                  ),
                   if (editable && !self)
                     BoSection(children: [
                       ListTile(
@@ -763,6 +877,146 @@ class _BookOrbitUserScreenState extends State<_BookOrbitUserScreen> {
 
 bool _validEmail(String s) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s);
 
+enum _LimitLoad { loading, ready, unsupported, failed }
+
+enum _LimitView { ready, admin, afterCreate, loading, unsupported, failed }
+
+/// Book limits by tag and genre, and the demo limit, as BookOrbit's
+/// Restrictions section has them.
+class _RestrictionsSection extends StatelessWidget {
+  final _LimitView state;
+  final bool limitsOn;
+  final BoContentFilters filters;
+  final bool limitsEnabled;
+  final bool demo;
+  final bool demoEnabled;
+  final ValueChanged<bool>? onLimitsOn;
+  final ValueChanged<BoContentFilters>? onFilters;
+  final ValueChanged<bool> onDemo;
+  final VoidCallback? onRetry;
+
+  const _RestrictionsSection({
+    required this.state,
+    required this.demo,
+    required this.onDemo,
+    this.limitsOn = false,
+    this.filters = const BoContentFilters(),
+    this.limitsEnabled = false,
+    this.demoEnabled = true,
+    this.onLimitsOn,
+    this.onFilters,
+    this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final l = AppLocalizations.of(context)!;
+    final api = boAdminApi(context);
+    final ready = state == _LimitView.ready;
+
+    Widget note(String text, {Widget? action}) => Padding(
+          key: ValueKey(text),
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Row(children: [
+            Expanded(child: Text(text, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant))),
+            ?action,
+          ]),
+        );
+
+    Future<List<BoNamedItem>> search(String kind, String q) async =>
+        api == null ? const <BoNamedItem>[] : api.adminSearchTaxonomy(kind, q);
+
+    Widget picker(String label, String hint, String kind, List<BoNamedItem> items,
+            BoContentFilters Function(List<BoNamedItem>) apply) =>
+        BoNamedItemPicker(
+          label: label,
+          hint: hint,
+          selected: items,
+          enabled: limitsEnabled,
+          search: (q) => search(kind, q),
+          onChanged: (v) => onFilters?.call(apply(v)),
+        );
+
+    final Widget body = switch (state) {
+      _LimitView.ready when limitsOn => Column(
+          key: const ValueKey('limits'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(l.boUserLimitHowTo, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+            ),
+            picker(l.boUserLimitOnlyTags, l.boUserLimitSearchTags, 'tags', filters.includeTags,
+                (v) => filters.copyWith(includeTags: v)),
+            picker(l.boUserLimitHideTags, l.boUserLimitSearchTags, 'tags', filters.excludeTags,
+                (v) => filters.copyWith(excludeTags: v)),
+            picker(l.boUserLimitOnlyGenres, l.boUserLimitSearchGenres, 'genres', filters.includeGenres,
+                (v) => filters.copyWith(includeGenres: v)),
+            picker(l.boUserLimitHideGenres, l.boUserLimitSearchGenres, 'genres', filters.excludeGenres,
+                (v) => filters.copyWith(excludeGenres: v)),
+            // A server from before 2.9 has no such setting.
+            if (filters.seeOwnRequestedBooks != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: CheckboxListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  value: filters.seeOwnRequestedBooks,
+                  title: Text(l.boUserLimitSeeRequested),
+                  subtitle: Text(l.boUserLimitSeeRequestedSubtitle),
+                  onChanged: limitsEnabled
+                      ? (v) => onFilters?.call(filters.copyWith(seeOwnRequestedBooks: v == true))
+                      : null,
+                ),
+              ),
+          ],
+        ),
+      _LimitView.ready => note(l.boUserLimitOff),
+      _LimitView.admin => note(l.boUserLimitAdmin),
+      _LimitView.afterCreate => note(l.boUserLimitAfterCreate),
+      _LimitView.failed => note(
+          l.boUserLimitLoadFailed,
+          action: TextButton(onPressed: onRetry, child: Text(l.retry)),
+        ),
+      _LimitView.loading || _LimitView.unsupported => const SizedBox(key: ValueKey('none'), width: double.infinity),
+    };
+
+    return BoSection(title: l.boUserRestrictions, children: [
+      if (state != _LimitView.unsupported) ...[
+        SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+          title: Text(l.boUserLimitBooks),
+          subtitle: Text(l.boUserLimitBooksSubtitle),
+          value: ready && limitsOn,
+          onChanged: ready && limitsEnabled ? onLimitsOn : null,
+        ),
+        AnimatedSize(
+          duration: paced(const Duration(milliseconds: 220)),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: AnimatedSwitcher(
+            duration: paced(const Duration(milliseconds: 200)),
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.topCenter,
+              children: [...previous, ?current],
+            ),
+            child: body,
+          ),
+        ),
+        const Divider(height: 8),
+      ],
+      CheckboxListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+        value: demo,
+        title: Text(l.boUserDemo),
+        subtitle: Text(l.boUserDemoSubtitle),
+        onChanged: demoEnabled ? (v) => onDemo(v == true) : null,
+      ),
+    ]);
+  }
+}
+
 class _BookOrbitNewUserScreen extends StatefulWidget {
   const _BookOrbitNewUserScreen();
 
@@ -775,6 +1029,7 @@ class _BookOrbitNewUserScreenState extends State<_BookOrbitNewUserScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   Set<String> _permissions = {...boStandardPermissions};
+  Set<String> _unknownPermissions = boPermissionFeatures.keys.toSet();
   Set<int> _libraries = {};
   List<BoLibrary> _allLibraries = const [];
   bool _saving = false;
@@ -800,6 +1055,8 @@ class _BookOrbitNewUserScreenState extends State<_BookOrbitNewUserScreen> {
     final api = boAdminApi(context);
     if (api == null) return;
     try {
+      final unknown = await api.adminUnknownPermissions();
+      if (mounted) setState(() => _unknownPermissions = unknown);
       final libs = await api.adminLibraries();
       List<int> defaults;
       try {
@@ -893,7 +1150,11 @@ class _BookOrbitNewUserScreenState extends State<_BookOrbitNewUserScreen> {
                   const SizedBox(height: 4),
                 ]),
                 BoSection(title: l.boUserPermissions, children: [
-                  BoPermissionPicker(selected: _permissions, onChanged: (p) => setState(() => _permissions = p)),
+                  BoPermissionPicker(
+                    selected: _permissions,
+                    without: _unknownPermissions,
+                    onChanged: (p) => setState(() => _permissions = p),
+                  ),
                 ]),
                 if (_allLibraries.isNotEmpty)
                   BoSection(title: l.boUserLibraries, hint: l.boUserLibrariesHint, children: [
@@ -903,6 +1164,14 @@ class _BookOrbitNewUserScreenState extends State<_BookOrbitNewUserScreen> {
                       onChanged: (s) => setState(() => _libraries = s),
                     ),
                   ]),
+                _RestrictionsSection(
+                  state: _LimitView.afterCreate,
+                  demo: _permissions.any(boRestrictionPermissions.contains),
+                  onDemo: (on) => setState(() {
+                    _permissions =
+                        on ? {..._permissions, ...boRestrictionPermissions} : _permissions.difference(boRestrictionPermissions);
+                  }),
+                ),
               ],
             ),
           ),
