@@ -141,6 +141,7 @@ class BackupService {
       'coverSeedColor': await PlayerSettings.getCoverSeedColor(),
       'speedPresets': await PlayerSettings.getSpeedPresets(),
       'cardBackground': await PlayerSettings.getCardBackgroundRaw(),
+      'cardMotion': await PlayerSettings.getCardMotionRaw(),
       'lockSeekBar': await PlayerSettings.getLockSeekBar(),
       'mediaControlsSpeedBookmark': await PlayerSettings.getMediaControlsSpeedBookmark(),
       'progressTextScale': await PlayerSettings.getProgressTextScale(),
@@ -458,6 +459,9 @@ class BackupService {
       'username': await ScopedPrefs.getString('settingsSyncUser'),
       'headers': await ScopedPrefs.getString('settingsSyncHeaders'),
       'enabled': await ScopedPrefs.getBool('settingsSyncEnabled'),
+      // Where the settings are kept: a WebDAV folder, or the Absorb companion
+      // on the server's own address.
+      'target': await ScopedPrefs.getString('settingsSyncTarget'),
       'includeRmab': await ScopedPrefs.getBool('settingsSyncIncludeRmab'),
       if (includeAccounts)
         'password': await ScopedPrefs.getString('settingsSyncPass'),
@@ -759,6 +763,7 @@ class BackupService {
       await PlayerSettings.setSpeedPresets((s['speedPresets'] as List).map((e) => (e as num).toDouble()).toList());
     }
     if (s['cardBackground'] != null) await PlayerSettings.setCardBackground(s['cardBackground'] as String);
+    if (s['cardMotion'] is String) await PlayerSettings.setCardMotion(s['cardMotion'] as String);
     if (s['lockSeekBar'] != null) await PlayerSettings.setLockSeekBar(s['lockSeekBar'] as bool);
     if (s['mediaControlsSpeedBookmark'] != null) await PlayerSettings.setMediaControlsSpeedBookmark(s['mediaControlsSpeedBookmark'] as bool);
     if (s['progressTextScale'] != null) await PlayerSettings.setProgressTextScale((s['progressTextScale'] as num).toDouble());
@@ -948,10 +953,17 @@ class BackupService {
           settingsSync['includeRmab'] as bool,
         );
       }
+      final target = settingsSync['target'];
+      final onCompanion = target == 'companion';
+      if (target == 'companion' || target == 'webdav') {
+        await ScopedPrefs.setString('settingsSyncTarget', target as String);
+      }
+      // The companion goes by the server sign-in, so it has no password of
+      // its own to be missing.
       final wantEnabled = settingsSync['enabled'] == true;
       await ScopedPrefs.setBool(
         'settingsSyncEnabled',
-        wantEnabled && password != null && password.isNotEmpty,
+        wantEnabled && (onCompanion || (password != null && password.isNotEmpty)),
       );
       // This device has just taken on another's settings wholesale, so clear
       // the sync bookkeeping: leaving the donor's "last seen" timestamp behind

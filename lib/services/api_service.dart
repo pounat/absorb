@@ -24,6 +24,7 @@ import 'bookorbit_api_keys.dart';
 import 'bookorbit_email.dart';
 import 'bookorbit_match.dart';
 import 'bookorbit_mapper.dart';
+import 'companion_service.dart';
 import 'media_overlay.dart';
 import 'narration_service.dart';
 import 'narrated_books.dart';
@@ -49,6 +50,7 @@ import 'year_review.dart';
 
 part 'audnext_api_service.dart';
 part 'bookorbit_api_service.dart';
+part 'bookorbit_podcast_api.dart';
 part 'bookorbit_admin_api.dart';
 part 'bookorbit_api_key_api.dart';
 part 'bookorbit_email_api.dart';
@@ -173,6 +175,60 @@ class PasswordChangeResult {
   final String? message;
 
   const PasswordChangeResult(this.status, {this.message});
+}
+
+enum YearBookGoalStatus { ok, unsupported, invalid, offline, timeout, refused, serverError }
+
+/// The account's books-a-year goal as the server holds it.
+class YearBookGoalResult {
+  /// The range BookOrbit's own goal editor accepts.
+  static const min = 1;
+  static const max = 999;
+
+  static bool isValid(int books) => books >= min && books <= max;
+
+  static final _saved = StreamController<int?>.broadcast();
+
+  /// The goal each time a change is saved on the server, null when cleared,
+  /// so stats already on screen follow without fetching again.
+  static Stream<int?> get saved => _saved.stream;
+
+  final YearBookGoalStatus status;
+
+  /// The goal the server holds after the call, null when none is set.
+  /// Only meaningful when [ok].
+  final int? books;
+
+  /// The server's own reason for turning a change down, when it gave one.
+  final String? message;
+
+  const YearBookGoalResult(this.status, {this.books, this.message});
+
+  bool get ok => status == YearBookGoalStatus.ok;
+}
+
+/// How the server files titles and series names: [library] skips a leading
+/// article, [original] takes them as written.
+enum TitleOrderMode { library, original }
+
+enum TitleOrderStatus { ok, unsupported, offline, timeout, refused, serverError }
+
+/// The account's title order as the server holds it.
+class TitleOrderResult {
+  static final _saved = StreamController<TitleOrderMode>.broadcast();
+
+  /// The order each time a change is saved, so lists sorted by title reload.
+  static Stream<TitleOrderMode> get saved => _saved.stream;
+
+  final TitleOrderStatus status;
+
+  /// Only meaningful when [ok].
+  final TitleOrderMode? mode;
+  final String? message;
+
+  const TitleOrderResult(this.status, {this.mode, this.message});
+
+  bool get ok => status == TitleOrderStatus.ok;
 }
 
 class ApiService {
@@ -366,6 +422,7 @@ class ApiService {
     Future<AuthTokens?> Function()? loadPersistedTokens,
     VoidCallback? onAuthExpired,
     ServerBackend? backend,
+    String? mainServerUrl,
   }) {
     if ((backend ?? ServerBackend.active).isAudnext) {
       return AudnextApiService.forLogin(baseUrl, token, customHeaders, onAuthExpired);
@@ -373,6 +430,7 @@ class ApiService {
     if ((backend ?? ServerBackend.active).isBookOrbit) {
       return BookOrbitApiService(
         baseUrl: baseUrl,
+        mainServerUrl: mainServerUrl,
         token: token,
         refreshToken: refreshToken,
         isLegacyToken: isLegacyToken,
@@ -480,6 +538,18 @@ class ApiService {
   /// A private note on a book, or null to remove it. Only BookOrbit has this.
   Future<bool> setPersonalNote(String itemId, String? note) async => false;
 
+  /// Whether the server keeps your own stars for [itemId].
+  bool keepsPersonalRating(String itemId) => false;
+
+  /// Your own stars for a book, kept by the server itself, with the book's
+  /// title and author. Null when it could not be read or the server keeps
+  /// none (only BookOrbit does, in half stars).
+  Future<({double? stars, String title, String author})?> personalRating(String itemId) async => null;
+
+  /// Gives a book your own stars on the server, or takes them away with
+  /// null. False when the server would not save it.
+  Future<bool> setPersonalRating(String itemId, double? stars) async => false;
+
   /// The metadata providers the server has turned on, as {key, label}, when
   /// it can say. Null means the app's own list applies.
   Future<List<Map<String, String>>?> bookMatchProviders() async => null;
@@ -527,6 +597,9 @@ class ApiService {
   /// id for accounts allowed to use it. Its items are dock files, not books:
   /// they can be edited, filed into a real library or removed, not played.
   static const bookDockLibraryId = 'book-dock';
+
+  /// The podcasts an Absorb companion keeps for a BookOrbit server.
+  static const companionPodcastLibraryId = 'companion-podcasts';
   static bool isBookDockItem(String itemId) => itemId.startsWith('dock-');
 
   /// The library folders a dock file can be filed into; empty when this
@@ -592,6 +665,19 @@ class ApiService {
   /// BookOrbit's own account switch, so it reads the same everywhere.
   Future<bool?> achievementsEnabled() async => null;
   Future<bool> setAchievementsEnabled(bool enabled) async => false;
+
+  /// The account's books-a-year goal. Only BookOrbit keeps one.
+  Future<YearBookGoalResult> yearBookGoal() async => const YearBookGoalResult(YearBookGoalStatus.unsupported);
+
+  /// Sets the books-a-year goal, or clears it when [books] is null.
+  Future<YearBookGoalResult> setYearBookGoal(int? books) async =>
+      const YearBookGoalResult(YearBookGoalStatus.unsupported);
+
+  /// Whether the server keeps a title order for the account. Only BookOrbit does.
+  Future<bool> titleOrderOffered() async => false;
+  Future<TitleOrderResult> titleOrder() async => const TitleOrderResult(TitleOrderStatus.unsupported);
+  Future<TitleOrderResult> setTitleOrder(TitleOrderMode mode) async =>
+      const TitleOrderResult(TitleOrderStatus.unsupported);
 
   /// The account's achievements. Only BookOrbit has them.
   Future<AchievementCatalogue?> achievements({bool fresh = false}) async => null;
@@ -1546,6 +1632,15 @@ class ApiService {
     final data = await getLibraryItems(libraryId, filter: 'issues', limit: 1);
     return data?['total'] as int? ?? 0;
   }
+
+  /// An episode's own picture, when the server keeps one apart from its
+  /// show's cover.
+  String? episodeCoverUrl(String showId, String episodeId) => null;
+
+  /// The episode's own picture when it has one, else its show's cover.
+  String coverForEpisode(String showId, String? episodeId, {int? width = 400}) =>
+      (episodeId == null || episodeId.isEmpty ? null : episodeCoverUrl(showId, episodeId)) ??
+      getCoverUrl(showId, width: width);
 
   /// Build a cover image URL for a library item.
   /// [coverSlot] picks BookOrbit's 'audio' (square) or 'ebook' (portrait)
@@ -2945,6 +3040,14 @@ class ApiService {
   /// Start a finished book over as a re-read, on a server that keeps a
   /// re-reading status of its own. False when it has none or did not take it.
   Future<bool> startReread(String itemId) async => false;
+
+  /// Whether a read can be merged with the one before it, on a server that
+  /// keeps a book's reads apart.
+  Future<bool> canMergeReads() async => false;
+
+  /// Makes a read and the one before it a single read. False when the server
+  /// has no such thing or did not take it.
+  Future<bool> mergeReadWithPrevious(String itemId, int attemptId, int previousAttemptId) async => false;
 
   /// Update media progress directly (for offline sync).
   /// PATCH /api/me/progress/:id

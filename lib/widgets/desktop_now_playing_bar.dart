@@ -13,6 +13,7 @@ import '../services/audio_player_service.dart';
 import '../services/jump_undo.dart';
 import '../services/sleep_timer_service.dart';
 import '../services/window_backdrop.dart';
+import '../utils/episode_key.dart';
 import '../utils/local_path.dart';
 import 'adaptive_modal.dart';
 import 'card_buttons.dart' show SimpleBookmarkSheet, sleepTimerIcon, sleepTimerRunningLabel;
@@ -426,7 +427,8 @@ class _DesktopNowPlayingBarState extends State<DesktopNowPlayingBar> {
 
   String? _coverUrl() {
     final itemId = widget.player.currentItemId;
-    final providerUrl = widget.library.getCoverUrl(itemId, width: 160);
+    final providerUrl = widget.library.getCoverUrl(
+        itemId == null ? null : episodeKeyFor(itemId, widget.player.currentEpisodeId), width: 160);
     if (providerUrl != null && providerUrl.isNotEmpty) return providerUrl;
     final playerUrl = widget.player.currentCoverUrl;
     return playerUrl == null || playerUrl.isEmpty ? null : playerUrl;

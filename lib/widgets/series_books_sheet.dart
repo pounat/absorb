@@ -31,6 +31,8 @@ import 'episode_list_sheet.dart';
 import 'stackable_sheet.dart';
 import 'book_details_card.dart';
 import 'tonal_book_theme.dart';
+import '../services/companion_series.dart';
+import '../services/companion_service.dart';
 import '../services/upcoming_releases_service.dart';
 import 'audible_series_sheet.dart';
 import 'action_pill.dart';
@@ -182,6 +184,9 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     });
   }
   bool _scanExcluded = false;
+  // When the server scans, leaving a series out is an admin's choice.
+  bool _scanCanChange = false;
+  CompanionSession? _scanServer;
   bool _collapseSeries = false;
   final Set<String> _expandedSubSeries = {};
 
@@ -227,11 +232,7 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
     _fetchFromApi();
     _loadAutoDownloadState();
     final sid = widget.seriesId;
-    if (sid != null && sid.isNotEmpty) {
-      UpcomingReleasesService.isNeverScan(sid).then((v) {
-        if (mounted && v != _scanExcluded) setState(() => _scanExcluded = v);
-      });
-    }
+    if (sid != null && sid.isNotEmpty) _loadScanChoice(sid);
     PlayerSettings.getSheetGridView().then((v) {
       if (mounted && v != _gridView) setState(() => _gridView = v);
     });
@@ -1365,19 +1366,32 @@ class _SeriesBooksSheetState extends State<SeriesBooksSheet> {
                       if (confirmed == true) _markAllFinished();
                     }
                   }),
-                if (!audnext && !AppPlatform.lacksPhonePlugins && hasSeriesId)
+                if (!audnext && hasSeriesId && _scanCanChange &&
+                    (_scanServer != null || !AppPlatform.lacksPhonePlugins))
                   ActionPillData(
                     icon: _scanExcluded ? Icons.visibility_rounded : Icons.visibility_off_rounded,
                     id: 'scan',
                     label: _scanExcluded ? l.seriesIncludeInScan : l.seriesExcludeFromScan,
                     onTap: () async {
                       final next = !_scanExcluded;
-                      await UpcomingReleasesService.setNeverScan(widget.seriesId!, next);
-                      if (mounted) setState(() => _scanExcluded = next);
+                      final saved = await UpcomingReleasesService.setNeverScanFor(
+                          _scanServer, widget.libraryId, widget.seriesId!, next);
+                      if (mounted && saved) setState(() => _scanExcluded = next);
                     }),
                 ActionPillData(icon: Icons.search_rounded, id: 'missing', label: l.seriesBooksFindMissingTitle,
                   onTap: _findOnAudible),
     ];
+  }
+
+  Future<void> _loadScanChoice(String seriesId) async {
+    final server = await CompanionSeries.session(context.read<AuthProvider>());
+    final choice = await UpcomingReleasesService.neverScanFor(server, widget.libraryId, seriesId);
+    if (!mounted) return;
+    setState(() {
+      _scanServer = server;
+      _scanExcluded = choice.excluded;
+      _scanCanChange = choice.canChange;
+    });
   }
 
   Future<void> _downloadAll() async {

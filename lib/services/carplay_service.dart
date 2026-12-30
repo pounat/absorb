@@ -694,7 +694,10 @@ class CarPlayService {
         ? Uri.file(overrideFile).toString()
         : (entryUrl != null && entryUrl.startsWith('file://'))
             ? entryUrl
-            : api?.getCoverUrl(coverItemId, updatedAt: ts);
+            : (entry.showId != null && entry.episodeId != null
+                    ? api?.episodeCoverUrl(entry.showId!, entry.episodeId!)
+                    : null) ??
+                api?.getCoverUrl(coverItemId, updatedAt: ts);
     final coverUrl = safeCarPlayImageUrl(rawCoverUrl);
 
     final isPodcastShow = entry.mediaType == 'podcast' &&

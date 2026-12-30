@@ -181,3 +181,32 @@ class ServerNotification {
     );
   }
 }
+
+/// The book a "requested book is available" notification is about, when
+/// BookOrbit named one.
+String? _arrivedBook(ServerNotification n) {
+  if (n.type != 'book_request_available') return null;
+  final id = n.meta['bookId'];
+  if (id is num) return '${id.toInt()}';
+  final link = n.link;
+  return link != null && link.kind == NotificationLinkKind.book ? link.bookId : null;
+}
+
+/// A book asked for as both ebook and audiobook is two requests on BookOrbit,
+/// and each says the book is available. The last one for each book stays.
+List<ServerNotification> withoutRepeatedArrivals(List<ServerNotification> items) {
+  final last = <String, int>{};
+  for (var i = 0; i < items.length; i++) {
+    final book = _arrivedBook(items[i]);
+    if (book != null) last[book] = i;
+  }
+  bool repeated(int i) {
+    final book = _arrivedBook(items[i]);
+    return book != null && last[book] != i;
+  }
+
+  return [
+    for (var i = 0; i < items.length; i++)
+      if (!repeated(i)) items[i],
+  ];
+}

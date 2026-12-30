@@ -3271,7 +3271,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
         automatic: true,
         title: ep?['title'] as String? ?? 'Episode',
         author: metadata['title'] as String? ?? '',
-        coverUrl: getCoverUrl(podcastId),
+        coverUrl: getCoverUrl(key),
         episodeId: epId,
         libraryId: cached?['libraryId'] as String? ?? _selectedLibraryId,
       );
@@ -4029,7 +4029,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
         automatic: true,
         title: title,
         author: author,
-        coverUrl: getCoverUrl(libraryItemId),
+        coverUrl: getCoverUrl(key),
         episodeId: episodeId,
         libraryId: libraryItem['libraryId'] as String? ?? _selectedLibraryId,
         shouldStart: () => !isStale(),
@@ -4234,7 +4234,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
         automatic: true,
         title: curEp['title'] as String? ?? 'Episode',
         author: metadata['title'] as String? ?? '',
-        coverUrl: getCoverUrl(showId),
+        coverUrl: getCoverUrl(compoundKey),
         episodeId: episodeId,
         libraryId: libraryId,
       );
@@ -4264,7 +4264,7 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
         automatic: true,
         title: ep['title'] as String? ?? 'Episode',
         author: metadata['title'] as String? ?? '',
-        coverUrl: getCoverUrl(showId),
+        coverUrl: getCoverUrl(key),
         episodeId: epId,
         libraryId: libraryId,
       );

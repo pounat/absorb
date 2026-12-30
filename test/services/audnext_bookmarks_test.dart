@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:absorb/services/api_service.dart';
 import 'package:absorb/services/audnext/bookmarks.dart';
 import 'package:absorb/services/audnext/client.dart';
 import 'package:absorb/services/audnext/mapper.dart';
+import 'package:absorb/services/bookmark_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,6 +17,12 @@ const edition = {
     {'track_id': 'b', 'offset_ms': 5000},
   ],
 };
+
+class _Api extends Fake implements AudnextApiService {
+  @override
+  final AudnextBookmarks bookmarks;
+  _Api(this.bookmarks);
+}
 
 class _Site extends Fake implements AudnextClient {
   final notes = <String, Json>{};
@@ -92,6 +100,25 @@ void main() {
     api = _Site();
     bookmarks = AudnextBookmarks(api, (_) async => edition);
   });
+
+  test(
+    'shared sync fetches Audnext notes even with an empty ABS list',
+    () async {
+      await add('a');
+      await add('b');
+      final service = BookmarkService();
+      await service.syncBookmarks(
+        'book',
+        _Api(bookmarks),
+        preloadedServerBookmarks: const [],
+      );
+      final synced = await service.getBookmarks('book');
+      expect(
+        synced.map((b) => b.title),
+        unorderedEquals(['Title a', 'Title b']),
+      );
+    },
+  );
 
   test(
     'same-time notes keep separate ids and moves patch the original',

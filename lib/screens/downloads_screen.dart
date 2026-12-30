@@ -355,7 +355,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       itemId: itemId,
       title: title,
       author: info.author ?? '',
-      coverUrl: api.getCoverUrl(itemId),
+      coverUrl: api.coverForEpisode(itemId, episodeId),
       totalDuration: duration,
       chapters: isEpisode ? const [] : chapters,
       episodeId: episodeId,

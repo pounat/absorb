@@ -819,11 +819,11 @@ class _CardBookmarkButtonInlineState extends State<CardBookmarkButtonInline> {
     _loadCount();
     // Then sync with server and update. The player's api is null when no book
     // is loaded (browsing a not-playing book), so fall back to the signed-in
-    // one - server bookmarks should appear either way. Episode bookmarks never
-    // go to the server, so there is nothing to wait for.
-    if (widget.episodeId != null) return;
+    // one - server bookmarks should appear either way. Episode bookmarks only
+    // reach a server on BookOrbit, where the companion keeps them.
     final api = AudioPlayerService().currentApi ??
         (mounted ? context.read<AuthProvider>().apiService : null);
+    if (widget.episodeId != null && api?.isBookOrbit != true) return;
     if (api != null) {
       await BookmarkService().syncBookmarks(widget._key, api);
       _loadCount();
@@ -894,7 +894,7 @@ class _CardBookmarkButtonInlineState extends State<CardBookmarkButtonInline> {
       final e = (m['end'] as num?)?.toDouble() ?? 0;
       if (pos >= s && pos < e) { chTitle = m['title'] as String?; break; }
     }
-    await BookmarkService().addBookmark(itemId: widget._key, positionSeconds: pos, title: chTitle ?? l.bookmark, api: AudioPlayerService().currentApi);
+    await BookmarkService().addBookmark(itemId: widget._key, positionSeconds: pos, title: chTitle ?? l.bookmark, api: AudioPlayerService().currentApi ?? (mounted ? context.read<AuthProvider>().apiService : null));
     _loadCount();
     if (ctx.mounted) {
       showOverlayToast(ctx, l.bookmarkAdded,
@@ -1226,9 +1226,10 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
     // background and refresh with whatever it pulled in. The player's api is
     // null when this book isn't loaded - fall back to the signed-in one.
     await _load();
-    if (widget.episodeId != null) return; // episode bookmarks stay local
     final api = AudioPlayerService().currentApi ??
         (mounted ? context.read<AuthProvider>().apiService : null);
+    // Episode bookmarks only reach a server on BookOrbit's companion.
+    if (widget.episodeId != null && api?.isBookOrbit != true) return;
     if (api != null) {
       try {
         await BookmarkService()
@@ -1614,7 +1615,7 @@ class _SimpleBookmarkSheetState extends State<SimpleBookmarkSheet> {
     ));
     if (result != null && result['title']!.isNotEmpty) {
       final note = result['note']?.isNotEmpty == true ? result['note'] : null;
-      await BookmarkService().addBookmark(itemId: widget._key, positionSeconds: pos, title: result['title']!, note: note, api: AudioPlayerService().currentApi);
+      await BookmarkService().addBookmark(itemId: widget._key, positionSeconds: pos, title: result['title']!, note: note, api: AudioPlayerService().currentApi ?? (mounted ? context.read<AuthProvider>().apiService : null));
       _load();
     }
   }

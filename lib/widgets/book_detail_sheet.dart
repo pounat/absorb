@@ -69,6 +69,13 @@ import 'absorbing_shared.dart';
 import 'action_pill.dart';
 import 'grow_in.dart';
 import 'html_description.dart';
+import 'companion_rating_section.dart';
+import '../services/companion_ratings.dart';
+import '../services/companion_notes.dart';
+import '../services/companion_reading.dart';
+import '../services/companion_service.dart';
+import 'recommend_sheet.dart';
+import 'listen_from_spot.dart';
 import 'metadata_lookup_sheet.dart';
 import 'playlist_picker_sheet.dart';
 import 'collection_picker_sheet.dart';
@@ -289,6 +296,15 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
   Map<String, dynamic>? _item;
   Map<String, dynamic>? _rating;
   String? _asin;
+  // What people on this server gave the book, when it has an Absorb
+  // companion with ratings on, and on BookOrbit your own stars.
+  late final BookRatingsModel _serverRatings = BookRatingsModel(widget.itemId);
+  bool _canRecommend = false;
+  // Your own note on this book, kept by the companion on a server with no
+  // place for one. Null when there is no companion to keep it.
+  String? _companionNote;
+  // Other people on the server who share what they read and are on this book.
+  List<BookReader> _alsoReading = const [];
   // BookOrbit only: its "more like this" picks for the book.
   List<Map<String, dynamic>> _similar = const [];
   bool _similarLoaded = false;
@@ -532,6 +548,8 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     _loadItem();
     _loadBookmarks();
     _warmStats();
+    unawaited(_serverRatings.load(context.read<AuthProvider>()));
+    unawaited(_loadCompanionExtras());
     PlayerSettings.getSyncReadingListening().then((on) {
       if (mounted && on != _autoSync) setState(() => _autoSync = on);
     });
@@ -561,6 +579,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     _dockPoll?.cancel();
     _preview?.removeListener(_onPreviewChanged);
     _preview?.dispose();
+    _serverRatings.dispose();
     super.dispose();
   }
 
@@ -1236,7 +1255,33 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           ),
         )
       else
-        const SizedBox(height: 20),
+        // The server's own rating takes this spot when there is one, so the
+        // page does not shift when it arrives.
+        ListenableBuilder(
+          listenable: _serverRatings,
+          builder: (_, __) => SizedBox(height: _serverRatings.hasAny && !lib.isOffline ? 0 : 20),
+        ),
+      if (!lib.isOffline)
+        ListenableBuilder(
+          listenable: _serverRatings,
+          builder: (_, __) => !_serverRatings.hasAny
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: EdgeInsets.only(
+                      top: providerBadges.isNotEmpty ||
+                              (_rating != null && (_rating!['rating'] as num).toDouble() > 0)
+                          ? 6
+                          : 0),
+                  child: Center(
+                    child: CompanionRatingPill(
+                      model: _serverRatings,
+                      accent: accent,
+                      onTap: () => showBookRatings(context,
+                          model: _serverRatings, title: title, author: authorName, accent: accent),
+                    ),
+                  ),
+                ),
+        ),
       const SizedBox(height: 12),
     ];
     final play = <Widget>[
@@ -1735,7 +1780,18 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
           style: tt.bodySmall?.copyWith(color: fadedInk(context, 0.7), height: 1.5),
           linkColor: accent,
         )],
-      if (bookOrbitOnline) ...[
+      if (!lib.isOffline)
+        CompanionRatingSection(
+          model: _serverRatings,
+          title: title,
+          author: authorName,
+          accent: accent,
+        ),
+      if (_alsoReading.isNotEmpty && !lib.isOffline) ...[
+        const SizedBox(height: 16),
+        _alsoReadingBlock(cs, tt),
+      ],
+      if (bookOrbitOnline || (_companionNote != null && !lib.isOffline)) ...[
         const SizedBox(height: 16),
         _personalNoteBlock(cs, tt, auth),
       ],
@@ -2060,9 +2116,28 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     }
   }
 
+  Future<void> _loadCompanionExtras() async {
+    final auth = context.read<AuthProvider>();
+    final found = await CompanionService.instance.session(auth);
+    if (found == null || !mounted) return;
+    if (found.info.hasRecommendations) setState(() => _canRecommend = true);
+    if (found.info.hasReading) {
+      unawaited(CompanionReading.onBook(found, widget.itemId).then((people) {
+        final others = [for (final p in people ?? const <BookReader>[]) if (!p.me) p];
+        if (mounted && others.isNotEmpty) setState(() => _alsoReading = others);
+      }));
+    }
+    // BookOrbit keeps a note of its own with the book.
+    if (auth.isBookOrbit || !found.info.hasNotes) return;
+    final note = await CompanionNotes.forBook(found, widget.itemId);
+    if (note != null && mounted) setState(() => _companionNote = note);
+  }
+
   Widget _personalNoteBlock(ColorScheme cs, TextTheme tt, AuthProvider auth) {
     final l = AppLocalizations.of(context)!;
-    final note = ((_item?['bookOrbit'] as Map?)?['personalNote'] as String?)?.trim() ?? '';
+    final note = auth.isBookOrbit
+        ? ((_item?['bookOrbit'] as Map?)?['personalNote'] as String?)?.trim() ?? ''
+        : _companionNote ?? '';
     if (note.isEmpty) {
       return Align(
         alignment: Alignment.centerLeft,
@@ -2088,6 +2163,75 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     );
   }
 
+  Widget _alsoReadingBlock(ColorScheme cs, TextTheme tt) {
+    final l = AppLocalizations.of(context)!;
+    final muted = cs.onSurfaceVariant;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(l.readingAlsoOnBook, style: tt.titleSmall?.copyWith(color: muted, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 6),
+      Container(
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+        decoration: BoxDecoration(
+          color: cs.onSurface.withValues(alpha: 0.04),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: cs.onSurface.withValues(alpha: 0.06)),
+        ),
+        child: Column(children: [
+          for (final p in _alsoReading)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(p.name.isEmpty ? l.unknown : p.name,
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: tt.bodyMedium),
+                    if (!p.finished && p.chapter.isNotEmpty)
+                      Text(p.chapter,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tt.bodySmall?.copyWith(color: muted)),
+                  ]),
+                ),
+                Text(
+                  p.finished ? l.finished : '${(p.progress * 100).round()}%',
+                  style: tt.bodySmall?.copyWith(
+                    color: muted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                if (!p.finished && p.position != null)
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.headphones_rounded, size: 20),
+                    color: muted,
+                    tooltip: l.readingListenFromHere,
+                    onPressed: () => listenFromSpot(
+                      context,
+                      itemId: widget.itemId,
+                      who: p.name.isEmpty ? l.unknown : p.name,
+                      position: p.position!,
+                      chapter: p.chapter,
+                    ),
+                  ),
+              ]),
+            ),
+        ]),
+      ),
+    ]);
+  }
+
+  Future<void> _saveCompanionNote(AuthProvider auth, String text) async {
+    final l = AppLocalizations.of(context)!;
+    final session = await CompanionNotes.session(auth);
+    final kept = session == null ? null : await CompanionNotes.save(session, widget.itemId, text);
+    if (!mounted) return;
+    if (kept == null) {
+      showOverlayToast(context, l.failedToUpdateCheckConnection, icon: Icons.error_outline_rounded);
+      return;
+    }
+    setState(() => _companionNote = kept);
+  }
+
   Future<void> _editPersonalNote(AuthProvider auth, String current) async {
     final l = AppLocalizations.of(context)!;
     final result = await showDialog<String>(
@@ -2096,6 +2240,7 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
     );
     final api = auth.apiService;
     if (result == null || result.trim() == current || api == null || !mounted) return;
+    if (!auth.isBookOrbit) return _saveCompanionNote(auth, result);
     final ok = await api.setPersonalNote(widget.itemId, result);
     if (!mounted) return;
     if (!ok) {
@@ -2390,6 +2535,10 @@ class _BookDetailSheetContentState extends State<_BookDetailSheetContent> {
             boSendableFiles(_item).isNotEmpty) {
           add(Icons.send_to_mobile_rounded, l.sendToEreader,
               () => showBookOrbitSendSheet(context, item: _item!, title: title));
+        }
+        if (_canRecommend && !lib.isOffline) {
+          add(Icons.recommend_rounded, l.recommendBook,
+              () => showRecommendSheet(context, itemId: widget.itemId, title: title, author: authorName));
         }
         final listened = !isEbookOnly && (progress > 0 || isFinished);
         final read = lib.getEbookProgress(widget.itemId) > 0 || (isEbookOnly && (progress > 0 || isFinished));

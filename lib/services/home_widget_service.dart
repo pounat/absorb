@@ -167,6 +167,7 @@ class HomeWidgetService {
     }
   }
   StreamSubscription? _clickSub;
+  StreamSubscription<int?>? _serverGoalSub;
   String? _groupContainerPath;
 
   static const _widgetChannel = MethodChannel('com.absorb.widget');
@@ -267,6 +268,8 @@ class HomeWidgetService {
     PlayerSettings.settingsChanged.addListener(_onPlayerChanged);
     PlayerSettings.settingsChanged.addListener(_onStatsSettingsChanged);
     PlayerSettings.settingsChanged.addListener(_onWidgetColorsChanged);
+    _serverGoalSub?.cancel();
+    _serverGoalSub = YearBookGoalResult.saved.listen(_onServerYearGoalSaved);
     // The iPhone widgets take the glass look along with the app.
     NativeTabBar.active.addListener(_scheduleUpdate);
 
@@ -466,6 +469,8 @@ class HomeWidgetService {
     SleepTimerService().removeListener(_onSleepChanged);
     PlayerSettings.settingsChanged.removeListener(_onStatsSettingsChanged);
     PlayerSettings.settingsChanged.removeListener(_onWidgetColorsChanged);
+    _serverGoalSub?.cancel();
+    _serverGoalSub = null;
     _booksWait?.cancel();
     _booksSource?.removeListener(_scheduleBooksWrite);
   }
@@ -867,7 +872,7 @@ class HomeWidgetService {
       author: episodeId != null
           ? title
           : metadata['authorName'] as String? ?? '',
-      coverUrl: api.getCoverUrl(itemId),
+      coverUrl: api.coverForEpisode(itemId, episodeId),
       duration: (episode?['duration'] as num?)?.toDouble() ?? duration,
       chapters: episodeId != null
           ? const []
@@ -948,7 +953,7 @@ class HomeWidgetService {
       episodeId: episodeId,
       title: title,
       author: info.author ?? '',
-      coverUrl: api.getCoverUrl(itemId),
+      coverUrl: api.coverForEpisode(itemId, episodeId),
       duration: duration,
       chapters: episodeId != null ? const [] : chapters,
       libraryId: info.libraryId,
@@ -1653,8 +1658,10 @@ class HomeWidgetService {
       _savedGoals = goals;
       changed = true;
     }
-    // Absorb's own book goal, or the yearly goal set on the server.
-    final yearGoal = _localYearGoal > 0 ? _localYearGoal : _serverYearGoal;
+    // Absorb's own book goal, or the yearly goal set on the server. On
+    // BookOrbit the server's goal is the only one.
+    final yearGoal =
+        _localYearGoal > 0 && !ServerBackend.active.isBookOrbit ? _localYearGoal : _serverYearGoal;
     if (yearGoal != _savedYearGoal) {
       await HomeWidget.saveWidgetData<int>('widget_stats_year_goal', yearGoal);
       _savedYearGoal = yearGoal;
@@ -1664,6 +1671,19 @@ class HomeWidgetService {
   }
 
   void _onStatsSettingsChanged() => unawaited(_refreshGoals());
+
+  void _onServerYearGoalSaved(int? books) {
+    _serverYearGoal = books ?? 0;
+    final base = _statsBase;
+    if (base == null) return;
+    unawaited(() async {
+      try {
+        if (await _saveGoals(base.plus(_localAdded))) await _updateStatsWidget();
+      } catch (e) {
+        debugPrint('[StatsWidget] year goal update failed: $e');
+      }
+    }());
+  }
 
   Future<void> _refreshGoals() async {
     final base = _statsBase;

@@ -155,6 +155,10 @@ class AuthProvider extends ChangeNotifier {
   /// Audiobookshelf, whose admins use [isAdmin].
   BookOrbitAdminAccess? get bookOrbitAdmin => isBookOrbit ? BookOrbitAdminAccess.fromUser(_userJson) : null;
 
+  /// Who may add, change and remove podcast shows. On BookOrbit the Absorb
+  /// companion keeps them, and it takes changes from superusers only.
+  bool get canManagePodcasts => isBookOrbit ? bookOrbitAdmin?.isSuperuser == true : isAdmin;
+
   bool get canAccessExplicitContent {
     final perms = _userJson?['permissions'] as Map<String, dynamic>?;
     return perms?['accessExplicitContent'] == true;
@@ -342,6 +346,7 @@ class AuthProvider extends ChangeNotifier {
     final service = ApiService.forSession(
       backend: _backend,
       baseUrl: baseUrl,
+      mainServerUrl: sessionServer,
       token: token,
       refreshToken: refreshToken,
       isLegacyToken: isLegacyToken,
@@ -900,6 +905,11 @@ class AuthProvider extends ChangeNotifier {
           'Password sign-in is turned off on this server. Sign in with a magic link or single sign-on.';
       return false;
     }
+    if (result?['bookOrbitMagicLinkBrowserOnly'] == true) {
+      _errorMessage = l?.authBookOrbitMagicLinkBrowserOnly ??
+          'This server only accepts magic links in a browser. Sign in with your password or an API key instead.';
+      return false;
+    }
     if (result?['bookOrbitDefaultPassword'] == true) {
       _needsNewBookOrbitPassword = true;
       _errorMessage = l?.authBookOrbitDefaultPassword ??
@@ -1308,9 +1318,13 @@ class AuthProvider extends ChangeNotifier {
     return true;
   }
 
+  // Browsers use the page's own address. Audnext sessions are bound to
+  // the HTTPS origin where the site issued their cookies.
+  bool get _canUseLocalServer => !AppPlatform.isWeb && !isAudnext;
+
   /// Load local server settings from PlayerSettings.
   Future<void> _loadLocalServerSettings() async {
-    if (isAudnext || AppPlatform.lacksPhonePlugins) {
+    if (!_canUseLocalServer) {
       _localServerEnabled = false;
       _localServerUrl = '';
       _useLocalServer = false;
@@ -1344,7 +1358,11 @@ class AuthProvider extends ChangeNotifier {
     _useLocalServer = false;
     if (_localServerEnabled && _localServerUrl.isNotEmpty) {
       final connectivity = await Connectivity().checkConnectivity();
-      if (connectivity.contains(ConnectivityResult.wifi)) {
+      // A computer is as likely wired or on a VPN as on WiFi.
+      if (AppPlatform.isDesktop ||
+          connectivity.contains(ConnectivityResult.wifi) ||
+          connectivity.contains(ConnectivityResult.ethernet) ||
+          connectivity.contains(ConnectivityResult.vpn)) {
         final localReachable = await ApiService.pingServer(
           _localServerUrl,
           customHeaders: _customHeaders,
@@ -1441,7 +1459,7 @@ class AuthProvider extends ChangeNotifier {
   /// Check if the configured local server is reachable.
   /// Called on WiFi connectivity changes by LibraryProvider.
   Future<void> checkLocalServer() async {
-    if (AppPlatform.lacksPhonePlugins) return;
+    if (!_canUseLocalServer) return;
     if (!_localServerEnabled || _localServerUrl.isEmpty || _serverUrl == null)
       return;
     final wasLocal = _useLocalServer;
@@ -1500,7 +1518,7 @@ class AuthProvider extends ChangeNotifier {
     required bool enabled,
     required String url,
   }) async {
-    if (isAudnext || AppPlatform.lacksPhonePlugins) return;
+    if (!_canUseLocalServer) return;
     final normalizedUrl = normalizeServerUrl(url);
     _localServerEnabled = enabled;
     _localServerUrl = normalizedUrl;

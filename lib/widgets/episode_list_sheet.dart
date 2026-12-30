@@ -570,7 +570,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
     final episodeId = episode['id'] as String? ?? '';
     final episodeTitle = episode['title'] as String? ?? l.episodeListEpisodeFallback;
     final duration = (episode['duration'] as num?)?.toDouble() ?? 0;
-    final coverUrl = api.getCoverUrl(_itemId);
+    final coverUrl = api.coverForEpisode(_itemId, episodeId);
 
     final chapters = episode['chapters'] as List<dynamic>? ?? [];
 
@@ -633,7 +633,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
     final l = AppLocalizations.of(context)!;
     final episodeId = episode['id'] as String? ?? '';
     final episodeTitle = episode['title'] as String? ?? l.episodeListEpisodeFallback;
-    final coverUrl = api.getCoverUrl(_itemId);
+    final coverUrl = api.coverForEpisode(_itemId, episodeId);
 
     final error = await DownloadService().downloadItem(
       api: api,
@@ -694,7 +694,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
         itemId: key,
         title: ep['title'] as String? ?? episodeFallback,
         author: _title,
-        coverUrl: api.getCoverUrl(_itemId),
+        coverUrl: api.coverForEpisode(_itemId, episodeId),
         episodeId: episodeId,
         libraryId: context.read<LibraryProvider>().selectedLibraryId,
       );
@@ -733,7 +733,7 @@ class _EpisodeListSheetState extends State<EpisodeListSheet> {
 
   void _showPodcastMoreSheet(ColorScheme cs, bool allDownloaded, int downloaded) {
     final l = AppLocalizations.of(context)!;
-    final isAdmin = context.read<AuthProvider>().isAdmin;
+    final isAdmin = context.read<AuthProvider>().canManagePodcasts;
     showAdaptiveActionMenu(
       context: context,
       backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,

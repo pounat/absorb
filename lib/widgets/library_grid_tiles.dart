@@ -20,6 +20,7 @@ import 'book_details_card.dart';
 import 'books_sheet_shared.dart' show coverGridTextScale, coverGridDecodeWidth, coverTileDecodeWidth;
 import 'episode_list_sheet.dart';
 import 'hover_cover_actions.dart';
+import '../services/companion_series.dart';
 import 'library_list_row.dart';
 import '../utils/duration_format.dart';
 import '../services/upcoming_releases_service.dart';
@@ -1264,8 +1265,13 @@ class GridAuthorTile extends StatelessWidget {
 /// in) the Scan Series feature.
 Future<void> showSeriesScanMenu(
     BuildContext context, String seriesId, String seriesName) async {
-  final excluded = await UpcomingReleasesService.isNeverScan(seriesId);
-  if (!context.mounted) return;
+  final libraryId = context.read<LibraryProvider>().selectedLibraryId;
+  // When the server scans, leaving a series out is an admin's choice for
+  // everyone, so nobody else is offered it.
+  final server = await CompanionSeries.session(context.read<AuthProvider>());
+  final choice = await UpcomingReleasesService.neverScanFor(server, libraryId, seriesId);
+  if (!context.mounted || !choice.canChange) return;
+  final excluded = choice.excluded;
   final l = AppLocalizations.of(context)!;
   final cs = Theme.of(context).colorScheme;
   showAppSheet(
@@ -1293,7 +1299,7 @@ Future<void> showSeriesScanMenu(
           dense: true, visualDensity: VisualDensity.compact,
           onTap: () {
             Navigator.pop(ctx);
-            UpcomingReleasesService.setNeverScan(seriesId, !excluded);
+            UpcomingReleasesService.setNeverScanFor(server, libraryId, seriesId, !excluded);
           },
         ),
         const SizedBox(height: 8),

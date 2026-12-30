@@ -552,7 +552,9 @@ class _EpisodeCard extends StatelessWidget {
     final media = item['media'] as Map<String, dynamic>? ?? {};
     final metadata = media['metadata'] as Map<String, dynamic>? ?? {};
     final showTitle = metadata['title'] as String? ?? '';
-    final coverUrl = lib.getCoverUrl(itemId);
+    final recentId = (item['recentEpisode'] as Map<String, dynamic>?)?['id'];
+    final coverUrl = lib.getCoverUrl(
+        itemId.isNotEmpty && recentId is String && recentId.isNotEmpty ? '$itemId-$recentId' : itemId);
     final isSubscribed = lib.isPodcastSubscribed(itemId);
     final coverPicture = coverUrl == null
         ? ColoredBox(color: cs.surfaceContainerHigh)

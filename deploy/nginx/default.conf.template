@@ -49,6 +49,8 @@ server {
         return 308 /absorb/;
     }
 
+    ${ABSORB_COMPANION_RULES}
+
     ${ABSORB_ROOT_RULES}
 
     # The files keep their names between builds, so the browser checks for a

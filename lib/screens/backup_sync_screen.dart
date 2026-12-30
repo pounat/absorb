@@ -2,6 +2,7 @@ import '../utils/app_platform.dart';
 import '../utils/wallpaper_color.dart';
 import '../widgets/expressive.dart';
 import '../widgets/reduce_motion.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -36,6 +37,8 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
   bool _loading = true;
   bool _busy = false;
   bool _syncRmab = false;
+  bool _companion = false;
+  String _target = 'webdav';
   bool _syncLook = true;
   DateTime? _lastSynced;
   String _connectionSummary = '';
@@ -46,17 +49,35 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
   /// banner can say so instead of showing a stale success time.
   String? _lastProblem;
 
+  Timer? _ageTick;
+
   @override
   void initState() {
     super.initState();
     _load();
+    SettingsSyncService.lastSyncChanged.addListener(_onSynced);
     SettingsSyncService.historyChanged.addListener(_loadHistory);
+    // "2m ago" has to keep counting while the page sits open.
+    _ageTick = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && _lastSynced != null) setState(() {});
+    });
   }
 
   @override
   void dispose() {
+    SettingsSyncService.lastSyncChanged.removeListener(_onSynced);
     SettingsSyncService.historyChanged.removeListener(_loadHistory);
+    _ageTick?.cancel();
     super.dispose();
+  }
+
+  Future<void> _onSynced() async {
+    final last = await _sync.getLastSyncTime();
+    if (!mounted || _busy) return;
+    setState(() {
+      _lastSynced = last;
+      _lastProblem = null;
+    });
   }
 
   Future<void> _load() async {
@@ -68,11 +89,15 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
     final last = await _sync.getLastSyncTime();
     final history = await _sync.history();
     final keep = await _sync.getHistoryKeep();
+    final target = await _sync.getTarget();
+    final companion = await _sync.findCompanion() != null;
     if (!mounted) return;
     setState(() {
       _history = history;
       _historyKeep = keep;
       _enabled = enabled;
+      _target = target;
+      _companion = companion;
       _syncRmab = rmab;
       _syncLook = look;
       _lastSynced = last;
@@ -216,9 +241,9 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
       case SyncStatus.noRemote:
         return l.syncSettingsNoRemote;
       case SyncStatus.authFailed:
-        return l.syncSettingsAuthFailed;
+        return r.viaCompanion ? l.syncSettingsCompanionAuthFailed : l.syncSettingsAuthFailed;
       case SyncStatus.notConfigured:
-        return l.syncSettingsNotConfigured;
+        return r.viaCompanion ? l.syncSettingsNoCompanion : l.syncSettingsNotConfigured;
       case SyncStatus.tooLarge:
         return l.syncSettingsTooLarge;
       case SyncStatus.network:
@@ -273,6 +298,32 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
           ? Icons.check_circle_outline_rounded
           : Icons.error_outline_rounded,
     );
+  }
+
+  /// A first switch-on picks the companion when the server has one and no
+  /// WebDAV folder was ever filled in, so sync works with nothing to type.
+  Future<void> _setEnabled(bool v) async {
+    if (v && _companion && !await _sync.hasTarget()) {
+      final url = await _sync.getUrl();
+      if (url == null || url.trim().isEmpty) {
+        await _sync.setTarget('companion');
+        _target = 'companion';
+      }
+    }
+    await _sync.setEnabled(v);
+    if (!mounted) return;
+    setState(() => _enabled = v);
+    if (v) await _firstSync();
+  }
+
+  Future<void> _setTarget(String v) async {
+    await _sync.setTarget(v);
+    if (!mounted) return;
+    setState(() {
+      _target = v;
+      _lastProblem = null;
+    });
+    await _firstSync();
   }
 
   Future<void> _downloadNow() async {
@@ -644,22 +695,42 @@ class _BackupSyncScreenState extends State<BackupSyncScreen> {
                       style: tt.titleSmall
                           ?.copyWith(fontWeight: FontWeight.w600)),
                   subtitle: Text(
-                    l.syncSettingsSubtitle,
+                    _companion ? l.syncSettingsSubtitleCompanion : l.syncSettingsSubtitle,
                     style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                   ),
                   value: _enabled,
-                  onChanged: _busy
-                      ? null
-                      : (v) async {
-                          await _sync.setEnabled(v);
-                          if (!mounted) return;
-                          setState(() => _enabled = v);
-                          if (v) await _firstSync();
-                        },
+                  onChanged: _busy ? null : _setEnabled,
                 ),
+
+                if (_enabled && (_companion || _target == 'companion')) ...[
+                  const SizedBox(height: 12),
+                  Text(l.syncSettingsKeptOn, style: tt.titleSmall),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(value: 'companion', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.syncSettingsOnCompanion, maxLines: 1))),
+                        ButtonSegment(value: 'webdav', label: FittedBox(fit: BoxFit.scaleDown, child: Text(l.syncSettingsOnWebdav, maxLines: 1))),
+                      ],
+                      selected: {_target},
+                      onSelectionChanged: _busy ? null : (picked) => _setTarget(picked.first),
+                      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                    ),
+                  ),
+                  if (_target == 'companion') ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _companion ? l.syncSettingsCompanionDescription : l.syncSettingsNoCompanion,
+                      style: tt.bodySmall?.copyWith(color: _companion ? cs.onSurfaceVariant : cs.error),
+                    ),
+                  ],
+                ],
 
                 if (_enabled) ...[
                   const SizedBox(height: 12),
+                  if (_target != 'companion')
                   Card(
                     elevation: 0,
                     color: cs.surfaceContainerHigh,

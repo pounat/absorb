@@ -3207,7 +3207,7 @@ class _AbsorbingQueuePanelState extends State<_AbsorbingQueuePanel> {
               itemId: showId,
               title: epTitle ?? title,
               author: title,
-              coverUrl: widget.lib.getCoverUrl(showId),
+              coverUrl: widget.lib.getCoverUrl(key),
               totalDuration:
                   (episodeOverride?['duration'] as num?)?.toDouble() ?? 0,
               chapters: const [],
