@@ -212,6 +212,7 @@ class BackupService {
     final sleep = await AutoSleepSettings.load();
     final autoSleep = <String, dynamic>{
       'enabled': sleep.enabled,
+      'alwaysOn': sleep.alwaysOn,
       'startHour': sleep.startHour,
       'startMinute': sleep.startMinute,
       'endHour': sleep.endHour,
@@ -848,6 +849,7 @@ class BackupService {
     if (sl != null) {
       await AutoSleepSettings(
         enabled: sl['enabled'] as bool? ?? false,
+        alwaysOn: sl['alwaysOn'] as bool? ?? false,
         startHour: sl['startHour'] as int? ?? 22,
         startMinute: sl['startMinute'] as int? ?? 0,
         endHour: sl['endHour'] as int? ?? 6,

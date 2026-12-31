@@ -3861,6 +3861,22 @@ class AppLocalizationsDe extends AppLocalizations {
       'Sleep-Timer in einem Zeitfenster automatisch starten';
 
   @override
+  String autoSleepTimerAlwaysSubtitle(String duration) {
+    return 'Always · $duration';
+  }
+
+  @override
+  String get autoSleepAlwaysOn => 'Always on';
+
+  @override
+  String get autoSleepAlwaysOnOnSubtitle =>
+      'Start the timer every time you press play';
+
+  @override
+  String get autoSleepAlwaysOnOffSubtitle =>
+      'Only start the timer during the time window';
+
+  @override
   String get windowStart => 'Fensterbeginn';
 
   @override

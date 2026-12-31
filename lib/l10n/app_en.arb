@@ -1952,6 +1952,17 @@
     }
   },
   "autoSleepTimerOffSubtitle": "Automatically start a sleep timer during a time window",
+  "autoSleepTimerAlwaysSubtitle": "Always · {duration}",
+  "@autoSleepTimerAlwaysSubtitle": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "autoSleepAlwaysOn": "Always on",
+  "autoSleepAlwaysOnOnSubtitle": "Start the timer every time you press play",
+  "autoSleepAlwaysOnOffSubtitle": "Only start the timer during the time window",
   "windowStart": "Window start",
   "windowEnd": "Window end",
   "timerDuration": "Timer duration",

@@ -8717,7 +8717,7 @@ class AudioPlayerService extends ChangeNotifier {
     // after a seek, leaving the player in a non-playing state with no errors.
     _schedulePlayVerify();
     // Check auto sleep on every resume — catches window entry between pauses
-    SleepTimerService().checkAutoSleep();
+    SleepTimerService().checkAutoSleep(resumed: true);
     notifyListeners();
   }
 

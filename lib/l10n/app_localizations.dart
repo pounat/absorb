@@ -6648,6 +6648,30 @@ abstract class AppLocalizations {
   /// **'Automatically start a sleep timer during a time window'**
   String get autoSleepTimerOffSubtitle;
 
+  /// No description provided for @autoSleepTimerAlwaysSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Always · {duration}'**
+  String autoSleepTimerAlwaysSubtitle(String duration);
+
+  /// No description provided for @autoSleepAlwaysOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Always on'**
+  String get autoSleepAlwaysOn;
+
+  /// No description provided for @autoSleepAlwaysOnOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the timer every time you press play'**
+  String get autoSleepAlwaysOnOnSubtitle;
+
+  /// No description provided for @autoSleepAlwaysOnOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only start the timer during the time window'**
+  String get autoSleepAlwaysOnOffSubtitle;
+
   /// No description provided for @windowStart.
   ///
   /// In en, this message translates to:

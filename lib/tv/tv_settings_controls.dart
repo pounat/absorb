@@ -211,7 +211,14 @@ class _TvSleepSettingsState extends State<TvSleepSettings> {
           selected: auto.enabled,
           onSelect: () => _saveAuto(auto.copyWith(enabled: !auto.enabled)),
         ),
-        if (auto.enabled) ...[
+        if (auto.enabled)
+          TvPillButton(
+            icon: Icons.all_inclusive_rounded,
+            label: l.autoSleepAlwaysOn,
+            selected: auto.alwaysOn,
+            onSelect: () => _saveAuto(auto.copyWith(alwaysOn: !auto.alwaysOn)),
+          ),
+        if (auto.enabled && !auto.alwaysOn) ...[
           _StepPill<int>(
             icon: Icons.bedtime_outlined,
             label: l.tvAutoSleepFrom(_hour(auto.startHour)),

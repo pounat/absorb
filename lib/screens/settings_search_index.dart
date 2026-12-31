@@ -163,6 +163,7 @@ List<SettingSearchEntry> settingsSearchEntries(
     SettingSearchEntry('Sleep Timer', l.sectionSleepTimer, l.chimeBeforeSleep, [l.chimeBeforeSleepOnSubtitle, l.chimeBeforeSleepOffSubtitle]),
     SettingSearchEntry('Sleep Timer', l.sectionSleepTimer, l.windDownDuration, const []),
     SettingSearchEntry('Sleep Timer', l.sectionSleepTimer, l.autoSleepTimer, [l.autoSleepTimerOffSubtitle]),
+    SettingSearchEntry('Sleep Timer', l.sectionSleepTimer, l.autoSleepAlwaysOn, [l.autoSleepAlwaysOnOnSubtitle, l.autoSleepAlwaysOnOffSubtitle]),
     SettingSearchEntry('Sleep Timer', l.sectionSleepTimer, l.windowStart, const []),
     SettingSearchEntry('Sleep Timer', l.sectionSleepTimer, l.windowEnd, const []),
     SettingSearchEntry('Sleep Timer', l.sectionSleepTimer, l.endOfChapterShort, [l.endOfChapterOnSubtitle, l.endOfChapterOffSubtitle]),

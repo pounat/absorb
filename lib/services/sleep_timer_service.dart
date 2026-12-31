@@ -14,6 +14,7 @@ enum SleepTimerMode { off, time, chapters, episodes }
 /// Auto sleep timer settings — automatically start a sleep timer within a time window.
 class AutoSleepSettings {
   final bool enabled;
+  final bool alwaysOn; // no window: every play starts the timer
   final int startHour;   // 24h format, e.g. 22 for 10 PM
   final int startMinute;
   final int endHour;     // 24h format, e.g. 6 for 6 AM
@@ -23,6 +24,7 @@ class AutoSleepSettings {
 
   const AutoSleepSettings({
     this.enabled = false,
+    this.alwaysOn = false,
     this.startHour = 22,
     this.startMinute = 0,
     this.endHour = 6,
@@ -32,10 +34,11 @@ class AutoSleepSettings {
   });
 
   AutoSleepSettings copyWith({
-    bool? enabled, int? startHour, int? startMinute,
+    bool? enabled, bool? alwaysOn, int? startHour, int? startMinute,
     int? endHour, int? endMinute, int? durationMinutes, bool? useEndOfChapter,
   }) => AutoSleepSettings(
     enabled: enabled ?? this.enabled,
+    alwaysOn: alwaysOn ?? this.alwaysOn,
     startHour: startHour ?? this.startHour,
     startMinute: startMinute ?? this.startMinute,
     endHour: endHour ?? this.endHour,
@@ -46,6 +49,7 @@ class AutoSleepSettings {
 
   /// Check if the current time is within the auto sleep window.
   bool isInWindow() {
+    if (alwaysOn) return true;
     final now = DateTime.now();
     final nowMinutes = now.hour * 60 + now.minute;
     final startMinutes = startHour * 60 + startMinute;
@@ -72,6 +76,7 @@ class AutoSleepSettings {
   static Future<AutoSleepSettings> load() async {
     return AutoSleepSettings(
       enabled: await ScopedPrefs.getBool('autoSleep_enabled') ?? false,
+      alwaysOn: await ScopedPrefs.getBool('autoSleep_alwaysOn') ?? false,
       startHour: await ScopedPrefs.getInt('autoSleep_startHour') ?? 22,
       startMinute: await ScopedPrefs.getInt('autoSleep_startMinute') ?? 0,
       endHour: await ScopedPrefs.getInt('autoSleep_endHour') ?? 6,
@@ -83,6 +88,7 @@ class AutoSleepSettings {
 
   Future<void> save() async {
     await ScopedPrefs.setBool('autoSleep_enabled', enabled);
+    await ScopedPrefs.setBool('autoSleep_alwaysOn', alwaysOn);
     await ScopedPrefs.setInt('autoSleep_startHour', startHour);
     await ScopedPrefs.setInt('autoSleep_startMinute', startMinute);
     await ScopedPrefs.setInt('autoSleep_endHour', endHour);
@@ -96,12 +102,15 @@ class SleepTimerService extends ChangeNotifier {
   // Singleton
   static final SleepTimerService _instance = SleepTimerService._();
   factory SleepTimerService() => _instance;
-  SleepTimerService._() : _cast = ChromecastService();
+  SleepTimerService._()
+      : _cast = ChromecastService(),
+        _player = AudioPlayerService();
 
   @visibleForTesting
-  SleepTimerService.forTesting(this._cast);
+  SleepTimerService.forTesting(this._cast, {AudioPlayerService? player})
+      : _player = player ?? AudioPlayerService();
 
-  final _player = AudioPlayerService();
+  final AudioPlayerService _player;
   final ChromecastService _cast;
 
   /// Goes up each time the timer (or the watch seeing sleep) has paused the
@@ -899,14 +908,18 @@ class SleepTimerService extends ChangeNotifier {
     _autoSleepDismissed = false;
   }
 
-  /// Called on playback start, resume, and app foreground.
-  Future<void> checkAutoSleep() async {
+  /// Called on playback start, resume, and app foreground. [resumed] is a play
+  /// press, which ends an earlier cancel when auto sleep is always on: there is
+  /// no window whose end would do it.
+  Future<void> checkAutoSleep({bool resumed = false}) async {
     if (_autoSleepSettings == null) await loadAutoSleepSettings();
     final settings = _autoSleepSettings;
     if (settings == null || !settings.enabled) {
       debugPrint('[SleepTimer] checkAutoSleep: disabled or no settings');
       return;
     }
+
+    if (resumed && settings.alwaysOn) _autoSleepDismissed = false;
 
     final inWindow = settings.isInWindow();
     debugPrint('[SleepTimer] checkAutoSleep: inWindow=$inWindow isActive=$isActive dismissed=$_autoSleepDismissed autoStarted=$_autoStarted');

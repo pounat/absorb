@@ -5304,14 +5304,19 @@ class SettingsScreenState extends State<SettingsScreen> {
           // ── Auto Sleep Timer ──
           SettingsSwitchTile(
             title: l.autoSleepTimer,
-            subtitle: _autoSleepSettings.enabled
-                  ? l.autoSleepTimerEnabledSubtitle(
+            subtitle: !_autoSleepSettings.enabled
+                  ? l.autoSleepTimerOffSubtitle
+                  : _autoSleepSettings.alwaysOn
+                  ? l.autoSleepTimerAlwaysSubtitle(
+                      _autoSleepSettings.useEndOfChapter
+                          ? l.endOfChapterShort
+                          : l.shakeAddsValue(_autoSleepSettings.durationMinutes))
+                  : l.autoSleepTimerEnabledSubtitle(
                       _autoSleepSettings.startLabel,
                       _autoSleepSettings.endLabel,
                       _autoSleepSettings.useEndOfChapter
                           ? l.endOfChapterShort
-                          : l.shakeAddsValue(_autoSleepSettings.durationMinutes))
-                  : l.autoSleepTimerOffSubtitle,
+                          : l.shakeAddsValue(_autoSleepSettings.durationMinutes)),
             value: _autoSleepSettings.enabled,
             onChanged: _loaded ? (v) {
               final updated = _autoSleepSettings.copyWith(enabled: v);
@@ -5321,8 +5326,22 @@ class SettingsScreenState extends State<SettingsScreen> {
             } : null,
           ),
           if (_autoSleepSettings.enabled) ...[
+            // Always on toggle, in place of the window
+            SettingsSwitchTile(
+              title: l.autoSleepAlwaysOn,
+              subtitle: _autoSleepSettings.alwaysOn
+                    ? l.autoSleepAlwaysOnOnSubtitle
+                    : l.autoSleepAlwaysOnOffSubtitle,
+              value: _autoSleepSettings.alwaysOn,
+              onChanged: _loaded ? (v) {
+                final updated = _autoSleepSettings.copyWith(alwaysOn: v);
+                setState(() => _autoSleepSettings = updated);
+                updated.save();
+                SleepTimerService().updateAutoSleepSettings(updated);
+              } : null,
+            ),
             // Start time picker
-            SettingsTile(
+            if (!_autoSleepSettings.alwaysOn) SettingsTile(
               title: l.windowStart,
               trailing: Text(_autoSleepSettings.startLabel,
                 style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.onSurface)),
@@ -5340,7 +5359,7 @@ class SettingsScreenState extends State<SettingsScreen> {
               },
             ),
             // End time picker
-            SettingsTile(
+            if (!_autoSleepSettings.alwaysOn) SettingsTile(
               title: l.windowEnd,
               trailing: Text(_autoSleepSettings.endLabel,
                 style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.onSurface)),
