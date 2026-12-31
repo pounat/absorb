@@ -51,13 +51,23 @@ class AutoSleepSettings {
     final startMinutes = startHour * 60 + startMinute;
     final endMinutes = endHour * 60 + endMinute;
 
-    if (startMinutes <= endMinutes) {
+    // The same start and end is the whole day, not an empty window.
+    if (startMinutes == endMinutes) return true;
+    if (startMinutes < endMinutes) {
       // Same-day window (e.g. 14:00 – 18:00)
       return nowMinutes >= startMinutes && nowMinutes < endMinutes;
     } else {
       // Overnight window (e.g. 22:00 – 06:00)
       return nowMinutes >= startMinutes || nowMinutes < endMinutes;
     }
+  }
+
+  /// When the window that [now] falls in closes.
+  DateTime nextWindowEnd(DateTime now) {
+    final today = DateTime(now.year, now.month, now.day, endHour, endMinute);
+    return today.isAfter(now)
+        ? today
+        : DateTime(now.year, now.month, now.day + 1, endHour, endMinute);
   }
 
   String get startLabel => _formatTime(startHour, startMinute);
@@ -96,12 +106,15 @@ class SleepTimerService extends ChangeNotifier {
   // Singleton
   static final SleepTimerService _instance = SleepTimerService._();
   factory SleepTimerService() => _instance;
-  SleepTimerService._() : _cast = ChromecastService();
+  SleepTimerService._()
+      : _cast = ChromecastService(),
+        _player = AudioPlayerService();
 
   @visibleForTesting
-  SleepTimerService.forTesting(this._cast);
+  SleepTimerService.forTesting(this._cast, {AudioPlayerService? player})
+      : _player = player ?? AudioPlayerService();
 
-  final _player = AudioPlayerService();
+  final AudioPlayerService _player;
   final ChromecastService _cast;
 
   /// Goes up each time the timer (or the watch seeing sleep) has paused the
@@ -133,6 +146,7 @@ class SleepTimerService extends ChangeNotifier {
   int _chaptersRemaining = 0;
   int _targetChapterIndex = -1;
   double _targetEndSeconds = -1;
+  String? _targetItemKey; // the item whose chapters those are
   StreamSubscription? _positionSub;
 
   // Where a sleep rewind put us, so hitting play again shortly after can undo
@@ -202,6 +216,7 @@ class SleepTimerService extends ChangeNotifier {
   
   void setTimeSleep(Duration duration) async {
     cancel();
+    _autoSleepDismissed = false;
     final generation = _timerGeneration;
     _mode = SleepTimerMode.time;
     _timeRemaining = duration;
@@ -381,6 +396,7 @@ class SleepTimerService extends ChangeNotifier {
 
   void setChapterSleep(int numChapters) {
     cancel();
+    _autoSleepDismissed = false;
 
     final chapters = _chapterList();
     final currentIdx = _getCurrentChapterIndex();
@@ -419,6 +435,7 @@ class SleepTimerService extends ChangeNotifier {
         'target=$target end=${_targetEndSeconds.toStringAsFixed(0)}s');
 
     _startChapterMonitor();
+    _targetItemKey = _currentItemKey;
     _startShakeDetection();
     notifyListeners();
   }
@@ -433,7 +450,7 @@ class SleepTimerService extends ChangeNotifier {
     final stream = _positionStream();
     if (stream == null) return;
     _positionSub = stream.listen((pos) {
-      if (!_isPlaybackActive) return;
+      if (!_isPlaybackActive || _targetItemKey != _currentItemKey) return;
       if (_targetEndSeconds <= 0) return;
 
       // Trigger off the position, not the chapter index: a position that lands
@@ -477,6 +494,7 @@ class SleepTimerService extends ChangeNotifier {
   /// works the same in any queue mode. Rewind-on-sleep masks the small gap.
   void setEpisodeSleep() {
     cancel();
+    _autoSleepDismissed = false;
     _mode = SleepTimerMode.episodes;
     _startEpisodeMonitor();
     notifyListeners();
@@ -503,6 +521,20 @@ class SleepTimerService extends ChangeNotifier {
   }
 
   // ── Common ──
+
+  String get _currentItemKey => _cast.isCasting
+      ? '${_cast.castingItemId}/${_cast.castingEpisodeId}'
+      : '${_player.currentItemId}/${_player.currentEpisodeId}';
+
+  /// A chapter timer still running when another item starts would stop that
+  /// item at a spot from the last one, so count the same chapters from here.
+  void _moveChapterSleepToCurrentItem() {
+    if (_mode != SleepTimerMode.chapters || _targetItemKey == _currentItemKey) return;
+    debugPrint('[SleepTimer] Another item is playing - counting its chapters instead');
+    final autoStarted = _autoStarted;
+    setChapterSleep(_chaptersRemaining);
+    _autoStarted = autoStarted && isActive;
+  }
 
   List<dynamic> _chapterList() =>
       _cast.isCasting ? _cast.castingChapters : _player.chapters;
@@ -600,13 +632,28 @@ class SleepTimerService extends ChangeNotifier {
           return;
         }
       } else {
-        await _player.pause();
-        // Restore volume so next playback starts at normal level
-        _player.setVolume(_fadeStartVolume);
+        final mark = _asleepMark;
+        final markItemId = _asleepMarkItemId;
+        final volume = _fadeStartVolume;
+        final playAskedAt = _player.lastPlayRequestAt;
+        // Let go of the timer before the pause: that also saves and syncs,
+        // which takes seconds on a slow server, and a play pressed in the
+        // meantime found this timer still running and went without one.
+        _isFadingOut = false;
+        cancel();
+        final pausing = _player.pause();
+        // Restore volume so next playback starts at normal level, without
+        // waiting for the sync
+        await pausing.timeout(const Duration(seconds: 1), onTimeout: () {});
+        _player.setVolume(volume);
+        await pausing;
+        if (_player.lastPlayRequestAt != playAskedAt) {
+          debugPrint('[SleepTimer] Playing again already - not rewinding');
+          return;
+        }
         // Auto-rewind so the user resumes from a few seconds back
         var rewindSeconds = await PlayerSettings.getEffectiveSleepRewindSeconds(_player.currentItemId);
-        final mark = _asleepMark;
-        if (mark != null && _asleepMarkItemId == _player.currentItemId && _player.position > mark) {
+        if (mark != null && markItemId == _player.currentItemId && _player.position > mark) {
           final asleepSeconds = (_player.position - mark).inSeconds;
           rewindSeconds += asleepSeconds;
           debugPrint('[SleepTimer] Back to where the watch saw sleep begin, ${asleepSeconds}s before the pause');
@@ -620,6 +667,8 @@ class SleepTimerService extends ChangeNotifier {
           _sleepRewoundTo = _player.position;
           debugPrint('[SleepTimer] Rewound ${rewindSeconds}s');
         }
+        pausedForSleep.value++;
+        return;
       }
       _isFadingOut = false;
       cancel();
@@ -763,6 +812,7 @@ class SleepTimerService extends ChangeNotifier {
     _chaptersRemaining = 0;
     _targetChapterIndex = -1;
     _targetEndSeconds = -1;
+    _targetItemKey = null;
     _warningSent = false;
     _autoStarted = false;
     // Restore volume if cancelled during fade-out
@@ -847,6 +897,7 @@ class SleepTimerService extends ChangeNotifier {
   // ── Auto Sleep Timer ──
   AutoSleepSettings? _autoSleepSettings;
   bool _autoSleepDismissed = false; // user manually cancelled — don't re-trigger this window
+  DateTime? _dismissedUntil; // when the window it was cancelled in closes
   bool _wasInWindow = false; // tracks window transitions to reset dismiss flag
   Timer? _windowBoundaryTimer; // fires once at exact window start time
   bool _autoStarted = false; // current timer was started by auto sleep (not manual)
@@ -886,10 +937,15 @@ class SleepTimerService extends ChangeNotifier {
   /// Cancel the sleep timer because the user chose to.
   /// Suppresses auto sleep re-triggering until the window resets.
   void cancelByUser() {
-    debugPrint('[SleepTimer] Cancelled by user — suppressing auto sleep for this window');
-    _autoSleepDismissed = true;
-    _windowBoundaryTimer?.cancel();
-    _windowBoundaryTimer = null;
+    final settings = _autoSleepSettings;
+    // Outside the window there is nothing to suppress, and the next one still counts
+    if (settings == null || settings.isInWindow()) {
+      debugPrint('[SleepTimer] Cancelled by user — suppressing auto sleep for this window');
+      _autoSleepDismissed = true;
+      _dismissedUntil = settings?.nextWindowEnd(DateTime.now());
+      _windowBoundaryTimer?.cancel();
+      _windowBoundaryTimer = null;
+    }
     cancel();
   }
 
@@ -903,6 +959,7 @@ class SleepTimerService extends ChangeNotifier {
   Future<void> checkAutoSleep() async {
     if (_autoSleepSettings == null) await loadAutoSleepSettings();
     final settings = _autoSleepSettings;
+    _moveChapterSleepToCurrentItem();
     if (settings == null || !settings.enabled) {
       debugPrint('[SleepTimer] checkAutoSleep: disabled or no settings');
       return;
@@ -914,6 +971,12 @@ class SleepTimerService extends ChangeNotifier {
     // If we just left the window, reset the dismiss flag for next entry
     if (!inWindow && _wasInWindow) {
       _autoSleepDismissed = false;
+    }
+    // Nothing may have checked between that window and this one
+    final dismissedUntil = _dismissedUntil;
+    if (dismissedUntil != null && !DateTime.now().isBefore(dismissedUntil)) {
+      _autoSleepDismissed = false;
+      _dismissedUntil = null;
     }
     _wasInWindow = inWindow;
 

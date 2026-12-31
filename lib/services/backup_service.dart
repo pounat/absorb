@@ -217,6 +217,7 @@ class BackupService {
       'endHour': sleep.endHour,
       'endMinute': sleep.endMinute,
       'durationMinutes': sleep.durationMinutes,
+      'endOfChapter': sleep.useEndOfChapter,
     };
 
     // Equalizer (scoped)
@@ -853,7 +854,11 @@ class BackupService {
         endHour: sl['endHour'] as int? ?? 6,
         endMinute: sl['endMinute'] as int? ?? 0,
         durationMinutes: sl['durationMinutes'] as int? ?? 30,
+        // Copies made before this was in them leave the choice alone
+        useEndOfChapter: sl['endOfChapter'] as bool? ??
+            (await AutoSleepSettings.load()).useEndOfChapter,
       ).save();
+      await SleepTimerService().loadAutoSleepSettings();
     }
 
     // Equalizer (scoped)
