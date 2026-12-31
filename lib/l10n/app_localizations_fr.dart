@@ -3867,6 +3867,22 @@ class AppLocalizationsFr extends AppLocalizations {
       'Démarrer automatiquement un minuteur de veille pendant une fenêtre de temps';
 
   @override
+  String autoSleepTimerAlwaysSubtitle(String duration) {
+    return 'Always · $duration';
+  }
+
+  @override
+  String get autoSleepAlwaysOn => 'Always on';
+
+  @override
+  String get autoSleepAlwaysOnOnSubtitle =>
+      'Start the timer every time you press play';
+
+  @override
+  String get autoSleepAlwaysOnOffSubtitle =>
+      'Only start the timer during the time window';
+
+  @override
   String get windowStart => 'Début de la fenêtre';
 
   @override
