@@ -9156,6 +9156,20 @@ class AudioPlayerService extends ChangeNotifier {
     }
   }
 
+  /// The sleep timer paused at a chapter's start, which is only noticed a
+  /// moment after passing it. Step back onto it so the next play begins there.
+  /// Not a [seekTo]: that reads as the user moving the spot, which skips the
+  /// server check on resume.
+  Future<void> settleAfterSleep(double chapterStart) async {
+    final past = position.inMilliseconds / 1000.0 - chapterStart;
+    if (isPlaying || past <= 0 || past > 5) return;
+    await _seekAbsolute(chapterStart);
+    await _saveProgressLocal(
+      Duration(milliseconds: (chapterStart * 1000).round()),
+    );
+    notifyListeners();
+  }
+
   Future<void> skipForward([int seconds = 30]) async {
     if (_player == null) return;
     _resetStuckDetection();

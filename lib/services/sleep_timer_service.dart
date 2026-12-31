@@ -6,6 +6,7 @@ import 'package:sensors_plus/sensors_plus.dart';
 import 'package:vibration/vibration.dart';
 import 'scoped_prefs.dart';
 import 'audio_player_service.dart';
+import 'chapter_sleep_policy.dart';
 import 'chromecast_service.dart';
 import 'sleep_timer_tick_policy.dart';
 
@@ -96,12 +97,15 @@ class SleepTimerService extends ChangeNotifier {
   // Singleton
   static final SleepTimerService _instance = SleepTimerService._();
   factory SleepTimerService() => _instance;
-  SleepTimerService._() : _cast = ChromecastService();
+  SleepTimerService._()
+      : _cast = ChromecastService(),
+        _player = AudioPlayerService();
 
   @visibleForTesting
-  SleepTimerService.forTesting(this._cast);
+  SleepTimerService.forTesting(this._cast, {AudioPlayerService? player})
+      : _player = player ?? AudioPlayerService();
 
-  final _player = AudioPlayerService();
+  final AudioPlayerService _player;
   final ChromecastService _cast;
 
   /// Goes up each time the timer (or the watch seeing sleep) has paused the
@@ -127,10 +131,12 @@ class SleepTimerService extends ChangeNotifier {
   Timer? _castPauseCooldown;
   int _timerGeneration = 0;
   
-  // Chapter mode. We stop at the END of _targetChapterIndex, and it's
+  // Chapter mode. We stop once _targetChapterIndex is over, and it's
   // _targetEndSeconds that actually drives the trigger - comparing chapter
   // indices alone dies whenever the position can't be resolved to a chapter.
   int _chaptersRemaining = 0;
+  int _countFromIndex = -1; // the first chapter still being counted
+  double? _wentBackTo; // seen before that chapter, not yet played on from
   int _targetChapterIndex = -1;
   double _targetEndSeconds = -1;
   StreamSubscription? _positionSub;
@@ -370,16 +376,10 @@ class SleepTimerService extends ChangeNotifier {
 
   // ── Chapter-based sleep ──
 
-  /// Pause this many seconds before the target chapter ends. On the final
-  /// chapter that stops the player from ever "completing" and handing off to
-  /// the next book.
-  static const _chapterEndGuardSec = 2.5;
-
-  /// A chapter with less than this left isn't worth stopping at - the timer
-  /// would expire almost the moment it started - so aim at the next one.
-  static const _minChapterRemainingSec = 60;
-
-  void setChapterSleep(int numChapters) {
+  /// Sleep after [numChapters], counting the current one unless it is almost
+  /// over. An [automatic] timer leaves the last minute of the book alone, so
+  /// the ending can be heard by pressing play again.
+  void setChapterSleep(int numChapters, {bool automatic = false}) {
     cancel();
 
     final chapters = _chapterList();
@@ -393,10 +393,6 @@ class SleepTimerService extends ChangeNotifier {
       return;
     }
 
-    // numChapters counts the current chapter, so stop at the end of
-    // current + numChapters - 1.
-    var target = (currentIdx + numChapters - 1).clamp(0, chapters.length - 1);
-
     // Resuming right after a sleep can leave the position all but on top of
     // the boundary we stopped at, and aiming there again would sleep within
     // seconds. Judged on how much is actually left to hear, not on whether we
@@ -404,19 +400,22 @@ class SleepTimerService extends ChangeNotifier {
     // minute rewind leaves a real 15 minutes to listen, so that should still
     // stop at this same boundary rather than running on into the next chapter.
     final pos = _currentPositionSeconds();
-    while (target + 1 < chapters.length &&
-        _chapterEnd(target) - pos < _minChapterRemainingSec) {
-      target += 1;
-      debugPrint('[SleepTimer] Under ${_minChapterRemainingSec}s left here - '
-          'targeting chapter $target instead');
+    final first = firstChapterToCount(chapters, currentIdx, pos);
+    if (automatic &&
+        first == chapters.length - 1 &&
+        chapterSleepStop(chapters, first) - pos < minChapterRemainingSec) {
+      debugPrint('[SleepTimer] Chapter sleep not started: the last chapter is almost over');
+      return;
     }
+    final target = (first + numChapters - 1).clamp(0, chapters.length - 1);
 
     _mode = SleepTimerMode.chapters;
+    _countFromIndex = first;
     _targetChapterIndex = target;
-    _targetEndSeconds = _chapterEnd(target);
-    _chaptersRemaining = (target - currentIdx + 1).clamp(0, 999);
-    debugPrint('[SleepTimer] Set chapter sleep: current=$currentIdx '
-        'target=$target end=${_targetEndSeconds.toStringAsFixed(0)}s');
+    _targetEndSeconds = chapterSleepStop(chapters, target);
+    _chaptersRemaining = target - first + 1;
+    debugPrint('[SleepTimer] Set chapter sleep: current=$currentIdx first=$first '
+        'target=$target stop=${_targetEndSeconds.toStringAsFixed(0)}s');
 
     _startChapterMonitor();
     _startShakeDetection();
@@ -438,14 +437,32 @@ class SleepTimerService extends ChangeNotifier {
 
       // Trigger off the position, not the chapter index: a position that lands
       // in a gap between chapters resolves to no index at all.
-      if (_currentPositionSeconds() >= _targetEndSeconds - _chapterEndGuardSec) {
+      if (_currentPositionSeconds() >= _targetEndSeconds) {
         unawaited(_triggerSleep());
         return;
       }
 
       final currentIdx = _getCurrentChapterIndex();
       if (currentIdx < 0) return;
-      final remaining = (_targetChapterIndex - currentIdx + 1).clamp(0, 999);
+      final chapters = _chapterList();
+      final position = _currentPositionSeconds();
+      final first = firstChapterToCount(chapters, currentIdx, position);
+      final wentBackTo = _wentBackTo;
+      if (first >= _countFromIndex) {
+        _wentBackTo = null;
+        if (currentIdx > _countFromIndex) _countFromIndex = currentIdx;
+      } else if (wentBackTo == null || position < wentBackTo) {
+        // Could be the player reporting zero for a moment while it reloads
+        _wentBackTo = position;
+      } else if (position - wentBackTo >= 1) {
+        // Playing from an earlier chapter: count the same number from there.
+        _wentBackTo = null;
+        _targetChapterIndex -= _countFromIndex - first;
+        _targetEndSeconds = chapterSleepStop(chapters, _targetChapterIndex);
+        _countFromIndex = first;
+        debugPrint('[SleepTimer] Went back - targeting chapter $_targetChapterIndex instead');
+      }
+      final remaining = _targetChapterIndex - _countFromIndex + 1;
       if (remaining != _chaptersRemaining) {
         _chaptersRemaining = remaining;
         notifyListeners();
@@ -462,7 +479,7 @@ class SleepTimerService extends ChangeNotifier {
       return;
     }
     _targetChapterIndex++;
-    _targetEndSeconds = _chapterEnd(_targetChapterIndex);
+    _targetEndSeconds = chapterSleepStop(chapters, _targetChapterIndex);
     _chaptersRemaining++;
     notifyListeners();
     debugPrint('[SleepTimer] Added 1 chapter — now $_chaptersRemaining remaining');
@@ -510,13 +527,6 @@ class SleepTimerService extends ChangeNotifier {
   double _currentPositionSeconds() => _cast.isCasting
       ? _cast.castPosition.inMilliseconds / 1000.0
       : _player.position.inMilliseconds / 1000.0;
-
-  double _chapterEnd(int index) {
-    final chapters = _chapterList();
-    if (index < 0 || index >= chapters.length) return -1;
-    final ch = chapters[index] as Map<String, dynamic>;
-    return (ch['end'] as num?)?.toDouble() ?? -1;
-  }
 
   int _getCurrentChapterIndex() {
     final chapters = _chapterList();
@@ -586,6 +596,10 @@ class SleepTimerService extends ChangeNotifier {
     _isTriggeringSleep = true;
     debugPrint('[SleepTimer] Triggering sleep — pausing playback');
     final generation = _timerGeneration;
+    final nextChapterStart = _mode == SleepTimerMode.chapters &&
+            _targetChapterIndex + 1 < _chapterList().length
+        ? _targetEndSeconds
+        : null;
     try {
       if (_cast.isCastEngaged) {
         if (_castPauseCooldown?.isActive == true) return;
@@ -610,6 +624,9 @@ class SleepTimerService extends ChangeNotifier {
           final asleepSeconds = (_player.position - mark).inSeconds;
           rewindSeconds += asleepSeconds;
           debugPrint('[SleepTimer] Back to where the watch saw sleep begin, ${asleepSeconds}s before the pause');
+        }
+        if (rewindSeconds <= 0 && nextChapterStart != null) {
+          await _player.settleAfterSleep(nextChapterStart);
         }
         if (rewindSeconds > 0) {
           final from = _player.position;
@@ -761,6 +778,8 @@ class SleepTimerService extends ChangeNotifier {
     _mode = SleepTimerMode.off;
     _timeRemaining = Duration.zero;
     _chaptersRemaining = 0;
+    _countFromIndex = -1;
+    _wentBackTo = null;
     _targetChapterIndex = -1;
     _targetEndSeconds = -1;
     _warningSent = false;
@@ -925,7 +944,7 @@ class SleepTimerService extends ChangeNotifier {
         if (settings.useEndOfChapter) {
           debugPrint('[SleepTimer] Auto sleep: in window ${settings.startLabel}–${settings.endLabel}, '
               'starting end-of-chapter timer');
-          setChapterSleep(1);
+          setChapterSleep(1, automatic: true);
         } else {
           debugPrint('[SleepTimer] Auto sleep: in window ${settings.startLabel}–${settings.endLabel}, '
               'starting ${settings.durationMinutes}m timer');
@@ -956,7 +975,7 @@ class SleepTimerService extends ChangeNotifier {
         _wasInWindow = true;
         if (settings.useEndOfChapter) {
           debugPrint('[SleepTimer] Window boundary hit — starting end-of-chapter timer');
-          setChapterSleep(1);
+          setChapterSleep(1, automatic: true);
         } else {
           debugPrint('[SleepTimer] Window boundary hit — starting ${settings.durationMinutes}m timer');
           setTimeSleep(Duration(minutes: settings.durationMinutes));
