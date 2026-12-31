@@ -7756,6 +7756,7 @@ class AudioPlayerService extends ChangeNotifier {
       _bgSaveTimer?.cancel();
       _bgSaveTimer = null;
       await _player?.stop();
+      _onPlaybackStateChangedCallback?.call(false);
       await _saveProgressLocal(
         Duration(milliseconds: (_lastKnownPositionSec * 1000).round()),
       );
@@ -7890,6 +7891,7 @@ class AudioPlayerService extends ChangeNotifier {
     }
 
     // Clear state (player already stopped at top of method)
+    _onPlaybackStateChangedCallback?.call(false);
     final outputDropped = _noisyPause;
     _clearState();
     _noisyPause = outputDropped;
@@ -9407,6 +9409,7 @@ class AudioPlayerService extends ChangeNotifier {
       await LocalSessionService().finalizeActive();
     }
     await _player?.stop();
+    _onPlaybackStateChangedCallback?.call(false);
     _clearState();
     _chapters = [];
     _handler?.updateChaptersQueue(const []);
