@@ -2097,6 +2097,8 @@ class AudioPlayerService extends ChangeNotifier {
     _chapters = chapters;
     _handler?.updateChaptersQueue(chapters);
     notifyListeners();
+    // An end of chapter timer can't start until there are chapters
+    if (isPlaying) SleepTimerService().checkAutoSleep();
   }
 
   bool get hasBook => _currentItemId != null;
