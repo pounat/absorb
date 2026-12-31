@@ -3831,6 +3831,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get shakeReset => 'Resetuj';
 
   @override
+  String get shakeVibrationEnabled => 'Vibrate on shake';
+
+  @override
   String get shakeAdds => 'Potrząśnięcie dodaje';
 
   @override

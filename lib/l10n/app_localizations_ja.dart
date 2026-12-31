@@ -3681,6 +3681,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shakeReset => 'リセット';
 
   @override
+  String get shakeVibrationEnabled => 'Vibrate on shake';
+
+  @override
   String get shakeAdds => 'シェイクでの追加時間';
 
   @override
