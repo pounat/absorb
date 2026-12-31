@@ -20,6 +20,7 @@ import '../widgets/card_buttons.dart' show showErrorToast;
 import 'app_shell.dart';
 import '../widgets/overlay_toast.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/download_rate.dart';
 import '../utils/local_path.dart';
 
 class DownloadsScreen extends StatefulWidget {
@@ -890,6 +891,19 @@ class _ActiveDownloadCard extends StatelessWidget {
                                   fontWeight: FontWeight.w600)),
                         ],
                       ),
+                      if (info.bytesPerSecond != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          [
+                            formatDownloadSpeed(info.bytesPerSecond!, l.localeName),
+                            if (info.timeRemaining != null)
+                              l.downloadsTimeLeft(formatDownloadEta(info.timeRemaining!)),
+                          ].join(' · '),
+                          style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ],
                   ],
                 ),

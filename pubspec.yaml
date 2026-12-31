@@ -177,6 +177,12 @@ dependency_overrides:
   # loader could get stuck on a cover after scrolling until the page reloaded.
   cached_network_image_web:
     path: packages/cached_network_image_web
+  # Vendored so a multi-file book's group download notification shows its
+  # bar, speed and time left by bytes over all files (Notifications.kt,
+  # marked "Absorb:"). Stock it counts finished files only, and an app-side
+  # overlay on the same notification fought with it and jumped around.
+  background_downloader:
+    path: packages/background_downloader
   # Vendored so a cover scrolling back into view is shown as it was instead of
   # being decoded again, which failed in Chrome and left the placeholder.
   cached_network_image:
