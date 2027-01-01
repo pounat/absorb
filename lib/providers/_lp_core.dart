@@ -2416,6 +2416,9 @@ mixin _CoreMixin on ChangeNotifier, _StateMixin {
         if (_selectedLibraryId == libraryId && sections.isNotEmpty) {
           _personalizedSections = _withoutJustHidden(sections);
           await (this as _AbsorbingMixin)._updateAbsorbingCache();
+          // The server's shelves come without the downloads shelf: put it
+          // back, as the first fetch does.
+          _injectDownloadedSection();
           notifyListeners();
         }
       } catch (_) {
