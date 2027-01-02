@@ -1,5 +1,6 @@
 {
-  "@@locale": "pt",
+  "@@locale": "pt-PT",
+  "appTitle": "A B S O R B",
   "online": "'Online'",
   "offline": "Desconectado",
   "stillOffline": "Ainda desconectado. Toque para tentar novamente.",
@@ -64,7 +65,7 @@
   "loginWaitingForSso": "Aguardando SSO...",
   "loginOrSignInManually": "ou entre manualmente",
   "loginUsername": "Nome de usuário",
-  "loginUsernameRequired": "Por favor, insira o seu nome de usuário",
+  "loginUsernameRequired": "Digite o seu nome de usuário",
   "loginPassword": "Senha",
   "loginSignIn": "Entrar",
   "loginSignInAs": "Iniciar sessão como {username}?",
@@ -86,7 +87,7 @@
   "adminCreateSetupFile": "Compartilhar sessão",
   "adminSetupFileCreate": "Criar link",
   "setupLinkShareTitle": "Compartilhar sessão",
-  "setupLinkShareSubject": "‘Login’ Absorb para {username}",
+  "setupLinkShareSubject": "Entrar no Absorb como {username}",
   "@setupLinkShareSubject": {
     "placeholders": {
       "username": {
