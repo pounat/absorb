@@ -82,16 +82,36 @@ class MediaOverlay {
 
   bool get isEmpty => clips.isEmpty;
 
+  static final _storytellerTrack = RegExp(r'(?:^|/)Audio/(\d{5})-(\d{5})\.[a-z0-9]+$', caseSensitive: false);
+
+  // Front matter can point to closing credits. Only trust a consecutive Storyteller sequence.
+  static Iterable<String> _storytellerOrder(Iterable<String> hrefs) {
+    final numbered = <({String href, int file, int track})>[];
+    for (final href in hrefs) {
+      final match = _storytellerTrack.firstMatch(href);
+      if (match == null) return hrefs;
+      numbered.add((href: href, file: int.parse(match[1]!), track: int.parse(match[2]!)));
+    }
+    numbered.sort((a, b) => a.file == b.file ? a.track.compareTo(b.track) : a.file.compareTo(b.file));
+    var file = 1, track = 0;
+    for (final entry in numbered) {
+      if (track > 0 && entry.file == file + 1) {
+        file++;
+        track = 0;
+      }
+      if (entry.file != file || entry.track != track + 1) return hrefs;
+      track++;
+    }
+    return numbered.map((entry) => entry.href);
+  }
+
   static MediaOverlay? _build(
     List<_RawClip> raw, {
     required Map<String, String> mediaTypes,
     required Map<int, ({String href, String? label})> sectionInfo,
+    bool pairedAudiobook = false,
   }) {
     if (raw.isEmpty) return null;
-    final order = <String, int>{};
-    for (final c in raw) {
-      order.putIfAbsent(c.audioHref, () => order.length);
-    }
     // A clip with no end runs to the next clip in the same file.
     final byFile = <String, List<_RawClip>>{};
     for (final c in raw) {
@@ -104,9 +124,12 @@ class MediaOverlay {
         list[i].end = i + 1 < list.length ? list[i + 1].begin : list[i].begin;
       }
     }
+    final hrefs = pairedAudiobook ? _storytellerOrder(byFile.keys) : byFile.keys;
+    final order = <String, int>{};
     final tracks = <OverlayTrack>[];
     var start = 0.0;
-    for (final href in order.keys) {
+    for (final href in hrefs) {
+      order[href] = tracks.length;
       final d = byFile[href]!.fold<double>(0, (m, c) => max(m, c.end ?? c.begin));
       tracks.add(OverlayTrack(href, mediaTypes[href] ?? _guessType(href), d, start));
       start += d;
@@ -413,7 +436,7 @@ class MediaOverlay {
   }
 
   /// From BookOrbit's `/epub/:bookId/media-overlay` playlist.
-  static MediaOverlay? fromBookOrbit(Map<String, dynamic> playlist) {
+  static MediaOverlay? fromBookOrbit(Map<String, dynamic> playlist, {bool pairedAudiobook = false}) {
     final types = <String, String>{
       for (final r in (playlist['resources'] as List<dynamic>? ?? const []).whereType<Map<String, dynamic>>())
         if (r['href'] is String) r['href'] as String: r['mediaType'] as String? ?? '',
@@ -437,7 +460,7 @@ class MediaOverlay {
       }
     }
     types.removeWhere((_, v) => v.isEmpty);
-    return _build(raw, mediaTypes: types, sectionInfo: sectionInfo);
+    return _build(raw, mediaTypes: types, sectionInfo: sectionInfo, pairedAudiobook: pairedAudiobook);
   }
 
   /// Straight from an EPUB's package and SMIL files. Null when the book has
