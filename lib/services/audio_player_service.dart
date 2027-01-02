@@ -4995,6 +4995,20 @@ class AudioPlayerService extends ChangeNotifier {
       if (_startSuperseded(gen)) {
         return _abandonStart(null, null, 'local, after loading the source');
       }
+      // A file the platform can decode always reports a duration, so a null
+      // here means no decoder accepted this audio at all. A real library hits
+      // this with an MP3 elementary stream muxed into an MP4/M4B: spec-legal
+      // (the esds declares objectTypeIndication 0x6B), played fine by
+      // ExoPlayer, and refused outright by AVFoundation, which ships no
+      // MP3-in-MP4 decoder. Without this the start ran on to play() and began
+      // a listening session, so the book showed as playing with a frozen
+      // position and the user never saw an error (GH #604).
+      if (decoded == null) {
+        debugPrint('[Player] Local audio returned no duration - no platform '
+            'decoder for this file; aborting start (GH #604)');
+        _clearState();
+        return 'This audio format cannot be played on this device';
+      }
       _activeConcatSource = source;
       _currentBookTrackCount = trackSources.length;
 
@@ -5010,7 +5024,7 @@ class AudioPlayerService extends ChangeNotifier {
       // would flag every complete multi-file download as truncated and pin
       // playback to the first track, breaking seek and resume. The single-point
       // _shortLocalDurationSec clamp only models one truncated file anyway.
-      final decodedSec = (decoded?.inMilliseconds ?? 0) / 1000.0;
+      final decodedSec = decoded.inMilliseconds / 1000.0;
       if (trackSources.length == 1 &&
           totalDuration > 0 &&
           decodedSec > 0 &&
