@@ -5931,7 +5931,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     }
   }
 
-  static final Map<String, ({MediaOverlay overlay, int fileId, double audio})> _readAlongTimings = {};
+  static final Map<String, ({MediaOverlay overlay, int fileId, String? version, double audio})> _readAlongTimings = {};
 
   /// The copy of [bookId] to read when it has a read along EPUB matching its
   /// audiobook, so read along can follow that EPUB's timings. Null for any
@@ -5950,6 +5950,104 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     return (media['ebookFile'] as Map?)?.cast<String, dynamic>();
   }
 
+  // The last word can end several seconds before its track does. Keep that
+  // silence on the track it belongs to when the recording matches.
+  Future<MediaOverlay?> _measureReadAlong(
+    String bookId, int fileId, String? version, MediaOverlay overlay, double audio,
+  ) async {
+    // Ignore the rounding of the standalone duration to whole seconds.
+    if (audio - overlay.duration <= 0.5) return null;
+    final key = UserAccountService().scopedKey('bo_read_along_lengths_$bookId');
+    SharedPreferences? prefs;
+    if (version != null && version.isNotEmpty) {
+      MediaOverlay? restore(String? raw) {
+        if (raw == null) return null;
+        final saved = jsonDecode(raw) as Map;
+        if (saved['fileId'] != fileId || saved['version'] != version || saved['audio'] != audio) return null;
+        // A new playlist can list the same files in a different order.
+        final byHref = saved['lengths'] as Map;
+        if (byHref.length != overlay.tracks.length) return null;
+        final lengths = <double>[];
+        for (final track in overlay.tracks) {
+          final d = byHref[track.href];
+          if (d is! num || !d.isFinite || d <= 0) return null;
+          lengths.add(d.toDouble());
+        }
+        final timed = overlay.withTrackDurations(lengths);
+        return (timed.duration - audio).abs() <= 1 ? timed : null;
+      }
+
+      try {
+        prefs = await SharedPreferences.getInstance();
+        final saved = restore(prefs.getString(key));
+        if (saved != null) return saved;
+      } catch (e) {
+        debugPrint('[BookOrbit] could not read saved track lengths for $bookId: $e');
+      }
+    }
+
+    final client = _httpClient ?? rangeClient();
+    final timer = Stopwatch()..start();
+    try {
+      final lengths = <double?>[];
+      for (var i = 0; i < overlay.tracks.length; i += 8) {
+        final tracks = overlay.tracks.skip(i).take(8);
+        final batch = await Future.wait(tracks.map((t) => _readAlongTrackDuration(client, bookId, fileId, t)))
+            .timeout(_timeout - timer.elapsed);
+        if (batch.contains(null)) return null;
+        lengths.addAll(batch);
+      }
+      final measured = overlay.withTrackDurations(lengths);
+      // A different cut of the recording still needs the proportional fallback.
+      if ((measured.duration - audio).abs() > 1) return null;
+      if (prefs != null) {
+        try {
+          await prefs.setString(key, jsonEncode({
+            'fileId': fileId,
+            'version': version,
+            'audio': audio,
+            'lengths': {for (final t in measured.tracks) t.href: t.duration},
+          }));
+        } catch (e) {
+          debugPrint('[BookOrbit] could not save track lengths for $bookId: $e');
+        }
+      }
+      return measured;
+    } catch (e) {
+      debugPrint('[BookOrbit] could not measure read along tracks for $bookId: $e');
+      return null;
+    } finally {
+      if (_httpClient == null) client.close();
+    }
+  }
+
+  Future<double?> _readAlongTrackDuration(http.Client client, String bookId, int fileId, OverlayTrack track) async {
+    final url = Uri.parse('$_cleanBaseUrl${_narrationTrackPath(bookId, fileId, track)}');
+    // shortcut: probe only the prefix of generated MP4s, add tail reads if BookOrbit moves the movie header.
+    const limit = 4096;
+    final request = http.Request('GET', url)
+      ..headers.addAll(mediaHeaders)
+      ..headers['Range'] = 'bytes=0-${limit - 1}';
+    final response = await client.send(request);
+    final range = response.headers['content-range'] ?? '';
+    final size = int.tryParse(range.split('/').last);
+    // Cancel a full-file response before buffering any audio.
+    if (response.statusCode != 206 || size == null || size <= 0 ||
+        range != 'bytes 0-${math.min(limit, size) - 1}/$size') {
+      await response.stream.listen(null).cancel();
+      return null;
+    }
+    final head = Uint8List(math.min(limit, size));
+    var read = 0;
+    await for (final chunk in response.stream) {
+      if (read + chunk.length > head.length) return null;
+      head.setAll(read, chunk);
+      read += chunk.length;
+    }
+    if (read != head.length) return null;
+    return audioDuration((offset, count) async => Uint8List.sublistView(head, offset, offset + count), size);
+  }
+
   /// The timings of a read along EPUB that sits beside its audiobook, laid on
   /// the audiobook's timeline so they follow the audiobook as it plays. Null
   /// for a book without one, or when BookOrbit doesn't keep the two in step.
@@ -5961,14 +6059,19 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       final audio = (readAlong?['audioDuration'] as num?)?.toDouble() ?? 0;
       if (fileId == null || audio <= 0) return null;
       final k = _key(bookId);
+      final version = (media['ebookFile'] as Map?)?['version'] as String?;
       final cached = _readAlongTimings[k];
-      if (cached != null && cached.fileId == fileId && cached.audio == audio) return cached.overlay;
+      if (cached != null && cached.fileId == fileId && cached.version == version && cached.audio == audio) {
+        return cached.overlay;
+      }
       final overlay = await _overlayOf(bookId, fileId);
       if (overlay == null) return null;
-      final laid = overlay.scaledTo(audio);
+      final measured = await _measureReadAlong(bookId, fileId, version, overlay, audio);
+      final laid = measured ?? overlay.scaledTo(audio);
       debugPrint('[BookOrbit] read along timings for $bookId from file $fileId: '
-          '${overlay.clips.length} sentences, ${overlay.duration.toStringAsFixed(0)}s laid on ${audio.toStringAsFixed(0)}s');
-      _readAlongTimings[k] = (overlay: laid, fileId: fileId, audio: audio);
+          '${overlay.clips.length} sentences, ${overlay.duration.toStringAsFixed(0)}s from clips, '
+          '${measured == null ? "scaled" : "measured"} ${laid.duration.toStringAsFixed(2)}s');
+      _readAlongTimings[k] = (overlay: laid, fileId: fileId, version: version, audio: audio);
       return laid;
     } catch (e) {
       debugPrint('[BookOrbit] read along timings for $bookId failed: $e');
