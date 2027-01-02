@@ -5916,9 +5916,9 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
     return _narrations[k] = (overlay: overlay, fileId: fileId);
   }
 
-  Future<MediaOverlay?> _overlayOf(String bookId, int fileId) async {
+  Future<MediaOverlay?> _overlayOf(String bookId, int fileId, {bool pairedAudiobook = false}) async {
     final playlist = await _boGet('/epub/$bookId/media-overlay', {'fileId': '$fileId'}) as Map<String, dynamic>;
-    final parsed = MediaOverlay.fromBookOrbit(playlist);
+    final parsed = MediaOverlay.fromBookOrbit(playlist, pairedAudiobook: pairedAudiobook);
     if (parsed == null || parsed.isEmpty) return null;
     // The playlist names each narrated file only when the contents point
     // straight at it; the whole contents name the rest.
@@ -5963,7 +5963,7 @@ class BookOrbitApiService extends ApiService implements BookOrbitTokenSource {
       final k = _key(bookId);
       final cached = _readAlongTimings[k];
       if (cached != null && cached.fileId == fileId && cached.audio == audio) return cached.overlay;
-      final overlay = await _overlayOf(bookId, fileId);
+      final overlay = await _overlayOf(bookId, fileId, pairedAudiobook: true);
       if (overlay == null) return null;
       final laid = overlay.scaledTo(audio);
       debugPrint('[BookOrbit] read along timings for $bookId from file $fileId: '
